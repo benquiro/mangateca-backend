@@ -1,0 +1,811 @@
+# Contrato de administracion del modulo catalog (feature 004). Se contrasta con GET /v3/api-docs
+# (perfil dev) al implementar. Divergencias aceptadas por diseno: las mismas que la 003
+# (specs/003-catalog-public-read/contracts/openapi.yaml, cabecera): info/servers/tags,
+# ProblemDetail con `properties` libre en el generado, nombres PageResponse*, `*/*` en los 200
+# paginados, esquemas sin `required`/`nullable`/`example`.
+# El contrato publico de la 003 NO cambia (FR-023): mismas rutas, parametros, claves de orden y
+# campos. Internamente, la clave publica `createdAt` pasa a ordenar por la fecha de primera
+# publicacion (FR-015).
+openapi: 3.1.0
+info:
+  title: Mangateca API - Catalog Admin
+  version: 0.1.0
+  description: |
+    Gestion del catalogo por el administrador.
+
+    - Todas las operaciones exigen un access token con rol ADMIN. Sin token => 401; con rol
+      CUSTOMER => 403, tambien si el cuerpo es invalido (la autorizacion se evalua antes que la
+      validacion).
+    - Productos: se crean en DRAFT; estados DRAFT, PUBLISHED, UNPUBLISHED. Transiciones
+      permitidas: DRAFT->PUBLISHED, PUBLISHED->UNPUBLISHED, UNPUBLISHED->PUBLISHED.
+    - Concurrencia: toda respuesta de producto incluye `version`. Editar, cambiar de estado y
+      eliminar exigen la version vigente; si difiere => 409 `stale-version` sin cambios. La
+      version viaja en el cuerpo (PUT) o en el parametro `version` (DELETE), nunca en cabeceras.
+    - Clasificaciones (autores, editoriales, generos, series): sin version; gana la ultima
+      edicion. Generos, editoriales y series tienen nombre unico sin distinguir mayusculas,
+      tildes ni espacios externos; los autores pueden repetir nombre.
+    - Listados paginados: `page` desde 0 (max 1000000), `size` por defecto 20 y max 100
+      (fuera de rango => 400). Una pagina fuera de rango devuelve `content` vacio.
+    - Errores en `application/problem+json` (RFC 9457). Los 409 tienen `type` propio
+      (`urn:mangateca:problem:*`) y un `detail` constante; ninguna respuesta incluye los valores
+      enviados ni nombres de restricciones de la base de datos.
+    - Un valor desconocido de un enum en el cuerpo (`type`, `status`) no se puede leer y responde
+      400 sin `errors`; en parametros de consulta (`status`, `type`) responde 400 con `errors`.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+tags:
+  - name: Admin Products
+  - name: Admin Classifications
+  - name: Admin Series
+paths:
+  /api/v1/admin/products:
+    get:
+      tags: [Admin Products]
+      operationId: adminListProducts
+      summary: Listado administrativo de productos en cualquier estado
+      description: |
+        Misma busqueda (`q`), filtros, validacion y claves de orden que `GET /api/v1/products`,
+        mas el filtro opcional `status`. Aqui `createdAt` ordena por la fecha de creacion real.
+        Orden por defecto: `createdAt,desc` (los creados mas recientemente primero). Desempate
+        estable por id.
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/ProductType' }
+        - { name: genreId, in: query, schema: { type: string, format: uuid } }
+        - { name: authorId, in: query, schema: { type: string, format: uuid } }
+        - { name: publisherId, in: query, schema: { type: string, format: uuid } }
+        - { name: seriesId, in: query, schema: { type: string, format: uuid } }
+        - { name: minPrice, in: query, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: maxPrice, in: query, schema: { type: integer, format: int64, minimum: 1 } }
+        - name: status
+          in: query
+          description: Sin valor => todos los estados.
+          schema: { $ref: '#/components/schemas/PublicationStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            pattern: '^(title|price|publicationDate|createdAt)(,(asc|desc))?$'
+            default: createdAt,desc
+      responses:
+        '200':
+          description: Pagina de productos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductSummaryPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin Products]
+      operationId: adminCreateProduct
+      summary: Crear un producto en estado DRAFT
+      description: El cuerpo de la respuesta incluye `id` y `version`. No se envia `Location`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminProductRequest' }
+      responses:
+        '201':
+          description: Producto creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductDetailResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: ISBN o numero de volumen ya usados
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                isbn: { $ref: '#/components/examples/IsbnAlreadyInUse' }
+                volume: { $ref: '#/components/examples/VolumeAlreadyInUse' }
+  /api/v1/admin/products/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Admin Products]
+      operationId: adminGetProduct
+      summary: Detalle administrativo de un producto en cualquier estado
+      responses:
+        '200':
+          description: Detalle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductDetailResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin Products]
+      operationId: adminReplaceProduct
+      summary: Reemplazar todos los datos de un producto (cualquier estado)
+      description: |
+        Reemplazo completo; `version` es obligatoria. El estado, la fecha de creacion y la de
+        primera publicacion no cambian. El propio producto no cuenta como duplicado de si mismo.
+        El cuerpo se valida antes de buscar el producto (cuerpo invalido sobre id inexistente => 400).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/AdminProductRequest'
+                - type: object
+                  required: [version]
+                  properties:
+                    version: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '200':
+          description: Producto actualizado, con la nueva version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductDetailResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Version desactualizada, ISBN o volumen duplicados
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                stale: { $ref: '#/components/examples/StaleVersion' }
+                isbn: { $ref: '#/components/examples/IsbnAlreadyInUse' }
+                volume: { $ref: '#/components/examples/VolumeAlreadyInUse' }
+    delete:
+      tags: [Admin Products]
+      operationId: adminDeleteProduct
+      summary: Eliminar definitivamente un producto en DRAFT
+      description: Sus clasificaciones no se eliminan.
+      parameters:
+        - name: version
+          in: query
+          required: true
+          description: Version vigente del producto. Omitirla => 400 con `errors[].field = version`.
+          schema: { type: integer, format: int64, minimum: 0 }
+      responses:
+        '204': { description: Eliminado }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Version desactualizada o producto no eliminable (no esta en DRAFT)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                stale: { $ref: '#/components/examples/StaleVersion' }
+                notDeletable: { $ref: '#/components/examples/ProductNotDeletable' }
+  /api/v1/admin/products/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Admin Products]
+      operationId: adminChangeProductStatus
+      summary: Cambiar el estado de publicacion de un producto
+      description: |
+        Sub-recurso singular: representa la propiedad `status` del producto. Pedir el estado
+        actual o volver a DRAFT => 409 `status-transition-not-allowed`. Publicar por primera vez
+        fija `firstPublishedAt`; republicar no la cambia.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminProductStatusRequest' }
+      responses:
+        '200':
+          description: Producto con su nuevo estado y version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProductDetailResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Version desactualizada o transicion no permitida
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                stale: { $ref: '#/components/examples/StaleVersion' }
+                transition: { $ref: '#/components/examples/StatusTransitionNotAllowed' }
+
+  /api/v1/admin/authors:
+    get:
+      tags: [Admin Classifications]
+      operationId: adminListAuthors
+      summary: Todos los autores, en orden alfabetico (nombre, id)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses:
+        '200':
+          description: Pagina de clasificaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NamedPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin Classifications]
+      operationId: adminCreateAuthor
+      summary: Crear un autor (el nombre puede repetirse)
+      requestBody: { $ref: '#/components/requestBodies/Name200' }
+      responses:
+        '201': { $ref: '#/components/responses/NamedCreated' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/admin/authors/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Admin Classifications]
+      operationId: adminGetAuthor
+      summary: Detalle de un autor
+      responses:
+        '200': { $ref: '#/components/responses/Named' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin Classifications]
+      operationId: adminRenameAuthor
+      summary: Renombrar un autor
+      requestBody: { $ref: '#/components/requestBodies/Name200' }
+      responses:
+        '200': { $ref: '#/components/responses/Named' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Admin Classifications]
+      operationId: adminDeleteAuthor
+      summary: Eliminar un autor que ningun producto usa
+      responses:
+        '204': { description: Eliminada }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La clasificacion esta en uso por algun producto (en cualquier estado)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                inUse: { $ref: '#/components/examples/ClassificationInUse' }
+
+  /api/v1/admin/publishers:
+    get:
+      tags: [Admin Classifications]
+      operationId: adminListPublishers
+      summary: Todas las editoriales, en orden alfabetico (nombre, id)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses:
+        '200':
+          description: Pagina de clasificaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NamedPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin Classifications]
+      operationId: adminCreatePublisher
+      summary: Crear una editorial (nombre unico)
+      requestBody: { $ref: '#/components/requestBodies/Name200' }
+      responses:
+        '201': { $ref: '#/components/responses/NamedCreated' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/NameConflict' }
+  /api/v1/admin/publishers/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Admin Classifications]
+      operationId: adminGetPublisher
+      summary: Detalle de una editorial
+      responses:
+        '200': { $ref: '#/components/responses/Named' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin Classifications]
+      operationId: adminRenamePublisher
+      summary: Renombrar una editorial
+      requestBody: { $ref: '#/components/requestBodies/Name200' }
+      responses:
+        '200': { $ref: '#/components/responses/Named' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/NameConflict' }
+    delete:
+      tags: [Admin Classifications]
+      operationId: adminDeletePublisher
+      summary: Eliminar una editorial que ningun producto usa
+      responses:
+        '204': { description: Eliminada }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La clasificacion esta en uso por algun producto (en cualquier estado)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                inUse: { $ref: '#/components/examples/ClassificationInUse' }
+
+  /api/v1/admin/genres:
+    get:
+      tags: [Admin Classifications]
+      operationId: adminListGenres
+      summary: Todos los generos, en orden alfabetico (nombre, id)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses:
+        '200':
+          description: Pagina de clasificaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NamedPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin Classifications]
+      operationId: adminCreateGenre
+      summary: Crear un genero (nombre unico, max 100)
+      requestBody: { $ref: '#/components/requestBodies/Name100' }
+      responses:
+        '201': { $ref: '#/components/responses/NamedCreated' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/NameConflict' }
+  /api/v1/admin/genres/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Admin Classifications]
+      operationId: adminGetGenre
+      summary: Detalle de un genero
+      responses:
+        '200': { $ref: '#/components/responses/Named' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin Classifications]
+      operationId: adminRenameGenre
+      summary: Renombrar un genero
+      requestBody: { $ref: '#/components/requestBodies/Name100' }
+      responses:
+        '200': { $ref: '#/components/responses/Named' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/NameConflict' }
+    delete:
+      tags: [Admin Classifications]
+      operationId: adminDeleteGenre
+      summary: Eliminar un genero que ningun producto usa
+      responses:
+        '204': { description: Eliminada }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La clasificacion esta en uso por algun producto (en cualquier estado)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                inUse: { $ref: '#/components/examples/ClassificationInUse' }
+
+  /api/v1/admin/series:
+    get:
+      tags: [Admin Series]
+      operationId: adminListSeries
+      summary: Todas las series (con o sin volumenes publicados), en orden alfabetico
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses:
+        '200':
+          description: Pagina de series
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeriesPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin Series]
+      operationId: adminCreateSeries
+      summary: Crear una serie (nombre unico, descripcion obligatoria)
+      requestBody: { $ref: '#/components/requestBodies/Series' }
+      responses:
+        '201': { $ref: '#/components/responses/SeriesCreated' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/NameConflict' }
+  /api/v1/admin/series/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Admin Series]
+      operationId: adminGetSeries
+      summary: Detalle administrativo de una serie, aunque no tenga volumenes publicados
+      responses:
+        '200': { $ref: '#/components/responses/Series' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Admin Series]
+      operationId: adminUpdateSeries
+      summary: Cambiar nombre y descripcion de una serie
+      requestBody: { $ref: '#/components/requestBodies/Series' }
+      responses:
+        '200': { $ref: '#/components/responses/Series' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/NameConflict' }
+    delete:
+      tags: [Admin Series]
+      operationId: adminDeleteSeries
+      summary: Eliminar una serie que ningun producto usa
+      responses:
+        '204': { description: Eliminada }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: La clasificacion esta en uso por algun producto (en cualquier estado)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                inUse: { $ref: '#/components/examples/ClassificationInUse' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Q:
+      name: q
+      in: query
+      schema: { type: string, maxLength: 100 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  requestBodies:
+    Name200:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminNameRequest' }
+    Name100:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminGenreRequest' }
+    Series:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminSeriesRequest' }
+
+  responses:
+    Named:
+      description: Clasificacion
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/NamedResponse' }
+    NamedCreated:
+      description: Clasificacion creada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/NamedResponse' }
+    Series:
+      description: Serie
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/SeriesResponse' }
+    SeriesCreated:
+      description: Serie creada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/SeriesResponse' }
+    NameConflict:
+      description: Ya existe una clasificacion del mismo tipo con ese nombre (sin mayusculas, tildes ni espacios externos)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          examples:
+            duplicate: { $ref: '#/components/examples/ClassificationNameAlreadyInUse' }
+    ValidationError:
+      description: |
+        Cuerpo o parametro invalido, identificador mal formado, o clasificacion referenciada
+        inexistente (FR-008). Cada campo afectado aparece en `errors`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          examples:
+            field:
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La petición contiene campos inválidos.
+                instance: /api/v1/admin/products
+                errors:
+                  - { field: authorIds, message: debe contener al menos un autor }
+            unknownReference:
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La petición contiene campos inválidos.
+                instance: /api/v1/admin/products
+                errors:
+                  - { field: publisherId, message: La clasificación referenciada no existe. }
+    Unauthorized:
+      description: Sin token o token invalido
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    Forbidden:
+      description: Token valido sin rol ADMIN (se responde antes de validar el cuerpo)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    NotFound:
+      description: El recurso no existe
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Recurso no encontrado.
+            instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001
+
+  examples:
+    IsbnAlreadyInUse:
+      value: { type: 'urn:mangateca:problem:isbn-already-in-use', title: Conflict, status: 409, detail: El ISBN ya está en uso., instance: /api/v1/admin/products }
+    VolumeAlreadyInUse:
+      value: { type: 'urn:mangateca:problem:volume-already-in-use', title: Conflict, status: 409, detail: El número de volumen ya está en uso en la serie., instance: /api/v1/admin/products }
+    ClassificationNameAlreadyInUse:
+      value: { type: 'urn:mangateca:problem:classification-name-already-in-use', title: Conflict, status: 409, detail: Ya existe una clasificación con ese nombre., instance: /api/v1/admin/genres }
+    ClassificationInUse:
+      value: { type: 'urn:mangateca:problem:classification-in-use', title: Conflict, status: 409, detail: La clasificación está en uso por algún producto., instance: /api/v1/admin/genres/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001 }
+    StatusTransitionNotAllowed:
+      value: { type: 'urn:mangateca:problem:status-transition-not-allowed', title: Conflict, status: 409, detail: El cambio de estado no está permitido., instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001/status }
+    ProductNotDeletable:
+      value: { type: 'urn:mangateca:problem:product-not-deletable', title: Conflict, status: 409, detail: Solo se pueden eliminar productos en borrador., instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001 }
+    StaleVersion:
+      value: { type: 'urn:mangateca:problem:stale-version', title: Conflict, status: 409, detail: El producto cambió desde la última lectura., instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001 }
+
+  schemas:
+    ProductType:
+      type: string
+      enum: [MANGA, LIBRO, COMIC]
+    PublicationStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, UNPUBLISHED]
+    AdminProductRequest:
+      type: object
+      description: |
+        Datos completos de un producto (FR-006, FR-007). Un autor o genero repetido cuenta como
+        uno. Los IDs deben existir (si no => 400 en el campo correspondiente).
+      required: [title, type, synopsis, authorIds, publisherId, genreIds, language, pageCount, publicationDate, price, coverUrl]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        type: { $ref: '#/components/schemas/ProductType' }
+        synopsis: { type: string, minLength: 1 }
+        authorIds:
+          type: array
+          minItems: 1
+          items: { type: string, format: uuid }
+        publisherId: { type: string, format: uuid }
+        genreIds:
+          type: array
+          minItems: 1
+          items: { type: string, format: uuid }
+        isbn:
+          type: [string, 'null']
+          description: ISBN-10 o ISBN-13 con digito verificador valido; se aceptan guiones y espacios, que se eliminan antes de validar y comparar.
+          example: 978-4-08-882011-8
+        language: { type: string, minLength: 1, maxLength: 35, example: es }
+        pageCount: { type: integer, minimum: 1 }
+        publicationDate: { type: string, format: date }
+        price: { type: integer, format: int64, minimum: 1, description: CLP sin decimales. }
+        coverUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https://', description: Solo https. }
+        seriesId:
+          type: [string, 'null']
+          format: uuid
+          description: Presente si y solo si `volumeNumber` lo esta.
+        volumeNumber:
+          type: [integer, 'null']
+          minimum: 1
+          description: Unico dentro de la serie.
+    AdminProductStatusRequest:
+      type: object
+      required: [status, version]
+      properties:
+        status: { $ref: '#/components/schemas/PublicationStatus' }
+        version: { type: integer, format: int64, minimum: 0 }
+    NamedResponse:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    SeriesResponse:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+    AdminProductDetailResponse:
+      type: object
+      description: Campos del detalle publico mas los administrativos.
+      required: [id, title, type, synopsis, authors, publisher, genres, language, pageCount, publicationDate, price, coverUrl, status, version, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/ProductType' }
+        synopsis: { type: string }
+        authors: { type: array, items: { $ref: '#/components/schemas/NamedResponse' } }
+        publisher: { $ref: '#/components/schemas/NamedResponse' }
+        genres: { type: array, items: { $ref: '#/components/schemas/NamedResponse' } }
+        isbn: { type: [string, 'null'] }
+        language: { type: string }
+        pageCount: { type: integer, minimum: 1 }
+        publicationDate: { type: string, format: date }
+        price: { type: integer, format: int64, minimum: 1 }
+        coverUrl: { type: string, format: uri }
+        series:
+          oneOf:
+            - $ref: '#/components/schemas/NamedResponse'
+            - type: 'null'
+        volumeNumber: { type: [integer, 'null'], minimum: 1 }
+        status: { $ref: '#/components/schemas/PublicationStatus' }
+        version: { type: integer, format: int64, minimum: 0, description: Cambia con cada modificacion. }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        firstPublishedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Null mientras el producto este en DRAFT (nunca publicado).
+    AdminProductSummaryResponse:
+      type: object
+      description: Tarjeta publica mas el estado.
+      required: [id, title, type, authors, price, coverUrl, status]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/ProductType' }
+        authors: { type: array, items: { $ref: '#/components/schemas/NamedResponse' } }
+        price: { type: integer, format: int64, minimum: 1 }
+        coverUrl: { type: string, format: uri }
+        series:
+          oneOf:
+            - $ref: '#/components/schemas/NamedResponse'
+            - type: 'null'
+        volumeNumber: { type: [integer, 'null'], minimum: 1 }
+        status: { $ref: '#/components/schemas/PublicationStatus' }
+    AdminNameRequest:
+      type: object
+      required: [name]
+      description: Autores y editoriales. Se recortan los espacios externos; vacio tras recortar => 400.
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+    AdminGenreRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+    AdminSeriesRequest:
+      type: object
+      required: [name, description]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, minLength: 1 }
+    PageMetadata:
+      type: object
+      required: [size, number, totalElements, totalPages]
+      properties:
+        size: { type: integer }
+        number: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    AdminProductSummaryPage:
+      type: object
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/AdminProductSummaryResponse' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    NamedPage:
+      type: object
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/NamedResponse' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    SeriesPage:
+      type: object
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/SeriesResponse' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    ProblemDetail:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: |
+            `about:blank` para 400/401/403/404. En 409, uno de:
+            urn:mangateca:problem:isbn-already-in-use,
+            urn:mangateca:problem:volume-already-in-use,
+            urn:mangateca:problem:classification-name-already-in-use,
+            urn:mangateca:problem:classification-in-use,
+            urn:mangateca:problem:status-transition-not-allowed,
+            urn:mangateca:problem:product-not-deletable,
+            urn:mangateca:problem:stale-version.
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string, description: Texto constante; nunca incluye valores enviados. }
+        instance: { type: string }
+        errors:
+          type: array
+          description: Solo en 400 de validacion. Nunca incluye el valor rechazado.
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
