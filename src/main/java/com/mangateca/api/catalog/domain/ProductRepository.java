@@ -17,6 +17,14 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpecificationExecutor<Product> {
 
+	boolean existsByAuthorsId(UUID authorId);
+
+	boolean existsByGenresId(UUID genreId);
+
+	boolean existsByPublisherId(UUID publisherId);
+
+	boolean existsBySeriesId(UUID seriesId);
+
 	@EntityGraph(attributePaths = { "authors", "series" })
 	List<Product> findAllByIdIn(Collection<UUID> ids);
 

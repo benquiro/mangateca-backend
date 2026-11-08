@@ -135,7 +135,7 @@ volumeNumber)`. Portador de datos para `create` y `replace`; sin lógica (resear
 Las cuatro asignan `UUID.randomUUID()` en la fábrica y comparten el helper package-private
 `ClassificationNames.require(String name, int maxLength)`. Cada entidad expone la constante
 pública `NAME_MAX_LENGTH` (200 en `Author`, `Publisher` y `Series`; 100 en `Genre`), que reutilizan
-los `@Size` de los DTO (misma fuente de límites que `Product`, research R6). Sin versión ni fechas
+los `@MaxStrippedLength` de los DTO de clasificaciones (misma fuente de límites que `Product`, research R6). Sin versión ni fechas
 (Clarifications). La unicidad sin tildes ni mayúsculas la comprueba el servicio y la garantiza el
 índice (§3).
 

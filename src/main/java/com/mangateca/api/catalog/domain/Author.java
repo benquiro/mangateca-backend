@@ -21,4 +21,17 @@ public class Author {
 	@Column(name = "name", nullable = false, length = 200)
 	private String name;
 
+	public static final int NAME_MAX_LENGTH = 200;
+
+	public static Author create(String name) {
+		Author entity = new Author();
+		entity.id = UUID.randomUUID();
+		entity.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+		return entity;
+	}
+
+	public void rename(String name) {
+		this.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+	}
+
 }

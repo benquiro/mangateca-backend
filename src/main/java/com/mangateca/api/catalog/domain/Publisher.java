@@ -21,4 +21,17 @@ public class Publisher {
 	@Column(name = "name", nullable = false, length = 200)
 	private String name;
 
+	public static final int NAME_MAX_LENGTH = 200;
+
+	public static Publisher create(String name) {
+		Publisher entity = new Publisher();
+		entity.id = UUID.randomUUID();
+		entity.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+		return entity;
+	}
+
+	public void rename(String name) {
+		this.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+	}
+
 }
