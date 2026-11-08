@@ -68,3 +68,5 @@ hs_err_pid*
 replay_pid*
 # Cookie jar de curl (contiene refresh tokens)
 jar.txt
+# Salidas de Claude (no versionar)
+Claude outputs/

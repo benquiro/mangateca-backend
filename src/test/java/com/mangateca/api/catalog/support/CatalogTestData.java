@@ -181,9 +181,9 @@ public final class CatalogTestData {
 			UUID id = UUID.randomUUID();
 			CatalogTestData.this.jdbc.sql("""
 					INSERT INTO products (id, type, status, title, synopsis, price, isbn, language, page_count,
-					  publication_date, cover_url, publisher_id, series_id, volume_number, created_at)
+					  publication_date, cover_url, publisher_id, series_id, volume_number, created_at, updated_at, first_published_at)
 					VALUES (:id, :type, :status, :title, :synopsis, :price, :isbn, :language, :pageCount,
-					  :publicationDate, :coverUrl, :publisherId, :seriesId, :volumeNumber, :createdAt)
+					  :publicationDate, :coverUrl, :publisherId, :seriesId, :volumeNumber, :createdAt, :createdAt, :firstPublishedAt)
 					""")
 				.param("id", id)
 				.param("type", this.type.name())
@@ -200,6 +200,9 @@ public final class CatalogTestData {
 				.param("seriesId", this.seriesId, java.sql.Types.OTHER)
 				.param("volumeNumber", this.volumeNumber, java.sql.Types.INTEGER)
 				.param("createdAt", Timestamp.from(this.createdAt))
+				.param("firstPublishedAt",
+						this.status == PublicationStatus.DRAFT ? null : Timestamp.from(this.createdAt),
+						java.sql.Types.TIMESTAMP)
 				.update();
 			for (UUID authorId : this.authorIds) {
 				CatalogTestData.this.jdbc
