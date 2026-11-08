@@ -262,7 +262,7 @@ components:
       properties:
         access_token:
           type: string
-          description: JWT RS256 con claims `sub`, `roles`, `iss`, `iat`, `exp`.
+          description: JWT RS256 con claims `sub`, `roles`, `email`, `iss`, `iat`, `exp`.
         token_type:
           type: string
           enum: [Bearer]

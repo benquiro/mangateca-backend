@@ -65,14 +65,14 @@ class FlywayMigrationIT {
 	}
 
 	@Test
-	@DisplayName("FR-006: sin tablas de negocio ajenas a plataforma, identidad (V2) y catalogo (V3) en el esquema public")
+	@DisplayName("FR-006: sin tablas de negocio ajenas a plataforma, identidad (V2), catalogo (V3) e inventario (V5) en el esquema public")
 	void shouldNotCreateBusinessTables() {
 		List<String> tables = jdbc.queryForList(
 				"SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
 
 		assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "event_publication", "users",
 				"refresh_tokens", "products", "authors", "publishers", "genres", "series", "product_authors",
-				"product_genres");
+				"product_genres", "stock_levels", "stock_movements");
 	}
 
 	@Test
