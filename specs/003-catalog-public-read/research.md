@@ -314,6 +314,12 @@ documentación consultada no cierra se marca **«verificar en implementación»*
   consumida** por otro módulo).
 - `catalog` no depende de `identity` ni de `platform` por tipos; solo usa el
   `GlobalExceptionHandler` por mecanismo de Spring MVC.
+- **Actualización (feature 005, 2026-11-07)**: el primer consumidor real no fue el carrito sino
+  `inventory`. Desde la 005, el paquete raíz `com.mangateca.api.catalog` expone `ProductCreated`
+  (evento), `ProductStatus`, `ProductSnapshot` y la fachada concreta `CatalogProducts`
+  (`findAllById`, `findIdsByStatus`). Se justifica con el Principio VII, punto 1 (fachada ya
+  consumida). La regla de esta decisión sigue vigente para lo demás: solo se expone lo que un
+  módulo consume. Detalle en `specs/005-inventory/research.md` R2.
 
 ## R12. Índices
 
