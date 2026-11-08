@@ -2,6 +2,7 @@ package com.mangateca.api.inventory.web;
 
 import com.mangateca.api.inventory.application.StockAdjustmentResult;
 import com.mangateca.api.inventory.application.StockAvailability;
+import com.mangateca.api.inventory.application.StockLevelItem;
 import com.mangateca.api.inventory.application.StockView;
 import com.mangateca.api.inventory.domain.StockMovement;
 import org.mapstruct.Mapper;
@@ -17,5 +18,7 @@ public interface InventoryMapper {
 	StockAdjustmentResponse toResponse(StockAdjustmentResult result);
 
 	StockAvailabilityResponse toResponse(StockAvailability availability);
+
+	StockLevelItemResponse toResponse(StockLevelItem item);
 
 }
