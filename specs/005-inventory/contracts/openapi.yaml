@@ -1,0 +1,363 @@
+# Contrato del modulo inventory (feature 005). Se contrasta con GET /v3/api-docs (perfil dev) al
+# implementar. Divergencias aceptadas por diseno: las mismas que la 003 y la 004 (ver la cabecera
+# de specs/004-catalog-admin/contracts/openapi.yaml): info/servers/tags, ProblemDetail con
+# `properties` libre en el generado, nombres PageResponse*, esquemas sin `required`/`nullable`/
+# `example`, seguridad heredada del bearerAuth global y `id` de ruta por operacion.
+# Los contratos de la 003 y de la 004 NO cambian (FR-021). El access token de la 002 lleva ademas
+# el claim `email` (research R10); el cuerpo de las respuestas de /auth no cambia.
+openapi: 3.1.0
+info:
+  title: Mangateca API - Inventory
+  version: 0.1.0
+  description: |
+    Stock por producto, ajustes con trazabilidad, stock bajo y disponibilidad publica.
+
+    - Operaciones bajo /api/v1/admin/: exigen un access token con rol ADMIN y claim `email`. Sin
+      token => 401; con rol CUSTOMER => 403, tambien si el cuerpo es invalido (la autorizacion se
+      evalua antes que la validacion). Un token ADMIN sin claim `email` => 401.
+    - Todo producto, en cualquier estado, tiene stock (entero >= 0, inicial 0). Stock bajo:
+      quantity <= umbral global `mangateca.inventory.low-stock-threshold` (defecto 5).
+    - Concurrencia: toda respuesta de stock incluye `version` (independiente de la version del
+      producto). Un ajuste exige la version vigente; si difiere => 409 `stale-stock-version` sin
+      cambios. La version se comprueba antes que el stock suficiente.
+    - Motivos: RESTOCK (solo delta > 0), CORRECTION (delta != 0), LOSS (solo delta < 0).
+      |delta| <= 100000. Un ajuste que dejaria el stock bajo cero => 409 `insufficient-stock`.
+    - Disponibilidad publica: anonima, solo productos PUBLISHED, sin cantidades. Inexistentes,
+      borradores y despublicados no aparecen (indistinguibles).
+    - Listados paginados: `page` desde 0 (max 1000000), `size` por defecto 20 y max 100 (fuera de
+      rango => 400). Una pagina fuera de rango devuelve `content` vacio.
+    - Errores en `application/problem+json` (RFC 9457); ningun `detail` incluye valores enviados,
+      el stock actual ni nombres de restricciones.
+
+paths:
+  /api/v1/admin/products/{id}/stock:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Stock de un producto (US1)
+      operationId: getStock
+      security: [{ bearerAuth: [] }]
+      description: |
+        Producto en cualquier estado. Si nunca se ajusto, quantity 0, version 0 y `updatedAt` =
+        fecha de creacion del producto.
+      responses:
+        '200':
+          description: Stock
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StockResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/admin/products/{id}/stock-movements:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      summary: Registrar un ajuste de stock (US2)
+      operationId: createStockMovement
+      security: [{ bearerAuth: [] }]
+      description: |
+        Aplica el ajuste y registra el movimiento en la misma transaccion. El administrador sale
+        del token (`sub` y `email`), nunca del cuerpo. Orden de comprobaciones: cuerpo (400) ->
+        producto existe (404) -> version (409 stale-stock-version) -> stock suficiente (409
+        insufficient-stock). Sin cabecera Location: los movimientos no tienen recurso individual.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockAdjustmentRequest' }
+      responses:
+        '201':
+          description: Ajuste aceptado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StockAdjustmentResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Version desactualizada o stock insuficiente; no se aplica ningun cambio
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              examples:
+                staleStockVersion: { $ref: '#/components/examples/StaleStockVersion' }
+                insufficientStock: { $ref: '#/components/examples/InsufficientStock' }
+    get:
+      summary: Historial de movimientos (US3)
+      operationId: listStockMovements
+      security: [{ bearerAuth: [] }]
+      description: Del mas reciente al mas antiguo (orden fijo, sin `sort`). Producto sin ajustes => pagina vacia.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Pagina de movimientos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StockMovementPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/admin/stock-levels:
+    get:
+      summary: Listado de stocks (US4)
+      operationId: listStockLevels
+      security: [{ bearerAuth: [] }]
+      description: |
+        Ordenado por `quantity` ascendente y, a igual cantidad, por `productId`. Filtros
+        combinables. Un producto recien creado aparece cuando se crea su fila de stock (asincrono,
+        research R3).
+      parameters:
+        - name: lowStock
+          in: query
+          description: true => solo productos con quantity <= umbral. false u omitido => sin filtro. Un valor no booleano => 400 con `errors` en `lowStock`.
+          schema: { type: boolean }
+        - name: status
+          in: query
+          description: Estado de publicacion del producto. Valor desconocido => 400 con `errors`.
+          schema: { $ref: '#/components/schemas/ProductStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Pagina de stocks
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StockLevelPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/stock-availabilities:
+    get:
+      summary: Disponibilidad publica de productos (US5)
+      operationId: listStockAvailabilities
+      security: []
+      description: |
+        Anonimo (lectura de catalogo, Constitucion V). El token se ignora. Solo productos
+        PUBLISHED, en el orden de la peticion (primera aparicion); los repetidos se tratan como
+        uno. Inexistentes, borradores y despublicados se omiten. Nunca incluye cantidades.
+      parameters:
+        - name: productIds
+          in: query
+          required: true
+          description: |
+            1 a 100 UUID, separados por coma o repitiendo el parametro. El limite se cuenta sobre
+            la lista enviada (con repetidos). Vacio, mas de 100 o un UUID mal formado => 400.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Disponibilidad de los productos publicados pedidos (puede ser vacia)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StockAvailabilityResponse' }
+              example:
+                - { productId: 0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001, available: true }
+                - { productId: 0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a002, available: false }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Identificador del producto. Mal formado => 400 con `errors`.
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    ValidationError:
+      description: Cuerpo o parametro invalido. Cada campo afectado aparece en `errors`.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          examples:
+            sign:
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La petición contiene campos inválidos.
+                instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001/stock-movements
+                errors:
+                  - { field: delta, message: el signo de delta no es compatible con el motivo }
+            tooManyIds:
+              value:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: La petición contiene campos inválidos.
+                instance: /api/v1/stock-availabilities
+                errors:
+                  - { field: productIds, message: debe contener entre 1 y 100 identificadores }
+    Unauthorized:
+      description: Sin token, token invalido o token ADMIN sin claim `email`
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    Forbidden:
+      description: Token valido sin rol ADMIN (se responde antes de validar el cuerpo)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    NotFound:
+      description: El producto no existe (cuerpo identico al 404 del catalogo)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Recurso no encontrado.
+            instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001/stock
+
+  examples:
+    StaleStockVersion:
+      value: { type: 'urn:mangateca:problem:stale-stock-version', title: Conflict, status: 409, detail: El stock cambió desde la última lectura., instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001/stock-movements }
+    InsufficientStock:
+      value: { type: 'urn:mangateca:problem:insufficient-stock', title: Conflict, status: 409, detail: El ajuste dejaría el stock bajo cero., instance: /api/v1/admin/products/0b6f6d0e-6d0f-4c79-9d6c-6f7ad6b0a001/stock-movements }
+
+  schemas:
+    ProductStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, UNPUBLISHED]
+    AdjustmentReason:
+      type: string
+      enum: [RESTOCK, CORRECTION, LOSS]
+      description: RESTOCK = reposicion (solo suma), CORRECTION = correccion (suma o resta), LOSS = perdida (solo resta).
+    StockAdjustmentRequest:
+      type: object
+      required: [delta, reason, version]
+      properties:
+        delta:
+          type: integer
+          minimum: -100000
+          maximum: 100000
+          description: Distinto de 0; signo compatible con `reason`.
+        reason:
+          description: Un valor desconocido => 400 con `errors` en `reason`.
+          allOf: [{ $ref: '#/components/schemas/AdjustmentReason' }]
+        note:
+          type: [string, 'null']
+          maxLength: 500
+          description: Opcional; se recortan los espacios externos y una nota vacia se guarda como nula.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Version vigente del stock (0 si nunca se ajusto).
+    StockResponse:
+      type: object
+      required: [productId, quantity, lowStock, version, updatedAt]
+      properties:
+        productId: { type: string, format: uuid }
+        quantity: { type: integer, minimum: 0 }
+        lowStock: { type: boolean }
+        version: { type: integer, format: int64 }
+        updatedAt: { type: string, format: date-time }
+    StockMovementResponse:
+      type: object
+      required: [id, delta, quantityAfter, reason, adminId, adminEmail, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        delta: { type: integer }
+        quantityAfter: { type: integer, minimum: 0 }
+        reason: { $ref: '#/components/schemas/AdjustmentReason' }
+        note: { type: [string, 'null'] }
+        adminId: { type: string, format: uuid }
+        adminEmail: { type: string, format: email, description: Correo del administrador al momento del ajuste. }
+        createdAt: { type: string, format: date-time }
+    StockAdjustmentResponse:
+      type: object
+      required: [stock, movement]
+      properties:
+        stock: { $ref: '#/components/schemas/StockResponse' }
+        movement: { $ref: '#/components/schemas/StockMovementResponse' }
+    StockLevelItemResponse:
+      type: object
+      required: [productId, title, status, quantity, lowStock, version]
+      properties:
+        productId: { type: string, format: uuid }
+        title: { type: string }
+        status: { $ref: '#/components/schemas/ProductStatus' }
+        quantity: { type: integer, minimum: 0 }
+        lowStock: { type: boolean }
+        version: { type: integer, format: int64 }
+    StockAvailabilityResponse:
+      type: object
+      required: [productId, available]
+      additionalProperties: false
+      properties:
+        productId: { type: string, format: uuid }
+        available: { type: boolean, description: true si el stock es mayor que 0. }
+    PageMetadata:
+      type: object
+      required: [size, number, totalElements, totalPages]
+      properties:
+        size: { type: integer }
+        number: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    StockMovementPage:
+      type: object
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/StockMovementResponse' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    StockLevelPage:
+      type: object
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/StockLevelItemResponse' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    ProblemDetail:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: |
+            `about:blank` para 400/401/403/404. En 409, uno de:
+            urn:mangateca:problem:insufficient-stock,
+            urn:mangateca:problem:stale-stock-version.
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string, description: Texto constante; nunca incluye valores enviados ni el stock actual. }
+        instance: { type: string }
+        errors:
+          type: array
+          description: Solo en 400 de validacion. Nunca incluye el valor rechazado.
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
