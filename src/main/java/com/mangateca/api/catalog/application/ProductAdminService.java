@@ -8,6 +8,7 @@ import com.mangateca.api.catalog.domain.Isbn;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductData;
 import com.mangateca.api.catalog.domain.ProductRepository;
+import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.domain.PublisherRepository;
 import com.mangateca.api.catalog.domain.Series;
@@ -88,6 +89,29 @@ public class ProductAdminService {
 		}
 		catch (DataIntegrityViolationException ex) {
 			throw translate(ex);
+		}
+	}
+
+	public Product changeStatus(UUID id, PublicationStatus target, long version) {
+		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
+		Long current = product.getVersion();
+		if (current == null || current != version) {
+			throw new StaleProductVersionException();
+		}
+		if (!product.getStatus().canTransitionTo(target)) {
+			throw new StatusTransitionNotAllowedException();
+		}
+		switch (target) {
+			case PUBLISHED -> product.publish(clock);
+			case UNPUBLISHED -> product.unpublish(clock);
+			// Inalcanzable: canTransitionTo ya rechaza DRAFT; solo por exhaustividad del switch.
+			case DRAFT -> throw new StatusTransitionNotAllowedException();
+		}
+		try {
+			return productRepository.saveAndFlush(product);
+		}
+		catch (ObjectOptimisticLockingFailureException ex) {
+			throw new StaleProductVersionException();
 		}
 	}
 

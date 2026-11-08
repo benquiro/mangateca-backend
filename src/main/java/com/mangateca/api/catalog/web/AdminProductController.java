@@ -47,4 +47,12 @@ public class AdminProductController {
 		return this.mapper.toAdminDetail(this.service.replace(id, Objects.requireNonNull(version), request.toCommand()));
 	}
 
+	@PutMapping("/{id}/status")
+	@Operation(operationId = "adminChangeProductStatus", summary = "Cambiar el estado de publicación de un producto")
+	public AdminProductDetailResponse changeStatus(@PathVariable UUID id,
+			@Valid @RequestBody AdminProductStatusRequest request) {
+		return this.mapper.toAdminDetail(this.service.changeStatus(id, request.status(),
+				Objects.requireNonNull(request.version())));
+	}
+
 }

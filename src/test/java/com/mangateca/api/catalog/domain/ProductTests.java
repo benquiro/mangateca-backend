@@ -3,13 +3,16 @@ package com.mangateca.api.catalog.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -189,6 +192,96 @@ class ProductTests {
 			.isThrownBy(() -> product.replace(invalid, Clock.offset(CLOCK, Duration.ofHours(1))));
 
 		assertThat(product).usingRecursiveComparison().isEqualTo(untouched);
+	}
+
+	@Test
+	@DisplayName("FR-013 / FR-014 / FR-015: publish de DRAFT deja PUBLISHED con firstPublishedAt = updatedAt = now")
+	void shouldPublishDraftSettingFirstPublishedAndUpdatedAt() {
+		Product product = Product.create(validData(), CLOCK);
+		Instant later = NOW.plusSeconds(60);
+
+		product.publish(clockAt(later));
+
+		assertThat(product.getStatus()).isEqualTo(PublicationStatus.PUBLISHED);
+		assertThat(product.getFirstPublishedAt()).isEqualTo(later);
+		assertThat(product.getUpdatedAt()).isEqualTo(later);
+		assertThat(product.getCreatedAt()).isEqualTo(NOW);
+	}
+
+	@Test
+	@DisplayName("FR-014 / FR-015: unpublish deja UNPUBLISHED, conserva firstPublishedAt y actualiza updatedAt")
+	void shouldUnpublishKeepingFirstPublishedAt() {
+		Product product = Product.create(validData(), CLOCK);
+		Instant published = NOW.plusSeconds(60);
+		Instant unpublished = NOW.plusSeconds(120);
+		product.publish(clockAt(published));
+
+		product.unpublish(clockAt(unpublished));
+
+		assertThat(product.getStatus()).isEqualTo(PublicationStatus.UNPUBLISHED);
+		assertThat(product.getFirstPublishedAt()).isEqualTo(published);
+		assertThat(product.getUpdatedAt()).isEqualTo(unpublished);
+	}
+
+	@Test
+	@DisplayName("FR-015: republicar conserva la firstPublishedAt original y actualiza updatedAt")
+	void shouldRepublishKeepingOriginalFirstPublishedAt() {
+		Product product = Product.create(validData(), CLOCK);
+		Instant published = NOW.plusSeconds(60);
+		Instant republished = NOW.plusSeconds(180);
+		product.publish(clockAt(published));
+		product.unpublish(clockAt(NOW.plusSeconds(120)));
+
+		product.publish(clockAt(republished));
+
+		assertThat(product.getStatus()).isEqualTo(PublicationStatus.PUBLISHED);
+		assertThat(product.getFirstPublishedAt()).isEqualTo(published);
+		assertThat(product.getUpdatedAt()).isEqualTo(republished);
+	}
+
+	@Test
+	@DisplayName("FR-014: unpublish de DRAFT lanza IllegalStateException sin cambiar estado ni fechas")
+	void shouldRejectUnpublishOfDraftWithoutChanges() {
+		Product product = Product.create(validData(), CLOCK);
+		List<Object> untouched = stateOf(product);
+
+		assertThatIllegalStateException().isThrownBy(() -> product.unpublish(clockAt(NOW.plusSeconds(60))));
+
+		assertThat(stateOf(product)).isEqualTo(untouched);
+	}
+
+	@Test
+	@DisplayName("FR-014: publish de PUBLISHED lanza IllegalStateException sin cambiar estado ni fechas")
+	void shouldRejectPublishOfPublishedWithoutChanges() {
+		Product product = Product.create(validData(), CLOCK);
+		product.publish(clockAt(NOW.plusSeconds(60)));
+		List<Object> untouched = stateOf(product);
+
+		assertThatIllegalStateException().isThrownBy(() -> product.publish(clockAt(NOW.plusSeconds(120))));
+
+		assertThat(stateOf(product)).isEqualTo(untouched);
+	}
+
+	@Test
+	@DisplayName("FR-014: unpublish de UNPUBLISHED lanza IllegalStateException sin cambiar estado ni fechas")
+	void shouldRejectUnpublishOfUnpublishedWithoutChanges() {
+		Product product = Product.create(validData(), CLOCK);
+		product.publish(clockAt(NOW.plusSeconds(60)));
+		product.unpublish(clockAt(NOW.plusSeconds(120)));
+		List<Object> untouched = stateOf(product);
+
+		assertThatIllegalStateException().isThrownBy(() -> product.unpublish(clockAt(NOW.plusSeconds(180))));
+
+		assertThat(stateOf(product)).isEqualTo(untouched);
+	}
+
+	private static Clock clockAt(Instant instant) {
+		return Clock.fixed(instant, ZoneOffset.UTC);
+	}
+
+	private static List<Object> stateOf(Product product) {
+		return Arrays.asList(product.getStatus(), product.getCreatedAt(), product.getUpdatedAt(),
+				product.getFirstPublishedAt());
 	}
 
 	private static Arguments invalid(String name, UnaryOperator<Builder> mutation) {
