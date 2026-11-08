@@ -28,6 +28,8 @@ mangateca:
     refresh-token-ttl: P7D
     refresh-cookie:
       same-site: Strict
+  inventory:
+    low-stock-threshold: 5
 
 management:
   endpoints:
