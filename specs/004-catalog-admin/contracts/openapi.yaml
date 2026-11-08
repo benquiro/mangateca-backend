@@ -6,6 +6,13 @@
 # El contrato publico de la 003 NO cambia (FR-023): mismas rutas, parametros, claves de orden y
 # campos. Internamente, la clave publica `createdAt` pasa a ordenar por la fecha de primera
 # publicacion (FR-015).
+# Divergencias aceptadas nuevas (contraste con /v3/api-docs el 2026-11-08, T069):
+#  - Seguridad: las operaciones admin heredan el bearerAuth global del generado (sin `security`
+#    propio); las 8 rutas publicas de la 003 declaran `security: []`.
+#  - `ProductType` y `PublicationStatus` se generan como enums en linea, no como esquemas; los
+#    esquemas de pagina del admin se llaman PageResponseAdminProductSummaryResponse,
+#    PageResponseNamedResponse y PageResponseSeriesResponse.
+#  - El `id` de ruta se genera como parametro de cada operacion, no a nivel de la ruta.
 openapi: 3.1.0
 info:
   title: Mangateca API - Catalog Admin

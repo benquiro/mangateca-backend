@@ -3,6 +3,11 @@ package com.mangateca.api.catalog.web;
 import com.mangateca.api.catalog.application.ProductAdminService;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
@@ -10,6 +15,7 @@ import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +46,8 @@ public class AdminProductController {
 
 	@GetMapping
 	@Operation(operationId = "adminListProducts", summary = "Listar productos de todos los estados")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
 	public PageResponse<AdminProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request,
 			@RequestParam(required = false) @Nullable PublicationStatus status) {
 		return PageResponse.from(this.service.list(request.toCriteria(), status, request.toPageable())
@@ -48,6 +56,9 @@ public class AdminProductController {
 
 	@GetMapping("/{id}")
 	@Operation(operationId = "adminGetProduct", summary = "Obtener el detalle administrativo de un producto")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
 	public AdminProductDetailResponse get(@PathVariable UUID id) {
 		return this.mapper.toAdminDetail(this.service.get(id));
 	}
@@ -55,12 +66,20 @@ public class AdminProductController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(operationId = "adminCreateProduct", summary = "Crear un producto en DRAFT")
+	@AdminErrorResponses
+	@ApiResponse(responseCode = "409", description = "ISBN o número de volumen ya usados (isbn-already-in-use, volume-already-in-use)",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse create(@Valid @RequestBody AdminProductRequest request) {
 		return this.mapper.toAdminDetail(this.service.create(request.toCommand()));
 	}
 
 	@PutMapping("/{id}")
 	@Operation(operationId = "adminReplaceProduct", summary = "Reemplazar un producto con control de versión")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	@ApiResponse(responseCode = "409", description = "Versión desactualizada, ISBN o volumen duplicados (stale-version, isbn-already-in-use, volume-already-in-use)",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse replace(@PathVariable UUID id,
 			@Validated({ Default.class, AdminProductRequest.OnReplace.class }) @RequestBody AdminProductRequest request) {
 		Long version = request.version();
@@ -69,6 +88,11 @@ public class AdminProductController {
 
 	@PutMapping("/{id}/status")
 	@Operation(operationId = "adminChangeProductStatus", summary = "Cambiar el estado de publicación de un producto")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	@ApiResponse(responseCode = "409", description = "Versión desactualizada o transición no permitida (stale-version, status-transition-not-allowed)",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse changeStatus(@PathVariable UUID id,
 			@Valid @RequestBody AdminProductStatusRequest request) {
 		return this.mapper.toAdminDetail(this.service.changeStatus(id, request.status(),
@@ -77,8 +101,15 @@ public class AdminProductController {
 
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(operationId = "adminDeleteProduct", summary = "Eliminar un producto en DRAFT")
-	public void delete(@PathVariable UUID id, @Valid @ModelAttribute AdminVersionParam params) {
+	@Operation(operationId = "adminDeleteProduct", summary = "Eliminar un producto en DRAFT",
+			parameters = @Parameter(name = "version", in = ParameterIn.QUERY, required = true,
+					description = "Versión vigente del producto. Omitirla produce 400 con `errors[].field = version`.",
+					schema = @Schema(type = "integer", format = "int64", minimum = "0")))
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	@ApiResponse(responseCode = "409", description = "Versión desactualizada o producto no eliminable (stale-version, product-not-deletable)",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public void delete(@PathVariable UUID id, @Parameter(hidden = true) @Valid @ModelAttribute AdminVersionParam params) {
 		this.service.delete(id, Objects.requireNonNull(params.version()));
 	}
 

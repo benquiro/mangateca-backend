@@ -107,6 +107,29 @@ las puede crear el dueño de la base de datos; si el usuario de la aplicación n
 superusuario debe crearlas antes del primer arranque. En local (`postgres:18` de
 `compose.yaml`) no hace falta nada.
 
+## Administración del catálogo
+
+Requiere token con rol ADMIN (sin token responde 401; con otro rol, 403). Las altas, reemplazos
+(`PUT`) y bajas validan la versión del recurso cuando aplica y responden 409 ante conflictos.
+Los listados son paginados con el mismo máximo de 100 que el catálogo público.
+
+| Ruta | Descripción | Rol |
+|------|-------------|-----|
+| `GET /api/v1/admin/products` | Listado de productos (también borradores) con filtro por estado y orden | ADMIN |
+| `POST /api/v1/admin/products` | Crea un producto en borrador | ADMIN |
+| `GET /api/v1/admin/products/{id}` | Detalle de un producto, publicado o no | ADMIN |
+| `PUT /api/v1/admin/products/{id}` | Reemplaza un producto (con control de versión) | ADMIN |
+| `DELETE /api/v1/admin/products/{id}` | Elimina un producto en borrador (409 si no lo es) | ADMIN |
+| `PUT /api/v1/admin/products/{id}/status` | Publica o despublica un producto | ADMIN |
+| `GET`, `POST /api/v1/admin/authors` | Lista y crea autores | ADMIN |
+| `GET`, `PUT`, `DELETE /api/v1/admin/authors/{id}` | Consulta, reemplaza y elimina un autor | ADMIN |
+| `GET`, `POST /api/v1/admin/publishers` | Lista y crea editoriales | ADMIN |
+| `GET`, `PUT`, `DELETE /api/v1/admin/publishers/{id}` | Consulta, reemplaza y elimina una editorial | ADMIN |
+| `GET`, `POST /api/v1/admin/genres` | Lista y crea géneros | ADMIN |
+| `GET`, `PUT`, `DELETE /api/v1/admin/genres/{id}` | Consulta, reemplaza y elimina un género | ADMIN |
+| `GET`, `POST /api/v1/admin/series` | Lista y crea series | ADMIN |
+| `GET`, `PUT`, `DELETE /api/v1/admin/series/{id}` | Consulta, reemplaza y elimina una serie | ADMIN |
+
 ## Pruebas
 
 ```bash

@@ -140,6 +140,50 @@ class AdminPublicVisibilityIT {
 		assertThat(get("/api/v1/products").getResponseBody()).contains("Producto Republicado");
 	}
 
+	@Test
+	@DisplayName("US7 Escenario 3 / FR-023 / SC-006: el catalogo publico no expone claves administrativas de un producto creado y publicado por la API admin")
+	void shouldNotExposeAdminKeysInPublicCatalog() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID series = this.data.series("Serie", "Descripcion");
+		String body = """
+				{"title":"Producto Admin","type":"MANGA","synopsis":"Sinopsis","authorIds":["%s"],"publisherId":"%s",\
+				"genreIds":["%s"],"language":"es","pageCount":192,"publicationDate":"2024-01-15","price":9990,\
+				"coverUrl":"https://covers.example/cover.jpg","seriesId":"%s","volumeNumber":1}
+				""".formatted(author, publisher, genre, series);
+		EntityExchangeResult<String> created = this.client.post()
+			.uri("/api/v1/admin/products")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(body)
+			.exchange()
+			.returnResult(String.class);
+		assertThat(created.getStatus().value()).isEqualTo(201);
+		UUID id = UUID.fromString(json(created).path("id").asString());
+		assertThat(changeStatus(id, "PUBLISHED", json(created).path("version").asLong()).getStatus().value())
+			.isEqualTo(200);
+
+		for (String uri : List.of("/api/v1/products", "/api/v1/products/" + id,
+				"/api/v1/series/" + series + "/volumes")) {
+			EntityExchangeResult<String> response = get(uri);
+			assertThat(response.getStatus().value()).as(uri).isEqualTo(200);
+			assertThat(response.getResponseBody()).as(uri).contains("Producto Admin");
+			assertNoAdminKeys(json(response), uri);
+		}
+	}
+
+	private static void assertNoAdminKeys(JsonNode node, String uri) {
+		if (node.isObject()) {
+			for (String key : List.of("status", "version", "createdAt", "updatedAt", "firstPublishedAt")) {
+				assertThat(node.has(key)).as(uri + " no debe contener la clave " + key).isFalse();
+			}
+		}
+		for (JsonNode child : node) {
+			assertNoAdminKeys(child, uri);
+		}
+	}
+
 	private static String withoutInstance(EntityExchangeResult<String> result) {
 		ObjectNode node = (ObjectNode) MAPPER.readTree(result.getResponseBody());
 		node.remove("instance");
