@@ -101,6 +101,9 @@ class DraftDeletionCascadeIT {
 		assertThat(get("/api/v1/admin/products/" + id + "/stock-movements").getStatus().value()).isEqualTo(404);
 		assertThat(this.inventory.findStock(id)).isEmpty();
 		assertThat(this.inventory.countMovements(id)).isZero();
+		EntityExchangeResult<String> levels = get("/api/v1/admin/stock-levels");
+		assertThat(levels.getStatus().value()).isEqualTo(200);
+		assertThat(levels.getResponseBody()).doesNotContain(id.toString());
 	}
 
 	@Test
