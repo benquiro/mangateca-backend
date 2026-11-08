@@ -68,6 +68,20 @@ class InventoryNotFoundIT {
 	}
 
 	@Test
+	@DisplayName("US3 / FR-011: el historial de un producto inexistente responde 404 igual que el catálogo")
+	void shouldReturnCatalogNotFoundForUnknownProductHistory() {
+		UUID unknown = UUID.randomUUID();
+
+		EntityExchangeResult<String> history = get("/api/v1/admin/products/" + unknown + "/stock-movements");
+		EntityExchangeResult<String> catalog = get("/api/v1/admin/products/" + unknown);
+
+		assertThat(history.getStatus().value()).isEqualTo(404);
+		assertThat(history.getResponseHeaders().getContentType()).isNotNull()
+			.matches(type -> type.isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+		assertThat(withoutInstance(history)).isEqualTo(withoutInstance(catalog));
+	}
+
+	@Test
 	@DisplayName("Edge Cases: un cuerpo inválido sobre un producto inexistente responde 400 (se valida antes de buscar)")
 	void shouldValidateBodyBeforeLookingUpProduct() {
 		EntityExchangeResult<String> adjustment = post(UUID.randomUUID(), "{}");
