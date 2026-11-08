@@ -131,6 +131,24 @@ public class ProductAdminService {
 		}
 	}
 
+	public void delete(UUID id, long version) {
+		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
+		Long current = product.getVersion();
+		if (current == null || current != version) {
+			throw new StaleProductVersionException();
+		}
+		if (!product.isDeletable()) {
+			throw new ProductNotDeletableException();
+		}
+		try {
+			productRepository.delete(product);
+			productRepository.flush();
+		}
+		catch (ObjectOptimisticLockingFailureException ex) {
+			throw new StaleProductVersionException();
+		}
+	}
+
 	private ProductData resolve(ProductCommand command) {
 		List<UnknownReferenceException.FieldError> errors = new ArrayList<>();
 		Set<Author> authors = findAll(command.authorIds(), authorRepository::findAllById, Author::getId, "authorIds",

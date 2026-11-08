@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -72,6 +73,13 @@ public class AdminProductController {
 			@Valid @RequestBody AdminProductStatusRequest request) {
 		return this.mapper.toAdminDetail(this.service.changeStatus(id, request.status(),
 				Objects.requireNonNull(request.version())));
+	}
+
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "adminDeleteProduct", summary = "Eliminar un producto en DRAFT")
+	public void delete(@PathVariable UUID id, @Valid @ModelAttribute AdminVersionParam params) {
+		this.service.delete(id, Objects.requireNonNull(params.version()));
 	}
 
 }

@@ -275,6 +275,33 @@ class ProductTests {
 		assertThat(stateOf(product)).isEqualTo(untouched);
 	}
 
+	@Test
+	@DisplayName("US6 / FR-020: un producto DRAFT es eliminable")
+	void shouldBeDeletableWhenDraft() {
+		Product product = Product.create(validData(), CLOCK);
+
+		assertThat(product.isDeletable()).isTrue();
+	}
+
+	@Test
+	@DisplayName("US6 / FR-020: un producto PUBLISHED no es eliminable")
+	void shouldNotBeDeletableWhenPublished() {
+		Product product = Product.create(validData(), CLOCK);
+		product.publish(clockAt(NOW.plusSeconds(60)));
+
+		assertThat(product.isDeletable()).isFalse();
+	}
+
+	@Test
+	@DisplayName("US6 / FR-020: un producto UNPUBLISHED no es eliminable")
+	void shouldNotBeDeletableWhenUnpublished() {
+		Product product = Product.create(validData(), CLOCK);
+		product.publish(clockAt(NOW.plusSeconds(60)));
+		product.unpublish(clockAt(NOW.plusSeconds(120)));
+
+		assertThat(product.isDeletable()).isFalse();
+	}
+
 	private static Clock clockAt(Instant instant) {
 		return Clock.fixed(instant, ZoneOffset.UTC);
 	}
