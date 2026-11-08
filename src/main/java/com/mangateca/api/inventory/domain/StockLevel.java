@@ -5,9 +5,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 
 /** Stock de un producto: una fila por producto, con bloqueo optimista propio (independiente del producto). */
 @Entity
@@ -48,6 +50,25 @@ public class StockLevel {
 	/** Stock recién creado: cantidad 0 y versión 0. */
 	static StockLevel initial(UUID productId, Instant at) {
 		return new StockLevel(productId, 0, 0L, at);
+	}
+
+	/**
+	 * Aplica un ajuste y devuelve su movimiento, con la versión que tendrá el stock tras guardarse. Si algo falla no
+	 * modifica nada: {@link IllegalArgumentException} (delta 0, fuera de ±{@value #MAX_ADJUSTMENT}, signo incompatible
+	 * o nota demasiado larga) o {@link InsufficientStockException} (resultado bajo cero).
+	 */
+	public StockMovement adjust(AdjustmentReason reason, int delta, @Nullable String note, AdminRef by, Clock clock) {
+		if (delta == 0 || Math.abs(delta) > MAX_ADJUSTMENT || !reason.accepts(delta)) {
+			throw new IllegalArgumentException("delta no válido para el motivo");
+		}
+		String normalizedNote = StockMovement.normalizeNote(note);
+		int result = Math.addExact(quantity, delta);
+		if (result < 0) {
+			throw new InsufficientStockException();
+		}
+		this.quantity = result;
+		this.updatedAt = clock.instant();
+		return StockMovement.record(this, delta, reason, normalizedNote, by, updatedAt, version + 1);
 	}
 
 	/** Indica si la cantidad es menor o igual que el umbral de stock bajo. */
