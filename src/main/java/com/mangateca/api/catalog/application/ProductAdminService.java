@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.application;
 
+import com.mangateca.api.catalog.ProductCreated;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.Genre;
@@ -25,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -53,15 +55,18 @@ public class ProductAdminService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public ProductAdminService(ProductRepository productRepository, AuthorRepository authorRepository,
 			GenreRepository genreRepository, PublisherRepository publisherRepository,
-			SeriesRepository seriesRepository, Clock clock) {
+			SeriesRepository seriesRepository, Clock clock, ApplicationEventPublisher events) {
 		this.productRepository = productRepository;
 		this.authorRepository = authorRepository;
 		this.genreRepository = genreRepository;
 		this.publisherRepository = publisherRepository;
 		this.seriesRepository = seriesRepository;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -80,12 +85,15 @@ public class ProductAdminService {
 		ProductData data = resolve(command);
 		Product product = Product.create(data, clock);
 		checkUniqueness(product.getIsbn(), product.getSeries(), product.getVolumeNumber(), product.getId());
+		Product saved;
 		try {
-			return productRepository.saveAndFlush(product);
+			saved = productRepository.saveAndFlush(product);
 		}
 		catch (DataIntegrityViolationException ex) {
 			throw translate(ex);
 		}
+		events.publishEvent(new ProductCreated(saved.getId(), saved.getCreatedAt()));
+		return saved;
 	}
 
 	public Product replace(UUID id, long version, ProductCommand command) {

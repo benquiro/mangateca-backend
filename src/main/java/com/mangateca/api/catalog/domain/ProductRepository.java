@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -14,6 +15,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpecificationExecutor<Product> {
 
@@ -37,6 +40,15 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsByIdAndStatus(UUID id, PublicationStatus status);
+
+	/** Proyección sin grafo de los productos existentes entre {@code ids} (fachada {@code CatalogProducts}). */
+	@Query("select new com.mangateca.api.catalog.domain.ProductHeader(p.id, p.title, p.status, p.createdAt) "
+			+ "from Product p where p.id in :ids")
+	List<ProductHeader> findHeadersByIdIn(@Param("ids") Collection<UUID> ids);
+
+	/** IDs de los productos en un estado (fachada {@code CatalogProducts}). */
+	@Query("select p.id from Product p where p.status = :status")
+	Set<UUID> findIdsByStatus(@Param("status") PublicationStatus status);
 
 	/**
 	 * Página de productos en dos pasos: primero la página de IDs (orden y total en BD) y después las entidades con su

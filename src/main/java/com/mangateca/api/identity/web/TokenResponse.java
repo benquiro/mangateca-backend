@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /** Respuesta de login; el refresh token va solo en cookie. */
 public record TokenResponse(
     @Schema(
-            description = "JWT RS256 con claims `sub`, `roles`, `iss`, `iat`, `exp`.",
+            description = "JWT RS256 con claims `sub`, `roles`, `email`, `iss`, `iat`, `exp`.",
             requiredMode = Schema.RequiredMode.REQUIRED)
         @JsonProperty("access_token")
         String accessToken,

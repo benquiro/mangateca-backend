@@ -30,12 +30,13 @@ public class AccessTokenIssuer {
     this.clock = clock;
   }
 
-  public IssuedAccessToken issue(UUID userId, Role role) {
+  public IssuedAccessToken issue(UUID userId, Role role, String email) {
     Instant issuedAt = clock.instant();
     JwtClaimsSet.Builder claims =
         JwtClaimsSet.builder()
             .subject(userId.toString())
             .claim("roles", List.of(role.name()))
+            .claim("email", email)
             .issuedAt(issuedAt)
             .expiresAt(issuedAt.plus(properties.accessTokenTtl()));
     String issuer = properties.jwt().issuer();
