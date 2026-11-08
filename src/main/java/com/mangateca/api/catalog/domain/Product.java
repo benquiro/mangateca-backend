@@ -51,6 +51,28 @@ public class Product {
 		return product;
 	}
 
+	public void publish(Clock clock) {
+		requireTransition(PublicationStatus.PUBLISHED);
+		Instant now = clock.instant();
+		this.status = PublicationStatus.PUBLISHED;
+		if (this.firstPublishedAt == null) {
+			this.firstPublishedAt = now;
+		}
+		this.updatedAt = now;
+	}
+
+	public void unpublish(Clock clock) {
+		requireTransition(PublicationStatus.UNPUBLISHED);
+		this.status = PublicationStatus.UNPUBLISHED;
+		this.updatedAt = clock.instant();
+	}
+
+	private void requireTransition(PublicationStatus target) {
+		if (!status.canTransitionTo(target)) {
+			throw new IllegalStateException("cannot transition from " + status + " to " + target);
+		}
+	}
+
 	public void replace(ProductData data, Clock clock) {
 		apply(data);
 		this.updatedAt = clock.instant();

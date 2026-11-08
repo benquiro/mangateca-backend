@@ -16,6 +16,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,6 +38,7 @@ import com.mangateca.api.catalog.domain.Money;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductData;
 import com.mangateca.api.catalog.domain.ProductType;
+import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.support.CatalogFixtures;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import tools.jackson.databind.JsonNode;
@@ -223,6 +226,81 @@ class ProductAdminIT {
 		EntityExchangeResult<String> result = put(id, replaceBody(f, "Volumen 3 editado", 9990, f.isbn(), series, 3, 0));
 
 		assertThat(result.getStatus().value()).isEqualTo(200);
+	}
+
+	@Test
+	@DisplayName("US4 Escenario 1 / FR-014: publicar un DRAFT responde 200 con firstPublishedAt y el producto aparece en el catalogo publico")
+	void shouldPublishDraftAndExposeItInPublicCatalog() {
+		UUID id = draftProduct("Borrador a publicar");
+
+		EntityExchangeResult<String> result = changeStatus(id, "PUBLISHED", 0);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		JsonNode published = json(result);
+		assertThat(published.path("status").asString()).isEqualTo("PUBLISHED");
+		assertThat(published.path("firstPublishedAt").isNull()).isFalse();
+		assertThat(published.path("firstPublishedAt").isMissingNode()).isFalse();
+		assertThat(get("/api/v1/products").getResponseBody()).contains("Borrador a publicar");
+		assertThat(get("/api/v1/products/" + id).getStatus().value()).isEqualTo(200);
+	}
+
+	@ParameterizedTest(name = "{0} -> {1}")
+	@CsvSource({ "PUBLISHED,DRAFT", "PUBLISHED,PUBLISHED", "UNPUBLISHED,DRAFT", "DRAFT,UNPUBLISHED" })
+	@DisplayName("US4 Escenario 5 / FR-014 / FR-017: transicion prohibida responde 409 status-transition-not-allowed sin cambiar la BD")
+	void shouldReturn409AndKeepStateWhenTransitionIsNotAllowed(PublicationStatus from, String target) {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID id = this.data.product("Producto transicion", publisher).status(from).insert();
+
+		EntityExchangeResult<String> result = changeStatus(id, target, 0);
+
+		assertThat(result.getStatus().value()).isEqualTo(409);
+		assertThat(json(result).path("type").asString())
+			.isEqualTo("urn:mangateca:problem:status-transition-not-allowed");
+		assertThat(storedState(id)).isEqualTo(from.name() + "/0");
+	}
+
+	@Test
+	@DisplayName("US4 Escenario 6 / FR-011 / FR-017: publicar con version obsoleta responde 409 stale-version y sigue DRAFT")
+	void shouldReturn409StaleVersionWhenPublishingWithOutdatedVersion() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID id = this.data.product("Borrador", publisher)
+			.status(PublicationStatus.DRAFT)
+			.authors(author)
+			.genres(genre)
+			.insert();
+		Fixture f = new Fixture(id, publisher, author, genre, null);
+		assertThat(put(id, replaceBody(f, "Borrador editado", 9990, null, null, null, 0)).getStatus().value())
+			.isEqualTo(200);
+
+		EntityExchangeResult<String> result = changeStatus(id, "PUBLISHED", 0);
+
+		assertThat(result.getStatus().value()).isEqualTo(409);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:stale-version");
+		assertThat(storedState(id)).startsWith("DRAFT/");
+	}
+
+	private UUID draftProduct(String title) {
+		UUID publisher = this.data.publisher("Editorial " + title);
+		return this.data.product(title, publisher).status(PublicationStatus.DRAFT).insert();
+	}
+
+	private String storedState(UUID id) {
+		return this.jdbc.sql("SELECT status || '/' || version FROM products WHERE id = :id")
+			.param("id", id)
+			.query(String.class)
+			.single();
+	}
+
+	private EntityExchangeResult<String> changeStatus(UUID id, String status, long version) {
+		return this.client.method(HttpMethod.PUT)
+			.uri(PRODUCTS + "/" + id + "/status")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"status\":\"" + status + "\",\"version\":" + version + "}")
+			.exchange()
+			.returnResult(String.class);
 	}
 
 	private record Fixture(UUID id, UUID publisher, UUID author, UUID genre, String isbn) {
