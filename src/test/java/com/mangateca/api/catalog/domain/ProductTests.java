@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class ProductTests {
 
@@ -118,6 +121,74 @@ class ProductTests {
 
 		assertThat(product.getVolumeNumber()).isEqualTo(1);
 		assertThat(product.getIsbn()).isNull();
+	}
+
+	@Test
+	@DisplayName("FR-010 / FR-013: replace reemplaza datos y colecciones, actualiza updatedAt y conserva identidad y estado")
+	void shouldReplaceAllDataKeepingIdentityAndStatus() {
+		Product product = Product.create(validData(), CLOCK);
+		Instant firstPublished = Instant.parse("2026-03-11T08:00:00Z");
+		ReflectionTestUtils.setField(product, "status", PublicationStatus.PUBLISHED);
+		ReflectionTestUtils.setField(product, "firstPublishedAt", firstPublished);
+		UUID id = product.getId();
+		Instant later = NOW.plusSeconds(3600);
+		Publisher newPublisher = Publisher.create("Panini");
+		Author newAuthor = Author.create("Akira Toriyama");
+		Genre newGenre = Genre.create("Aventura");
+		Series newSeries = Series.create("Dragon Ball", "Serie");
+		ProductData data = builder().type(ProductType.COMIC)
+			.title("Dragon Ball 1")
+			.synopsis("Goku crece.")
+			.authors(Set.of(newAuthor))
+			.publisher(newPublisher)
+			.genres(Set.of(newGenre))
+			.isbn(new Isbn("9784088820125"))
+			.language("Inglés")
+			.pageCount(150)
+			.publicationDate(LocalDate.of(2021, 5, 1))
+			.price(Money.clp(12990))
+			.coverUrl("https://cdn.example.com/db.jpg")
+			.series(newSeries)
+			.volumeNumber(1)
+			.build();
+
+		product.replace(data, Clock.offset(CLOCK, Duration.ofHours(1)));
+
+		assertThat(product.getType()).isEqualTo(ProductType.COMIC);
+		assertThat(product.getTitle()).isEqualTo("Dragon Ball 1");
+		assertThat(product.getSynopsis()).isEqualTo("Goku crece.");
+		assertThat(product.getAuthors()).containsExactly(newAuthor);
+		assertThat(product.getPublisher()).isSameAs(newPublisher);
+		assertThat(product.getGenres()).containsExactly(newGenre);
+		assertThat(product.getIsbn()).isEqualTo(new Isbn("9784088820125"));
+		assertThat(product.getLanguage()).isEqualTo("Inglés");
+		assertThat(product.getPageCount()).isEqualTo(150);
+		assertThat(product.getPublicationDate()).isEqualTo(LocalDate.of(2021, 5, 1));
+		assertThat(product.getPrice()).isEqualTo(Money.clp(12990));
+		assertThat(product.getCoverUrl()).isEqualTo("https://cdn.example.com/db.jpg");
+		assertThat(product.getSeries()).isSameAs(newSeries);
+		assertThat(product.getVolumeNumber()).isEqualTo(1);
+		assertThat(product.getUpdatedAt()).isEqualTo(later);
+		assertThat(product.getId()).isEqualTo(id);
+		assertThat(product.getStatus()).isEqualTo(PublicationStatus.PUBLISHED);
+		assertThat(product.getCreatedAt()).isEqualTo(NOW);
+		assertThat(product.getFirstPublishedAt()).isEqualTo(firstPublished);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("invalidData")
+	@DisplayName("FR-007 / FR-010: replace con datos inválidos lanza IllegalArgumentException y deja el producto intacto")
+	void shouldLeaveProductIntactWhenReplaceDataIsInvalid(String caseName, UnaryOperator<Builder> mutation) {
+		ProductData original = validData();
+		Product product = Product.create(original, CLOCK);
+		Product untouched = Product.create(original, CLOCK);
+		ReflectionTestUtils.setField(untouched, "id", product.getId());
+		ProductData invalid = mutation.apply(builder().title("Título nuevo").price(Money.clp(1))).build();
+
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> product.replace(invalid, Clock.offset(CLOCK, Duration.ofHours(1))));
+
+		assertThat(product).usingRecursiveComparison().isEqualTo(untouched);
 	}
 
 	private static Arguments invalid(String name, UnaryOperator<Builder> mutation) {

@@ -4,6 +4,7 @@ import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.GenreRepository;
+import com.mangateca.api.catalog.domain.Isbn;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductData;
 import com.mangateca.api.catalog.domain.ProductRepository;
@@ -20,7 +21,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,9 +62,29 @@ public class ProductAdminService {
 	public Product create(ProductCommand command) {
 		ProductData data = resolve(command);
 		Product product = Product.create(data, clock);
-		checkUniqueness(product);
+		checkUniqueness(product.getIsbn(), product.getSeries(), product.getVolumeNumber(), product.getId());
 		try {
 			return productRepository.saveAndFlush(product);
+		}
+		catch (DataIntegrityViolationException ex) {
+			throw translate(ex);
+		}
+	}
+
+	public Product replace(UUID id, long version, ProductCommand command) {
+		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
+		Long current = product.getVersion();
+		if (current == null || current != version) {
+			throw new StaleProductVersionException();
+		}
+		ProductData data = resolve(command);
+		checkUniqueness(data.isbn(), data.series(), data.volumeNumber(), id);
+		try {
+			product.replace(data, clock);
+			return productRepository.saveAndFlush(product);
+		}
+		catch (ObjectOptimisticLockingFailureException ex) {
+			throw new StaleProductVersionException();
 		}
 		catch (DataIntegrityViolationException ex) {
 			throw translate(ex);
@@ -103,14 +126,12 @@ public class ProductAdminService {
 		return new LinkedHashSet<>(found);
 	}
 
-	private void checkUniqueness(Product product) {
-		if (product.getIsbn() != null && productRepository.existsByIsbnAndIdNot(product.getIsbn(), product.getId())) {
+	private void checkUniqueness(@Nullable Isbn isbn, @Nullable Series series, @Nullable Integer volume, UUID id) {
+		if (isbn != null && productRepository.existsByIsbnAndIdNot(isbn, id)) {
 			throw new IsbnAlreadyInUseException();
 		}
-		Series series = product.getSeries();
-		Integer volume = product.getVolumeNumber();
 		if (series != null && volume != null
-				&& productRepository.existsBySeriesIdAndVolumeNumberAndIdNot(series.getId(), volume, product.getId())) {
+				&& productRepository.existsBySeriesIdAndVolumeNumberAndIdNot(series.getId(), volume, id)) {
 			throw new VolumeAlreadyInUseException();
 		}
 	}
