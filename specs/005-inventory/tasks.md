@@ -91,7 +91,7 @@ description: "Task list for 005-inventory"
 
 **Purpose**: esqueleto del módulo nuevo `inventory`.
 
-- [ ] T001 [CODE] Crear el módulo: `package-info.java` raíz con `@NullMarked @ApplicationModule(displayName = "Inventory", allowedDependencies = "catalog")` y `package-info.java` con `@NullMarked` en `domain`, `application`, `web` y `config` (mismo formato que `catalog/package-info.java`). Sin dependencias Maven nuevas ni ADR. — `main/package-info.java`, `main/domain/package-info.java`, `main/application/package-info.java`, `main/web/package-info.java`, `main/config/package-info.java` — plan «Structure Decision»; research R1; Constitución I
+- [X] T001 [CODE] Crear el módulo: `package-info.java` raíz con `@NullMarked @ApplicationModule(displayName = "Inventory", allowedDependencies = "catalog")` y `package-info.java` con `@NullMarked` en `domain`, `application`, `web` y `config` (mismo formato que `catalog/package-info.java`). Sin dependencias Maven nuevas ni ADR. — `main/package-info.java`, `main/domain/package-info.java`, `main/application/package-info.java`, `main/web/package-info.java`, `main/config/package-info.java` — plan «Structure Decision»; research R1; Constitución I
 
 **Checkpoint**: `./mvnw verify` en verde; `ModularityTests` detecta el módulo `Inventory` sin
 violaciones.
