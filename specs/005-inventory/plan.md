@@ -104,7 +104,7 @@ usuario y el resto lo resuelve research.md.
 | V | Anti IDOR/BOLA; identidad del token | `admin_id` = `sub` y `admin_email` = claim `email` del token; el cuerpo no lleva identidad (R10). El stock no es un recurso por usuario | ✅ |
 | VI | Tests obligatorios | (1) `ModularityTests` + smoke; (2) invariantes de `StockLevel`/`AdjustmentReason`/`StockMovement` sin Spring; (3) seguridad: admin anónimo 401 y CUSTOMER 403 con cuerpo válido e inválido, disponibilidad anónima permitida y `POST` anónimo denegado; (4) flujo feliz de cada endpoint. Más un test por escenario de la spec (R15) | ✅ |
 | VI | Testcontainers; sin H2 | `TestcontainersConfiguration` existente | ✅ |
-| VI | Mocks solo en I/O y aplicación en `@WebMvcTest` | Repositorios, `Clock`, `CatalogProducts` (frontera de módulo, en unitarios de servicio) y la capa de aplicación en `@WebMvcTest`; entidades y records reales | ✅ |
+| VI | Mocks solo en I/O y aplicación en `@WebMvcTest` | Repositorios (incluido `ProductRepository` en los unitarios de servicio, con `CatalogProducts` real), `Clock` y la capa de aplicación en `@WebMvcTest`; entidades y records reales | ✅ |
 | VI | Cero advertencias | Toolchain sin cambios | ✅ |
 | VII | Sin interfaces especulativas | `CatalogProducts` es clase concreta (fachada de módulo; una sola implementación). Interfaces solo de Spring Data | ✅ |
 | VII | Sin patrones GoF por defecto | Motivos con `enum` + `switch`; sin Strategy ni State | ✅ |

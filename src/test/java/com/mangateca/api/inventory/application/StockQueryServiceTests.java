@@ -23,8 +23,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import com.mangateca.api.catalog.CatalogProducts;
-import com.mangateca.api.catalog.ProductSnapshot;
 import com.mangateca.api.catalog.ProductStatus;
+import com.mangateca.api.catalog.domain.ProductHeader;
+import com.mangateca.api.catalog.domain.ProductRepository;
+import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.inventory.config.InventoryProperties;
 import com.mangateca.api.inventory.domain.StockLevelFixtures;
 import com.mangateca.api.inventory.domain.StockLevelRepository;
@@ -35,8 +37,9 @@ class StockQueryServiceTests {
 
 	private static final Pageable PAGE = PageRequest.of(0, 20);
 
+	/** Frontera de I/O del módulo catalog: la fachada {@code CatalogProducts} es real (Constitución VI). */
 	@Mock
-	private CatalogProducts catalogProducts;
+	private ProductRepository productRepository;
 
 	@Mock
 	private StockLevelRepository stockLevels;
@@ -45,7 +48,7 @@ class StockQueryServiceTests {
 	private StockMovementRepository movements;
 
 	private StockQueryService service() {
-		return new StockQueryService(this.catalogProducts, this.stockLevels, this.movements,
+		return new StockQueryService(new CatalogProducts(this.productRepository), this.stockLevels, this.movements,
 				new InventoryProperties(5));
 	}
 
@@ -59,15 +62,15 @@ class StockQueryServiceTests {
 				List.of(StockLevelFixtures.withQuantity(a, 1), StockLevelFixtures.withQuantity(b, 2),
 						StockLevelFixtures.withQuantity(c, 9)),
 				PAGE, 3));
-		given(this.catalogProducts.findAllById(anyCollection())).willReturn(List.of(snapshot(a), snapshot(b),
-				snapshot(c)));
+		given(this.productRepository.findHeadersByIdIn(anyCollection())).willReturn(List.of(header(a), header(b),
+				header(c)));
 
 		Page<StockLevelItem> result = service().list(false, null, PAGE);
 
 		assertThat(result.getContent()).extracting(StockLevelItem::productId).containsExactly(a, b, c);
 		assertThat(result.getContent()).extracting(StockLevelItem::lowStock).containsExactly(true, true, false);
-		Mockito.verify(this.catalogProducts, Mockito.times(1)).findAllById(anyCollection());
-		Mockito.verify(this.catalogProducts, Mockito.never()).findIdsByStatus(any());
+		Mockito.verify(this.productRepository, Mockito.times(1)).findHeadersByIdIn(anyCollection());
+		Mockito.verify(this.productRepository, Mockito.never()).findIdsByStatus(any());
 	}
 
 	@Test
@@ -80,7 +83,7 @@ class StockQueryServiceTests {
 				List.of(StockLevelFixtures.withQuantity(a, 1), StockLevelFixtures.withQuantity(orphan, 2),
 						StockLevelFixtures.withQuantity(c, 3)),
 				PAGE, 3));
-		given(this.catalogProducts.findAllById(anyCollection())).willReturn(List.of(snapshot(c), snapshot(a)));
+		given(this.productRepository.findHeadersByIdIn(anyCollection())).willReturn(List.of(header(c), header(a)));
 
 		Page<StockLevelItem> result = service().list(false, null, PAGE);
 
@@ -90,7 +93,7 @@ class StockQueryServiceTests {
 	@Test
 	@DisplayName("T065: un estado sin productos devuelve página vacía sin consultar el stock")
 	void shouldReturnEmptyPageWithoutQueryingStockWhenStatusHasNoProducts() {
-		given(this.catalogProducts.findIdsByStatus(ProductStatus.DRAFT)).willReturn(Set.of());
+		given(this.productRepository.findIdsByStatus(PublicationStatus.DRAFT)).willReturn(Set.of());
 
 		Page<StockLevelItem> result = service().list(true, ProductStatus.DRAFT, PAGE);
 
@@ -103,7 +106,7 @@ class StockQueryServiceTests {
 	@DisplayName("FR-013: lowStock aplica el umbral configurado y status pasa los IDs del estado")
 	void shouldPassThresholdAndStatusIdsToRepository() {
 		UUID id = UUID.randomUUID();
-		given(this.catalogProducts.findIdsByStatus(ProductStatus.PUBLISHED)).willReturn(Set.of(id));
+		given(this.productRepository.findIdsByStatus(PublicationStatus.PUBLISHED)).willReturn(Set.of(id));
 		given(this.stockLevels.findPage(eq(5), eq(Set.of(id)), eq(PAGE))).willReturn(Page.empty(PAGE));
 
 		service().list(true, ProductStatus.PUBLISHED, PAGE);
@@ -111,8 +114,8 @@ class StockQueryServiceTests {
 		Mockito.verify(this.stockLevels).findPage(5, Set.of(id), PAGE);
 	}
 
-	private static ProductSnapshot snapshot(UUID id) {
-		return new ProductSnapshot(id, "Producto " + id, ProductStatus.PUBLISHED, Instant.parse("2025-01-01T00:00:00Z"));
+	private static ProductHeader header(UUID id) {
+		return new ProductHeader(id, "Producto " + id, PublicationStatus.PUBLISHED, Instant.parse("2025-01-01T00:00:00Z"));
 	}
 
 }
