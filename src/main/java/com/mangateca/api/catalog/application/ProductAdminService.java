@@ -1,0 +1,135 @@
+package com.mangateca.api.catalog.application;
+
+import com.mangateca.api.catalog.domain.Author;
+import com.mangateca.api.catalog.domain.AuthorRepository;
+import com.mangateca.api.catalog.domain.Genre;
+import com.mangateca.api.catalog.domain.GenreRepository;
+import com.mangateca.api.catalog.domain.Product;
+import com.mangateca.api.catalog.domain.ProductData;
+import com.mangateca.api.catalog.domain.ProductRepository;
+import com.mangateca.api.catalog.domain.Publisher;
+import com.mangateca.api.catalog.domain.PublisherRepository;
+import com.mangateca.api.catalog.domain.Series;
+import com.mangateca.api.catalog.domain.SeriesRepository;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Gestión administrativa de productos. */
+@Service
+@Transactional
+@PreAuthorize("hasRole('ADMIN')")
+public class ProductAdminService {
+
+	private static final String UNKNOWN_MESSAGE = "La referencia no existe";
+
+	private final ProductRepository productRepository;
+
+	private final AuthorRepository authorRepository;
+
+	private final GenreRepository genreRepository;
+
+	private final PublisherRepository publisherRepository;
+
+	private final SeriesRepository seriesRepository;
+
+	private final Clock clock;
+
+	public ProductAdminService(ProductRepository productRepository, AuthorRepository authorRepository,
+			GenreRepository genreRepository, PublisherRepository publisherRepository,
+			SeriesRepository seriesRepository, Clock clock) {
+		this.productRepository = productRepository;
+		this.authorRepository = authorRepository;
+		this.genreRepository = genreRepository;
+		this.publisherRepository = publisherRepository;
+		this.seriesRepository = seriesRepository;
+		this.clock = clock;
+	}
+
+	public Product create(ProductCommand command) {
+		ProductData data = resolve(command);
+		Product product = Product.create(data, clock);
+		checkUniqueness(product);
+		try {
+			return productRepository.saveAndFlush(product);
+		}
+		catch (DataIntegrityViolationException ex) {
+			throw translate(ex);
+		}
+	}
+
+	private ProductData resolve(ProductCommand command) {
+		List<UnknownReferenceException.FieldError> errors = new ArrayList<>();
+		Set<Author> authors = findAll(command.authorIds(), authorRepository::findAllById, Author::getId, "authorIds",
+				errors);
+		Set<Genre> genres = findAll(command.genreIds(), genreRepository::findAllById, Genre::getId, "genreIds",
+				errors);
+		Optional<Publisher> publisher = publisherRepository.findById(command.publisherId());
+		if (publisher.isEmpty()) {
+			errors.add(unknown("publisherId"));
+		}
+		Series series = null;
+		UUID seriesId = command.seriesId();
+		if (seriesId != null) {
+			series = seriesRepository.findById(seriesId).orElse(null);
+			if (series == null) {
+				errors.add(unknown("seriesId"));
+			}
+		}
+		if (!errors.isEmpty()) {
+			throw new UnknownReferenceException(errors);
+		}
+		return new ProductData(command.type(), command.title(), command.synopsis(), authors, publisher.orElseThrow(),
+				genres, command.isbn(), command.language(), command.pageCount(), command.publicationDate(),
+				command.price(), command.coverUrl(), series, command.volumeNumber());
+	}
+
+	private static <T> Set<T> findAll(Set<UUID> ids, Function<Set<UUID>, List<T>> finder, Function<T, UUID> idOf,
+			String field, List<UnknownReferenceException.FieldError> errors) {
+		List<T> found = finder.apply(ids);
+		if (new HashSet<>(found.stream().map(idOf).toList()).size() != ids.size()) {
+			errors.add(unknown(field));
+		}
+		return new LinkedHashSet<>(found);
+	}
+
+	private void checkUniqueness(Product product) {
+		if (product.getIsbn() != null && productRepository.existsByIsbnAndIdNot(product.getIsbn(), product.getId())) {
+			throw new IsbnAlreadyInUseException();
+		}
+		Series series = product.getSeries();
+		Integer volume = product.getVolumeNumber();
+		if (series != null && volume != null
+				&& productRepository.existsBySeriesIdAndVolumeNumberAndIdNot(series.getId(), volume, product.getId())) {
+			throw new VolumeAlreadyInUseException();
+		}
+	}
+
+	private RuntimeException translate(DataIntegrityViolationException ex) {
+		String name = ConstraintNames.of(ex).orElse("");
+		return switch (name) {
+			case "products_isbn_uk" -> new IsbnAlreadyInUseException();
+			case "products_series_volume_uk" -> new VolumeAlreadyInUseException();
+			case "products_publisher_id_fkey" -> new UnknownReferenceException(List.of(unknown("publisherId")));
+			case "products_series_id_fkey" -> new UnknownReferenceException(List.of(unknown("seriesId")));
+			case "product_authors_author_id_fkey" -> new UnknownReferenceException(List.of(unknown("authorIds")));
+			case "product_genres_genre_id_fkey" -> new UnknownReferenceException(List.of(unknown("genreIds")));
+			default -> ex;
+		};
+	}
+
+	private static UnknownReferenceException.FieldError unknown(String field) {
+		return new UnknownReferenceException.FieldError(field, UNKNOWN_MESSAGE);
+	}
+
+}

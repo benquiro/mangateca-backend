@@ -22,6 +22,8 @@ public interface CatalogMapper {
 
 	ProductDetailResponse toDetail(Product product);
 
+	AdminProductDetailResponse toAdminDetail(Product product);
+
 	NamedResponse toNamed(Author author);
 
 	NamedResponse toNamed(Publisher publisher);

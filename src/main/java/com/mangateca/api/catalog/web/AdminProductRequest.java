@@ -1,0 +1,50 @@
+package com.mangateca.api.catalog.web;
+
+import com.mangateca.api.catalog.application.ProductCommand;
+import com.mangateca.api.catalog.domain.Isbn;
+import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.domain.Product;
+import com.mangateca.api.catalog.domain.ProductType;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+/** Cuerpo de creación y reemplazo de productos. {@code version} solo es obligatoria en el reemplazo. */
+@ValidSeriesVolume
+public record AdminProductRequest(
+		@NotBlank @Size(max = Product.TITLE_MAX_LENGTH) String title,
+		@NotNull ProductType type,
+		@NotBlank String synopsis,
+		@NotEmpty Set<@NotNull UUID> authorIds,
+		@NotNull UUID publisherId,
+		@NotEmpty Set<@NotNull UUID> genreIds,
+		@Nullable @ValidIsbn String isbn,
+		@NotBlank @Size(max = Product.LANGUAGE_MAX_LENGTH) String language,
+		@NotNull @Positive Integer pageCount,
+		@NotNull LocalDate publicationDate,
+		@NotNull @Positive Long price,
+		@NotBlank @Size(max = Product.COVER_URL_MAX_LENGTH) @Pattern(regexp = Product.COVER_URL_REGEX) String coverUrl,
+		@Nullable UUID seriesId,
+		@Nullable @Positive Integer volumeNumber,
+		@Nullable @NotNull(groups = OnReplace.class) @PositiveOrZero Long version) {
+
+	/** Grupo de validación del reemplazo completo. */
+	public interface OnReplace {
+
+	}
+
+	public ProductCommand toCommand() {
+		Isbn parsed = isbn == null ? null : Isbn.parse(isbn).orElseThrow();
+		return new ProductCommand(type, title, synopsis, authorIds, publisherId, genreIds, parsed, language, pageCount,
+				publicationDate, Money.clp(price), coverUrl, seriesId, volumeNumber);
+	}
+
+}
