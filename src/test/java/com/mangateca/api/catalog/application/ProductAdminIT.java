@@ -174,6 +174,84 @@ class ProductAdminIT {
 		assertThat(isNew).isTrue();
 	}
 
+	@Test
+	@DisplayName("US3 Escenario 2 / FR-010: PUT con price 12990 y version 0 responde 200 y el catalogo publico muestra 12990")
+	void shouldShowNewPriceInPublicCatalogAfterReplace() {
+		Fixture f = publishedFixture();
+
+		EntityExchangeResult<String> result = put(f.id(), replaceBody(f, "Titulo", 12990, f.isbn(), null, null, 0));
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		EntityExchangeResult<String> publicView = get("/api/v1/products/" + f.id());
+		assertThat(publicView.getStatus().value()).isEqualTo(200);
+		assertThat(publicView.getResponseBody()).contains("12990").doesNotContain("9990");
+	}
+
+	@Test
+	@DisplayName("US3 Escenario 3 / FR-012 / FR-013: una edicion valida cambia la version y adelanta updatedAt")
+	void shouldChangeVersionAndAdvanceUpdatedAtOnReplace() {
+		Fixture f = publishedFixture();
+		Instant previousUpdatedAt = this.jdbc.sql("SELECT updated_at FROM products WHERE id = :id")
+			.param("id", f.id())
+			.query(java.sql.Timestamp.class)
+			.single()
+			.toInstant();
+
+		EntityExchangeResult<String> result = put(f.id(), replaceBody(f, "Titulo editado", 12990, f.isbn(), null, null, 0));
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		JsonNode updated = json(result);
+		assertThat(updated.path("version").asLong()).isNotEqualTo(0L);
+		assertThat(Instant.parse(updated.path("updatedAt").asString())).isAfter(previousUpdatedAt);
+	}
+
+	@Test
+	@DisplayName("US3 Escenario 4 / FR-013: editar conservando el mismo ISBN y el mismo volumen de su serie responde 200")
+	void shouldAcceptReplaceKeepingOwnIsbnAndSeriesVolume() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID series = this.data.series("Serie", "Descripcion");
+		UUID id = this.data.product("Volumen 3", publisher)
+			.isbn("9784088820118")
+			.series(series, 3)
+			.authors(author)
+			.genres(genre)
+			.insert();
+		Fixture f = new Fixture(id, publisher, author, genre, "978-4-08-882011-8");
+
+		EntityExchangeResult<String> result = put(id, replaceBody(f, "Volumen 3 editado", 9990, f.isbn(), series, 3, 0));
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+	}
+
+	private record Fixture(UUID id, UUID publisher, UUID author, UUID genre, String isbn) {
+	}
+
+	private Fixture publishedFixture() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID id = this.data.product("Original", publisher).price(9990).authors(author).genres(genre).insert();
+		return new Fixture(id, publisher, author, genre, null);
+	}
+
+	private static String replaceBody(Fixture f, String title, long price, String isbn, UUID series, Integer volume,
+			long version) {
+		String base = body(title, f.publisher(), f.author(), f.genre(), isbn, series, volume);
+		return base.replace("\"price\":9990", "\"price\":" + price).replaceAll("}$", ",\"version\":" + version + "}");
+	}
+
+	private EntityExchangeResult<String> put(UUID id, String body) {
+		return this.client.method(HttpMethod.PUT)
+			.uri(PRODUCTS + "/" + id)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(body)
+			.exchange()
+			.returnResult(String.class);
+	}
+
 	private static String body(String title, UUID publisher, UUID author, UUID genre, String isbn, UUID series,
 			Integer volume) {
 		StringBuilder json = new StringBuilder("{\"type\":\"MANGA\",\"title\":\"").append(title)

@@ -51,6 +51,11 @@ public class Product {
 		return product;
 	}
 
+	public void replace(ProductData data, Clock clock) {
+		apply(data);
+		this.updatedAt = clock.instant();
+	}
+
 	private void apply(ProductData data) {
 		requireNonNull(data.type(), "type");
 		requireNonNull(data.publisher(), "publisher");

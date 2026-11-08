@@ -4,8 +4,14 @@ import com.mangateca.api.catalog.application.ProductAdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
+import java.util.Objects;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -31,6 +37,14 @@ public class AdminProductController {
 	@Operation(operationId = "adminCreateProduct", summary = "Crear un producto en DRAFT")
 	public AdminProductDetailResponse create(@Valid @RequestBody AdminProductRequest request) {
 		return this.mapper.toAdminDetail(this.service.create(request.toCommand()));
+	}
+
+	@PutMapping("/{id}")
+	@Operation(operationId = "adminReplaceProduct", summary = "Reemplazar un producto con control de versión")
+	public AdminProductDetailResponse replace(@PathVariable UUID id,
+			@Validated({ Default.class, AdminProductRequest.OnReplace.class }) @RequestBody AdminProductRequest request) {
+		Long version = request.version();
+		return this.mapper.toAdminDetail(this.service.replace(id, Objects.requireNonNull(version), request.toCommand()));
 	}
 
 }
