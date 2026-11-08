@@ -8,6 +8,8 @@ import com.mangateca.api.catalog.domain.Isbn;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductData;
 import com.mangateca.api.catalog.domain.ProductRepository;
+import com.mangateca.api.catalog.domain.ProductSearchCriteria;
+import com.mangateca.api.catalog.domain.ProductSpecifications;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.domain.PublisherRepository;
@@ -24,6 +26,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -58,6 +62,18 @@ public class ProductAdminService {
 		this.publisherRepository = publisherRepository;
 		this.seriesRepository = seriesRepository;
 		this.clock = clock;
+	}
+
+	@Transactional(readOnly = true)
+	public Page<Product> list(ProductSearchCriteria criteria, @Nullable PublicationStatus status,
+			Pageable pageable) {
+		return productRepository.findPage(
+				ProductSpecifications.matching(criteria).and(ProductSpecifications.hasStatus(status)), pageable);
+	}
+
+	@Transactional(readOnly = true)
+	public Product get(UUID id) {
+		return productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
 	}
 
 	public Product create(ProductCommand command) {

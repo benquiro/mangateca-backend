@@ -2,6 +2,7 @@ package com.mangateca.api.catalog.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -196,7 +197,7 @@ class ProductAdminIT {
 		Fixture f = publishedFixture();
 		Instant previousUpdatedAt = this.jdbc.sql("SELECT updated_at FROM products WHERE id = :id")
 			.param("id", f.id())
-			.query(java.sql.Timestamp.class)
+			.query(Timestamp.class)
 			.single()
 			.toInstant();
 
@@ -279,6 +280,142 @@ class ProductAdminIT {
 		assertThat(result.getStatus().value()).isEqualTo(409);
 		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:stale-version");
 		assertThat(storedState(id)).startsWith("DRAFT/");
+	}
+
+	@Test
+	@DisplayName("US5 Escenario 1 / FR-018 / FR-019: el listado admin sin filtros devuelve los tres estados con status, version y page.*")
+	void shouldListAllStatusesWithStatusAndVersion() {
+		UUID publisher = this.data.publisher("Editorial");
+		this.data.product("Borrador", publisher).status(PublicationStatus.DRAFT).insert();
+		this.data.product("Publicado", publisher).status(PublicationStatus.PUBLISHED).insert();
+		this.data.product("Despublicado", publisher).status(PublicationStatus.UNPUBLISHED).insert();
+
+		EntityExchangeResult<String> result = adminGet(PRODUCTS);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		JsonNode body = json(result);
+		assertThat(body.path("page").path("totalElements").asLong()).isEqualTo(3);
+		assertThat(body.path("page").path("number").asInt()).isZero();
+		assertThat(body.path("page").path("size").asInt()).isEqualTo(20);
+		assertThat(body.path("page").path("totalPages").asInt()).isEqualTo(1);
+		assertThat(body.path("content")).hasSize(3);
+		List<String> statuses = new ArrayList<>();
+		for (JsonNode item : body.path("content")) {
+			statuses.add(item.path("status").asString());
+			assertThat(item.path("version").isNumber()).isTrue();
+		}
+		assertThat(statuses).containsExactlyInAnyOrder("DRAFT", "PUBLISHED", "UNPUBLISHED");
+	}
+
+	@Test
+	@DisplayName("US5 Escenario 2 / FR-018: ?status=DRAFT devuelve solo borradores")
+	void shouldListOnlyDraftsWhenStatusFilterIsDraft() {
+		UUID publisher = this.data.publisher("Editorial");
+		this.data.product("Borrador uno", publisher).status(PublicationStatus.DRAFT).insert();
+		this.data.product("Borrador dos", publisher).status(PublicationStatus.DRAFT).insert();
+		this.data.product("Publicado", publisher).status(PublicationStatus.PUBLISHED).insert();
+		this.data.product("Despublicado", publisher).status(PublicationStatus.UNPUBLISHED).insert();
+
+		EntityExchangeResult<String> result = adminGet(PRODUCTS + "?status=DRAFT");
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		JsonNode body = json(result);
+		assertThat(body.path("page").path("totalElements").asLong()).isEqualTo(2);
+		assertThat(body.path("content")).hasSize(2);
+		for (JsonNode item : body.path("content")) {
+			assertThat(item.path("status").asString()).isEqualTo("DRAFT");
+		}
+	}
+
+	@ParameterizedTest(name = "sort={0}")
+	@CsvSource({ "'createdAt,asc',Antiguo|Medio|Reciente", "'createdAt,desc',Reciente|Medio|Antiguo" })
+	@DisplayName("US5 Escenario 3 / FR-018: ?sort=createdAt ordena por fecha de creacion, no por primera publicacion")
+	void shouldSortAdminListingByCreationDate(String sort, String expectedOrder) {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID oldest = this.data.product("Antiguo", publisher)
+			.status(PublicationStatus.PUBLISHED)
+			.createdAt(Instant.parse("2025-01-01T00:00:00Z"))
+			.insert();
+		UUID middle = this.data.product("Medio", publisher)
+			.status(PublicationStatus.PUBLISHED)
+			.createdAt(Instant.parse("2025-02-01T00:00:00Z"))
+			.insert();
+		this.data.product("Reciente", publisher)
+			.status(PublicationStatus.DRAFT)
+			.createdAt(Instant.parse("2025-03-01T00:00:00Z"))
+			.insert();
+		setFirstPublishedAt(oldest, "2025-06-01T00:00:00Z");
+		setFirstPublishedAt(middle, "2025-04-01T00:00:00Z");
+
+		EntityExchangeResult<String> result = adminGet(PRODUCTS + "?sort=" + sort);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		List<String> titles = new ArrayList<>();
+		for (JsonNode item : json(result).path("content")) {
+			titles.add(item.path("title").asString());
+		}
+		assertThat(titles).containsExactly(expectedOrder.split("\\|"));
+	}
+
+	@Test
+	@DisplayName("US5 Escenario 4 / FR-019: detalle admin de un DRAFT nunca publicado devuelve 200 con firstPublishedAt null")
+	void shouldReturnDraftDetailWithNullFirstPublishedAt() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID id = this.data.product("Borrador detalle", publisher)
+			.status(PublicationStatus.DRAFT)
+			.price(8990)
+			.authors(author)
+			.genres(genre)
+			.insert();
+
+		EntityExchangeResult<String> result = adminGet(PRODUCTS + "/" + id);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		JsonNode detail = json(result);
+		assertThat(detail.path("id").asString()).isEqualTo(id.toString());
+		assertThat(detail.path("title").asString()).isEqualTo("Borrador detalle");
+		assertThat(detail.path("price").asLong()).isEqualTo(8990);
+		assertThat(detail.path("status").asString()).isEqualTo("DRAFT");
+		assertThat(detail.path("version").asLong()).isZero();
+		assertThat(detail.path("createdAt").asString()).isNotBlank();
+		assertThat(detail.path("updatedAt").asString()).isNotBlank();
+		assertThat(detail.path("firstPublishedAt").isNull()).isTrue();
+	}
+
+	@Test
+	@DisplayName("US5 / FR-018: ?status con valor invalido responde 400 ProblemDetail")
+	void shouldReturn400WhenStatusFilterIsInvalid() {
+		EntityExchangeResult<String> result = adminGet(PRODUCTS + "?status=XXX");
+
+		assertThat(result.getStatus().value()).isEqualTo(400);
+		assertThat(json(result).path("status").asInt()).isEqualTo(400);
+		assertThat(json(result).path("title").asString()).isNotBlank();
+	}
+
+	@Test
+	@DisplayName("US5 / FR-019: detalle admin de un UUID inexistente responde 404")
+	void shouldReturn404WhenAdminProductDoesNotExist() {
+		EntityExchangeResult<String> result = adminGet(PRODUCTS + "/" + UUID.randomUUID());
+
+		assertThat(result.getStatus().value()).isEqualTo(404);
+		assertThat(json(result).path("status").asInt()).isEqualTo(404);
+	}
+
+	private void setFirstPublishedAt(UUID id, String instant) {
+		this.jdbc.sql("UPDATE products SET first_published_at = :at WHERE id = :id")
+			.param("at", Timestamp.from(Instant.parse(instant)))
+			.param("id", id)
+			.update();
+	}
+
+	private EntityExchangeResult<String> adminGet(String uri) {
+		return this.client.get()
+			.uri(uri)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.exchange()
+			.returnResult(String.class);
 	}
 
 	private UUID draftProduct(String title) {

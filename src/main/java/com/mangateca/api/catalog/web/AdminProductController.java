@@ -1,19 +1,24 @@
 package com.mangateca.api.catalog.web;
 
 import com.mangateca.api.catalog.application.ProductAdminService;
+import com.mangateca.api.catalog.domain.PublicationStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,6 +35,20 @@ public class AdminProductController {
 	public AdminProductController(ProductAdminService service, CatalogMapper mapper) {
 		this.service = service;
 		this.mapper = mapper;
+	}
+
+	@GetMapping
+	@Operation(operationId = "adminListProducts", summary = "Listar productos de todos los estados")
+	public PageResponse<AdminProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request,
+			@RequestParam(required = false) @Nullable PublicationStatus status) {
+		return PageResponse.from(this.service.list(request.toCriteria(), status, request.toPageable())
+			.map(this.mapper::toAdminSummary));
+	}
+
+	@GetMapping("/{id}")
+	@Operation(operationId = "adminGetProduct", summary = "Obtener el detalle administrativo de un producto")
+	public AdminProductDetailResponse get(@PathVariable UUID id) {
+		return this.mapper.toAdminDetail(this.service.get(id));
 	}
 
 	@PostMapping

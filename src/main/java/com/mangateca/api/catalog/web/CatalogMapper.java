@@ -20,6 +20,8 @@ public interface CatalogMapper {
 
 	ProductSummaryResponse toSummary(Product product);
 
+	AdminProductSummaryResponse toAdminSummary(Product product);
+
 	ProductDetailResponse toDetail(Product product);
 
 	AdminProductDetailResponse toAdminDetail(Product product);
