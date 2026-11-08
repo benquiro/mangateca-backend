@@ -21,4 +21,17 @@ public class Genre {
 	@Column(name = "name", nullable = false, length = 100)
 	private String name;
 
+	public static final int NAME_MAX_LENGTH = 100;
+
+	public static Genre create(String name) {
+		Genre entity = new Genre();
+		entity.id = UUID.randomUUID();
+		entity.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+		return entity;
+	}
+
+	public void rename(String name) {
+		this.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+	}
+
 }

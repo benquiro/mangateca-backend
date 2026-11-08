@@ -114,9 +114,21 @@ public final class ProductSpecifications {
 		};
 	}
 
+	public static Specification<Product> hasStatus(@Nullable PublicationStatus status) {
+		if (status == null) {
+			return Specification.unrestricted();
+		}
+		return (root, query, cb) -> cb.equal(root.get("status"), status);
+	}
+
+	/** Catálogo público: solo productos publicados que cumplen los filtros. */
 	public static Specification<Product> from(ProductSearchCriteria criteria) {
+		return published().and(matching(criteria));
+	}
+
+	/** Filtros de búsqueda (texto, tipo, género, autor, editorial, serie y precio), sin condición de estado. */
+	public static Specification<Product> matching(ProductSearchCriteria criteria) {
 		return Specification.<Product>unrestricted()
-			.and(published())
 			.and(matchesText(criteria.text()))
 			.and(hasType(criteria.type()))
 			.and(hasGenre(criteria.genreId()))

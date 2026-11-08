@@ -13,6 +13,8 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -28,6 +30,119 @@ import org.jspecify.annotations.Nullable;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Product {
+
+	public static final int TITLE_MAX_LENGTH = 300;
+
+	public static final int LANGUAGE_MAX_LENGTH = 35;
+
+	public static final int COVER_URL_MAX_LENGTH = 2048;
+
+	public static final String COVER_URL_REGEX = "^https://\\S+$";
+
+	public static Product create(ProductData data, Clock clock) {
+		Product product = new Product();
+		product.apply(data);
+		Instant now = clock.instant();
+		product.id = UUID.randomUUID();
+		product.status = PublicationStatus.DRAFT;
+		product.createdAt = now;
+		product.updatedAt = now;
+		product.firstPublishedAt = null;
+		return product;
+	}
+
+	public void publish(Clock clock) {
+		requireTransition(PublicationStatus.PUBLISHED);
+		Instant now = clock.instant();
+		this.status = PublicationStatus.PUBLISHED;
+		if (this.firstPublishedAt == null) {
+			this.firstPublishedAt = now;
+		}
+		this.updatedAt = now;
+	}
+
+	public void unpublish(Clock clock) {
+		requireTransition(PublicationStatus.UNPUBLISHED);
+		this.status = PublicationStatus.UNPUBLISHED;
+		this.updatedAt = clock.instant();
+	}
+
+	public boolean isDeletable() {
+		return status == PublicationStatus.DRAFT;
+	}
+
+	private void requireTransition(PublicationStatus target) {
+		if (!status.canTransitionTo(target)) {
+			throw new IllegalStateException("cannot transition from " + status + " to " + target);
+		}
+	}
+
+	public void replace(ProductData data, Clock clock) {
+		apply(data);
+		this.updatedAt = clock.instant();
+	}
+
+	private void apply(ProductData data) {
+		requireNonNull(data.type(), "type");
+		requireNonNull(data.publisher(), "publisher");
+		requireNonNull(data.publicationDate(), "publicationDate");
+		requireNonNull(data.price(), "price");
+		requireText(data.title(), "title", TITLE_MAX_LENGTH);
+		requireText(data.synopsis(), "synopsis", Integer.MAX_VALUE);
+		requireText(data.language(), "language", LANGUAGE_MAX_LENGTH);
+		if (data.pageCount() <= 0) {
+			throw new IllegalArgumentException("pageCount must be positive");
+		}
+		if (data.authors() == null || data.authors().isEmpty()) {
+			throw new IllegalArgumentException("authors must not be empty");
+		}
+		if (data.genres() == null || data.genres().isEmpty()) {
+			throw new IllegalArgumentException("genres must not be empty");
+		}
+		String cover = data.coverUrl();
+		if (cover == null || cover.length() > COVER_URL_MAX_LENGTH || !cover.matches(COVER_URL_REGEX)) {
+			throw new IllegalArgumentException("coverUrl is invalid");
+		}
+		if ((data.series() == null) != (data.volumeNumber() == null)) {
+			throw new IllegalArgumentException("series and volumeNumber must be provided together");
+		}
+		Integer volume = data.volumeNumber();
+		if (volume != null && volume <= 0) {
+			throw new IllegalArgumentException("volumeNumber must be positive");
+		}
+
+		this.type = data.type();
+		this.title = data.title();
+		this.synopsis = data.synopsis();
+		this.publisher = data.publisher();
+		this.isbn = data.isbn();
+		this.language = data.language();
+		this.pageCount = data.pageCount();
+		this.publicationDate = data.publicationDate();
+		this.price = data.price();
+		this.coverUrl = cover;
+		this.series = data.series();
+		this.volumeNumber = volume;
+		this.authors.clear();
+		this.authors.addAll(data.authors());
+		this.genres.clear();
+		this.genres.addAll(data.genres());
+	}
+
+	private static void requireNonNull(@Nullable Object value, String field) {
+		if (value == null) {
+			throw new IllegalArgumentException(field + " must not be null");
+		}
+	}
+
+	private static void requireText(@Nullable String value, String field, int maxLength) {
+		if (value == null || value.isBlank()) {
+			throw new IllegalArgumentException(field + " must not be blank");
+		}
+		if (value.length() > maxLength) {
+			throw new IllegalArgumentException(field + " is too long");
+		}
+	}
 
 	@Id
 	private UUID id;
@@ -71,6 +186,16 @@ public class Product {
 
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
+
+	@Version
+	@Column(name = "version", nullable = false)
+	private @Nullable Long version;
+
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
+	@Column(name = "first_published_at")
+	private @Nullable Instant firstPublishedAt;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "publisher_id", nullable = false)
