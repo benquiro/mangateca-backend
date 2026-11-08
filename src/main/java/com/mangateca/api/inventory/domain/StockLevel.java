@@ -58,19 +58,22 @@ public class StockLevel {
 
 	/**
 	 * Aplica un ajuste y devuelve su movimiento, con la versión que tendrá el stock tras guardarse. Si algo falla no
-	 * modifica nada: {@link IllegalArgumentException} (delta 0, fuera de ±{@value #MAX_ADJUSTMENT}, signo incompatible
-	 * o nota demasiado larga) o {@link InsufficientStockException} (resultado bajo cero).
+	 * modifica nada: {@link IllegalArgumentException} (delta 0, fuera de ±{@value #MAX_ADJUSTMENT}, signo incompatible,
+	 * nota demasiado larga o resultado mayor que {@link Integer#MAX_VALUE}) o {@link InsufficientStockException} (resultado bajo cero).
 	 */
 	public StockMovement adjust(AdjustmentReason reason, int delta, @Nullable String note, AdminRef by, Clock clock) {
 		if (delta == 0 || Math.abs(delta) > MAX_ADJUSTMENT || !reason.accepts(delta)) {
 			throw new IllegalArgumentException("delta no válido para el motivo");
 		}
 		String normalizedNote = StockMovement.normalizeNote(note);
-		int result = Math.addExact(quantity, delta);
+		long result = (long) quantity + delta;
 		if (result < 0) {
 			throw new InsufficientStockException();
 		}
-		this.quantity = result;
+		if (result > Integer.MAX_VALUE) {
+			throw new IllegalArgumentException("el stock resultante supera el máximo representable");
+		}
+		this.quantity = (int) result;
 		this.updatedAt = clock.instant();
 		return StockMovement.record(this, delta, reason, normalizedNote, by, updatedAt, version + 1);
 	}
