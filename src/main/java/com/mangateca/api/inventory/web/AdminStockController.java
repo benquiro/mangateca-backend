@@ -15,6 +15,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -76,6 +77,23 @@ public class AdminStockController {
 			@Valid @RequestBody StockAdjustmentRequest request, @AuthenticationPrincipal Jwt jwt) {
 		AdminRef by = adminFrom(jwt);
 		return mapper.toResponse(adjustmentService.adjust(request.toCommand(id, by)));
+	}
+
+	@GetMapping("/stock-movements")
+	@Operation(operationId = "listStockMovements", summary = "Historial de movimientos",
+			description = "Del más reciente al más antiguo (orden fijo, sin sort). Producto sin ajustes => página vacía.")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@ApiResponse(responseCode = "400", description = "Identificador o parámetros de paginación no válidos",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "403", description = "El usuario no es administrador",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "404", description = "Producto inexistente",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public PageResponse<StockMovementResponse> listStockMovements(@PathVariable UUID id,
+			@Valid @ModelAttribute PageParams params) {
+		return PageResponse.from(queryService.history(id, params.toPageRequest()).map(mapper::toResponse));
 	}
 
 	/** Identidad del administrador desde el token: {@code sub} UUID y claim {@code email} (research R10). */
