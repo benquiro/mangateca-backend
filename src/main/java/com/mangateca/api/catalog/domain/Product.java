@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -71,6 +72,16 @@ public class Product {
 
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
+
+	@Version
+	@Column(name = "version", nullable = false)
+	private @Nullable Long version;
+
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
+	@Column(name = "first_published_at")
+	private @Nullable Instant firstPublishedAt;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "publisher_id", nullable = false)
