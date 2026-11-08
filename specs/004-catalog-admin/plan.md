@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `/specs/004-catalog-admin/spec.md`
 
-**Constitución de referencia**: v4.0.0
+**Constitución de referencia**: v5.0.0
 
 ## Summary
 
@@ -75,7 +75,7 @@ No quedan «NEEDS CLARIFICATION»: la spec tiene 3 clarificaciones y el resto lo
 
 ## Constitution Check
 
-*GATE: pasar antes de Phase 0. Re-evaluado tras Phase 1. Constitución v4.0.0.*
+*GATE: pasar antes de Phase 0. Re-evaluado tras Phase 1. Constitución v5.0.0.*
 
 | # | Regla | Cómo se cumple | Estado |
 |---|-------|----------------|--------|
@@ -95,7 +95,7 @@ No quedan «NEEDS CLARIFICATION»: la spec tiene 3 clarificaciones y el resto lo
 | IV | Sin N+1 | Listado admin con el mismo flujo de 3 sentencias (`findPage`); detalle y escrituras con `findWithDetailsById` (1 sentencia con grafo) | ✅ |
 | IV | `@Transactional` en aplicación; `readOnly` en consultas | `@Transactional` en `ProductAdminService` y `ClassificationAdminService`; `readOnly = true` en listados y detalles (R16) | ✅ |
 | IV | Entidades no expuestas; DTO + MapStruct | `CatalogMapper` ampliado con `toAdminDetail`/`toAdminSummary` (R15) | ✅ |
-| IV | `/api/v1`, sustantivos en plural, sin verbos | `/api/v1/admin/{products,authors,publishers,genres,series}[/{id}]`. **`PUT /api/v1/admin/products/{id}/status`**: es un sub-recurso **singular** que representa una propiedad del producto (su estado de publicación), no una colección ni una acción. `PUT` reemplaza esa representación (`{status, version}`) y es idempotente en efecto; el verbo es el método HTTP, no la ruta (sin `/publish` ni `/unpublish`). La regla de plural aplica a colecciones; `status` no lo es. No usa la excepción de `/auth` | ✅ |
+| IV | `/api/v1`, colecciones en plural, sin verbos | `/api/v1/admin/{products,authors,publishers,genres,series}[/{id}]`: colecciones en plural bajo el espacio de nombres `/api/v1/admin/`, admitido por IV desde la v5.0.0. `PUT /api/v1/admin/products/{id}/status` es un sub-recurso singular que representa una propiedad única del producto (su estado de publicación), también admitido por IV v5.0.0; `PUT` reemplaza esa representación (`{status, version}`) y el verbo es el método HTTP (sin `/publish` ni `/unpublish`). No usa la excepción de verbos de `/auth` | ✅ |
 | IV | Un único `@RestControllerAdvice`, `ProblemDetail` | Sin advice nuevo; `GlobalExceptionHandler` sin cambios: conserva `type` y `detail` propios y respeta `errors` (R8) | ✅ |
 | IV | Todo listado paginado con máximo | 5 listados admin con `PageParams` / `ProductSearchRequest`: defecto 20, máximo 100, `page` ≤ 1.000.000, fuera de rango 400 | ✅ |
 | IV | JSpecify; `Optional`; colecciones nunca `null` | Paquetes ya `@NullMarked`; `version` y `firstPublishedAt` `@Nullable`; `findWithDetailsById` devuelve `Optional` | ✅ |
@@ -245,7 +245,7 @@ controladores y DTO con prefijo `Admin` en `web`.
 | 2 | Invariantes de `Product`: transiciones permitidas y prohibidas, `firstPublishedAt` fijado al publicar y conservado al republicar, `updatedAt` en cada modificación, cada regla de FR-007, `create` en `DRAFT`, `isDeletable` | `ProductTests`, `PublicationStatusTests` (sin Spring, `Clock.fixed`/`Clock.offset`) |
 | 2 | Invariantes de clasificaciones: recorte, vacío tras recortar, longitud máxima por tipo, descripción de serie | `ClassificationTests` |
 | 3 | Seguridad de las 26 operaciones: anónimo 401, CUSTOMER 403 con cuerpo válido e inválido, ADMIN no 401/403 | `AdminSecurityIT` (parametrizado por ruta y método) |
-| 4 | Flujo feliz de cada endpoint admin | `ProductAdminIT`, `ClassificationAdminIT` |
+| 4 | Flujo feliz de cada endpoint admin (código de éxito y forma mínima del cuerpo de las 26 operaciones) | `AdminSecurityIT` con ADMIN (T067); los escenarios de `ProductAdminIT` y `ClassificationAdminIT` cubren el detalle de cada flujo |
 
 ### Escenarios de aceptación de la spec (petición explícita)
 

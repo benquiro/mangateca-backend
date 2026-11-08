@@ -661,7 +661,7 @@ components:
         pageCount: { type: integer, minimum: 1 }
         publicationDate: { type: string, format: date }
         price: { type: integer, format: int64, minimum: 1, description: CLP sin decimales. }
-        coverUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https://', description: Solo https. }
+        coverUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https://\\S+$', description: Solo https y sin espacios. }
         seriesId:
           type: [string, 'null']
           format: uuid
@@ -722,8 +722,8 @@ components:
           description: Null mientras el producto este en DRAFT (nunca publicado).
     AdminProductSummaryResponse:
       type: object
-      description: Tarjeta publica mas el estado.
-      required: [id, title, type, authors, price, coverUrl, status]
+      description: Tarjeta publica mas el estado y la version (FR-019).
+      required: [id, title, type, authors, price, coverUrl, status, version]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -737,6 +737,7 @@ components:
             - type: 'null'
         volumeNumber: { type: [integer, 'null'], minimum: 1 }
         status: { $ref: '#/components/schemas/PublicationStatus' }
+        version: { type: integer, format: int64, minimum: 0, description: Cambia con cada modificacion. }
     AdminNameRequest:
       type: object
       required: [name]
