@@ -403,6 +403,104 @@ class ProductAdminIT {
 		assertThat(json(result).path("status").asInt()).isEqualTo(404);
 	}
 
+	@Test
+	@DisplayName("US6 Escenario 1 / FR-020: eliminar un DRAFT responde 204, el detalle admin da 404 y autor, genero y editorial siguen existiendo")
+	void shouldDeleteDraftAndKeepClassifications() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID id = this.data.product("Borrador a eliminar", publisher)
+			.status(PublicationStatus.DRAFT)
+			.authors(author)
+			.genres(genre)
+			.insert();
+
+		EntityExchangeResult<String> result = delete(id, 0);
+
+		assertThat(result.getStatus().value()).isEqualTo(204);
+		assertThat(adminGet(PRODUCTS + "/" + id).getStatus().value()).isEqualTo(404);
+		assertThat(adminGet("/api/v1/admin/authors/" + author).getStatus().value()).isEqualTo(200);
+		assertThat(adminGet("/api/v1/admin/genres/" + genre).getStatus().value()).isEqualTo(200);
+		assertThat(adminGet("/api/v1/admin/publishers/" + publisher).getStatus().value()).isEqualTo(200);
+	}
+
+	@Test
+	@DisplayName("US6 Escenario 2 / FR-011 / FR-020: eliminar con version obsoleta responde 409 stale-version y el borrador conserva los cambios")
+	void shouldReturn409StaleVersionWhenDeletingWithOutdatedVersion() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID id = this.data.product("Borrador", publisher)
+			.status(PublicationStatus.DRAFT)
+			.authors(author)
+			.genres(genre)
+			.insert();
+		long readVersion = json(adminGet(PRODUCTS + "/" + id)).path("version").asLong();
+		Fixture f = new Fixture(id, publisher, author, genre, null);
+		assertThat(put(id, replaceBody(f, "Borrador editado", 9990, null, null, null, readVersion)).getStatus().value())
+			.isEqualTo(200);
+
+		EntityExchangeResult<String> result = delete(id, readVersion);
+
+		assertThat(result.getStatus().value()).isEqualTo(409);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:stale-version");
+		EntityExchangeResult<String> detail = adminGet(PRODUCTS + "/" + id);
+		assertThat(detail.getStatus().value()).isEqualTo(200);
+		assertThat(json(detail).path("title").asString()).isEqualTo("Borrador editado");
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@CsvSource({ "PUBLISHED", "UNPUBLISHED" })
+	@DisplayName("US6 Escenario 3 / FR-020: eliminar un producto no DRAFT responde 409 product-not-deletable y el producto sigue existiendo")
+	void shouldReturn409WhenDeletingNonDraftProduct(PublicationStatus status) {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID id = this.data.product("Producto no borrable", publisher).status(status).insert();
+
+		EntityExchangeResult<String> result = delete(id, 0);
+
+		assertThat(result.getStatus().value()).isEqualTo(409);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:product-not-deletable");
+		assertThat(storedState(id)).isEqualTo(status.name() + "/0");
+	}
+
+	@Test
+	@DisplayName("US6 / FR-020: eliminar sin ?version= responde 400 con errors[field=version] y el borrador sigue existiendo")
+	void shouldReturn400WhenDeletingWithoutVersionParam() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID id = this.data.product("Borrador sin version", publisher).status(PublicationStatus.DRAFT).insert();
+
+		EntityExchangeResult<String> result = this.client.method(HttpMethod.DELETE)
+			.uri(PRODUCTS + "/" + id)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.exchange()
+			.returnResult(String.class);
+
+		assertThat(result.getStatus().value()).isEqualTo(400);
+		List<String> fields = new ArrayList<>();
+		for (JsonNode error : json(result).path("errors")) {
+			fields.add(error.path("field").asString());
+		}
+		assertThat(fields).contains("version");
+		assertThat(adminGet(PRODUCTS + "/" + id).getStatus().value()).isEqualTo(200);
+	}
+
+	@Test
+	@DisplayName("US6 / FR-020: eliminar un id inexistente con version responde 404")
+	void shouldReturn404WhenDeletingNonExistentProduct() {
+		EntityExchangeResult<String> result = delete(UUID.randomUUID(), 0);
+
+		assertThat(result.getStatus().value()).isEqualTo(404);
+		assertThat(json(result).path("status").asInt()).isEqualTo(404);
+	}
+
+	private EntityExchangeResult<String> delete(UUID id, long version) {
+		return this.client.method(HttpMethod.DELETE)
+			.uri(PRODUCTS + "/" + id + "?version=" + version)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.exchange()
+			.returnResult(String.class);
+	}
+
 	private void setFirstPublishedAt(UUID id, String instant) {
 		this.jdbc.sql("UPDATE products SET first_published_at = :at WHERE id = :id")
 			.param("at", Timestamp.from(Instant.parse(instant)))

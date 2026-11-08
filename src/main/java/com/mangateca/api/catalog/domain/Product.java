@@ -67,6 +67,10 @@ public class Product {
 		this.updatedAt = clock.instant();
 	}
 
+	public boolean isDeletable() {
+		return status == PublicationStatus.DRAFT;
+	}
+
 	private void requireTransition(PublicationStatus target) {
 		if (!status.canTransitionTo(target)) {
 			throw new IllegalStateException("cannot transition from " + status + " to " + target);
