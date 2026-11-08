@@ -47,7 +47,11 @@ public class StockLevel {
 		this.updatedAt = updatedAt;
 	}
 
-	/** Stock recién creado: cantidad 0 y versión 0. */
+	/**
+	 * Stock recién creado: cantidad 0 y versión 0. En producción la fila nace por {@code insertIfAbsent} (SQL idempotente,
+	 * research R3); esta fábrica, de paquete, es la única forma de construir un stock en memoria para los tests de dominio
+	 * y sus fixtures.
+	 */
 	static StockLevel initial(UUID productId, Instant at) {
 		return new StockLevel(productId, 0, 0L, at);
 	}

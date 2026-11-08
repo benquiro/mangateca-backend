@@ -5,17 +5,22 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Persistable;
 
 /** Movimiento de stock inmutable: se crea solo desde {@link StockLevel#adjust} y nunca se modifica. */
 @Entity
 @Table(name = "stock_movements")
 @Getter
-public class StockMovement {
+public class StockMovement implements Persistable<UUID> {
 
 	/** Longitud máxima de la nota tras recortar los espacios externos. */
 	public static final int MAX_NOTE_LENGTH = 500;
@@ -52,6 +57,11 @@ public class StockMovement {
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
+	/** Verdadero hasta que se inserta o se carga: evita el {@code SELECT} previo de {@code merge} con id asignado. */
+	@Transient
+	@Getter(AccessLevel.NONE)
+	private boolean newMovement = true;
+
 	protected StockMovement() {
 		// JPA
 	}
@@ -68,6 +78,17 @@ public class StockMovement {
 		this.adminEmail = by.email();
 		this.stockVersion = stockVersion;
 		this.createdAt = createdAt;
+	}
+
+	@Override
+	public boolean isNew() {
+		return newMovement;
+	}
+
+	@PostPersist
+	@PostLoad
+	void markNotNew() {
+		this.newMovement = false;
 	}
 
 	/** Movimiento del ajuste ya aplicado a {@code stock}: la cantidad resultante es la actual del stock. */
