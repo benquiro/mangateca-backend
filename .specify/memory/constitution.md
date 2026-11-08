@@ -1,18 +1,18 @@
 <!--
 Sync Impact Report
-- Versión: 3.0.0 -> 4.0.0 (MAJOR: relaja de forma acotada reglas MUST de IV, V y VI)
+- Versión: 4.0.0 -> 5.0.0 (MAJOR: relaja de forma acotada la regla MUST de rutas en plural de IV;
+  la política de Governance clasifica toda relajación de una regla como MAJOR)
 - Principios modificados (sin renombrar):
-  - IV. Persistencia y Contrato de API: excepción acotada de verbos de acción en /api/v1/auth/
-  - V. Seguridad por Defecto: acceso anónimo ampliado a register, login, refresh y logout
-  - VI. Calidad Verificable: los mocks se permiten también en repositorios y, en tests de slice
-    web (@WebMvcTest), en la capa de aplicación del módulo bajo prueba
+  - IV. Persistencia y Contrato de API: la regla de sustantivos en plural aplica a los segmentos
+    que nombran colecciones; se admiten, sin verbos, el espacio de nombres /api/v1/admin/ y los
+    sub-recursos singulares que representan una propiedad única de un recurso. La excepción de
+    verbos de /api/v1/auth/ no cambia y sigue siendo la única con verbos.
 - Secciones añadidas: ninguna. Secciones eliminadas: ninguna.
 - Plantillas: las plantillas de Spec Kit leen la constitución en tiempo de ejecución; no se
   modifican.
-- Artefactos afectados: specs/002-identity-access/plan.md (la fila ❌ del Constitution Check sobre
-  acceso anónimo y la entrada de Complexity Tracking sobre verbos quedan resueltas; rehacer el
-  Constitution Check con la versión 4.0.0). Agente spring-test: alinear con el alcance de tests
-  de VI.
+- Artefactos afectados: specs/004-catalog-admin/plan.md (fila IV de rutas del Constitution Check
+  y referencias a la v4.0.0), research.md y tasks.md (referencias a la v4.0.0). Las features
+  001–003 no usan rutas singulares y no se ven afectadas.
 - TODOs diferidos: ninguno.
 -->
 
@@ -74,10 +74,16 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - **Contrato HTTP**:
   - Entidades JPA MUST NOT exponerse fuera de su módulo ni en HTTP; entrada/salida MUST usar DTOs
     `record` mapeados con MapStruct.
-  - Rutas MUST versionarse bajo `/api/v1` con sustantivos en plural. Excepción acotada: los
-    endpoints de autenticación bajo `/api/v1/auth/` MAY usar verbos de acción (`login`,
-    `refresh`, `logout`), por ser la convención estándar de la industria. Ningún otro recurso
-    MAY acogerse a esta excepción.
+  - Rutas MUST versionarse bajo `/api/v1`, y todo segmento que nombre una colección MUST ser un
+    sustantivo en plural. Sin verbos, MAY usarse además:
+    - el espacio de nombres transversal `/api/v1/admin/` para las operaciones que exigen el rol
+      `ADMIN`, seguido de colecciones en plural (`/api/v1/admin/products`);
+    - sub-recursos singulares que representan una propiedad única de un recurso, manipulados con
+      el método HTTP (`PUT /api/v1/admin/products/{id}/status`). Una acción MUST NOT modelarse
+      como sub-recurso (`/publish`, `/activate`).
+  - Excepción acotada de verbos: los endpoints de autenticación bajo `/api/v1/auth/` MAY usar
+    verbos de acción (`login`, `refresh`, `logout`), por ser la convención estándar de la
+    industria. Ningún otro recurso MAY acogerse a esta excepción.
   - Errores MUST unificarse en un `@RestControllerAdvice` que retorne `ProblemDetail` (RFC 9457);
     stack traces, mensajes internos y detalles SQL MUST NOT exponerse.
   - Todo listado MUST paginarse con tamaño máximo de página.
@@ -183,4 +189,4 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - **Cumplimiento**: toda revisión de código (humana o agente `spec-reviewer`) MUST verificar esta
   Constitución; toda complejidad adicional MUST justificarse en `plan.md` según VII.
 
-**Versión**: 4.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-05
+**Versión**: 5.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-07
