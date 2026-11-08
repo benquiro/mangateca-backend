@@ -52,6 +52,39 @@ class InventoryNotFoundIT {
 		assertThat(withoutInstance(stock)).isEqualTo(withoutInstance(catalog));
 	}
 
+	@Test
+	@DisplayName("US2 escenario 9: ajustar un producto inexistente responde 404 igual que el catálogo")
+	void shouldReturnCatalogNotFoundForUnknownProductAdjustment() {
+		UUID unknown = UUID.randomUUID();
+
+		EntityExchangeResult<String> adjustment = post(unknown, """
+				{"delta":5,"reason":"RESTOCK","version":0}""");
+		EntityExchangeResult<String> catalog = get("/api/v1/admin/products/" + unknown);
+
+		assertThat(adjustment.getStatus().value()).isEqualTo(404);
+		assertThat(adjustment.getResponseHeaders().getContentType()).isNotNull()
+			.matches(type -> type.isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+		assertThat(withoutInstance(adjustment)).isEqualTo(withoutInstance(catalog));
+	}
+
+	@Test
+	@DisplayName("Edge Cases: un cuerpo inválido sobre un producto inexistente responde 400 (se valida antes de buscar)")
+	void shouldValidateBodyBeforeLookingUpProduct() {
+		EntityExchangeResult<String> adjustment = post(UUID.randomUUID(), "{}");
+
+		assertThat(adjustment.getStatus().value()).isEqualTo(400);
+	}
+
+	private EntityExchangeResult<String> post(UUID product, String body) {
+		return this.client.post()
+			.uri("/api/v1/admin/products/" + product + "/stock-movements")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken())
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(body)
+			.exchange()
+			.returnResult(String.class);
+	}
+
 	private EntityExchangeResult<String> get(String uri) {
 		return this.client.get()
 			.uri(uri)
