@@ -1,0 +1,58 @@
+package com.mangateca.api.inventory.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.Getter;
+
+/** Stock de un producto: una fila por producto, con bloqueo optimista propio (independiente del producto). */
+@Entity
+@Table(name = "stock_levels")
+@Getter
+public class StockLevel {
+
+	/** Límite absoluto de un ajuste (Clarify 4). */
+	public static final int MAX_ADJUSTMENT = 100_000;
+
+	@Id
+	@Column(name = "product_id")
+	private UUID productId;
+
+	/** Unidades disponibles; mayor o igual que 0 siempre. */
+	@Column(nullable = false)
+	private int quantity;
+
+	/** Nunca nulo en filas cargadas. */
+	@Version
+	@Column(nullable = false)
+	private Long version;
+
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
+	protected StockLevel() {
+		// JPA
+	}
+
+	private StockLevel(UUID productId, int quantity, long version, Instant updatedAt) {
+		this.productId = productId;
+		this.quantity = quantity;
+		this.version = version;
+		this.updatedAt = updatedAt;
+	}
+
+	/** Stock recién creado: cantidad 0 y versión 0. */
+	static StockLevel initial(UUID productId, Instant at) {
+		return new StockLevel(productId, 0, 0L, at);
+	}
+
+	/** Indica si la cantidad es menor o igual que el umbral de stock bajo. */
+	public boolean isLow(int threshold) {
+		return quantity <= threshold;
+	}
+
+}
