@@ -1,0 +1,215 @@
+package com.mangateca.api.catalog.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.support.JpaEntityInformationSupport;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
+
+import com.mangateca.api.TestSecurityConfiguration;
+import com.mangateca.api.TestSecurityConfiguration.TestTokens;
+import com.mangateca.api.TestcontainersConfiguration;
+import com.mangateca.api.catalog.domain.Isbn;
+import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.domain.Product;
+import com.mangateca.api.catalog.domain.ProductData;
+import com.mangateca.api.catalog.domain.ProductType;
+import com.mangateca.api.catalog.support.CatalogFixtures;
+import com.mangateca.api.catalog.support.CatalogTestData;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** US2 Escenarios 1, 3, 4 y 5: creacion de productos con HTTP real y PostgreSQL. */
+@Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class })
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
+class ProductAdminIT {
+
+	private static final String PRODUCTS = "/api/v1/admin/products";
+
+	private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+	@Autowired
+	private RestTestClient client;
+
+	@Autowired
+	private TestTokens tokens;
+
+	@Autowired
+	private JdbcClient jdbc;
+
+	@Autowired
+	private EntityManager entityManager;
+
+	private CatalogTestData data;
+
+	@BeforeEach
+	void cleanCatalog() {
+		this.data = new CatalogTestData(this.jdbc);
+		this.data.clear();
+	}
+
+	@AfterEach
+	void cleanCatalogAfter() {
+		this.data.clear();
+	}
+
+	@Test
+	@DisplayName("US2 Escenario 1 / FR-005 / FR-006: crear producto devuelve 201 DRAFT version 0 y no lo expone ni a el ni a sus clasificaciones en el catalogo publico")
+	void shouldCreateDraftProductAndKeepItInvisibleInPublicCatalog() {
+		UUID publisher = this.data.publisher("Editorial Nueva");
+		UUID author = this.data.author("Autor Nuevo");
+		UUID genre = this.data.genre("Genero Nuevo");
+		UUID series = this.data.series("Serie Base", "Descripcion");
+		this.data.product("Volumen publicado", this.data.publisher("Editorial Publicada"))
+			.series(series, 1)
+			.insert();
+
+		EntityExchangeResult<String> result = post(body("Titulo Unico Borrador", publisher, author, genre,
+				"978-4-08-882011-8", series, 2));
+
+		assertThat(result.getStatus().value()).isEqualTo(201);
+		JsonNode created = json(result);
+		String id = created.path("id").asString();
+		assertThat(id).isNotBlank();
+		assertThat(created.path("version").asLong()).isZero();
+		assertThat(created.path("status").asString()).isEqualTo("DRAFT");
+		assertThat(created.path("firstPublishedAt").isNull() || created.path("firstPublishedAt").isMissingNode())
+			.isTrue();
+
+		assertThat(get("/api/v1/products").getResponseBody()).doesNotContain("Titulo Unico Borrador");
+		assertThat(get("/api/v1/products?q=Titulo Unico Borrador").getResponseBody())
+			.doesNotContain("Titulo Unico Borrador");
+		assertThat(get("/api/v1/products/" + id).getStatus().value()).isEqualTo(404);
+		EntityExchangeResult<String> volumes = get("/api/v1/series/" + series + "/volumes");
+		assertThat(volumes.getStatus().value()).isEqualTo(200);
+		assertThat(volumes.getResponseBody()).contains("Volumen publicado").doesNotContain("Titulo Unico Borrador");
+		assertThat(get("/api/v1/authors").getResponseBody()).doesNotContain("Autor Nuevo");
+		assertThat(get("/api/v1/genres").getResponseBody()).doesNotContain("Genero Nuevo");
+		assertThat(get("/api/v1/publishers").getResponseBody()).doesNotContain("Editorial Nueva");
+	}
+
+	@Test
+	@DisplayName("US2 Escenario 3 / FR-009: ISBN con guiones equivalente a uno existente responde 409 isbn-already-in-use")
+	void shouldReturn409WhenIsbnAlreadyBelongsToAnotherProduct() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		this.data.product("Existente", publisher).isbn("9784088820118").insert();
+
+		EntityExchangeResult<String> result = post(body("Otro", publisher, author, genre, "978-4-08-882011-8",
+				null, null));
+
+		assertThat(result.getStatus().value()).isEqualTo(409);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:isbn-already-in-use");
+	}
+
+	@Test
+	@DisplayName("US2 Escenario 4 / FR-009: volumen repetido de una serie responde 409 volume-already-in-use")
+	void shouldReturn409WhenVolumeAlreadyExistsInSeries() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+		UUID series = this.data.series("Serie", "Descripcion");
+		this.data.product("Volumen 3", publisher).series(series, 3).insert();
+
+		EntityExchangeResult<String> result = post(body("Otro volumen 3", publisher, author, genre, null, series, 3));
+
+		assertThat(result.getStatus().value()).isEqualTo(409);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:volume-already-in-use");
+	}
+
+	@Test
+	@DisplayName("US2 Escenario 5 / FR-008 / FR-022: publisherId inexistente responde 400 con errors[field=publisherId]")
+	void shouldReturn400WhenPublisherDoesNotExist() {
+		UUID author = this.data.author("Autor");
+		UUID genre = this.data.genre("Genero");
+
+		EntityExchangeResult<String> result = post(body("Sin editorial", UUID.randomUUID(), author, genre, null,
+				null, null));
+
+		assertThat(result.getStatus().value()).isEqualTo(400);
+		List<String> fields = new ArrayList<>();
+		for (JsonNode error : json(result).path("errors")) {
+			fields.add(error.path("field").asString());
+		}
+		assertThat(fields).contains("publisherId");
+	}
+
+	@Test
+	@DisplayName("Riesgo persist/merge (plan, research R4): un Product recien creado es 'nuevo' para Spring Data, asi que save usa persist")
+	void shouldTreatFreshlyCreatedProductAsNewEntity() {
+		ProductData productData = new ProductData(ProductType.MANGA, "Titulo", "Sinopsis",
+				Set.of(CatalogFixtures.author("Autor")), CatalogFixtures.publisher("Editorial"),
+				Set.of(CatalogFixtures.genre("Genero")), new Isbn("9784088820118"), "es", 192,
+				LocalDate.of(2024, 1, 15), Money.clp(9990), "https://covers.example/cover.jpg", null, null);
+		Product product = Product.create(productData, Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"),
+				ZoneOffset.UTC));
+
+		boolean isNew = JpaEntityInformationSupport.getEntityInformation(Product.class, this.entityManager)
+			.isNew(product);
+
+		assertThat(isNew).isTrue();
+	}
+
+	private static String body(String title, UUID publisher, UUID author, UUID genre, String isbn, UUID series,
+			Integer volume) {
+		StringBuilder json = new StringBuilder("{\"type\":\"MANGA\",\"title\":\"").append(title)
+			.append("\",\"synopsis\":\"Sinopsis\",\"authorIds\":[\"")
+			.append(author)
+			.append("\"],\"publisherId\":\"")
+			.append(publisher)
+			.append("\",\"genreIds\":[\"")
+			.append(genre)
+			.append("\"],\"language\":\"es\",\"pageCount\":192,\"publicationDate\":\"2024-01-15\",\"price\":9990,")
+			.append("\"coverUrl\":\"https://covers.example/cover.jpg\"");
+		if (isbn != null) {
+			json.append(",\"isbn\":\"").append(isbn).append('"');
+		}
+		if (series != null) {
+			json.append(",\"seriesId\":\"").append(series).append("\",\"volumeNumber\":").append(volume);
+		}
+		return json.append('}').toString();
+	}
+
+	private EntityExchangeResult<String> post(String body) {
+		return this.client.method(HttpMethod.POST)
+			.uri(PRODUCTS)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(body)
+			.exchange()
+			.returnResult(String.class);
+	}
+
+	private EntityExchangeResult<String> get(String uri) {
+		return this.client.get().uri(uri).exchange().returnResult(String.class);
+	}
+
+	private static JsonNode json(EntityExchangeResult<String> result) {
+		return MAPPER.readTree(result.getResponseBody());
+	}
+
+}
