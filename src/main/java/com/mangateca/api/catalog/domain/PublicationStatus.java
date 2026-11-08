@@ -5,6 +5,18 @@ package com.mangateca.api.catalog.domain;
  */
 public enum PublicationStatus {
 
-	PUBLISHED, UNPUBLISHED
+	DRAFT, PUBLISHED, UNPUBLISHED;
+
+	/**
+	 * Indica si la transición desde este estado hacia {@code target} es válida:
+	 * DRAFT→PUBLISHED, PUBLISHED→UNPUBLISHED y UNPUBLISHED→PUBLISHED.
+	 */
+	public boolean canTransitionTo(PublicationStatus target) {
+		return switch (this) {
+			case DRAFT -> target == PUBLISHED;
+			case PUBLISHED -> target == UNPUBLISHED;
+			case UNPUBLISHED -> target == PUBLISHED;
+		};
+	}
 
 }

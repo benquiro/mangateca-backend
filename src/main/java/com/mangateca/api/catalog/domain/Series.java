@@ -8,6 +8,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "series")
@@ -23,5 +24,27 @@ public class Series {
 
 	@Column(name = "description", nullable = false, columnDefinition = "text")
 	private String description;
+
+	public static final int NAME_MAX_LENGTH = 200;
+
+	public static Series create(String name, String description) {
+		Series series = new Series();
+		series.id = UUID.randomUUID();
+		series.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+		series.description = requireDescription(description);
+		return series;
+	}
+
+	public void rename(String name) {
+		this.name = ClassificationNames.require(name, NAME_MAX_LENGTH);
+	}
+
+	public void describe(String description) {
+		this.description = requireDescription(description);
+	}
+
+	private static String requireDescription(@Nullable String description) {
+		return ClassificationNames.require(description, Integer.MAX_VALUE);
+	}
 
 }

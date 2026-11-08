@@ -18,4 +18,7 @@ public interface SeriesRepository extends JpaRepository<Series, UUID> {
 			countQuery = "select count(x) from Series x where exists (select 1 from Product p where p.series = x and p.status = com.mangateca.api.catalog.domain.PublicationStatus.PUBLISHED)")
 	Page<Series> findVisible(Pageable pageable);
 
+	@Query("select count(x) > 0 from Series x where function('catalog_normalize', x.name) = function('catalog_normalize', :name) and x.id <> :excludedId")
+	boolean existsByNormalizedName(@Param("name") String name, @Param("excludedId") UUID excludedId);
+
 }
