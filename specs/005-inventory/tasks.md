@@ -35,6 +35,11 @@ description: "Task list for 005-inventory"
   - Los casos borde de `spec.md` que no son escenarios ni están en la lista anterior (p. ej. la
     carrera ajuste ↔ eliminación del borrador, movimientos con la misma fecha) se implementan en
     sus tareas pero **no** tienen test propio (tests opcionales de VI).
+  - **Unitarios de servicio** (añadidos al revisar la fase 8, plan «Constitution Check» VI):
+    `StockQueryServiceTests` fija con `CatalogProducts` real y repositorios mockeados el lote único a
+    `catalog` del listado (sin N+1, R8), la fila huérfana omitida y la página vacía por estado sin
+    productos; `StockLevelFixtures` y `StockMovementFixtures` dan entidades reales a tests fuera del
+    paquete de dominio.
   - Sin tests de mappers, DTO ni getters. Sin objetivo de cobertura.
 - `ModularityTests` (`ApplicationModules.verify()`), `ApiApplicationTests` y `SchemaDriftIT`
   **ya existen** y cubren `inventory` sin cambios: no se genera tarea; corren en cada checkpoint.

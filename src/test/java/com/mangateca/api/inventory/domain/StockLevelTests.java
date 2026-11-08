@@ -116,6 +116,20 @@ class StockLevelTests {
 		assertThat(stock.getQuantity()).isEqualTo(expected);
 	}
 
+	@Test
+	@DisplayName("FR-001: un ajuste que desbordaría el entero del stock se rechaza sin cambiar nada")
+	void shouldRejectAdjustmentOverflowingQuantity() {
+		StockLevel stock = stockWith(Integer.MAX_VALUE - 5);
+
+		assertThatThrownBy(() -> stock.adjust(AdjustmentReason.RESTOCK, 6, null, ADMIN, LATER))
+			.isInstanceOf(IllegalArgumentException.class)
+			.isNotInstanceOf(ArithmeticException.class);
+		assertUnchanged(stock, Integer.MAX_VALUE - 5);
+
+		stock.adjust(AdjustmentReason.RESTOCK, 5, null, ADMIN, LATER);
+		assertThat(stock.getQuantity()).isEqualTo(Integer.MAX_VALUE);
+	}
+
 	private static void assertUnchanged(StockLevel stock, int quantity) {
 		assertThat(stock.getQuantity()).isEqualTo(quantity);
 		assertThat(stock.getUpdatedAt()).isEqualTo(CREATED);
