@@ -395,9 +395,9 @@ alcance).
     falte), con el patrón de `@ValidPriceRange`.
   - `AdminProductStatusRequest(@NotNull PublicationStatus status, @NotNull @PositiveOrZero Long
     version)`.
-  - Clasificaciones: `AdminGenreRequest(@NotBlank @Size(max = 100) name)`,
-    `AdminNameRequest(@NotBlank @Size(max = 200) name)` para autores y editoriales, y
-    `AdminSeriesRequest(@NotBlank @Size(max = 200) name, @NotBlank description)`.
+  - Clasificaciones: `AdminGenreRequest(@NotBlank @MaxStrippedLength(100) name)`,
+    `AdminNameRequest(@NotBlank @MaxStrippedLength(200) name)` para autores y editoriales, y
+    `AdminSeriesRequest(@NotBlank @MaxStrippedLength(200) name, @NotBlank description)`.
   - Salidas: `AdminProductDetailResponse` (campos del detalle público + `status`, `version`,
     `createdAt`, `updatedAt`, `firstPublishedAt`), `AdminProductSummaryResponse` (tarjeta
     pública + `status` + `version`, FR-019). Las clasificaciones devuelven los records públicos `NamedResponse` y
