@@ -1,6 +1,6 @@
 # Research: Catalog Admin
 
-**Feature**: `004-catalog-admin` | **Fecha**: 2026-11-07 | **Constitución**: v4.0.0
+**Feature**: `004-catalog-admin` | **Fecha**: 2026-11-07 | **Constitución**: v5.0.0
 
 Fuentes: el código de las features 001–003, su `research.md` (en especial R3, R6, R8, R10, R12,
 R14 y R15 de la 003) y una base PostgreSQL 18 temporal (`postgres:18`, la imagen de
@@ -400,7 +400,7 @@ alcance).
     `AdminSeriesRequest(@NotBlank @Size(max = 200) name, @NotBlank description)`.
   - Salidas: `AdminProductDetailResponse` (campos del detalle público + `status`, `version`,
     `createdAt`, `updatedAt`, `firstPublishedAt`), `AdminProductSummaryResponse` (tarjeta
-    pública + `status`). Las clasificaciones devuelven los records públicos `NamedResponse` y
+    pública + `status` + `version`, FR-019). Las clasificaciones devuelven los records públicos `NamedResponse` y
     `SeriesResponse`, que ya tienen exactamente los campos necesarios (las clasificaciones no
     tienen versión ni fechas).
   - **Mapper**: se amplía `CatalogMapper` con `toAdminDetail` y `toAdminSummary`. Las

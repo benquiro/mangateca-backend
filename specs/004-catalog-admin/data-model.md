@@ -92,7 +92,7 @@ borra sus filas intermedias y no toca autores, géneros ni editorial: FR-020). V
 | `firstPublishedAt` | `@Nullable Instant` | `@Column(name = "first_published_at")` |
 
 Constantes públicas compartidas con los DTO (research R6): `TITLE_MAX_LENGTH = 300`,
-`LANGUAGE_MAX_LENGTH = 35`, `COVER_URL_MAX_LENGTH = 2048`, `COVER_URL_REGEX` (URL `https`).
+`LANGUAGE_MAX_LENGTH = 35`, `COVER_URL_MAX_LENGTH = 2048`, `COVER_URL_REGEX = "^https://\\S+$"` (URL `https` sin espacios; el contrato usa el mismo patrón).
 
 | Método | Efecto | Reglas |
 |--------|--------|--------|
@@ -133,7 +133,9 @@ volumeNumber)`. Portador de datos para `create` y `replace`; sin lógica (resear
 | `Series` | `create(String name, String description)` | `rename(String name)`, `describe(String description)` | nombre recortado, no vacío, ≤ 200; descripción no vacía |
 
 Las cuatro asignan `UUID.randomUUID()` en la fábrica y comparten el helper package-private
-`ClassificationNames.require(String name, int maxLength)`. Sin versión ni fechas
+`ClassificationNames.require(String name, int maxLength)`. Cada entidad expone la constante
+pública `NAME_MAX_LENGTH` (200 en `Author`, `Publisher` y `Series`; 100 en `Genre`), que reutilizan
+los `@Size` de los DTO (misma fuente de límites que `Product`, research R6). Sin versión ni fechas
 (Clarifications). La unicidad sin tildes ni mayúsculas la comprueba el servicio y la garantiza el
 índice (§3).
 
@@ -153,6 +155,8 @@ Las cuatro asignan `UUID.randomUUID()` en la fábrica y comparten el helper pack
 
 `canTransitionTo(target)` implementa la tabla con `switch`. Cualquier ✗ → 409
 `status-transition-not-allowed` sin cambiar estado ni versión.
+
+Equivalencia con la spec: BORRADOR = `DRAFT`, PUBLICADO = `PUBLISHED`, DESPUBLICADO = `UNPUBLISHED`.
 
 Visibilidad pública (sin cambios de la 003, §7): visible = `status = 'PUBLISHED'`. `DRAFT` y
 `UNPUBLISHED` responden igual que un producto inexistente.
@@ -204,6 +208,10 @@ Visibilidad pública (sin cambios de la 003, §7): visible = `status = 'PUBLISHE
 
 Orden en las escrituras de producto: existe → versión → referencias → ISBN → volumen →
 dominio (`replace` / `publish` / `unpublish`) → `saveAndFlush`/`flush` dentro de `try`.
+En la creación no hay «existe» ni «versión», y el dominio va antes de ISBN y volumen:
+`Product.create` genera el `id` que excluyen `existsByIsbnAndIdNot` y
+`existsBySeriesIdAndVolumeNumberAndIdNot`. No cambia el resultado: Bean Validation ya garantiza
+que `create` no falle por datos de entrada.
 
 ## 9. Comandos y criterios de aplicación
 

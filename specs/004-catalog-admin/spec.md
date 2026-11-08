@@ -440,7 +440,7 @@ Scenario: El catálogo público no expone datos administrativos
 ## Assumptions
 
 - Un borrador exige los mismos datos que un producto publicado; publicar no pide datos adicionales.
-- La versión del producto viaja en el cuerpo de las peticiones y respuestas, no en cabeceras HTTP.
+- La versión del producto viaja en el cuerpo de las peticiones y respuestas (en la eliminación, como parámetro de consulta, porque esa petición no lleva cuerpo), nunca en cabeceras HTTP.
 - La fecha de última modificación solo se registra en productos, no en clasificaciones. Las clasificaciones no tienen versión (ver Clarifications).
 - Los productos que ya existan en la base de datos al desplegar esta feature conservan su visibilidad: los publicados pasan a PUBLICADO con su fecha de creación como fecha de primera publicación (su orden en "novedades" no cambia), y los no publicados pasan a BORRADOR sin fecha de primera publicación (confirmado), por lo que pueden eliminarse.
 - Las clasificaciones existentes no tienen nombres duplicados según FR-003 (hoy no hay datos reales; los de ejemplo llegan con la feature 012).
