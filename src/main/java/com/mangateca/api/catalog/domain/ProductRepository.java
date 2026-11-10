@@ -46,6 +46,11 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 			+ "from Product p where p.id in :ids")
 	List<ProductHeader> findHeadersByIdIn(@Param("ids") Collection<UUID> ids);
 
+	/** Proyección de venta sin grafo de los productos existentes entre {@code ids} (fachada {@code CatalogProducts}). */
+	@Query("select new com.mangateca.api.catalog.domain.ProductSaleHeader(p.id, p.title, p.coverUrl, p.price, p.status) "
+			+ "from Product p where p.id in :ids")
+	List<ProductSaleHeader> findSaleInfoByIdIn(@Param("ids") Collection<UUID> ids);
+
 	/** IDs de los productos en un estado (fachada {@code CatalogProducts}). */
 	@Query("select p.id from Product p where p.status = :status")
 	Set<UUID> findIdsByStatus(@Param("status") PublicationStatus status);
