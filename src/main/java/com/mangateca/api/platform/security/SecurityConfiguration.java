@@ -76,6 +76,8 @@ public class SecurityConfiguration {
 				.permitAll()
 				.requestMatchers("/api/v1/admin/**")
 				.hasRole("ADMIN")
+				.requestMatchers("/api/v1/carts/**")
+				.hasRole("CUSTOMER")
 				.anyRequest()
 				.authenticated())
 			.oauth2ResourceServer(oauth2 -> oauth2
