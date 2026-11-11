@@ -56,4 +56,19 @@ class OrderApiDocsIT {
 			.asString()).isEqualTo("#/components/schemas/ShippingAddress");
 	}
 
+	@Test
+	@DisplayName("008 contrato: refund se publica como $ref a RefundResponse sin type null (esquema satisfacible en 3.1)")
+	void refundSchemaIsPlainReference() {
+		byte[] raw = this.client.get().uri("/v3/api-docs").exchange().expectStatus().isOk()
+			.returnResult(byte[].class).getResponseBody();
+		JsonNode schemas = MAPPER.readTree(raw).path("components").path("schemas");
+
+		for (String detail : List.of("OrderDetailResponse", "AdminOrderDetailResponse")) {
+			JsonNode refund = schemas.path(detail).path("properties").path("refund");
+			assertThat(refund.path("$ref").asString()).as(detail + ".refund.$ref")
+				.isEqualTo("#/components/schemas/RefundResponse");
+			assertThat(refund.has("type")).as(detail + ".refund.type").isFalse();
+		}
+	}
+
 }

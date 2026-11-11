@@ -213,7 +213,7 @@ Esta historia no tiene código propio: verifica la regla `/api/v1/admin/**` exis
 
 ### Tests for User Story 4
 
-- [ ] T029 [P] [US4] [TEST] Crear `AdminOrderSecurityIT` (IT con HTTP): outline «Invitado intenta gestionar órdenes» × 2 (`GET /api/v1/admin/orders?status=PAID&customer=ana&from=2026-11-01&to=2026-11-30` y `PUT /api/v1/admin/orders/{id}/status` con cancelación válida, sin token → 401 `ProblemDetail`); outline «Cliente intenta gestionar órdenes» × 3 (CUSTOMER dueño de O: listado con filtros; cancelar O con cuerpo válido; cancelar O con `{"status":"CANCELLED"}` → 403, nunca 400; O, su historial, `refunds` y el stock sin cambios en BD). — `test/AdminOrderSecurityIT.java` — FR-015; US4 (todos los escenarios); SC-004; Constitución V; VI.3
+- [X] T029 [P] [US4] [TEST] Crear `AdminOrderSecurityIT` (IT con HTTP): outline «Invitado intenta gestionar órdenes» × 2 (`GET /api/v1/admin/orders?status=PAID&customer=ana&from=2026-11-01&to=2026-11-30` y `PUT /api/v1/admin/orders/{id}/status` con cancelación válida, sin token → 401 `ProblemDetail`); outline «Cliente intenta gestionar órdenes» × 3 (CUSTOMER dueño de O: listado con filtros; cancelar O con cuerpo válido; cancelar O con `{"status":"CANCELLED"}` → 403, nunca 400; O, su historial, `refunds` y el stock sin cambios en BD). — `test/AdminOrderSecurityIT.java` — FR-015; US4 (todos los escenarios); SC-004; Constitución V; VI.3
 
 **Checkpoint**: `AdminOrderSecurityIT` en verde; quickstart §2 paso 10.
 
@@ -231,8 +231,8 @@ Esta historia no tiene código propio: verifica T006, T008, T009 y T012.
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] [TEST] Crear `AdminOrderTraceIT` (IT con HTTP), un test por escenario: «Avanzar el despacho con nota» (orden `PAID`, `{"status":"SHIPPED","note":"Despachado por Chilexpress 123"}` → `SHIPPED`; historial admin con `changedAt`, `adminEmail` del token y la nota; `GET /api/v1/orders/{id}` del cliente dueño muestra la nota y ningún campo `adminEmail`); «Avanzar el despacho sin nota» (`SHIPPED → DELIVERED` sin `note` → último cambio con `adminEmail` y `note = null`); «Historial completo visto por el administrador» (orden creada y pagada por HTTP como CUSTOMER, `SHIPPED` por el administrador X y `DELIVERED` por el administrador Y → cambios en orden cronológico con `changedAt`; los de X e Y con su correo; los de creación y pago con `adminEmail = null`). Caso borde con test: historial previo a la feature (filas de `OrderTestData` con las columnas nuevas en `NULL`) se muestra sin autor ni nota (FR-014). — `test/AdminOrderTraceIT.java` — FR-011, FR-012, FR-013, FR-014; US3 (escenarios 1–3); SC-003
-- [ ] T031 [US3] [TEST] **Modifica (007)** `AdminOrderControllerTests`: «Nota demasiado larga» (`SHIPPED` con nota de 501 caracteres → 400 `errors[].field = "note"`, el servicio no se invoca) y nota en blanco con `SHIPPED` → 400 en `note`; `SHIPPED` con `"  nota  "` → comando `Advance` con `"nota"`. — `test/web/AdminOrderControllerTests.java` — FR-003, FR-011; US3 «Nota demasiado larga»; depende de T024
+- [X] T030 [P] [US3] [TEST] Crear `AdminOrderTraceIT` (IT con HTTP), un test por escenario: «Avanzar el despacho con nota» (orden `PAID`, `{"status":"SHIPPED","note":"Despachado por Chilexpress 123"}` → `SHIPPED`; historial admin con `changedAt`, `adminEmail` del token y la nota; `GET /api/v1/orders/{id}` del cliente dueño muestra la nota y ningún campo `adminEmail`); «Avanzar el despacho sin nota» (`SHIPPED → DELIVERED` sin `note` → último cambio con `adminEmail` y `note = null`); «Historial completo visto por el administrador» (orden creada y pagada por HTTP como CUSTOMER, `SHIPPED` por el administrador X y `DELIVERED` por el administrador Y → cambios en orden cronológico con `changedAt`; los de X e Y con su correo; los de creación y pago con `adminEmail = null`). Caso borde con test: historial previo a la feature (filas de `OrderTestData` con las columnas nuevas en `NULL`) se muestra sin autor ni nota (FR-014). — `test/AdminOrderTraceIT.java` — FR-011, FR-012, FR-013, FR-014; US3 (escenarios 1–3); SC-003
+- [X] T031 [US3] [TEST] **Modifica (007)** `AdminOrderControllerTests`: «Nota demasiado larga» (`SHIPPED` con nota de 501 caracteres → 400 `errors[].field = "note"`, el servicio no se invoca) y nota en blanco con `SHIPPED` → 400 en `note`; `SHIPPED` con `"  nota  "` → comando `Advance` con `"nota"`. — `test/web/AdminOrderControllerTests.java` — FR-003, FR-011; US3 «Nota demasiado larga»; depende de T024
 
 **Checkpoint**: T030–T031 en verde.
 
@@ -240,9 +240,24 @@ Esta historia no tiene código propio: verifica T006, T008, T009 y T012.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T032 [DOC] Contrastar `GET /v3/api-docs` (perfil `dev`) con `contracts/orders-admin-delta.yaml`: `adminListOrders` (`status` repetible, `customer`, `from`, `to`), `adminChangeOrderStatus` (`CANCELLED`, `note`, `expectedStatus`, 503), `CancellationReason` con `ADMIN`, `StatusChangeResponse.note`, `AdminStatusChangeResponse`, `RefundResponse` y `refund` en ambos detalles; ajustar `@Schema`/`@ApiResponse` ante divergencias no aceptadas (cabecera del contrato) y verificar que las rutas de 003–006 no cambian. — `main/web/*.java`, `specs/008-order-management-admin/contracts/orders-admin-delta.yaml` — FR-016, FR-017; plan «DoD»
-- [ ] T033 [DOC] Medir SC-007 según quickstart §3 (100 000 órdenes sintéticas en la BD del perfil `dev`; primera página sin filtros, `status`, `customer=cliente99`, `from`/`to` y los cuatro juntos; `EXPLAIN ANALYZE` de la consulta y del `count`) y anotar los tiempos aquí, debajo de esta tarea. Si alguno supera 1 s, aplicar la alternativa de research R10 en una migración nueva (nueva tarea). Borrar las filas sintéticas al terminar. — `specs/008-order-management-admin/tasks.md` — SC-007; research R10
-- [ ] T034 [DOC] Ejecutar `./mvnw verify` completo (cero advertencias con `-Xlint:all`; 001–007 en verde con las únicas excepciones de SC-006) y el escenario manual de `quickstart.md` §2 (pasos 1–10); `spec-reviewer` contra spec, plan y Constitución; registrar el resultado en el mensaje del último commit. — `specs/008-order-management-admin/quickstart.md` — SC-001…SC-007
+- [X] T032 [DOC] Contrastar `GET /v3/api-docs` (perfil `dev`) con `contracts/orders-admin-delta.yaml`: `adminListOrders` (`status` repetible, `customer`, `from`, `to`), `adminChangeOrderStatus` (`CANCELLED`, `note`, `expectedStatus`, 503), `CancellationReason` con `ADMIN`, `StatusChangeResponse.note`, `AdminStatusChangeResponse`, `RefundResponse` y `refund` en ambos detalles; ajustar `@Schema`/`@ApiResponse` ante divergencias no aceptadas (cabecera del contrato) y verificar que las rutas de 003–006 no cambian. — `main/web/*.java`, `specs/008-order-management-admin/contracts/orders-admin-delta.yaml` — FR-016, FR-017; plan «DoD»
+- [X] T033 [DOC] Medir SC-007 según quickstart §3 (100 000 órdenes sintéticas en la BD del perfil `dev`; primera página sin filtros, `status`, `customer=cliente99`, `from`/`to` y los cuatro juntos; `EXPLAIN ANALYZE` de la consulta y del `count`) y anotar los tiempos aquí, debajo de esta tarea. Si alguno supera 1 s, aplicar la alternativa de research R10 en una migración nueva (nueva tarea). Borrar las filas sintéticas al terminar. — `specs/008-order-management-admin/tasks.md` — SC-007; research R10
+
+  **Medición SC-007 (2026-11-11, perfil `dev`, PostgreSQL 18, 100 003 órdenes)** — primera página,
+  tres ejecuciones, `time_total` de curl:
+
+  | Filtro | totalElements | 1.ª | 2.ª | 3.ª |
+  |--------|---------------|-----|-----|-----|
+  | sin filtros | 100 003 | 58 ms | 16 ms | 16 ms |
+  | `status=PAID` | 33 333 | 13 ms | 11 ms | 10 ms |
+  | `customer=cliente99` | 1 111 | 67 ms | 53 ms | 52 ms |
+  | `from=2026-10-01&to=2026-11-11` | 59 923 | 13 ms | 10 ms | 10 ms |
+  | los cuatro juntos | 39 | 21 ms | 19 ms | 20 ms |
+
+  `EXPLAIN ANALYZE`: `customer` solo → Seq Scan + top-N heapsort, 25,9 ms (consulta) y 21,6 ms
+  (`count`); los cuatro juntos → Bitmap Index Scan en `orders_status_created_idx`, 6,2 ms y 5,3 ms;
+  `count` sin filtros 8,4 ms. Todas < 1 s: no se aplica la alternativa R10. Filas sintéticas borradas.
+- [X] T034 [DOC] Ejecutar `./mvnw verify` completo (cero advertencias con `-Xlint:all`; 001–007 en verde con las únicas excepciones de SC-006) y el escenario manual de `quickstart.md` §2 (pasos 1–10); `spec-reviewer` contra spec, plan y Constitución; registrar el resultado en el mensaje del último commit. — `specs/008-order-management-admin/quickstart.md` — SC-001…SC-007
 
 ---
 
