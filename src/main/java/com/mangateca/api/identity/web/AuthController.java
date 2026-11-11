@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -59,7 +58,6 @@ public class AuthController {
 
   @Operation(
       summary = "Identidad actual",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -248,6 +246,13 @@ public class AuthController {
                     description = "Borrado de la cookie refresh_token (Max-Age=0).",
                     schema = @Schema(type = "string")))
       })
+  @ApiResponse(
+      responseCode = "403",
+      description = "Origen no permitido (CORS).",
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+              schema = @Schema(implementation = ProblemDetail.class)))
   @PostMapping("/logout")
   public ResponseEntity<Void> logout(
       @Parameter(
