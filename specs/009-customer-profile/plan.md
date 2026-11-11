@@ -203,7 +203,9 @@ existentes.
 | Archivo | Feature de origen | Cambio | ¿Cambia un contrato? |
 |---------|-------------------|--------|----------------------|
 | `identity/domain/User.java` | 002 | `phone`, `updateProfile`, `changePassword` | No (dominio) |
-| `identity/domain/UserRepository.java`, `RefreshTokenRepository.java` | 002 | `findByIdForUpdate`, `revokeAllByUser` | No |
+| `identity/domain/UserRepository.java`, `RefreshTokenRepository.java` | 002 | `findByIdForUpdate`, `revokeAllByUser`, `findUserIdByTokenHash` | No |
+| `identity/application/RefreshTokenService.java` | 002 | `rotate` bloquea la fila del usuario antes que la del token (orden usuario → token, el mismo que el cambio de contraseña), para que ninguna rotación concurrente escape a `revokeAllByUser` (FR-018; enmienda por convergencia, T035) | No |
+| `identity/application/RefreshTokenServiceTests.java` | 002 | Stubs de `findUserIdByTokenHash` y `findByIdForUpdate` | No (test) |
 | `identity/web/AuthController.java` | 002 | Usa `CurrentUser` | No |
 | `platform/security/SecurityConfiguration.java` | 002 | Matcher `/api/v1/users/**` | No (antes ya exigía autenticación) |
 | `persistence/FlywayMigrationIT.java` | 001 | Tabla y restricción de V9 | No (test) |

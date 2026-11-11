@@ -1,0 +1,78 @@
+package com.mangateca.api.identity.application;
+
+import com.mangateca.api.identity.PasswordChanged;
+import com.mangateca.api.identity.domain.RefreshTokenRepository;
+import com.mangateca.api.identity.domain.User;
+import com.mangateca.api.identity.domain.UserRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
+
+/**
+ * Cambio de contrasena del usuario autenticado (research R8). Comparte contador y bloqueo con el
+ * inicio de sesion. Nunca registra contrasenas ni hashes.
+ */
+@Service
+@PreAuthorize("hasAnyRole('CUSTOMER','ADMIN')")
+public class PasswordChangeService {
+
+  private final UserRepository userRepository;
+  private final RefreshTokenRepository refreshTokenRepository;
+  private final PasswordEncoder passwordEncoder;
+  private final ApplicationEventPublisher events;
+  private final Clock clock;
+
+  public PasswordChangeService(
+      UserRepository userRepository,
+      RefreshTokenRepository refreshTokenRepository,
+      PasswordEncoder passwordEncoder,
+      ApplicationEventPublisher events,
+      Clock clock) {
+    this.userRepository = userRepository;
+    this.refreshTokenRepository = refreshTokenRepository;
+    this.passwordEncoder = passwordEncoder;
+    this.events = events;
+    this.clock = clock;
+  }
+
+  /**
+   * Cambia la contrasena con la fila del usuario bloqueada (R5). Un fallo de la actual confirma el
+   * contador ({@code noRollbackFor}); un cambio exitoso revoca todas las sesiones de renovacion.
+   */
+  @Transactional(noRollbackFor = InvalidCurrentPasswordException.class)
+  public void change(UUID userId, String currentPassword, String newPassword) {
+    User user =
+        userRepository
+            .findByIdForUpdate(userId)
+            .filter(User::isEnabled)
+            .orElseThrow(UserNotFoundException::new);
+    Instant now = clock.instant();
+    if (user.isLocked(now)) {
+      Instant lockedUntil = Objects.requireNonNull(user.getLockedUntil());
+      throw new AccountLockedException(Duration.between(now, lockedUntil));
+    }
+    if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+      user.registerFailedLogin(now);
+      throw new InvalidCurrentPasswordException();
+    }
+    if (newPassword.equals(currentPassword)) {
+      throw new SamePasswordException();
+    }
+    if (!PasswordPolicy.isValid(newPassword)) {
+      // defensa en profundidad: sin mensaje ni causa para no filtrar datos del cliente
+      throw new ErrorResponseException(HttpStatus.BAD_REQUEST);
+    }
+    user.changePassword(Objects.requireNonNull(passwordEncoder.encode(newPassword)), now);
+    refreshTokenRepository.revokeAllByUser(userId, now);
+    events.publishEvent(new PasswordChanged(userId, now));
+  }
+}

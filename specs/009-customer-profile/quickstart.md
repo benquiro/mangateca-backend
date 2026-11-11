@@ -32,7 +32,7 @@ BASE=http://localhost:8080/api/v1
 curl -s -X POST $BASE/auth/register -H 'Content-Type: application/json' \
   -d '{"email":"ana@example.com","displayName":"Ana","password":"secreta123"}'
 TOKEN=$(curl -s -c cookies.txt -X POST $BASE/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"ana@example.com","password":"secreta123"}' | jq -r .accessToken)
+  -d '{"email":"ana@example.com","password":"secreta123"}' | jq -r .access_token)
 AUTH="Authorization: Bearer $TOKEN"
 ```
 
