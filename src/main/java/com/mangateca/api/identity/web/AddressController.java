@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -65,7 +64,6 @@ public class AddressController {
   @Operation(
       summary = "Listar direcciones propias",
       description = "Predeterminada primero; el resto de la más reciente a la más antigua.",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(responseCode = "200", description = "Página de direcciones."),
         @ApiResponse(
@@ -97,7 +95,6 @@ public class AddressController {
   @Operation(
       summary = "Agregar una dirección",
       description = "La primera dirección queda predeterminada aunque `makeDefault` sea false.",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(
             responseCode = "201",
@@ -147,7 +144,6 @@ public class AddressController {
 
   @Operation(
       summary = "Consultar una dirección propia",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(responseCode = "200", description = "Dirección."),
         @ApiResponse(
@@ -186,7 +182,6 @@ public class AddressController {
       description =
           "`makeDefault: true` la marca como predeterminada; false o ausente no desmarca la"
               + " predeterminada actual.",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(responseCode = "200", description = "Dirección actualizada."),
         @ApiResponse(
@@ -227,7 +222,6 @@ public class AddressController {
   @Operation(
       summary = "Eliminar una dirección propia",
       description = "Si era la predeterminada, la más reciente de las restantes pasa a serlo.",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(responseCode = "204", description = "Eliminada."),
         @ApiResponse(
@@ -263,7 +257,6 @@ public class AddressController {
 
   @Operation(
       summary = "Marcar la dirección predeterminada",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(
             responseCode = "200",
