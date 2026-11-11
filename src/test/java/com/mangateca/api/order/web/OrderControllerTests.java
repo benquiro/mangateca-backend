@@ -489,7 +489,8 @@ class OrderControllerTests {
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
 				List.of(new OrderDetail.Line(PRODUCT_ID, "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
-				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW)), List.of());
+				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null)), List.of(),
+				null);
 	}
 
 	private static void assertValidationError(MvcTestResult result, String field) {

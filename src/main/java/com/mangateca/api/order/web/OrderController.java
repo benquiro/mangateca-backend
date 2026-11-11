@@ -42,8 +42,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Orders")
 public class OrderController {
 
-	private static final String EMAIL_CLAIM = "email";
-
 	private final OrderCheckoutService checkoutService;
 
 	private final OrderPaymentService paymentService;
@@ -76,7 +74,7 @@ public class OrderController {
 	public PageResponse<OrderSummaryResponse> list(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) @Nullable OrderStatus status,
 			@Valid @ModelAttribute PageParams pageParams) {
-		return PageResponse.from(queryService.list(customerId(jwt), status, pageParams.page(), pageParams.size())
+		return PageResponse.from(queryService.list(TokenClaims.subject(jwt), status, pageParams.page(), pageParams.size())
 			.map(mapper::toResponse));
 	}
 
@@ -92,7 +90,7 @@ public class OrderController {
 	@ApiResponse(responseCode = "404", description = "La orden no existe o es de otro cliente",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public OrderDetailResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId) {
-		return mapper.toResponse(queryService.get(customerId(jwt), orderId));
+		return mapper.toResponse(queryService.get(TokenClaims.subject(jwt), orderId));
 	}
 
 	@PostMapping("/{orderId}/payments")
@@ -114,7 +112,7 @@ public class OrderController {
 	public OrderDetailResponse pay(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
 			@Valid @RequestBody PayOrderRequest request) {
 		return mapper.toResponse(paymentService
-			.pay(new PayOrderCommand(customerId(jwt), orderId, Objects.requireNonNull(request.paymentToken()))));
+			.pay(new PayOrderCommand(TokenClaims.subject(jwt), orderId, Objects.requireNonNull(request.paymentToken()))));
 	}
 
 	@PutMapping("/{orderId}/status")
@@ -133,7 +131,7 @@ public class OrderController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public OrderDetailResponse cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
 			@Valid @RequestBody CustomerOrderStatusRequest request) {
-		return mapper.toResponse(cancellationService.cancel(customerId(jwt), orderId));
+		return mapper.toResponse(cancellationService.cancel(TokenClaims.subject(jwt), orderId));
 	}
 
 	@PostMapping
@@ -151,35 +149,12 @@ public class OrderController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public ResponseEntity<OrderDetailResponse> place(@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody PlaceOrderRequest request) {
-		PlaceOrderCommand command = new PlaceOrderCommand(customerId(jwt), customerEmail(jwt),
+		PlaceOrderCommand command = new PlaceOrderCommand(TokenClaims.subject(jwt), TokenClaims.email(jwt),
 				BigDecimal.valueOf(Objects.requireNonNull(request.expectedTotal())),
 				Objects.requireNonNull(request.shippingAddress()).toAddress());
 		OrderDetail order = checkoutService.place(command);
 		return ResponseEntity.created(URI.create("/api/v1/orders/" + order.summary().id()))
 			.body(mapper.toResponse(order));
-	}
-
-	/** UUID del cliente desde el {@code sub} del token; ausente o mal formado → 401 (research R4). */
-	private static UUID customerId(Jwt jwt) {
-		String subject = jwt.getSubject();
-		if (subject == null) {
-			throw new OrderTokenException();
-		}
-		try {
-			return UUID.fromString(subject);
-		}
-		catch (IllegalArgumentException ex) {
-			throw new OrderTokenException();
-		}
-	}
-
-	/** Correo del cliente desde el claim {@code email}; ausente o en blanco → 401 (research R4). */
-	private static String customerEmail(Jwt jwt) {
-		String email = jwt.getClaimAsString(EMAIL_CLAIM);
-		if (email == null || email.isBlank()) {
-			throw new OrderTokenException();
-		}
-		return email;
 	}
 
 }

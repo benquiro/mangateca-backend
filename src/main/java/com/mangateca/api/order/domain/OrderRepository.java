@@ -9,15 +9,17 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
  * Órdenes. Toda escritura bloquea la orden antes ({@code FOR UPDATE}, research R9). Los listados reciben un
- * {@link Pageable} con orden {@code createdAt DESC, id DESC} y no cargan colecciones (research R12).
+ * {@link Pageable} con orden {@code createdAt DESC, id DESC} y no cargan colecciones (research R12). El listado
+ * administrativo filtra con {@link OrderSpecifications} (research R8 de la 008).
  */
-public interface OrderRepository extends JpaRepository<Order, UUID> {
+public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecificationExecutor<Order> {
 
 	/** Orden del cliente bloqueada para escritura; la de otro cliente no se encuentra. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -36,8 +38,6 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 	Page<Order> findByCustomerId(UUID customerId, Pageable pageable);
 
 	Page<Order> findByCustomerIdAndStatus(UUID customerId, OrderStatus status, Pageable pageable);
-
-	Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 
 	/** IDs de órdenes pendientes con el plazo vencido en {@code now}, de la más antigua a la más nueva (research R7). */
 	@Query("""
