@@ -1,5 +1,6 @@
 package com.mangateca.api.identity.domain;
 
+import com.mangateca.api.identity.AccountStatus;
 import com.mangateca.api.identity.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -49,6 +50,9 @@ public class User {
   @Column(name = "locked_until")
   private @Nullable Instant lockedUntil;
 
+  @Column(name = "token_version", nullable = false)
+  private int tokenVersion;
+
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
@@ -69,6 +73,7 @@ public class User {
     this.enabled = true;
     this.failedLoginAttempts = 0;
     this.lockedUntil = null;
+    this.tokenVersion = 0;
     this.createdAt = now;
     this.updatedAt = now;
   }
@@ -153,6 +158,70 @@ public class User {
     this.updatedAt = now;
   }
 
+  /**
+   * Bloqueo administrativo: deshabilita la cuenta e invalida los tokens de acceso vigentes
+   * incrementando la version. Idempotente.
+   *
+   * @return {@code true} si la cuenta estaba habilitada y paso a bloqueada
+   */
+  public boolean block(Instant now) {
+    if (!enabled) {
+      return false;
+    }
+    this.enabled = false;
+    this.tokenVersion++;
+    this.updatedAt = now;
+    return true;
+  }
+
+  /**
+   * Desbloqueo administrativo: habilita la cuenta y reinicia fallos y bloqueo temporal. No toca la
+   * version: una cuenta bloqueada no tiene tokens validos y debe iniciar sesion de nuevo.
+   *
+   * @return {@code true} solo si el estado paso de bloqueada a habilitada
+   */
+  public boolean unblock(Instant now) {
+    boolean statusChanged = !enabled;
+    boolean cleared = failedLoginAttempts > 0 || lockedUntil != null;
+    if (statusChanged) {
+      this.enabled = true;
+    }
+    if (cleared) {
+      this.failedLoginAttempts = 0;
+      this.lockedUntil = null;
+    }
+    if (statusChanged || cleared) {
+      this.updatedAt = now;
+    }
+    return statusChanged;
+  }
+
+  /**
+   * Cambia el rol e invalida los tokens de acceso vigentes. Nunca altera {@code enabled}.
+   *
+   * @return {@code true} si el rol era distinto
+   */
+  public boolean changeRole(Role role, Instant now) {
+    if (role == null) {
+      throw new IllegalArgumentException("Role must not be null");
+    }
+    if (this.role == role) {
+      return false;
+    }
+    this.role = role;
+    this.tokenVersion++;
+    this.updatedAt = now;
+    return true;
+  }
+
+  public AccountStatus status() {
+    return enabled ? AccountStatus.ENABLED : AccountStatus.BLOCKED;
+  }
+
+  public boolean isEnabledAdmin() {
+    return enabled && role == Role.ADMIN;
+  }
+
   public UUID getId() {
     return id;
   }
@@ -179,6 +248,10 @@ public class User {
 
   public boolean isEnabled() {
     return enabled;
+  }
+
+  public int getTokenVersion() {
+    return tokenVersion;
   }
 
   public int getFailedLoginAttempts() {

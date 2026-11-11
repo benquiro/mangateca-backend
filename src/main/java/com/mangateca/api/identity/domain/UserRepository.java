@@ -2,14 +2,16 @@ package com.mangateca.api.identity.domain;
 
 import com.mangateca.api.identity.Role;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
 
   @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
   boolean existsByEmail(@Param("email") String email);
@@ -24,4 +26,20 @@ public interface UserRepository extends JpaRepository<User, UUID> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from User u where u.id = :id")
   Optional<User> findByIdForUpdate(@Param("id") UUID id);
+
+  /**
+   * Administradores habilitados con candado de escritura, en orden de {@code id}: serializa las
+   * mutaciones administrativas para sostener la salvaguarda del ultimo administrador (FR-015).
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query(
+      "select u from User u where u.role = com.mangateca.api.identity.Role.ADMIN"
+          + " and u.enabled = true order by u.id")
+  List<User> findEnabledAdminsForUpdate();
+
+  /** Estado minimo para validar un token de acceso, sin cargar la entidad. */
+  @Query(
+      "select new com.mangateca.api.identity.domain.TokenState(u.enabled, u.tokenVersion)"
+          + " from User u where u.id = :id")
+  Optional<TokenState> findTokenStateById(@Param("id") UUID id);
 }

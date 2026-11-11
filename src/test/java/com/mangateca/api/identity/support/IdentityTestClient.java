@@ -2,8 +2,11 @@ package com.mangateca.api.identity.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mangateca.api.identity.Role;
+import com.mangateca.api.identity.domain.User;
 import com.mangateca.api.identity.domain.UserRepository;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
@@ -41,18 +44,24 @@ public final class IdentityTestClient {
   /** Registra un usuario con correo unico e inicia sesion. */
   public Session registerAndLogin() {
     String email = "u" + UUID.randomUUID() + "@example.com";
+    UUID userId = register(email, "Flow");
+    return session(userId, email, PASSWORD);
+  }
+
+  /** Registra un usuario con el correo y el nombre dados (sin iniciar sesion) y devuelve su id. */
+  public UUID register(String email, String displayName) {
     EntityExchangeResult<String> registered =
         client
             .post()
             .uri("/api/v1/auth/register")
             .contentType(MediaType.APPLICATION_JSON)
             .body(
-                "{\"email\":\"" + email + "\",\"displayName\":\"Flow\",\"password\":\"" + PASSWORD + "\"}")
+                "{\"email\":\"" + email + "\",\"displayName\":\"" + displayName
+                    + "\",\"password\":\"" + PASSWORD + "\"}")
             .exchange()
             .returnResult(String.class);
     assertThat(registered.getStatus().value()).isEqualTo(201);
-    UUID userId = UUID.fromString(MAPPER.readTree(registered.getResponseBody()).path("id").asString());
-    return session(userId, email, PASSWORD);
+    return UUID.fromString(MAPPER.readTree(registered.getResponseBody()).path("id").asString());
   }
 
   /** Inicia sesion con un usuario existente y exige 200. */
@@ -85,6 +94,55 @@ public final class IdentityTestClient {
   public void disable(UUID userId) {
     transactionTemplate.executeWithoutResult(
         status -> userRepository.findById(userId).orElseThrow().disable(Instant.now()));
+  }
+
+  /**
+   * Registra un usuario, lo promueve a ADMIN por dominio y despues inicia sesion, de modo que el
+   * token ya trae el rol y la version vigentes.
+   */
+  public Session registerAdminAndLogin() {
+    Session registered = registerAndLogin();
+    transactionTemplate.executeWithoutResult(
+        status ->
+            userRepository
+                .findById(registered.userId())
+                .orElseThrow()
+                .changeRole(Role.ADMIN, Instant.now()));
+    return session(registered.userId(), registered.email(), registered.password());
+  }
+
+  /** Bloquea la cuenta mediante el dominio ({@code User.block}). */
+  public void block(UUID userId) {
+    transactionTemplate.executeWithoutResult(
+        status -> userRepository.findById(userId).orElseThrow().block(Instant.now()));
+  }
+
+  /** Desbloquea la cuenta mediante el dominio ({@code User.unblock}). */
+  public void unblock(UUID userId) {
+    transactionTemplate.executeWithoutResult(
+        status -> userRepository.findById(userId).orElseThrow().unblock(Instant.now()));
+  }
+
+  /** Bloquea por dominio a todo administrador habilitado cuyo id no este en {@code keep}. */
+  public void blockOtherEnabledAdmins(UUID... keep) {
+    Set<UUID> kept = Set.of(keep);
+    transactionTemplate.executeWithoutResult(
+        status ->
+            userRepository.findAll().stream()
+                .filter(User::isEnabledAdmin)
+                .filter(user -> !kept.contains(user.getId()))
+                .forEach(user -> user.block(Instant.now())));
+  }
+
+  public int tokenVersion(UUID userId) {
+    return userRepository.findById(userId).orElseThrow().getTokenVersion();
+  }
+
+  /** Provoca {@code times} logins fallidos (contrasena incorrecta) para el correo dado. */
+  public void failLogins(String email, int times) {
+    for (int i = 0; i < times; i++) {
+      assertThat(login(email, "wrong-" + PASSWORD).getStatus().value()).isEqualTo(401);
+    }
   }
 
   public static String accessToken(EntityExchangeResult<String> loginResult) {
