@@ -1,6 +1,7 @@
 package com.mangateca.api.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.mangateca.api.TestSecurityConfiguration;
@@ -82,6 +84,42 @@ class FlywayMigrationIT {
 		List<String> extensions = jdbc.queryForList("SELECT extname FROM pg_extension", String.class);
 
 		assertThat(extensions).containsExactlyInAnyOrder("plpgsql", "unaccent", "pg_trgm");
+	}
+
+	@Test
+	@DisplayName("FR-016 / V10: users.token_version es INTEGER NOT NULL DEFAULT 0 y rechaza valores negativos")
+	void shouldAddTokenVersionColumnWithNonNegativeCheck() {
+		Boolean applied = jdbc.queryForObject(
+				"SELECT success FROM flyway_schema_history WHERE version = '10'", Boolean.class);
+		Map<String, Object> column = jdbc.queryForMap("""
+				SELECT data_type, is_nullable, column_default
+				FROM information_schema.columns
+				WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'token_version'
+				""");
+
+		assertThat(applied).isTrue();
+		assertThat(column).containsEntry("data_type", "integer")
+			.containsEntry("is_nullable", "NO")
+			.containsEntry("column_default", "0");
+
+		jdbc.update("""
+				INSERT INTO users (id, email, display_name, password_hash, role, enabled,
+				                   failed_login_attempts, created_at, updated_at)
+				VALUES (gen_random_uuid(), 'v10-default@example.com', 'V10', 'hash', 'CUSTOMER', true, 0, now(), now())
+				""");
+		Integer defaulted = jdbc.queryForObject(
+				"SELECT token_version FROM users WHERE email = 'v10-default@example.com'", Integer.class);
+		assertThat(defaulted).isZero();
+
+		try {
+			assertThatThrownBy(() -> jdbc.update(
+					"UPDATE users SET token_version = -1 WHERE email = 'v10-default@example.com'"))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining("users_token_version_ck");
+		}
+		finally {
+			jdbc.update("DELETE FROM users WHERE email = 'v10-default@example.com'");
+		}
 	}
 
 }
