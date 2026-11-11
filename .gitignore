@@ -70,3 +70,6 @@ replay_pid*
 jar.txt
 # Salidas de Claude (no versionar)
 Claude outputs/
+
+# Agent skill registry (local)
+.atl/
