@@ -15,7 +15,11 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
-/** Cambio de estado inmutable de una orden; {@code sequence} ordena el historial (FR-017). */
+/**
+ * Cambio de estado inmutable de una orden; {@code sequence} ordena el historial (FR-017 de la 007). Los cambios de un
+ * administrador llevan su ID, su correo y una nota opcional; los del cliente y del sistema, y los anteriores a la 008,
+ * tienen los tres campos nulos (FR-014).
+ */
 @Entity
 @Table(name = "order_status_changes")
 @Getter
@@ -43,23 +47,45 @@ public class OrderStatusChange {
 	@Column(name = "changed_at", nullable = false)
 	private Instant changedAt;
 
+	@Column(name = "admin_id")
+	private @Nullable UUID adminId;
+
+	@Column(name = "admin_email", length = AdminActor.MAX_EMAIL_LENGTH)
+	private @Nullable String adminEmail;
+
+	/** Solo con {@code adminId}; ya recortada (1–500). */
+	@Column(length = StatusNote.MAX_LENGTH)
+	private @Nullable String note;
+
 	protected OrderStatusChange() {
 		// JPA
 	}
 
 	private OrderStatusChange(Order order, int sequence, OrderStatus status,
-			@Nullable CancellationReason cancellationReason, Instant changedAt) {
+			@Nullable CancellationReason cancellationReason, Instant changedAt, @Nullable AdminActor by,
+			@Nullable StatusNote note) {
 		this.id = UUID.randomUUID();
 		this.order = order;
 		this.sequence = sequence;
 		this.status = status;
 		this.cancellationReason = cancellationReason;
 		this.changedAt = changedAt;
+		this.adminId = by == null ? null : by.id();
+		this.adminEmail = by == null ? null : by.email();
+		this.note = note == null ? null : note.value();
 	}
 
+	/** Cambio del cliente o del sistema: sin autor ni nota. */
 	static OrderStatusChange of(Order order, int sequence, OrderStatus status,
 			@Nullable CancellationReason cancellationReason, Instant changedAt) {
-		return new OrderStatusChange(order, sequence, status, cancellationReason, changedAt);
+		return new OrderStatusChange(order, sequence, status, cancellationReason, changedAt, null, null);
+	}
+
+	/** Cambio de un administrador, con nota opcional. */
+	static OrderStatusChange byAdmin(Order order, int sequence, OrderStatus status,
+			@Nullable CancellationReason cancellationReason, Instant changedAt, AdminActor by,
+			@Nullable StatusNote note) {
+		return new OrderStatusChange(order, sequence, status, cancellationReason, changedAt, by, note);
 	}
 
 }

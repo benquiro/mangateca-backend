@@ -8,7 +8,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -36,10 +39,14 @@ import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.order.application.AdminOrderService;
+import com.mangateca.api.order.application.AdminStatusChangeCommand;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.OrderNotFoundException;
+import com.mangateca.api.order.application.OrderSearchCriteria;
 import com.mangateca.api.order.application.OrderStatusConflictException;
 import com.mangateca.api.order.application.OrderSummary;
+import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.OrderStatus;
 import com.mangateca.api.order.domain.ShippingAddress;
 import com.mangateca.api.platform.security.ProblemDetailsAccessDeniedHandler;
@@ -66,7 +73,11 @@ class AdminOrderControllerTests {
 
 	private static final String CUSTOMER_EMAIL = "cliente@example.com";
 
+	private static final String ADMIN_EMAIL = "admin@example.com";
+
 	private static final String ADMIN_ORDERS_URI = "/api/v1/admin/orders";
+
+	private static final String CANCEL_PAID_BODY = "{\"status\":\"CANCELLED\",\"expectedStatus\":\"PAID\",\"note\":\"  Pedido fraudulento  \"}";
 
 	private static final Instant NOW = Instant.parse("2026-11-11T12:00:00Z");
 
@@ -76,11 +87,10 @@ class AdminOrderControllerTests {
 	@MockitoBean
 	private AdminOrderService adminOrderService;
 
-	// --- US6 «Estado destino no permitido» ---
+	// --- US6 «Estado destino no permitido» (008: CANCELLED pasa a ser un destino admitido, excepción de SC-006) ---
 
 	static Stream<Arguments> invalidStatusBodies() {
-		return Stream.of(Arguments.of("status CANCELLED", "{\"status\":\"CANCELLED\"}"),
-				Arguments.of("status PAID", "{\"status\":\"PAID\"}"),
+		return Stream.of(Arguments.of("status PAID", "{\"status\":\"PAID\"}"),
 				Arguments.of("status desconocido", "{\"status\":\"FOO\"}"), Arguments.of("sin status", "{}"));
 	}
 
@@ -92,6 +102,91 @@ class AdminOrderControllerTests {
 
 		assertValidationError(result, "status");
 		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	// --- 008 US1: cancelación administrativa ---
+
+	static Stream<Arguments> cancelWithoutNote() {
+		return Stream.of(Arguments.of("sin note", "{\"status\":\"CANCELLED\",\"expectedStatus\":\"PAID\"}"),
+				Arguments.of("note vacía", "{\"status\":\"CANCELLED\",\"expectedStatus\":\"PAID\",\"note\":\"\"}"),
+				Arguments.of("note en blanco",
+						"{\"status\":\"CANCELLED\",\"expectedStatus\":\"PAID\",\"note\":\"   \"}"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("cancelWithoutNote")
+	@DisplayName("008 US1 «Cancelar sin nota»: responde 400 con errors[].field = note sin invocar el servicio")
+	void shouldRejectCancellationWithoutNote(String label, String body) {
+		MvcTestResult result = changeStatus(ORDER_ID.toString(), body);
+
+		assertValidationError(result, "note");
+		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	static Stream<Arguments> cancelWithoutValidExpectedStatus() {
+		return Stream.of(Arguments.of("sin expectedStatus", "{\"status\":\"CANCELLED\",\"note\":\"Fraude\"}"),
+				Arguments.of("expectedStatus SHIPPED",
+						"{\"status\":\"CANCELLED\",\"expectedStatus\":\"SHIPPED\",\"note\":\"Fraude\"}"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("cancelWithoutValidExpectedStatus")
+	@DisplayName("008 FR-001: CANCELLED sin expectedStatus o con un valor no admitido responde 400 en expectedStatus")
+	void shouldRejectCancellationWithoutValidExpectedStatus(String label, String body) {
+		MvcTestResult result = changeStatus(ORDER_ID.toString(), body);
+
+		assertValidationError(result, "expectedStatus");
+		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	@Test
+	@DisplayName("008 Edge Cases: un cuerpo inválido sobre un orderId inexistente responde 400 sin buscar la orden")
+	void shouldValidateBodyBeforeLookingUpOrder() {
+		MvcTestResult result = changeStatus(UUID.randomUUID().toString(), "{\"status\":\"CANCELLED\"}");
+
+		assertValidationError(result, "note");
+		assertValidationError(result, "expectedStatus");
+		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	@Test
+	@DisplayName("008 Edge Cases: un orderId mal formado responde 400")
+	void shouldRejectMalformedOrderId() {
+		MvcTestResult result = changeStatus("no-es-un-uuid", CANCEL_PAID_BODY);
+
+		assertThat(result).hasStatus(400);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	@Test
+	@DisplayName("008 VI.4 / FR-015: CANCELLED responde 200; el servicio recibe Cancel con la nota recortada, expectedStatus y el autor del token")
+	void shouldCancelOrder() {
+		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class)))
+			.willReturn(detail(OrderStatus.CANCELLED));
+
+		MvcTestResult result = changeStatus(ORDER_ID.toString(), CANCEL_PAID_BODY);
+
+		assertThat(result).hasStatus(200);
+		assertThat(json(result).path("status").asString()).isEqualTo("CANCELLED");
+		ArgumentCaptor<AdminStatusChangeCommand> command = ArgumentCaptor.forClass(AdminStatusChangeCommand.class);
+		Mockito.verify(this.adminOrderService).changeStatus(command.capture());
+		assertThat(command.getValue()).isEqualTo(new AdminStatusChangeCommand.Cancel(ORDER_ID, OrderStatus.PAID,
+				"Pedido fraudulento", new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
+	}
+
+	@Test
+	@DisplayName("008 FR-005 / FR-016: si la pasarela no puede reembolsar responde 503 payment-gateway-unavailable")
+	void shouldMapRefundGatewayUnavailable() {
+		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class)))
+			.willThrow(new PaymentGatewayUnavailableException());
+
+		MvcTestResult result = changeStatus(ORDER_ID.toString(), CANCEL_PAID_BODY);
+
+		assertThat(result).hasStatus(503);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(json(result).path("type").asString())
+			.isEqualTo("urn:mangateca:problem:payment-gateway-unavailable");
 	}
 
 	// --- flujo feliz (VI.4) ---
@@ -114,7 +209,8 @@ class AdminOrderControllerTests {
 		assertThat(item.path("customerId").asString()).isEqualTo(CUSTOMER_ID.toString());
 		assertThat(item.path("customerEmail").asString()).isEqualTo(CUSTOMER_EMAIL);
 		assertThat(page.path("page").path("totalElements").asLong()).isEqualTo(1);
-		Mockito.verify(this.adminOrderService).list(OrderStatus.PAID, 0, 20);
+		Mockito.verify(this.adminOrderService)
+			.list(new OrderSearchCriteria(EnumSet.of(OrderStatus.PAID), null, null, null), 0, 20);
 	}
 
 	@Test
@@ -124,6 +220,42 @@ class AdminOrderControllerTests {
 
 		assertValidationError(result, "status");
 		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	// --- 008 US2: filtros combinables ---
+
+	static Stream<Arguments> invalidFilters() {
+		return Stream.of(Arguments.of("status=FOO", "status"), Arguments.of("from=2026-13-40", "from"),
+				Arguments.of("from=2026-11-10&to=2026-11-01", "from"),
+				Arguments.of("customer=" + "a".repeat(255), "customer"), Arguments.of("to=abc", "to"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("invalidFilters")
+	@DisplayName("008 US2 «Filtro inválido»: responde 400 con el campo del filtro sin invocar el servicio")
+	void shouldRejectInvalidFilter(String query, String field) {
+		MvcTestResult result = this.mvc.get().uri(ADMIN_ORDERS_URI + "?" + query).with(admin()).exchange();
+
+		assertValidationError(result, field);
+		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	@Test
+	@DisplayName("008 VI.4 / FR-007: con los 4 filtros el servicio recibe estados deduplicados, cliente y periodo")
+	void shouldPassAllFiltersToService() {
+		given(this.adminOrderService.list(any(), anyInt(), anyInt()))
+			.willReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+		MvcTestResult result = this.mvc.get()
+			.uri(ADMIN_ORDERS_URI
+					+ "?status=PAID&status=SHIPPED&status=PAID&status=&customer=ana@&from=2026-11-01&to=2026-11-30")
+			.with(admin())
+			.exchange();
+
+		assertThat(result).hasStatus(200);
+		Mockito.verify(this.adminOrderService)
+			.list(new OrderSearchCriteria(EnumSet.of(OrderStatus.PAID, OrderStatus.SHIPPED), "ana@",
+					LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)), 0, 20);
 	}
 
 	@Test
@@ -144,9 +276,10 @@ class AdminOrderControllerTests {
 	}
 
 	@Test
-	@DisplayName("VI.4 / FR-021: PUT status SHIPPED responde 200 con el detalle; el servicio recibe orderId y SHIPPED")
+	@DisplayName("VI.4 / FR-021: PUT status SHIPPED responde 200 con el detalle; el servicio recibe orderId, SHIPPED y el autor del token")
 	void shouldChangeStatus() {
-		given(this.adminOrderService.changeStatus(ORDER_ID, OrderStatus.SHIPPED)).willReturn(detail(OrderStatus.SHIPPED));
+		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class)))
+			.willReturn(detail(OrderStatus.SHIPPED));
 
 		MvcTestResult result = changeStatus(ORDER_ID.toString(), "{\"status\":\"SHIPPED\"}");
 
@@ -154,7 +287,10 @@ class AdminOrderControllerTests {
 		JsonNode order = json(result);
 		assertThat(order.path("status").asString()).isEqualTo("SHIPPED");
 		assertThat(order.path("customerId").asString()).isEqualTo(CUSTOMER_ID.toString());
-		Mockito.verify(this.adminOrderService).changeStatus(ORDER_ID, OrderStatus.SHIPPED);
+		ArgumentCaptor<AdminStatusChangeCommand> command = ArgumentCaptor.forClass(AdminStatusChangeCommand.class);
+		Mockito.verify(this.adminOrderService).changeStatus(command.capture());
+		assertThat(command.getValue()).isEqualTo(new AdminStatusChangeCommand.Advance(ORDER_ID, OrderStatus.SHIPPED,
+				null, new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
 	}
 
 	// --- rechazos ---
@@ -162,7 +298,7 @@ class AdminOrderControllerTests {
 	@Test
 	@DisplayName("FR-016: una transición no permitida responde 409 order-status-conflict")
 	void shouldMapStatusConflict() {
-		given(this.adminOrderService.changeStatus(any(), any())).willThrow(new OrderStatusConflictException());
+		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class))).willThrow(new OrderStatusConflictException());
 
 		MvcTestResult result = changeStatus(ORDER_ID.toString(), "{\"status\":\"DELIVERED\"}");
 
@@ -185,7 +321,7 @@ class AdminOrderControllerTests {
 	@Test
 	@DisplayName("FR-021: cambiar el estado de una orden inexistente responde 404")
 	void shouldReturnNotFoundOnChangeStatusOfMissingOrder() {
-		given(this.adminOrderService.changeStatus(any(), any())).willThrow(new OrderNotFoundException());
+		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class))).willThrow(new OrderNotFoundException());
 
 		MvcTestResult result = changeStatus(ORDER_ID.toString(), "{\"status\":\"SHIPPED\"}");
 
@@ -205,7 +341,7 @@ class AdminOrderControllerTests {
 	}
 
 	private static JwtRequestPostProcessor admin() {
-		return jwt().jwt(j -> j.subject(ADMIN_ID.toString()).claim("email", "admin@example.com"))
+		return jwt().jwt(j -> j.subject(ADMIN_ID.toString()).claim("email", ADMIN_EMAIL))
 			.authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 	}
 
@@ -217,9 +353,9 @@ class AdminOrderControllerTests {
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
 				List.of(new OrderDetail.Line(UUID.randomUUID(), "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
-				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW),
-						new OrderDetail.StatusChange(status, null, NOW)),
-				List.of());
+				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null),
+						new OrderDetail.StatusChange(status, null, NOW, null, null)),
+				List.of(), null);
 	}
 
 	private static void assertValidationError(MvcTestResult result, String field) {

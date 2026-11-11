@@ -27,8 +27,12 @@ public class OrderTestData {
 		this.jdbc = jdbc;
 	}
 
-	/** Borra todas las órdenes; líneas, cambios de estado e intentos caen por la cascada de V7. */
+	/**
+	 * Borra todas las órdenes; líneas, cambios de estado e intentos caen por la cascada de V7. Los reembolsos se borran
+	 * antes porque referencian intentos de pago (V8).
+	 */
 	public void clear() {
+		jdbc.sql("DELETE FROM refunds").update();
 		jdbc.sql("DELETE FROM orders").update();
 	}
 
@@ -135,6 +139,19 @@ public class OrderTestData {
 	/** Intentos de pago de la orden, del más antiguo al más reciente. */
 	public List<Map<String, Object>> attempts(UUID orderId) {
 		return jdbc.sql("SELECT * FROM payment_attempts WHERE order_id = :id ORDER BY attempted_at")
+			.param("id", orderId)
+			.query()
+			.listOfRows();
+	}
+
+	/** Reembolsos de la orden (como máximo uno). */
+	public List<Map<String, Object>> refunds(UUID orderId) {
+		return jdbc.sql("SELECT * FROM refunds WHERE order_id = :id").param("id", orderId).query().listOfRows();
+	}
+
+	/** Historial de estados de la orden con {@code admin_id}, {@code admin_email} y {@code note}, por secuencia. */
+	public List<Map<String, Object>> statusChanges(UUID orderId) {
+		return jdbc.sql("SELECT * FROM order_status_changes WHERE order_id = :id ORDER BY sequence")
 			.param("id", orderId)
 			.query()
 			.listOfRows();

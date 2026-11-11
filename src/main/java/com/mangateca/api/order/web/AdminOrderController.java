@@ -1,6 +1,8 @@
 package com.mangateca.api.order.web;
 
 import com.mangateca.api.order.application.AdminOrderService;
+import com.mangateca.api.order.application.AdminStatusChangeCommand;
+import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.OrderStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -10,15 +12,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Objects;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Órdenes de todos los clientes para el administrador (US6). Rol ADMIN por URL y por {@code @PreAuthorize}. */
@@ -37,18 +39,18 @@ public class AdminOrderController {
 	}
 
 	@GetMapping
-	@Operation(operationId = "adminListOrders", summary = "Listar todas las órdenes (US6)",
-			description = "Órdenes de todos los clientes, de la más reciente a la más antigua, con filtro opcional por estado.")
-	@ApiResponse(responseCode = "200", description = "Órdenes de todos los clientes, de la más reciente a la más antigua.")
-	@ApiResponse(responseCode = "400", description = "Estado o paginación inválidos",
+	@Operation(operationId = "adminListOrders", summary = "Listar y filtrar todas las órdenes (US2)",
+			description = "Filtros opcionales y combinables (todos deben cumplirse). Orden: de la más reciente a la más antigua. `page.totalElements` es el total de órdenes que cumplen los filtros. Valores vacíos de `status` se ignoran; repetidos cuentan una vez. Sin coincidencias => página vacía con total 0.")
+	@ApiResponse(responseCode = "200", description = "Página de órdenes que cumplen los filtros.")
+	@ApiResponse(responseCode = "400", description = "Filtro o paginación inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "403", description = "El usuario no es administrador",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public PageResponse<AdminOrderSummaryResponse> list(@RequestParam(required = false) @Nullable OrderStatus status,
+	public PageResponse<AdminOrderSummaryResponse> list(@Valid @ModelAttribute AdminOrderSearchParams searchParams,
 			@Valid @ModelAttribute PageParams pageParams) {
-		return PageResponse.from(adminOrderService.list(status, pageParams.page(), pageParams.size())
+		return PageResponse.from(adminOrderService.list(searchParams.toCriteria(), pageParams.page(), pageParams.size())
 			.map(mapper::toAdminResponse));
 	}
 
@@ -68,8 +70,8 @@ public class AdminOrderController {
 	}
 
 	@PutMapping("/{orderId}/status")
-	@Operation(operationId = "adminChangeOrderStatus", summary = "Avanzar el despacho (US6)",
-			description = "Destinos admitidos: SHIPPED (desde PAID) y DELIVERED (desde SHIPPED). Otro destino => 400 en `status`; transición no permitida desde el estado vigente => 409 `order-status-conflict`.")
+	@Operation(operationId = "adminChangeOrderStatus", summary = "Avanzar el despacho o cancelar la orden (US1, US3)",
+			description = "Orden de comprobación: cuerpo (400) -> orden (404) -> plazo de pago vencido de una orden PENDING_PAYMENT (la orden expira con motivo EXPIRED y su stock vuelve; 409 `order-status-conflict`) -> transición no permitida desde el estado vigente o, al cancelar, `expectedStatus` distinto del vigente (409 `order-status-conflict`, sin cambios) -> efecto. SHIPPED (desde PAID) y DELIVERED (desde SHIPPED): `note` opcional. CANCELLED (desde PENDING_PAYMENT o PAID): `note` y `expectedStatus` obligatorios, motivo ADMIN; desde PAID reembolsa el total y, si la pasarela falla, 503 `payment-gateway-unavailable` sin cambios.")
 	@ApiResponse(responseCode = "200", description = "Estado actualizado.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo u orderId inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -81,10 +83,18 @@ public class AdminOrderController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "409", description = "order-status-conflict.",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public AdminOrderDetailResponse changeStatus(@PathVariable UUID orderId,
+	@ApiResponse(responseCode = "503", description = "La pasarela no pudo reembolsar; la orden sigue PAID sin cambios.",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public AdminOrderDetailResponse changeStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
 			@Valid @RequestBody AdminOrderStatusRequest request) {
+		AdminActor by = new AdminActor(TokenClaims.subject(jwt), TokenClaims.email(jwt));
 		OrderStatus target = OrderStatus.valueOf(Objects.requireNonNull(request.status()));
-		return mapper.toAdminResponse(adminOrderService.changeStatus(orderId, target));
+		AdminStatusChangeCommand command = target == OrderStatus.CANCELLED
+				? new AdminStatusChangeCommand.Cancel(orderId,
+						OrderStatus.valueOf(Objects.requireNonNull(request.expectedStatus())),
+						Objects.requireNonNull(request.note()), by)
+				: new AdminStatusChangeCommand.Advance(orderId, target, request.note(), by);
+		return mapper.toAdminResponse(adminOrderService.changeStatus(command));
 	}
 
 }
