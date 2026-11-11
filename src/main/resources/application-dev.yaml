@@ -4,6 +4,8 @@ spring:
       lifecycle-management: start-and-stop
 
 mangateca:
+  seed:
+    enabled: true
   cors:
     allowed-origins: http://localhost:5173
   identity:

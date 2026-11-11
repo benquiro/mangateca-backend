@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
  * hace fallar el arranque; no registra correo, contrasena ni hash.
  */
 @Component
+@Order(0)
 public class BootstrapAdminRunner implements ApplicationRunner {
 
   private static final Logger LOG = LoggerFactory.getLogger(BootstrapAdminRunner.class);

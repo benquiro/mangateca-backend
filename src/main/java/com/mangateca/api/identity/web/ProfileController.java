@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Objects;
@@ -48,7 +47,6 @@ public class ProfileController {
 
   @Operation(
       summary = "Consultar el perfil propio",
-      security = @SecurityRequirement(name = "bearerAuth"),
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -79,7 +77,6 @@ public class ProfileController {
       description =
           "Campo ausente o null se conserva. `phone` vacío elimina el teléfono. Enviar `email`,"
               + " `role` o `enabled` con cualquier valor no nulo produce 400 sin aplicar cambios.",
-      security = @SecurityRequirement(name = "bearerAuth"),
       requestBody =
           @io.swagger.v3.oas.annotations.parameters.RequestBody(
               required = true,
@@ -133,7 +130,6 @@ public class ProfileController {
       description =
           "Revoca todas las sesiones de renovación del usuario, incluida la actual. El token de"
               + " acceso vigente sigue siendo válido hasta expirar (máx. 15 min).",
-      security = @SecurityRequirement(name = "bearerAuth"),
       requestBody =
           @io.swagger.v3.oas.annotations.parameters.RequestBody(
               required = true,

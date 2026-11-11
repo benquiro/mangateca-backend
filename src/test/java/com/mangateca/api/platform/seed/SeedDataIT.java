@@ -1,0 +1,914 @@
+package com.mangateca.api.platform.seed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import javax.sql.DataSource;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.MethodOrderer;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import com.mangateca.api.catalog.domain.Isbn;
+import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.identity.domain.Email;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.NestedTestConfiguration;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.context.NestedTestConfiguration.EnclosingConfiguration;
+
+import com.mangateca.api.TestcontainersConfiguration;
+
+/** Feature 011: carga de la semilla completa (FR-030), invariantes, cobertura y ausencia fuera de dev. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+		properties = "mangateca.seed.enabled=true")
+@AutoConfigureRestTestClient
+@Import(TestcontainersConfiguration.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class SeedDataIT {
+
+	@Autowired
+	private JdbcTemplate jdbc;
+
+	@Autowired
+	private DataSource dataSource;
+
+	@Test
+	@Order(100)
+	@DisplayName("FR-001 / FR-003: flyway_seed_history existe con linea base 0 y todas las versiones aplicadas")
+	void shouldRecordEverySeedVersionAsApplied() {
+		Integer baseline = this.jdbc.queryForObject(
+				"SELECT count(*) FROM flyway_seed_history WHERE type = 'BASELINE' AND version = '0'", Integer.class);
+		Integer failed = this.jdbc.queryForObject("SELECT count(*) FROM flyway_seed_history WHERE success = false",
+				Integer.class);
+		Integer versions = this.jdbc.queryForObject(
+				"SELECT count(*) FROM flyway_seed_history WHERE type = 'SQL' AND success = true", Integer.class);
+
+		assertThat(baseline).isEqualTo(1);
+		assertThat(failed).isZero();
+		assertThat(versions).isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(101)
+	@DisplayName("SC-005 / US1-5: volver a ejecutar el runner no aplica versiones ni cambia los recuentos")
+	void shouldBeIdempotentWhenRunAgain() {
+		var before = counts();
+
+		assertThat(SeedDataRunner.migrate(this.dataSource, "classpath:db/seed", "flyway_seed_history")).isZero();
+		assertThat(SeedDataRunner.migrate(this.dataSource, "classpath:db/seed", "flyway_seed_history")).isZero();
+
+		assertThat(counts()).isEqualTo(before);
+	}
+
+	@Test
+	@Order(102)
+	@DisplayName("FR-003a: una invariante violada falla con la regla y el comando de recreacion, sin versiones aplicadas")
+	void shouldFailWithRecreateHintWhenAnInvariantIsViolated() {
+		assertThatThrownBy(() -> SeedDataRunner.migrate(this.dataSource, "classpath:db/seed-faulty",
+				"flyway_seed_faulty_history"))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("seed invariant test-rule violated by test_table 1")
+			.hasMessageContaining("Recreate the local database with: docker compose down -v");
+
+		Integer applied = this.jdbc.queryForObject(
+				"SELECT count(*) FROM flyway_seed_faulty_history WHERE success = true AND type = 'SQL'",
+				Integer.class);
+		assertThat(applied).isZero();
+	}
+
+	private static final String PASSWORD = "Mangateca2026!";
+
+	private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+	private static final List<String> ACTIVE_TITLES = List.of(
+		"Cien años de soledad",
+		"1984",
+		"Berserk, Vol. 1",
+		"One Piece, Vol. 1",
+		"Watchmen",
+		"Tokyo Ghoul, Vol. 1",
+		"Don Quijote de la Mancha",
+		"El Principito",
+		"Orgullo y Prejuicio",
+		"Harry Potter y la piedra filosofal",
+		"El Señor de los Anillos: La Comunidad del Anillo",
+		"Matar a un ruiseñor",
+		"El diario de Ana Frank",
+		"Frankenstein",
+		"Drácula",
+		"Alicia en el país de las maravillas",
+		"Un mundo feliz",
+		"El gran Gatsby",
+		"JoJo no Kimyou na Bouken Part 7: Steel Ball Run, Vol. 1",
+		"Vagabond, Vol. 1",
+		"Fullmetal Alchemist, Vol. 1",
+		"Hunter x Hunter, Vol. 1",
+		"Death Note, Vol. 1",
+		"Akira, Vol. 1",
+		"Batman: El regreso del Caballero Oscuro",
+		"Batman: La broma asesina",
+		"V de Vendetta",
+		"The Sandman: Preludios y Nocturnos",
+		"Saga, Vol. 1",
+		"The Walking Dead, Vol. 1",
+		"Civil War (Marvel)",
+		"Persépolis",
+		"Sin City: El duro adiós",
+		"Hellboy: Semilla de destrucción",
+		"Astérix el Galo",
+		"Berserk, Vol. 2",
+		"Berserk, Vol. 3",
+		"One Piece, Vol. 2",
+		"One Piece, Vol. 3",
+		"Tokyo Ghoul, Vol. 2",
+		"Death Note, Vol. 2",
+		"Saga, Vol. 2",
+		"Harry Potter y la cámara secreta",
+		"El Señor de los Anillos: Las dos torres");
+
+	private static final String BERSERK_1 = "5eed0000-0005-4000-8000-000000000003";
+
+	private static final String BERSERK_SERIES = "5eed0000-0004-4000-8000-000000000001";
+
+	private static final String ADMIN_ID = "5eed0000-0006-4000-8000-000000000001";
+
+	private static final String OPERACIONES_ID = "5eed0000-0006-4000-8000-000000001001";
+
+	@Autowired
+	private RestTestClient client;
+
+	private final Map<String, String> tokens = new HashMap<>();
+
+	private String login(String email) {
+		return this.tokens.computeIfAbsent(email, e -> {
+			EntityExchangeResult<String> result = this.client.post()
+				.uri("/api/v1/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body("{\"email\":\"" + e + "\",\"password\":\"" + PASSWORD + "\"}")
+				.exchange()
+				.returnResult(String.class);
+			assertThat(result.getStatus().value()).as("login " + e).isEqualTo(200);
+			return json(result).get("access_token").asString();
+		});
+	}
+
+	private static JsonNode json(EntityExchangeResult<String> result) {
+		String body = result.getResponseBody();
+		return MAPPER.readTree(body == null ? "{}" : body);
+	}
+
+	private EntityExchangeResult<String> call(HttpMethod method, String uri, @Nullable String email,
+			@Nullable String body) {
+		RestTestClient.RequestBodySpec spec = this.client.method(method).uri(uri);
+		if (email != null) {
+			spec.header(HttpHeaders.AUTHORIZATION, "Bearer " + login(email));
+		}
+		if (body != null) {
+			spec.contentType(MediaType.APPLICATION_JSON).body(body);
+		}
+		return spec.exchange().returnResult(String.class);
+	}
+
+	private JsonNode get(String uri, @Nullable String email) {
+		EntityExchangeResult<String> result = call(HttpMethod.GET, uri, email, null);
+		assertThat(result.getStatus().value()).as("GET " + uri).isEqualTo(200);
+		return json(result);
+	}
+
+	private int count(String sql) {
+		Integer value = this.jdbc.queryForObject(sql, Integer.class);
+		return value == null ? 0 : value;
+	}
+
+	// ------------------------------------------------------------------ US1 (T008)
+
+	@Test
+	@Order(10)
+	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 44 titulos activos del JSON")
+	void shouldExposeEveryActiveTitle() {
+		JsonNode page = get("/api/v1/products?size=100", null);
+
+		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(44);
+		List<String> titles = new ArrayList<>();
+		page.get("content").forEach(item -> titles.add(item.get("title").asString()));
+		assertThat(titles).containsExactlyInAnyOrderElementsOf(ACTIVE_TITLES);
+	}
+
+	@Test
+	@Order(11)
+	@DisplayName("US1-2: la ficha de Berserk, Vol. 1 muestra editorial, autor, generos, serie, volumen y precio")
+	void shouldShowBerserkDetail() {
+		JsonNode product = get("/api/v1/products/" + BERSERK_1, null);
+
+		assertThat(product.get("title").asString()).isEqualTo("Berserk, Vol. 1");
+		assertThat(product.at("/publisher/name").asString()).isNotBlank();
+		assertThat(product.get("authors")).isNotEmpty();
+		assertThat(product.get("genres")).isNotEmpty();
+		assertThat(product.at("/series/name").asString()).isEqualTo("Berserk");
+		assertThat(product.get("volumeNumber").asInt()).isEqualTo(1);
+		assertThat(product.get("price").asLong()).isEqualTo(10990L);
+	}
+
+	@Test
+	@Order(12)
+	@DisplayName("US1-3 / FR-008: hay mangas, libros y comics, y Berserk tiene 3 volumenes consecutivos")
+	void shouldExposeEveryTypeAndAMultiVolumeSeries() {
+		for (String type : List.of("MANGA", "LIBRO", "COMIC")) {
+			assertThat(get("/api/v1/products?type=" + type, null).get("content")).as(type).isNotEmpty();
+		}
+		JsonNode volumes = get("/api/v1/series/" + BERSERK_SERIES + "/volumes", null).get("content");
+		List<Integer> numbers = new ArrayList<>();
+		volumes.forEach(volume -> numbers.add(volume.get("volumeNumber").asInt()));
+		assertThat(numbers).containsExactly(1, 2, 3);
+	}
+
+	@Test
+	@Order(13)
+	@DisplayName("FR-007 / FR-008: 47 productos (44 PUBLISHED, 1 UNPUBLISHED, 2 DRAFT; 17/16/14 por tipo; 26 con serie)")
+	void shouldHaveTheCatalogCounts() {
+		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(47);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(44);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'UNPUBLISHED'")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(2);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(17);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(16);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(14);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(26);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(21);
+	}
+
+	@Test
+	@Order(14)
+	@DisplayName("FR-006a / SC-003a: el catalogo publico pagina con el tamano por defecto")
+	void shouldPaginateTheCatalog() {
+		assertThat(get("/api/v1/products", null).at("/page/totalPages").asInt()).isGreaterThanOrEqualTo(2);
+	}
+
+	@Test
+	@Order(15)
+	@DisplayName("R6 capa 3: cada ISBN semilla se construye con el VO Isbn")
+	void shouldBuildEveryIsbnWithTheDomainValueObject() {
+		List<String> isbns = this.jdbc.queryForList("SELECT isbn FROM products WHERE isbn IS NOT NULL", String.class);
+
+		assertThat(isbns).isNotEmpty().allSatisfy(isbn -> assertThat(Isbn.parse(isbn)).isPresent());
+	}
+
+	// ------------------------------------------------------------------ US2 (T010)
+
+	private static final List<String> ACCOUNTS = List.of("admin@mangateca.com", "operaciones@mangateca.com",
+			"cliente@mangateca.com", "lectora@example.com", "otaku@example.com", "comiquero@example.com",
+			"cliente01@example.com", "cliente02@example.com", "cliente03@example.com", "cliente04@example.com",
+			"cliente05@example.com", "cliente06@example.com", "cliente07@example.com", "cliente08@example.com",
+			"cliente09@example.com", "cliente10@example.com", "cliente11@example.com", "cliente12@example.com",
+			"cliente13@example.com", "cliente14@example.com", "cliente15@example.com");
+
+	@Test
+	@Order(20)
+	@DisplayName("SC-006 / US2-1..3: las 21 cuentas habilitadas inician sesion con su rol; la bloqueada se rechaza")
+	void shouldLogInEveryAccountWithTheExpectedRole() {
+		for (String email : ACCOUNTS) {
+			String role = email.startsWith("admin@") || email.startsWith("operaciones@") ? "ADMIN" : "CUSTOMER";
+			assertThat(get("/api/v1/users/me", email).get("role").asString()).as(email).isEqualTo(role);
+		}
+		EntityExchangeResult<String> blocked = call(HttpMethod.POST, "/api/v1/auth/login", null,
+				"{\"email\":\"bloqueado@example.com\",\"password\":\"" + PASSWORD + "\"}");
+		EntityExchangeResult<String> invalid = call(HttpMethod.POST, "/api/v1/auth/login", null,
+				"{\"email\":\"bloqueado@example.com\",\"password\":\"incorrecta-123\"}");
+		assertThat(blocked.getStatus().value()).isEqualTo(invalid.getStatus().value()).isEqualTo(401);
+		assertThat(json(blocked).get("type")).isEqualTo(json(invalid).get("type"));
+		assertThat(count("SELECT count(*) FROM users WHERE id::text LIKE '5eed0000-%'")).isEqualTo(22);
+	}
+
+	@Test
+	@Order(21)
+	@DisplayName("FR-006a: el listado de usuarios y el de productos de administracion paginan; hay DRAFT, PUBLISHED y UNPUBLISHED")
+	void shouldPaginateAdminListsAndCoverPublicationStates() {
+		assertThat(get("/api/v1/admin/users", "admin@mangateca.com").at("/page/totalPages").asInt())
+			.isGreaterThanOrEqualTo(2);
+		assertThat(get("/api/v1/admin/products", "admin@mangateca.com").at("/page/totalPages").asInt())
+			.isGreaterThanOrEqualTo(2);
+		for (String status : List.of("DRAFT", "PUBLISHED", "UNPUBLISHED")) {
+			assertThat(get("/api/v1/admin/products?status=" + status, "admin@mangateca.com")
+				.at("/page/totalElements")
+				.asInt()).as(status).isGreaterThanOrEqualTo(1);
+		}
+	}
+
+	@Test
+	@Order(22)
+	@DisplayName("FR-011: perfiles con y sin telefono y con distinto numero de direcciones")
+	void shouldHaveProfilesWithDifferentCompleteness() {
+		assertThat(get("/api/v1/users/me", "cliente@mangateca.com").get("phone").isNull()).isFalse();
+		JsonNode addresses = get("/api/v1/users/me/addresses", "cliente@mangateca.com");
+		assertThat(addresses.at("/page/totalElements").asInt()).isEqualTo(3);
+		int defaults = 0;
+		for (JsonNode address : addresses.get("content")) {
+			defaults += address.get("isDefault").asBoolean() ? 1 : 0;
+		}
+		assertThat(defaults).isEqualTo(1);
+		assertThat(get("/api/v1/users/me/addresses", "comiquero@example.com").at("/page/totalElements").asInt())
+			.isZero();
+		assertThat(get("/api/v1/users/me", "otaku@example.com").get("phone").isNull()).isTrue();
+	}
+
+	@Test
+	@Order(23)
+	@DisplayName("R6 capa 3: cada correo semilla se construye con el VO Email")
+	void shouldBuildEveryEmailWithTheDomainValueObject() {
+		List<String> emails = this.jdbc.queryForList("SELECT email FROM users WHERE id::text LIKE '5eed0000-%'",
+				String.class);
+
+		assertThat(emails).hasSize(22).allSatisfy(email -> assertThat(new Email(email).value()).isEqualTo(email));
+	}
+
+	// ------------------------------------------------------------------ US3 (T012)
+
+	@Test
+	@Order(30)
+	@DisplayName("US3-1 / FR-015: el cliente principal tiene 2+ paginas de ordenes con lineas, direccion e historial cronologico")
+	void shouldShowTheMainCustomerOrderHistory() {
+		JsonNode page = get("/api/v1/orders", "cliente@mangateca.com");
+		assertThat(page.at("/page/totalPages").asInt()).isGreaterThanOrEqualTo(2);
+
+		JsonNode all = get("/api/v1/orders?size=100", "cliente@mangateca.com");
+		Set<String> statuses = new HashSet<>();
+		for (JsonNode summary : all.get("content")) {
+			statuses.add(summary.get("status").asString());
+			JsonNode detail = get("/api/v1/orders/" + summary.get("id").asString(), "cliente@mangateca.com");
+			assertThat(detail.get("lines")).isNotEmpty();
+			assertThat(detail.get("shippingAddress").isNull()).isFalse();
+			Instant previous = Instant.MIN;
+			for (JsonNode change : detail.get("statusHistory")) {
+				Instant at = Instant.parse(change.get("changedAt").asString());
+				assertThat(at).isAfterOrEqualTo(previous);
+				previous = at;
+			}
+		}
+		assertThat(all.at("/page/totalElements").asInt()).isEqualTo(22);
+		assertThat(statuses).contains("DELIVERED", "PAID", "SHIPPED", "CANCELLED");
+	}
+
+	@Test
+	@Order(31)
+	@DisplayName("US3-2 / FR-013: el administrador ve 30+ ordenes y al menos una por estado")
+	void shouldShowOrdersInEveryStatusToTheAdministrator() {
+		for (String status : List.of("PENDING_PAYMENT", "PAID", "SHIPPED", "DELIVERED", "CANCELLED")) {
+			assertThat(get("/api/v1/admin/orders?status=" + status, "admin@mangateca.com")
+				.at("/page/totalElements")
+				.asInt()).as(status).isGreaterThanOrEqualTo(1);
+		}
+		JsonNode all = get("/api/v1/admin/orders", "admin@mangateca.com");
+		assertThat(all.at("/page/totalElements").asInt()).isGreaterThanOrEqualTo(30);
+		assertThat(all.at("/page/totalPages").asInt()).isGreaterThanOrEqualTo(2);
+	}
+
+	@Test
+	@Order(32)
+	@DisplayName("US3-5 / FR-014: hay canceladas por CUSTOMER, EXPIRED y ADMIN, y la de ADMIN tiene reembolso por el total")
+	void shouldCoverEveryCancellationReason() {
+		Set<String> reasons = new HashSet<>();
+		JsonNode cancelled = get("/api/v1/admin/orders?status=CANCELLED&size=100", "admin@mangateca.com");
+		for (JsonNode summary : cancelled.get("content")) {
+			JsonNode detail = get("/api/v1/admin/orders/" + summary.get("id").asString(), "admin@mangateca.com");
+			String reason = detail.get("cancellationReason").asString();
+			reasons.add(reason);
+			if ("ADMIN".equals(reason) && !detail.get("refund").isNull()) {
+				assertThat(detail.at("/refund/amount").asLong()).isEqualTo(detail.get("total").asLong());
+			}
+		}
+		assertThat(reasons).containsExactlyInAnyOrder("CUSTOMER", "EXPIRED", "ADMIN");
+		assertThat(count("SELECT count(*) FROM refunds r JOIN orders o ON o.id = r.order_id "
+				+ "WHERE o.cancellation_reason = 'ADMIN' AND r.amount = o.total")).isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(33)
+	@DisplayName("FR-015: hay una orden con un pago DECLINED seguido de APPROVED y una PENDING_PAYMENT con DECLINED")
+	void shouldHavePaymentAttemptScenarios() {
+		assertThat(count("SELECT count(*) FROM orders o WHERE EXISTS (SELECT 1 FROM payment_attempts d "
+				+ "JOIN payment_attempts a ON a.order_id = d.order_id AND a.result = 'APPROVED' "
+				+ "AND a.attempted_at > d.attempted_at WHERE d.order_id = o.id AND d.result = 'DECLINED')"))
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM orders o WHERE o.status = 'PENDING_PAYMENT' AND EXISTS "
+				+ "(SELECT 1 FROM payment_attempts d WHERE d.order_id = o.id AND d.result = 'DECLINED')"))
+			.isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(34)
+	@DisplayName("FR-006 / R5: toda orden pendiente vence 30 minutos despues de su creacion, en el futuro")
+	void shouldKeepPendingOrdersPayable() {
+		assertThat(count("SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT'")).isGreaterThanOrEqualTo(2);
+		assertThat(count("SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT' "
+				+ "AND (payment_deadline <= now() OR payment_deadline <> created_at + interval '30 minutes')"))
+			.isZero();
+	}
+
+	@Test
+	@Order(35)
+	@DisplayName("SC-004: el stock de cada producto y el total de cada orden cuadran")
+	void shouldBalanceStockAndOrderTotals() {
+		assertThat(count("SELECT count(*) FROM stock_levels s WHERE s.quantity <> COALESCE((SELECT sum(delta) "
+				+ "FROM stock_movements m WHERE m.product_id = s.product_id), 0)")).isZero();
+		assertThat(count("SELECT count(*) FROM orders o WHERE o.total <> (SELECT sum(subtotal) FROM order_lines l "
+				+ "WHERE l.order_id = o.id)")).isZero();
+	}
+
+	@Test
+	@Order(36)
+	@DisplayName("US3-6 / FR-009 / FR-016: Berserk, Vol. 1 tiene 2+ paginas de movimientos de todos los motivos")
+	void shouldShowEveryStockMovementReason() {
+		JsonNode movements = get("/api/v1/admin/products/" + BERSERK_1 + "/stock-movements", "admin@mangateca.com");
+		assertThat(movements.at("/page/totalPages").asInt()).isGreaterThanOrEqualTo(2);
+
+		Set<String> reasons = new HashSet<>(this.jdbc.queryForList("SELECT DISTINCT reason FROM stock_movements",
+				String.class));
+		assertThat(reasons).contains("RESTOCK", "CORRECTION", "LOSS", "ORDER", "RELEASE");
+		assertThat(count("SELECT count(*) FROM stock_movements WHERE reason IN ('RESTOCK', 'CORRECTION', 'LOSS') "
+				+ "AND admin_email <> 'operaciones@mangateca.com'")).isZero();
+	}
+
+	@Test
+	@Order(37)
+	@DisplayName("US1-4 / FR-008: entre los publicados hay agotados, con stock bajo y con stock holgado")
+	void shouldCoverStockLevels() {
+		String base = "SELECT count(*) FROM stock_levels s JOIN products p ON p.id = s.product_id "
+				+ "WHERE p.status = 'PUBLISHED' AND ";
+		assertThat(count(base + "s.quantity = 0")).isGreaterThanOrEqualTo(1);
+		assertThat(count(base + "s.quantity BETWEEN 1 AND 5")).isGreaterThanOrEqualTo(1);
+		assertThat(count(base + "s.quantity > 5")).isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(38)
+	@DisplayName("FR-012: carritos para checkout feliz y rechazado, vacio y ausente")
+	void shouldHaveCartScenarios() {
+		assertThat(get("/api/v1/carts/me", "cliente@mangateca.com").get("items")).hasSize(3);
+		JsonNode lectora = get("/api/v1/carts/me", "lectora@example.com").get("items");
+		assertThat(lectora).hasSize(1);
+		Integer stock = this.jdbc.queryForObject("SELECT quantity FROM stock_levels WHERE product_id = ?::uuid",
+				Integer.class, lectora.get(0).get("productId").asString());
+		assertThat(lectora.get(0).get("quantity").asInt()).isGreaterThan(stock);
+		assertThat(get("/api/v1/carts/me", "otaku@example.com").get("items")).isEmpty();
+		assertThat(count("SELECT count(*) FROM carts c JOIN users u ON u.id = c.customer_id "
+				+ "WHERE u.email = 'comiquero@example.com'")).isZero();
+		assertThat(count("SELECT count(*) FROM carts c JOIN users u ON u.id = c.customer_id "
+				+ "WHERE u.email = 'otaku@example.com'")).isEqualTo(1);
+	}
+
+	@Test
+	@Order(39)
+	@DisplayName("R6 capa 3: los importes semilla se construyen con el VO Money")
+	void shouldBuildEveryAmountWithTheDomainValueObject() {
+		List<Long> amounts = this.jdbc.queryForList("SELECT price::bigint FROM products UNION ALL "
+				+ "SELECT unit_price::bigint FROM order_lines UNION ALL SELECT subtotal::bigint FROM order_lines "
+				+ "UNION ALL SELECT total::bigint FROM orders UNION ALL SELECT amount::bigint FROM payment_attempts "
+				+ "UNION ALL SELECT amount::bigint FROM refunds", Long.class);
+
+		assertThat(amounts).isNotEmpty().allSatisfy(amount -> assertThat(Money.clp(amount).amount().signum()).isOne());
+	}
+
+	// ------------------------------------------------------------------ flujos que mutan datos (T010 (5), T013)
+
+	@Test
+	@Order(90)
+	@DisplayName("SC-007 / US3-3: el cliente paga la orden pendiente vigente")
+	void shouldPayTheCurrentPendingOrder() {
+		String orderId = "5eed0000-0008-4000-8000-000000000006";
+
+		EntityExchangeResult<String> paid = call(HttpMethod.POST, "/api/v1/orders/" + orderId + "/payments",
+				"otaku@example.com", "{\"paymentToken\":\"tok_visa\"}");
+
+		assertThat(paid.getStatus().is2xxSuccessful()).as(paid.getResponseBody()).isTrue();
+		JsonNode order = get("/api/v1/orders/" + orderId, "otaku@example.com");
+		assertThat(order.get("status").asString()).isEqualTo("PAID");
+	}
+
+	@Test
+	@Order(91)
+	@DisplayName("SC-007 / US3-4: un administrador avanza una orden pagada a SHIPPED y a DELIVERED")
+	void shouldAdvanceAPaidOrder() {
+		String uri = "/api/v1/admin/orders/5eed0000-0008-4000-8000-000000000004/status";
+
+		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.com", "{\"status\":\"SHIPPED\"}").getStatus().value())
+			.isEqualTo(200);
+		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.com", "{\"status\":\"DELIVERED\"}").getStatus().value())
+			.isEqualTo(200);
+	}
+
+	@Test
+	@Order(92)
+	@DisplayName("US3-7: el checkout del carrito de cliente@mangateca.com responde 201 con Location")
+	void shouldCheckOutTheMainCustomerCart() {
+		long total = get("/api/v1/carts/me", "cliente@mangateca.com").get("total").asLong();
+
+		EntityExchangeResult<String> placed = call(HttpMethod.POST, "/api/v1/orders", "cliente@mangateca.com",
+				checkoutBody(total));
+
+		assertThat(placed.getStatus().value()).as(placed.getResponseBody()).isEqualTo(201);
+		assertThat(placed.getResponseHeaders().getFirst(HttpHeaders.LOCATION)).isNotBlank();
+	}
+
+	@Test
+	@Order(93)
+	@DisplayName("US3-7: el checkout del carrito de lectora@example.com se rechaza por stock insuficiente (409)")
+	void shouldRejectTheCheckoutWithoutStock() {
+		long total = get("/api/v1/carts/me", "lectora@example.com").get("total").asLong();
+
+		EntityExchangeResult<String> placed = call(HttpMethod.POST, "/api/v1/orders", "lectora@example.com",
+				checkoutBody(total));
+
+		assertThat(placed.getStatus().value()).as(placed.getResponseBody()).isEqualTo(409);
+		assertThat(placed.getResponseHeaders().getContentType().toString()).contains("application/problem+json");
+	}
+
+	@Test
+	@Order(95)
+	@DisplayName("US2-4: un administrador cambia el rol de operaciones@ a CUSTOMER; su propia degradacion sigue siendo 409")
+	void shouldChangeARoleButKeepTheSelfAdministrationGuard() {
+		String roleUri = "/api/v1/admin/users/" + OPERACIONES_ID + "/role";
+
+		assertThat(call(HttpMethod.PUT, roleUri, "admin@mangateca.com", "{\"role\":\"CUSTOMER\"}").getStatus()
+			.value()).isEqualTo(200);
+		EntityExchangeResult<String> self = call(HttpMethod.PUT, "/api/v1/admin/users/" + ADMIN_ID + "/role",
+				"admin@mangateca.com", "{\"role\":\"CUSTOMER\"}");
+		assertThat(self.getStatus().value()).isEqualTo(409);
+		assertThat(self.getResponseBody()).contains("self-administration");
+
+		// Se restablece el rol para que el resto de las comprobaciones (admin-actor) sigan validas.
+		assertThat(call(HttpMethod.PUT, roleUri, "admin@mangateca.com", "{\"role\":\"ADMIN\"}").getStatus().value())
+			.isEqualTo(200);
+	}
+
+	private static String checkoutBody(long expectedTotal) {
+		return "{\"expectedTotal\":" + expectedTotal + ",\"shippingAddress\":{\"recipient\":\"Cliente Demo\","
+				+ "\"street\":\"Av. Providencia 1234\",\"additionalInfo\":\"Depto 56\",\"commune\":\"Providencia\","
+				+ "\"region\":\"Metropolitana\",\"phone\":\"+56911111111\"}}";
+	}
+
+	private java.util.List<Integer> counts() {
+		return java.util.stream.Stream
+			.of("products", "users", "shipping_addresses", "orders", "order_lines", "order_status_changes",
+					"payment_attempts", "refunds", "stock_movements", "stock_levels", "carts", "cart_items",
+					"publishers", "authors", "genres", "series")
+			.map(table -> this.jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class))
+			.toList();
+	}
+
+	/** FR-005: un caso por regla de seed.assert_invariants(), con filas propias fuera del patron semilla. */
+	@Nested
+	@DisplayName("Reglas de seed.assert_invariants()")
+	class InvariantRules {
+
+		private static final String PUB = "f0000000-0001-4000-8000-000000000001";
+
+		private static final String PRODUCT = "f0000000-0005-4000-8000-000000000001";
+
+		private static final String ADMIN = "f0000000-0006-4000-8000-000000000001";
+
+		private static final String CUSTOMER = "f0000000-0006-4000-8000-000000000002";
+
+		private static final String ORDER = "f0000000-0008-4000-8000-000000000001";
+
+		private static final String PAYMENT = "f0000000-000b-4000-8000-000000000001";
+
+		private static final String HASH = "{bcrypt}$2a$10$abcdefghijklmnopqrstuuabcdefghijklmnopqrstuvwxyz01234";
+
+		@Autowired
+		private TransactionTemplate transactions;
+
+		@Autowired
+		private JdbcTemplate sql;
+
+		private void expectViolation(String rule, String table, String id, Consumer<JdbcTemplate> setup) {
+			assertThatThrownBy(() -> this.transactions.executeWithoutResult(status -> {
+				setup.accept(this.sql);
+				this.sql.queryForObject("SELECT seed.assert_invariants()::text", String.class);
+			})).hasMessageContaining("seed invariant " + rule + " violated by " + table + " " + id);
+		}
+
+		private void admin(JdbcTemplate db) {
+			db.update("INSERT INTO users (id, email, display_name, password_hash, role, created_at, updated_at) "
+					+ "VALUES (?::uuid, 'admin-test@test.com', 'Admin', ?, 'ADMIN', now(), now())", ADMIN, HASH);
+		}
+
+		private void customer(JdbcTemplate db) {
+			db.update("INSERT INTO users (id, email, display_name, password_hash, role, created_at, updated_at) "
+					+ "VALUES (?::uuid, 'customer-test@test.com', 'Customer', ?, 'CUSTOMER', now(), now())",
+					CUSTOMER, HASH);
+		}
+
+		private void product(JdbcTemplate db, String isbn) {
+			db.update("INSERT INTO publishers (id, name) VALUES (?::uuid, 'Test publisher')", PUB);
+			db.update("INSERT INTO products (id, type, status, title, synopsis, price, isbn, language, page_count, "
+					+ "publication_date, cover_url, publisher_id, created_at, updated_at) VALUES (?::uuid, 'MANGA', "
+					+ "'DRAFT', 'Test', 'Test', 1000, ?, 'es', 10, DATE '2020-01-01', 'https://x.test/c.jpg', "
+					+ "?::uuid, now(), now())", PRODUCT, isbn, PUB);
+		}
+
+		private void stock(JdbcTemplate db, int quantity, int version) {
+			db.update("INSERT INTO stock_levels (product_id, quantity, version, updated_at) VALUES (?::uuid, ?, ?, now())",
+					PRODUCT, quantity, version);
+		}
+
+		private void restock(JdbcTemplate db, int quantityAfter, String adminId) {
+			db.update("INSERT INTO stock_movements (id, product_id, delta, quantity_after, reason, admin_id, "
+					+ "admin_email, stock_version, created_at) VALUES ('f0000000-000d-4000-8000-000000000001', "
+					+ "?::uuid, 10, ?, 'RESTOCK', ?::uuid, 'admin-test@test.com', 1, now() - interval '2 hours')",
+					PRODUCT, quantityAfter, adminId);
+		}
+
+		/** Orden PENDING_PAYMENT valida: usuarios, producto, stock 10 -> 8, linea, historial y movimiento. */
+		private void validOrder(JdbcTemplate db) {
+			admin(db);
+			customer(db);
+			product(db, null);
+			stock(db, 8, 2);
+			restock(db, 10, ADMIN);
+			db.update("INSERT INTO orders (id, customer_id, customer_email, status, total, total_quantity, "
+					+ "ship_recipient, ship_street, ship_commune, ship_region, ship_phone, created_at, "
+					+ "payment_deadline, updated_at) VALUES (?::uuid, ?::uuid, 'customer-test@test.com', "
+					+ "'PENDING_PAYMENT', 2000, 2, 'R', 'S', 'C', 'RM', '+56911111111', now() - interval '1 hour', "
+					+ "now() - interval '30 minutes', now())", ORDER, CUSTOMER);
+			db.update("INSERT INTO order_lines (id, order_id, position, product_id, title, unit_price, quantity, "
+					+ "subtotal) VALUES ('f0000000-0009-4000-8000-000000000001', ?::uuid, 1, ?::uuid, 'Test', 1000, "
+					+ "2, 2000)", ORDER, PRODUCT);
+			db.update("INSERT INTO order_status_changes (id, order_id, sequence, status, changed_at) VALUES "
+					+ "('f0000000-000a-4000-8000-000000000001', ?::uuid, 1, 'PENDING_PAYMENT', "
+					+ "now() - interval '1 hour')", ORDER);
+			db.update("INSERT INTO stock_movements (id, product_id, delta, quantity_after, reason, stock_version, "
+					+ "created_at, order_id) VALUES ('f0000000-000d-4000-8000-000000000002', ?::uuid, -2, 8, "
+					+ "'ORDER', 2, now() - interval '1 hour', ?::uuid)", PRODUCT, ORDER);
+		}
+
+		private void markPaid(JdbcTemplate db, boolean withPayment) {
+			db.update("UPDATE orders SET status = 'PAID' WHERE id = ?::uuid", ORDER);
+			db.update("INSERT INTO order_status_changes (id, order_id, sequence, status, changed_at) VALUES "
+					+ "('f0000000-000a-4000-8000-000000000002', ?::uuid, 2, 'PAID', now() - interval '50 minutes')",
+					ORDER);
+			if (withPayment) {
+				db.update("INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, "
+						+ "attempted_at) VALUES (?::uuid, ?::uuid, 'APPROVED', 2000, 'sim_test', "
+						+ "now() - interval '51 minutes')", PAYMENT, ORDER);
+			}
+		}
+
+		@Test
+		@DisplayName("isbn-checksum")
+		void isbnChecksum() {
+			expectViolation("isbn-checksum", "products", PRODUCT, db -> product(db, "9780060883288"));
+		}
+
+		@Test
+		@DisplayName("email-format")
+		void emailFormat() {
+			expectViolation("email-format", "users", CUSTOMER, db -> db.update(
+					"INSERT INTO users (id, email, display_name, password_hash, role, created_at, updated_at) "
+							+ "VALUES (?::uuid, 'Mixed@Case.com', 'X', ?, 'CUSTOMER', now(), now())", CUSTOMER, HASH));
+		}
+
+		@Test
+		@DisplayName("password-hash")
+		void passwordHash() {
+			expectViolation("password-hash", "users", CUSTOMER, db -> db.update(
+					"INSERT INTO users (id, email, display_name, password_hash, role, created_at, updated_at) "
+							+ "VALUES (?::uuid, 'plain@test.com', 'X', 'plain-text', 'CUSTOMER', now(), now())",
+					CUSTOMER));
+		}
+
+		@Test
+		@DisplayName("default-address")
+		void defaultAddress() {
+			expectViolation("default-address", "users", CUSTOMER, db -> {
+				customer(db);
+				db.update("INSERT INTO shipping_addresses (id, user_id, recipient, phone, street, commune, region, "
+						+ "is_default, created_at, updated_at) VALUES ('f0000000-0007-4000-8000-000000000001', "
+						+ "?::uuid, 'R', '+56911111111', 'S', 'C', 'RM', false, now(), now())", CUSTOMER);
+			});
+		}
+
+		@Test
+		@DisplayName("stock-sum")
+		void stockSum() {
+			expectViolation("stock-sum", "stock_levels", PRODUCT, db -> {
+				product(db, null);
+				stock(db, 5, 0);
+			});
+		}
+
+		@Test
+		@DisplayName("stock-chain")
+		void stockChain() {
+			expectViolation("stock-chain", "stock_movements", "f0000000-000d-4000-8000-000000000001", db -> {
+				admin(db);
+				product(db, null);
+				stock(db, 10, 1);
+				restock(db, 4, ADMIN);
+			});
+		}
+
+		@Test
+		@DisplayName("order-total")
+		void orderTotal() {
+			expectViolation("order-total", "orders", ORDER, db -> {
+				validOrder(db);
+				db.update("UPDATE orders SET total = 3000 WHERE id = ?::uuid", ORDER);
+			});
+		}
+
+		@Test
+		@DisplayName("order-deadline")
+		void orderDeadline() {
+			expectViolation("order-deadline", "orders", ORDER, db -> {
+				validOrder(db);
+				db.update("UPDATE orders SET payment_deadline = created_at + interval '31 minutes' WHERE id = ?::uuid",
+						ORDER);
+			});
+		}
+
+		@Test
+		@DisplayName("order-history")
+		void orderHistory() {
+			expectViolation("order-history", "orders", ORDER, db -> {
+				validOrder(db);
+				db.update("UPDATE order_status_changes SET changed_at = changed_at + interval '1 minute' "
+						+ "WHERE order_id = ?::uuid", ORDER);
+			});
+		}
+
+		@Test
+		@DisplayName("order-payment")
+		void orderPayment() {
+			expectViolation("order-payment", "orders", ORDER, db -> {
+				validOrder(db);
+				markPaid(db, false);
+			});
+		}
+
+		@Test
+		@DisplayName("order-refund")
+		void orderRefund() {
+			expectViolation("order-refund", "refunds", "f0000000-000c-4000-8000-000000000001", db -> {
+				validOrder(db);
+				markPaid(db, true);
+				db.update("INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, "
+						+ "refunded_at) VALUES ('f0000000-000c-4000-8000-000000000001', ?::uuid, ?::uuid, 2000, "
+						+ "'sim_refund', now())", ORDER, PAYMENT);
+			});
+		}
+
+		@Test
+		@DisplayName("order-customer")
+		void orderCustomer() {
+			expectViolation("order-customer", "orders", ORDER, db -> {
+				validOrder(db);
+				db.update("UPDATE orders SET customer_email = 'other@test.com' WHERE id = ?::uuid", ORDER);
+			});
+		}
+
+		@Test
+		@DisplayName("order-stock")
+		void orderStock() {
+			expectViolation("order-stock", "orders", ORDER, db -> {
+				validOrder(db);
+				db.update("DELETE FROM stock_movements WHERE order_id = ?::uuid", ORDER);
+				db.update("UPDATE stock_levels SET quantity = 10, version = 1 WHERE product_id = ?::uuid", PRODUCT);
+			});
+		}
+
+		@Test
+		@DisplayName("admin-actor")
+		void adminActor() {
+			expectViolation("admin-actor", "stock_movements", "f0000000-000d-4000-8000-000000000001", db -> {
+				customer(db);
+				product(db, null);
+				stock(db, 10, 1);
+				restock(db, 10, CUSTOMER);
+			});
+		}
+
+	}
+
+	/** FR-018: el administrador configurado se conserva y la cuenta semilla con el mismo correo se omite. */
+	@Nested
+	@NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+	@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+			properties = { "mangateca.seed.enabled=true",
+					"mangateca.identity.bootstrap-admin.email=lectora@example.com",
+					"mangateca.identity.bootstrap-admin.password=Bootstrap-Pass-2026" })
+	@AutoConfigureRestTestClient
+	@Import(TestcontainersConfiguration.class)
+	@DisplayName("Colision con el administrador de bootstrap")
+	class BootstrapCollision {
+
+		@Autowired
+		private RestTestClient nestedClient;
+
+		@Autowired
+		private JdbcTemplate nestedJdbc;
+
+		private int nestedCount(String sql) {
+			Integer value = this.nestedJdbc.queryForObject(sql, Integer.class);
+			return value == null ? 0 : value;
+		}
+
+		private int loginStatus(String password) {
+			return this.nestedClient.post()
+				.uri("/api/v1/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body("{\"email\":\"lectora@example.com\",\"password\":\"" + password + "\"}")
+				.exchange()
+				.returnResult(String.class)
+				.getStatus()
+				.value();
+		}
+
+		@Test
+		@DisplayName("US2-5 / FR-018: lectora@ existe una vez, es ADMIN, entra con la contrasena de bootstrap y no tiene datos semilla")
+		void shouldKeepTheConfiguredAdministrator() {
+			assertThat(nestedCount("SELECT count(*) FROM users WHERE lower(email) = 'lectora@example.com'"))
+				.isEqualTo(1);
+			assertThat(nestedCount("SELECT count(*) FROM users WHERE lower(email) = 'lectora@example.com' "
+					+ "AND role = 'ADMIN'")).isEqualTo(1);
+			assertThat(loginStatus("Bootstrap-Pass-2026")).isEqualTo(200);
+			assertThat(loginStatus("Mangateca2026!")).isEqualTo(401);
+
+			String owner = "(SELECT id FROM users WHERE lower(email) = 'lectora@example.com')";
+			assertThat(nestedCount("SELECT count(*) FROM shipping_addresses WHERE user_id = " + owner)).isZero();
+			assertThat(nestedCount("SELECT count(*) FROM carts WHERE customer_id = " + owner)).isZero();
+			assertThat(nestedCount("SELECT count(*) FROM orders WHERE customer_id = " + owner)).isZero();
+		}
+
+		@Test
+		@DisplayName("R7: las invariantes y el stock siguen cuadrando aunque se omitan cuentas y ordenes")
+		void shouldKeepTheInvariantsWhenSomethingIsOmitted() {
+			assertThat(this.nestedJdbc.queryForObject("SELECT seed.assert_invariants()::text", String.class))
+				.isNotNull();
+			assertThat(nestedCount("SELECT count(*) FROM stock_levels s WHERE s.quantity <> COALESCE((SELECT "
+					+ "sum(delta) FROM stock_movements m WHERE m.product_id = s.product_id), 0)")).isZero();
+			assertThat(nestedCount("SELECT count(*) FROM users WHERE id::text LIKE '5eed0000-%'")).isEqualTo(21);
+		}
+
+	}
+
+	@Nested
+	@NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+	@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "mangateca.seed.enabled=false")
+	@AutoConfigureRestTestClient
+	@Import(TestcontainersConfiguration.class)
+	@DisplayName("Sin la propiedad de semilla (produccion)")
+	class WithoutSeed {
+
+		@Autowired
+		private ApplicationContext context;
+
+		@Autowired
+		private JdbcTemplate nestedJdbc;
+
+		@Test
+		@DisplayName("FR-002 / SC-011: no hay runner, historial, esquema seed ni registros semilla")
+		void shouldNotLoadAnythingOutsideDev() {
+			assertThat(this.context.getBeanNamesForType(SeedDataRunner.class)).isEmpty();
+			assertThat(this.nestedJdbc.queryForObject("SELECT to_regclass('public.flyway_seed_history')::text",
+					String.class))
+				.isNull();
+			assertThat(this.nestedJdbc.queryForObject(
+					"SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'seed'", Integer.class))
+				.isZero();
+			for (String table : new String[] { "products", "users", "orders", "carts", "publishers" }) {
+				assertThat(this.nestedJdbc.queryForObject(
+						"SELECT count(*) FROM " + table + " WHERE id::text LIKE '5eed0000-%'", Integer.class))
+					.as(table)
+					.isZero();
+			}
+		}
+
+	}
+
+}
