@@ -17,5 +17,5 @@ public record OrderDetailResponse(UUID id, Instant createdAt, OrderStatus status
 		@Schema(description = "En el orden del carrito.") List<OrderLineResponse> lines,
 		@Schema(description = "Del primer cambio (creación) al último.") List<StatusChangeResponse> statusHistory,
 		@Schema(description = "Del más antiguo al más reciente.") List<PaymentAttemptResponse> paymentAttempts,
-		@Schema(nullable = true, description = "Siempre presente; null si la orden no tiene reembolso.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable RefundResponse refund) {
+		@Schema(description = "Siempre presente; null si la orden no tiene reembolso.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable RefundResponse refund) {
 }

@@ -14,6 +14,16 @@
 #  - AdminOrderDetailResponse.statusHistory: items AdminStatusChangeResponse (`note`, `adminEmail`).
 #  - OrderDetailResponse y AdminOrderDetailResponse: nuevo `refund` (RefundResponse o null).
 # Sin rutas nuevas. Los contratos de 003 a 006 no cambian.
+#
+# Contraste con /v3/api-docs el 2026-11-11 (T032). Divergencias aceptadas nuevas:
+#  - AdminStatusChangeResponse se genera plano (sin allOf); OrderDetailResponse y
+#    AdminOrderDetailResponse siguen planos y sin `required`, como en la 007.
+#  - `refund` se publica como $ref a RefundResponse sin `oneOf ... null` (campos $ref sin
+#    `nullable`; los escalares nulables salen como `type: [x, null]`). Corregido: springdoc emitia `type: null` junto al $ref, un esquema
+#    imposible en 3.1; se quito `nullable = true` de @Schema. El campo sigue siempre presente.
+#  - Los parametros de query del listado salen con `type: [x, null]` y sin `style`/`explode`
+#    explicitos (el valor por defecto de query ya es form + explode); `customer` sale con
+#    minLength 0 (de @Size(max = 254)).
 openapi: 3.1.0
 info:
   title: Mangateca API - Orders (admin, delta 008)

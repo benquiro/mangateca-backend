@@ -293,6 +293,38 @@ class AdminOrderControllerTests {
 				null, new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
 	}
 
+	// --- 008 US3: nota del despacho ---
+
+	static Stream<Arguments> invalidShippingNotes() {
+		return Stream.of(Arguments.of("nota de 501 caracteres", "a".repeat(501)), Arguments.of("nota en blanco", "   "));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("invalidShippingNotes")
+	@DisplayName("008 US3 «Nota demasiado larga» y nota en blanco: SHIPPED responde 400 con errors[].field = note sin invocar el servicio")
+	void shouldRejectInvalidShippingNote(String label, String note) {
+		MvcTestResult result = changeStatus(ORDER_ID.toString(),
+				"{\"status\":\"SHIPPED\",\"note\":\"" + note + "\"}");
+
+		assertValidationError(result, "note");
+		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
+	@Test
+	@DisplayName("008 FR-011: SHIPPED con nota recibe Advance con la nota recortada")
+	void shouldTrimShippingNote() {
+		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class)))
+			.willReturn(detail(OrderStatus.SHIPPED));
+
+		MvcTestResult result = changeStatus(ORDER_ID.toString(), "{\"status\":\"SHIPPED\",\"note\":\"  nota  \"}");
+
+		assertThat(result).hasStatus(200);
+		ArgumentCaptor<AdminStatusChangeCommand> command = ArgumentCaptor.forClass(AdminStatusChangeCommand.class);
+		Mockito.verify(this.adminOrderService).changeStatus(command.capture());
+		assertThat(command.getValue()).isEqualTo(new AdminStatusChangeCommand.Advance(ORDER_ID, OrderStatus.SHIPPED,
+				"nota", new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
+	}
+
 	// --- rechazos ---
 
 	@Test

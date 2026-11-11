@@ -20,6 +20,6 @@ public record AdminOrderDetailResponse(UUID id, Instant createdAt, OrderStatus s
 		@Schema(description = "En el orden del carrito.") List<OrderLineResponse> lines,
 		@Schema(description = "Del primer cambio (creación) al último, con autor y nota.") List<AdminStatusChangeResponse> statusHistory,
 		@Schema(description = "Del más antiguo al más reciente.") List<PaymentAttemptResponse> paymentAttempts,
-		@Schema(nullable = true, description = "Siempre presente; null si la orden no tiene reembolso.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable RefundResponse refund,
+		@Schema(description = "Siempre presente; null si la orden no tiene reembolso.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable RefundResponse refund,
 		UUID customerId, @Schema(format = "email") String customerEmail) {
 }
