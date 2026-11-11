@@ -48,15 +48,23 @@ public class RefreshTokenService {
 
   /**
    * Rota el refresh token: el bloqueo pesimista sobre la fila serializa peticiones concurrentes con
-   * el mismo token, de modo que solo una lo ve vigente. Las revocaciones de familia deben
-   * confirmarse aunque se lance la excepcion, de ahi noRollbackFor.
+   * el mismo token, de modo que solo una lo ve vigente. Antes se bloquea la fila del usuario, en el
+   * mismo orden usuario → token que el cambio de contrasena: asi una rotacion no puede emitir un
+   * token que la revocacion masiva no vea (FR-018). Las revocaciones de familia deben confirmarse
+   * aunque se lance la excepcion, de ahi noRollbackFor.
    */
   @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
   public IssuedTokens rotate(String token) {
+    byte[] tokenHash = sha256(token);
+    UUID ownerId =
+        refreshTokenRepository
+            .findUserIdByTokenHash(tokenHash)
+            .orElseThrow(InvalidRefreshTokenException::new);
+    User user = userRepository.findByIdForUpdate(ownerId).orElse(null);
     Instant now = clock.instant();
     RefreshToken current =
         refreshTokenRepository
-            .findByTokenHashForUpdate(sha256(token))
+            .findByTokenHashForUpdate(tokenHash)
             .orElseThrow(InvalidRefreshTokenException::new);
     if (current.isRevoked()) {
       log.warn(
@@ -69,7 +77,6 @@ public class RefreshTokenService {
     if (current.isExpired(now)) {
       throw new InvalidRefreshTokenException();
     }
-    User user = userRepository.findById(current.getUserId()).orElse(null);
     if (user == null || !user.isEnabled()) {
       refreshTokenRepository.revokeFamily(current.getFamilyId(), now);
       throw new InvalidRefreshTokenException();

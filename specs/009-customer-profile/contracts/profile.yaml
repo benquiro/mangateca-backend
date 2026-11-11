@@ -139,6 +139,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AddressResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/AddressNotFound' }
     put:
@@ -167,6 +168,7 @@ paths:
       description: Si era la predeterminada, la más reciente de las restantes pasa a serlo.
       responses:
         '204': { description: Eliminada. }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/AddressNotFound' }
   /users/me/default-address:

@@ -3,14 +3,20 @@ package com.mangateca.api.identity.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.mangateca.api.identity.Role;
+import com.mangateca.api.identity.application.AccountLockedException;
+import com.mangateca.api.identity.application.InvalidCurrentPasswordException;
+import com.mangateca.api.identity.application.PasswordChangeService;
 import com.mangateca.api.identity.application.ProfileService;
+import com.mangateca.api.identity.application.SamePasswordException;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.identity.domain.Email;
@@ -23,6 +29,7 @@ import com.mangateca.api.platform.security.ProblemDetailsResponseWriter;
 import com.mangateca.api.platform.security.SecurityConfiguration;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -36,6 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
@@ -60,11 +68,16 @@ import tools.jackson.databind.json.JsonMapper;
 class ProfileControllerTests {
 
   private static final String ME = "/api/v1/users/me";
+  private static final String PASSWORD = ME + "/password";
+  private static final String CURRENT = "Actual-secreta-1";
+  private static final String NEW = "Nueva-secreta-22";
   private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
   @Autowired private MockMvcTester mvc;
 
   @MockitoBean private ProfileService profileService;
+
+  @MockitoBean private PasswordChangeService passwordChangeService;
 
   private User user;
 
@@ -191,6 +204,113 @@ class ProfileControllerTests {
             eq(new PhoneChange.Set(new PhoneNumber("+56912345678"))));
   }
 
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"newPassword\":\"Nueva-secreta-22\"}|currentPassword",
+        "{\"currentPassword\":\"Actual-secreta-1\"}|newPassword"
+      })
+  @DisplayName("US3 / FR-017: sin currentPassword o sin newPassword responde 400 por campo sin invocar el servicio")
+  void shouldRejectMissingPasswordField(String input) {
+    String[] parts = input.split("\\|");
+
+    MvcTestResult result = putPassword(parts[0]);
+
+    assertThat(result).hasStatus(400);
+    assertThat(errorFields(result)).isNotEmpty().containsOnly(parts[1]);
+    verify(passwordChangeService, never()).change(any(), anyString(), anyString());
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {7, 65})
+  @DisplayName("US3 Escenario 3 / FR-017: newPassword fuera de 8-64 caracteres responde 400 en newPassword")
+  void shouldRejectNewPasswordOutsidePolicy(int length) {
+    String tooShortOrLong = "a".repeat(length);
+
+    MvcTestResult result = putPassword(body(CURRENT, tooShortOrLong));
+
+    assertThat(result).hasStatus(400);
+    assertThat(errorFields(result)).containsOnly("newPassword");
+    assertThat(content(result)).doesNotContain(CURRENT).doesNotContain(tooShortOrLong);
+    verify(passwordChangeService, never()).change(any(), anyString(), anyString());
+  }
+
+  @Test
+  @DisplayName("US3 Escenario 1 / FR-015: cambio valido responde 204 sin cuerpo")
+  void shouldChangePassword() {
+    MvcTestResult result = putPassword(body(CURRENT, NEW));
+
+    assertThat(result).hasStatus(204);
+    assertThat(result.getResponse().getContentAsByteArray()).isEmpty();
+    verify(passwordChangeService).change(user.getId(), CURRENT, NEW);
+  }
+
+  @Test
+  @DisplayName("US3 Escenario 2 / R11: contrasena actual incorrecta responde 400 invalid-current-password")
+  void shouldReportInvalidCurrentPassword() {
+    doThrow(new InvalidCurrentPasswordException())
+        .when(passwordChangeService)
+        .change(user.getId(), CURRENT, NEW);
+
+    MvcTestResult result = putPassword(body(CURRENT, NEW));
+
+    assertThat(result).hasStatus(400);
+    JsonNode node = MAPPER.readTree(content(result));
+    assertThat(node.path("type").asString())
+        .isEqualTo("urn:mangateca:problem:invalid-current-password");
+    assertThat(node.path("detail").asString()).isEqualTo("La contraseña actual es incorrecta.");
+    assertNoPasswords(result);
+  }
+
+  @Test
+  @DisplayName("US3 Escenario 4 / FR-017: nueva igual a la actual responde 400 same-password en newPassword")
+  void shouldReportSamePassword() {
+    doThrow(new SamePasswordException())
+        .when(passwordChangeService)
+        .change(user.getId(), CURRENT, CURRENT);
+
+    MvcTestResult result = putPassword(body(CURRENT, CURRENT));
+
+    assertThat(result).hasStatus(400);
+    JsonNode node = MAPPER.readTree(content(result));
+    assertThat(node.path("type").asString()).isEqualTo("urn:mangateca:problem:same-password");
+    assertThat(errorFields(result)).containsExactly("newPassword");
+    assertThat(node.path("errors").get(0).path("message").asString()).isNotBlank();
+    assertNoPasswords(result);
+  }
+
+  @Test
+  @DisplayName("US3 Escenario 6 / R8: cuenta bloqueada responde 429 account-locked con Retry-After")
+  void shouldReportAccountLocked() {
+    doThrow(new AccountLockedException(Duration.ofMillis(90_500)))
+        .when(passwordChangeService)
+        .change(user.getId(), CURRENT, NEW);
+
+    MvcTestResult result = putPassword(body(CURRENT, NEW));
+
+    assertThat(result).hasStatus(429);
+    assertThat(result.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).isEqualTo("91");
+    JsonNode node = MAPPER.readTree(content(result));
+    assertThat(node.path("type").asString()).isEqualTo("urn:mangateca:problem:account-locked");
+    assertThat(node.path("detail").asString()).isEqualTo("La cuenta está bloqueada temporalmente.");
+    assertNoPasswords(result);
+  }
+
+  @ParameterizedTest
+  @ValueSource(longs = {0, 1, 1000})
+  @DisplayName("R8: Retry-After es como minimo 1 segundo")
+  void shouldUseAtLeastOneSecondInRetryAfter(long millis) {
+    doThrow(new AccountLockedException(Duration.ofMillis(millis)))
+        .when(passwordChangeService)
+        .change(user.getId(), CURRENT, NEW);
+
+    MvcTestResult result = putPassword(body(CURRENT, NEW));
+
+    assertThat(result).hasStatus(429);
+    assertThat(result.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).isEqualTo("1");
+  }
+
   private RequestPostProcessor customer() {
     return jwt()
         .jwt(j -> j.subject(user.getId().toString()))
@@ -204,6 +324,23 @@ class ProfileControllerTests {
         .contentType(MediaType.APPLICATION_JSON)
         .content(json)
         .exchange();
+  }
+
+  private MvcTestResult putPassword(String json) {
+    return mvc.put()
+        .uri(PASSWORD)
+        .with(customer())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json)
+        .exchange();
+  }
+
+  private static String body(String current, String next) {
+    return "{\"currentPassword\":\"" + current + "\",\"newPassword\":\"" + next + "\"}";
+  }
+
+  private static void assertNoPasswords(MvcTestResult result) {
+    assertThat(content(result)).doesNotContain(CURRENT).doesNotContain(NEW);
   }
 
   private static String content(MvcTestResult result) {
