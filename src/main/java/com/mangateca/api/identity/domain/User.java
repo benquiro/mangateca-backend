@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -28,6 +29,9 @@ public class User {
 
   @Column(name = "display_name", nullable = false, length = 100)
   private String displayName;
+
+  @Column(name = "phone", length = 16)
+  private @Nullable String phone;
 
   @Column(name = "password_hash", nullable = false)
   private String passwordHash;
@@ -75,11 +79,43 @@ public class User {
         || role == null || clock == null || displayName == null) {
       throw new IllegalArgumentException("User data must not be null or blank");
     }
+    return new User(
+        UUID.randomUUID(), email, validDisplayName(displayName), passwordHash, role, clock.instant());
+  }
+
+  private static String validDisplayName(String displayName) {
     String name = displayName.trim();
     if (name.isEmpty() || name.length() > MAX_DISPLAY_NAME) {
       throw new IllegalArgumentException("Display name must have 1 to 100 characters");
     }
-    return new User(UUID.randomUUID(), email, name, passwordHash, role, clock.instant());
+    return name;
+  }
+
+  /**
+   * Actualiza los datos personales. {@code displayName} {@code null} conserva el actual; otro valor
+   * se recorta y debe tener 1 a 100 caracteres. Si algo es invalido no se aplica ningun cambio.
+   */
+  public void updateProfile(@Nullable String displayName, PhoneChange phoneChange, Instant now) {
+    String name = displayName == null ? this.displayName : validDisplayName(displayName);
+    this.phone =
+        switch (phoneChange) {
+          case PhoneChange.Keep keep -> this.phone;
+          case PhoneChange.Remove remove -> null;
+          case PhoneChange.Set set -> set.phone().value();
+        };
+    this.displayName = name;
+    this.updatedAt = now;
+  }
+
+  /** Reemplaza el hash de la contrasena y reinicia el contador de fallos y el bloqueo. */
+  public void changePassword(String newHash, Instant now) {
+    if (newHash == null || newHash.isBlank()) {
+      throw new IllegalArgumentException("Password hash must not be blank");
+    }
+    this.passwordHash = newHash;
+    this.failedLoginAttempts = 0;
+    this.lockedUntil = null;
+    this.updatedAt = now;
   }
 
   public static final int MAX_FAILED_ATTEMPTS = 5;
@@ -127,6 +163,10 @@ public class User {
 
   public String getDisplayName() {
     return displayName;
+  }
+
+  public Optional<String> getPhone() {
+    return Optional.ofNullable(phone);
   }
 
   public String getPasswordHash() {

@@ -1,0 +1,310 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API - Customer Profile (009)
+  version: 1.0.0
+  description: >
+    Perfil del usuario autenticado (CUSTOMER o ADMIN), siempre sobre la cuenta propia: `me` se
+    resuelve desde el `sub` del token. Todas las operaciones responden 401 sin token, con token
+    inválido o con la cuenta deshabilitada. Errores en ProblemDetail (RFC 9457).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Profile
+  - name: Addresses
+paths:
+  /users/me:
+    get:
+      tags: [Profile]
+      summary: Consultar el perfil propio
+      responses:
+        '200':
+          description: Perfil sin datos sensibles.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [Profile]
+      summary: Actualizar datos personales (parcial)
+      description: >
+        Campo ausente o null se conserva. `phone` vacío elimina el teléfono. Enviar `email`, `role`
+        o `enabled` con cualquier valor no nulo produce 400 sin aplicar cambios.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
+            examples:
+              both: { value: { displayName: Ana Pérez, phone: '+56912345678' } }
+              removePhone: { value: { phone: '' } }
+      responses:
+        '200':
+          description: Perfil actualizado (o sin cambios).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users/me/password:
+    put:
+      tags: [Profile]
+      summary: Cambiar la contraseña
+      description: >
+        Revoca todas las sesiones de renovación del usuario, incluida la actual. El token de acceso
+        vigente sigue siendo válido hasta expirar (máx. 15 min).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204': { description: Contraseña cambiada. }
+        '400':
+          description: >
+            Validación (política 8-64 caracteres, campos vacíos), `same-password` (con
+            errors[].field = newPassword) o `invalid-current-password` (suma al contador de bloqueo).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                invalidCurrent:
+                  value: { type: 'urn:mangateca:problem:invalid-current-password', title: Bad Request, status: 400, detail: La contraseña actual es incorrecta., instance: /api/v1/users/me/password }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429':
+          description: Cuenta bloqueada temporalmente; no se evalúa la contraseña.
+          headers:
+            Retry-After:
+              description: Segundos hasta el desbloqueo.
+              schema: { type: integer, minimum: 1 }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                locked:
+                  value: { type: 'urn:mangateca:problem:account-locked', title: Too Many Requests, status: 429, detail: La cuenta está bloqueada temporalmente., instance: /api/v1/users/me/password }
+  /users/me/addresses:
+    get:
+      tags: [Addresses]
+      summary: Listar direcciones propias
+      description: Predeterminada primero; el resto de la más reciente a la más antigua.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Página de direcciones.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Addresses]
+      summary: Agregar una dirección
+      description: La primera dirección queda predeterminada aunque `makeDefault` sea false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddressRequest' }
+      responses:
+        '201':
+          description: Dirección creada.
+          headers:
+            Location: { schema: { type: string, example: /api/v1/users/me/addresses/0b7f… } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: Límite de 10 direcciones alcanzado.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                limit:
+                  value: { type: 'urn:mangateca:problem:address-limit-reached', title: Conflict, status: 409, detail: Se alcanzó el máximo de 10 direcciones., instance: /api/v1/users/me/addresses }
+  /users/me/addresses/{addressId}:
+    parameters:
+      - { name: addressId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Addresses]
+      summary: Consultar una dirección propia
+      responses:
+        '200':
+          description: Dirección.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/AddressNotFound' }
+    put:
+      tags: [Addresses]
+      summary: Editar una dirección propia (reemplazo completo)
+      description: >
+        `makeDefault: true` la marca como predeterminada; false o ausente no desmarca la
+        predeterminada actual.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddressRequest' }
+      responses:
+        '200':
+          description: Dirección actualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/AddressNotFound' }
+    delete:
+      tags: [Addresses]
+      summary: Eliminar una dirección propia
+      description: Si era la predeterminada, la más reciente de las restantes pasa a serlo.
+      responses:
+        '204': { description: Eliminada. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/AddressNotFound' }
+  /users/me/default-address:
+    put:
+      tags: [Addresses]
+      summary: Marcar la dirección predeterminada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DefaultAddressRequest' }
+      responses:
+        '200':
+          description: Nueva predeterminada (idempotente si ya lo era).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AddressResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/AddressNotFound' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Unauthorized:
+      description: Sin token, token inválido o cuenta deshabilitada (WWW-Authenticate Bearer).
+      headers:
+        WWW-Authenticate: { schema: { type: string } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Validación fallida, con errores por campo.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    AddressNotFound:
+      description: Dirección inexistente o de otro usuario (respuesta idéntica).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notFound:
+              value: { type: 'urn:mangateca:problem:address-not-found', title: Not Found, status: 404, detail: Dirección no encontrada., instance: /api/v1/users/me/addresses/0b7f… }
+  schemas:
+    Role: { type: string, enum: [CUSTOMER, ADMIN] }
+    Region:
+      type: string
+      description: Código ISO 3166-2:CL sin prefijo.
+      enum: [AP, TA, AN, AT, CO, VS, RM, LI, ML, NB, BI, AR, LR, LL, AI, MA]
+    Phone:
+      type: string
+      description: Formato internacional; se eliminan espacios, '-', '.', '(' y ')' antes de validar.
+      pattern: '^\+[0-9]{8,15}$'
+      example: '+56912345678'
+    ProfileResponse:
+      type: object
+      required: [id, email, displayName, phone, role]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        displayName: { type: string }
+        phone: { oneOf: [ { $ref: '#/components/schemas/Phone' }, { type: 'null' } ] }
+        role: { $ref: '#/components/schemas/Role' }
+    UpdateProfileRequest:
+      type: object
+      properties:
+        displayName: { type: [string, 'null'], minLength: 1, maxLength: 100, description: 'Recortado; ausente o null se conserva.' }
+        phone: { type: [string, 'null'], description: 'Ausente o null se conserva; vacío lo elimina.' }
+        email: { type: 'null', description: 'Debe estar ausente o ser null.' }
+        role: { type: 'null', description: 'Debe estar ausente o ser null.' }
+        enabled: { type: 'null', description: 'Debe estar ausente o ser null.' }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password, writeOnly: true }
+        newPassword: { type: string, format: password, writeOnly: true, minLength: 8, maxLength: 64, description: 'Como máximo 72 bytes UTF-8; distinta de la actual.' }
+    AddressRequest:
+      type: object
+      required: [recipient, phone, street, commune, region]
+      properties:
+        recipient: { type: string, minLength: 1, maxLength: 100 }
+        phone: { $ref: '#/components/schemas/Phone' }
+        street: { type: string, minLength: 1, maxLength: 150, description: Calle y número. }
+        complement: { type: [string, 'null'], maxLength: 100, description: Depto., oficina. }
+        commune: { type: string, minLength: 1, maxLength: 100 }
+        region: { $ref: '#/components/schemas/Region' }
+        postalCode: { type: [string, 'null'], pattern: '^[0-9]{7}$' }
+        makeDefault: { type: boolean, default: false }
+    DefaultAddressRequest:
+      type: object
+      required: [addressId]
+      properties:
+        addressId: { type: string, format: uuid }
+    AddressResponse:
+      type: object
+      required: [id, recipient, phone, street, complement, commune, region, postalCode, isDefault, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        recipient: { type: string }
+        phone: { $ref: '#/components/schemas/Phone' }
+        street: { type: string }
+        complement: { type: [string, 'null'] }
+        commune: { type: string }
+        region: { $ref: '#/components/schemas/Region' }
+        postalCode: { type: [string, 'null'] }
+        isDefault: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AddressPage:
+      type: object
+      description: Mismo formato que los listados de 004-008.
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/AddressResponse' } }
+        page:
+          type: object
+          required: [size, number, totalElements, totalPages]
+          properties:
+            size: { type: integer }
+            number: { type: integer }
+            totalElements: { type: integer, format: int64 }
+            totalPages: { type: integer }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }

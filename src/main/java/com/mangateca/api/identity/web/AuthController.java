@@ -17,8 +17,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,7 +25,6 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -83,27 +80,10 @@ public class AuthController {
       })
   @GetMapping("/me")
   public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-    return currentUserId(jwt)
-        .flatMap(authenticationService::me)
+    return authenticationService
+        .me(CurrentUser.id(jwt))
         .map(userMapper::toResponse)
-        .orElseThrow(AuthController::unauthorized);
-  }
-
-  private static Optional<UUID> currentUserId(@Nullable Jwt jwt) {
-    if (jwt == null || jwt.getSubject() == null) {
-      return Optional.empty();
-    }
-    try {
-      return Optional.of(UUID.fromString(jwt.getSubject()));
-    } catch (IllegalArgumentException e) {
-      return Optional.empty();
-    }
-  }
-
-  private static ErrorResponseException unauthorized() {
-    ErrorResponseException ex = new ErrorResponseException(HttpStatus.UNAUTHORIZED);
-    ex.getHeaders().set(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
-    return ex;
+        .orElseThrow(CurrentUser::unauthorized);
   }
 
   @SecurityRequirements
