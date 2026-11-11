@@ -1,0 +1,239 @@
+# Cambio aditivo al contrato del modulo order (feature 008). Base:
+# specs/007-checkout-orders/contracts/openapi.yaml. Este archivo solo contiene las operaciones y
+# esquemas que cambian; todo lo demas (rutas, parametros page/size, respuestas de error) es el de la
+# 007 y se referencia con el prefijo 007#. Se contrasta con GET /v3/api-docs al implementar, con las
+# mismas divergencias aceptadas que la 007 (enums en linea, schemas planos sin allOf, paginas
+# PageResponse*, ValidationProblem publicado como ProblemDetail).
+#
+# Cambios (todos aditivos, FR-017):
+#  - GET /api/v1/admin/orders: `status` repetible; nuevos `customer`, `from`, `to`.
+#  - PUT /api/v1/admin/orders/{orderId}/status: `status` admite CANCELLED; nuevos `note` y
+#    `expectedStatus` (research R3: precondicion de la cancelacion).
+#  - CancellationReason: nuevo valor ADMIN (ADMINISTRADOR).
+#  - StatusChangeResponse (cliente): nuevo `note`.
+#  - AdminOrderDetailResponse.statusHistory: items AdminStatusChangeResponse (`note`, `adminEmail`).
+#  - OrderDetailResponse y AdminOrderDetailResponse: nuevo `refund` (RefundResponse o null).
+# Sin rutas nuevas. Los contratos de 003 a 006 no cambian.
+openapi: 3.1.0
+info:
+  title: Mangateca API - Orders (admin, delta 008)
+  version: 0.2.0
+  description: |
+    - Rutas `/api/v1/admin/orders/**`: rol ADMIN. Sin token => 401; con rol CUSTOMER => 403, tambien
+      con cuerpo invalido (la autorizacion se evalua antes que la validacion). El autor de cada
+      cambio de estado sale siempre del token.
+    - Cancelar como administrador: `PUT .../status` con `status = CANCELLED`, `expectedStatus` (el
+      estado que el administrador vio: PENDING_PAYMENT o PAID) y `note` (1 a 500 caracteres tras
+      recortar). Cancelar una orden PAID reembolsa el total por la pasarela simulada. El stock de
+      todas las lineas vuelve una sola vez.
+    - Fechas de los filtros en America/Santiago; `from` y `to` inclusivos, dia completo.
+    - Ningun `detail` incluye valores enviados, la nota ni la identidad del administrador.
+
+paths:
+  /api/v1/admin/orders:
+    get:
+      summary: Listar y filtrar todas las ordenes (US2)
+      operationId: adminListOrders
+      security: [{ bearerAuth: [] }]
+      description: |
+        Filtros opcionales y combinables (todos deben cumplirse). Orden: de la mas reciente a la mas
+        antigua. `page.totalElements` es el total de ordenes que cumplen los filtros. Valores vacios de
+        `status` se ignoran; repetidos cuentan una vez. Sin coincidencias => pagina vacia con total 0.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/OrderStatus' }
+          description: Uno o mas estados (`?status=PAID&status=SHIPPED`). Valor desconocido => 400 en `status`.
+        - name: customer
+          in: query
+          required: false
+          schema: { type: string, maxLength: 254 }
+          description: Texto contenido en el correo del cliente, sin distinguir mayusculas. Mas de 254 => 400 en `customer`.
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Fecha de creacion desde (inclusive, 00:00 America/Santiago). Formato invalido => 400 en `from`.
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: |
+            Fecha de creacion hasta (inclusive, todo el dia en America/Santiago). Formato invalido =>
+            400 en `to`. `from` posterior a `to` => 400 en `from`.
+        - $ref: '007#/components/parameters/Page'
+        - $ref: '007#/components/parameters/Size'
+      responses:
+        '200':
+          description: Pagina de ordenes que cumplen los filtros.
+          content:
+            application/json:
+              schema: { $ref: '007#/components/schemas/AdminOrderSummaryPage' }
+        '400': { $ref: '007#/components/responses/ValidationError' }
+        '401': { $ref: '007#/components/responses/Unauthorized' }
+        '403': { $ref: '007#/components/responses/Forbidden' }
+
+  /api/v1/admin/orders/{orderId}:
+    get:
+      summary: Detalle de cualquier orden (US3)
+      operationId: adminGetOrder
+      description: Historial completo en orden cronologico, con autor y nota de los cambios de administradores, y el reembolso si existe.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '007#/components/parameters/OrderId' }]
+      responses:
+        '200':
+          description: Detalle con el cliente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOrderDetailResponse' }
+        '400': { $ref: '007#/components/responses/ValidationError' }
+        '401': { $ref: '007#/components/responses/Unauthorized' }
+        '403': { $ref: '007#/components/responses/Forbidden' }
+        '404': { $ref: '007#/components/responses/NotFound' }
+
+  /api/v1/admin/orders/{orderId}/status:
+    put:
+      summary: Avanzar el despacho o cancelar la orden (US1, US3)
+      operationId: adminChangeOrderStatus
+      security: [{ bearerAuth: [] }]
+      description: |
+        Orden de comprobacion: cuerpo (400) -> orden (404) -> plazo de pago vencido de una orden
+        PENDING_PAYMENT (la orden expira con motivo EXPIRED y su stock vuelve; 409
+        `order-status-conflict`) -> transicion no permitida desde el estado vigente o, al cancelar,
+        `expectedStatus` distinto del vigente (409 `order-status-conflict`, sin cambios) -> efecto.
+
+        - SHIPPED (desde PAID) y DELIVERED (desde SHIPPED): `note` opcional.
+        - CANCELLED (desde PENDING_PAYMENT o PAID): `note` y `expectedStatus` obligatorios. Motivo
+          ADMIN. Desde PAID reembolsa el total; si la pasarela falla => 503
+          `payment-gateway-unavailable` y la orden sigue PAID, sin reembolso y con su stock apartado.
+      parameters: [{ $ref: '007#/components/parameters/OrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminOrderStatusRequest' }
+      responses:
+        '200':
+          description: Estado actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOrderDetailResponse' }
+        '400': { $ref: '007#/components/responses/ValidationError' }
+        '401': { $ref: '007#/components/responses/Unauthorized' }
+        '403': { $ref: '007#/components/responses/Forbidden' }
+        '404': { $ref: '007#/components/responses/NotFound' }
+        '409': { $ref: '007#/components/responses/Conflict' }
+        '503':
+          description: La pasarela no pudo reembolsar; la orden sigue PAID sin cambios.
+          content:
+            application/problem+json:
+              schema: { $ref: '007#/components/schemas/ProblemDetail' }
+
+  /api/v1/orders/{orderId}:
+    get:
+      summary: Detalle de una orden propia (sin cambios de ruta; respuesta ampliada)
+      operationId: getOrder
+      description: |
+        El historial muestra `note` en los cambios hechos por administradores, nunca su identidad, y
+        `refund` si la tienda cancelo una orden pagada.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '007#/components/parameters/OrderId' }]
+      responses:
+        '200':
+          description: Detalle.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderDetailResponse' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  schemas:
+    OrderStatus:
+      type: string
+      enum: [PENDING_PAYMENT, PAID, SHIPPED, DELIVERED, CANCELLED]
+    CancellationReason:
+      type: string
+      enum: [CUSTOMER, EXPIRED, ADMIN]
+
+    AdminOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [SHIPPED, DELIVERED, CANCELLED] }
+        expectedStatus:
+          type: string
+          enum: [PENDING_PAYMENT, PAID]
+          description: |
+            Obligatorio con CANCELLED (400 en `expectedStatus` si falta o es otro valor). Estado que el
+            administrador vio; si no es el vigente => 409 `order-status-conflict`.
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: |
+            Se recorta antes de validar. Obligatoria con CANCELLED; opcional con SHIPPED/DELIVERED. En
+            blanco o de mas de 500 caracteres => 400 en `note`. Visible para el cliente dueno.
+
+    StatusChangeResponse:
+      type: object
+      required: [status, changedAt]
+      properties:
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        cancellationReason:
+          oneOf: [{ $ref: '#/components/schemas/CancellationReason' }, { type: 'null' }]
+        changedAt: { type: string, format: date-time }
+        note:
+          oneOf: [{ type: string, maxLength: 500 }, { type: 'null' }]
+          description: Nota del administrador; null en los cambios del cliente, del sistema o sin nota.
+
+    AdminStatusChangeResponse:
+      allOf:
+        - $ref: '#/components/schemas/StatusChangeResponse'
+        - type: object
+          properties:
+            adminEmail:
+              oneOf: [{ type: string, format: email }, { type: 'null' }]
+              description: Correo del administrador autor al momento del cambio; null si no lo hizo un administrador.
+
+    RefundResponse:
+      type: object
+      required: [amount, gatewayReference, paymentGatewayReference, refundedAt]
+      properties:
+        amount: { type: integer, format: int64, description: Total de la orden en CLP. }
+        gatewayReference: { type: string, maxLength: 64, description: Referencia del reembolso. }
+        paymentGatewayReference: { type: string, maxLength: 64, description: Referencia del pago aprobado reembolsado. }
+        refundedAt: { type: string, format: date-time }
+
+    OrderDetailResponse:
+      allOf:
+        - $ref: '007#/components/schemas/OrderDetailResponse'
+        - type: object
+          required: [refund]
+          properties:
+            statusHistory:
+              type: array
+              description: Del primer cambio (creacion) al ultimo.
+              items: { $ref: '#/components/schemas/StatusChangeResponse' }
+            refund:
+              oneOf: [{ $ref: '#/components/schemas/RefundResponse' }, { type: 'null' }]
+              description: Siempre presente; null si la orden no tiene reembolso.
+
+    AdminOrderDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/OrderDetailResponse'
+        - type: object
+          required: [customerId, customerEmail]
+          properties:
+            customerId: { type: string, format: uuid }
+            customerEmail: { type: string, format: email }
+            statusHistory:
+              type: array
+              description: Del primer cambio (creacion) al ultimo, con autor y nota.
+              items: { $ref: '#/components/schemas/AdminStatusChangeResponse' }
