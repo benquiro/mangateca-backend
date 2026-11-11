@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -15,12 +16,14 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.mangateca.api.TestSecurityConfiguration;
 import com.mangateca.api.TestcontainersConfiguration;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * US3 / FR-020 / research R11: CORS con origen permitido y rechazo en Problem Details.
@@ -34,6 +37,8 @@ class CorsIT {
 	private static final String ALLOWED = "http://localhost:5173";
 
 	private static final String EVIL = "https://evil.example";
+
+	private static final String PASSWORD = "S3cret-pass-123";
 
 	@Autowired
 	private RestTestClient client;
@@ -84,6 +89,103 @@ class CorsIT {
 	@DisplayName("FR-022 / US3 CORS 4: preflight de origen no permitido recibe 403 Problem Details")
 	void shouldRejectUnknownOriginOnPreflight() {
 		assertRejected(preflight(EVIL), "/api/v1/probes");
+	}
+
+	@Test
+	@DisplayName("FR-026 / US4-3: el preflight permitido reutiliza su respuesta durante 1 hora (Max-Age 3600)")
+	void shouldCachePreflightForOneHour() {
+		EntityExchangeResult<String> result = preflight(ALLOWED);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		assertThat(result.getResponseHeaders().getFirst(HttpHeaders.ACCESS_CONTROL_MAX_AGE)).isEqualTo("3600");
+	}
+
+	@Test
+	@DisplayName("FR-025: una peticion real con origen permitido expone Location y Retry-After")
+	void shouldExposeLocationAndRetryAfterOnSimpleRequests() {
+		EntityExchangeResult<String> result = this.client.get()
+			.uri("/actuator/health")
+			.header(HttpHeaders.ORIGIN, ALLOWED)
+			.exchange()
+			.returnResult(String.class);
+
+		assertThat(exposedHeaders(result)).contains("location", "retry-after");
+	}
+
+	@Test
+	@DisplayName("US4-1 / FR-025: un POST que crea un recurso desde un origen permitido devuelve Location legible")
+	void shouldExposeLocationOnCreatedResource() {
+		String token = registerAndLogin().token();
+
+		EntityExchangeResult<String> result = this.client.post()
+			.uri("/api/v1/users/me/addresses")
+			.header(HttpHeaders.ORIGIN, ALLOWED)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"recipient\":\"Ana Pérez\",\"phone\":\"+56912345678\",\"street\":\"Av. Providencia 123\","
+					+ "\"commune\":\"Providencia\",\"region\":\"RM\"}")
+			.exchange()
+			.returnResult(String.class);
+
+		assertThat(result.getStatus().value()).as(result.getResponseBody()).isEqualTo(201);
+		assertThat(result.getResponseHeaders().getFirst(HttpHeaders.LOCATION)).isNotBlank();
+		assertThat(exposedHeaders(result)).contains("location");
+	}
+
+	@Test
+	@DisplayName("US4-2 / FR-025: la cuenta bloqueada responde 429 con Retry-After legible desde un origen permitido")
+	void shouldExposeRetryAfterWhenTheAccountIsLocked() {
+		Credentials credentials = registerAndLogin();
+		for (int attempt = 0; attempt < 5; attempt++) {
+			this.client.post()
+				.uri("/api/v1/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body("{\"email\":\"" + credentials.email() + "\",\"password\":\"Wrong-pass-999\"}")
+				.exchange()
+				.returnResult(String.class);
+		}
+
+		EntityExchangeResult<String> result = this.client.put()
+			.uri("/api/v1/users/me/password")
+			.header(HttpHeaders.ORIGIN, ALLOWED)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + credentials.token())
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"Another-pass-456\"}")
+			.exchange()
+			.returnResult(String.class);
+
+		assertThat(result.getStatus().value()).as(result.getResponseBody()).isEqualTo(429);
+		assertThat(result.getResponseHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isNotBlank();
+		assertThat(exposedHeaders(result)).contains("retry-after");
+	}
+
+	private record Credentials(String email, String token) {
+	}
+
+	private Credentials registerAndLogin() {
+		String email = "cors-" + UUID.randomUUID() + "@example.com";
+		this.client.post()
+			.uri("/api/v1/auth/register")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"email\":\"" + email + "\",\"displayName\":\"Cors\",\"password\":\"" + PASSWORD + "\"}")
+			.exchange()
+			.expectStatus()
+			.isCreated();
+		EntityExchangeResult<String> login = this.client.post()
+			.uri("/api/v1/auth/login")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}")
+			.exchange()
+			.returnResult(String.class);
+		assertThat(login.getStatus().value()).isEqualTo(200);
+		String token = JsonMapper.builder().build().readTree(login.getResponseBody()).get("access_token").asString();
+		return new Credentials(email, token);
+	}
+
+	private static List<String> exposedHeaders(EntityExchangeResult<String> result) {
+		String value = result.getResponseHeaders().getFirst(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS);
+		assertThat(value).as("Access-Control-Expose-Headers").isNotNull();
+		return tokens(value);
 	}
 
 	@Nested

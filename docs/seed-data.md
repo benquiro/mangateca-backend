@@ -1,0 +1,118 @@
+# Datos semilla del entorno local
+
+Los datos semilla representan flujos completos (catálogo, cuentas, órdenes en cada estado, inventario y
+carritos) para visualizar y probar el frontend sin crear nada a mano. Especificación:
+`specs/011-seed-data-frontend-integration/`.
+
+## Cómo se cargan
+
+- Solo en local: el perfil `dev` (el que activa `./mvnw spring-boot:run`) define
+  `mangateca.seed.enabled: true` en `application-dev.yaml`. Con la propiedad ausente (producción, tests
+  de otras features) no existe el cargador, no se lee `db/seed` y no hay ningún registro semilla.
+- Al arrancar, `SeedDataRunner` aplica las versiones pendientes de `src/main/resources/db/seed/` con una
+  segunda instancia de Flyway y su propio historial (`flyway_seed_history`), todas en una transacción.
+  Una versión ya aplicada no se vuelve a aplicar: reiniciar no duplica ni sobrescribe nada.
+- Cada versión termina con `SELECT seed.assert_invariants();`. Si una regla falla, el arranque falla con
+  `seed invariant <regla> violated by <tabla> <id>` y no se aplica ninguna versión pendiente.
+- El administrador de `mangateca.identity.bootstrap-admin.*` se crea antes que la semilla. Si su correo
+  coincide con el de una cuenta semilla, se conserva el configurado y se omiten la cuenta semilla y sus
+  datos dependientes (direcciones, carritos y órdenes).
+
+## Restablecer
+
+```bash
+docker compose down -v      # borra el contenedor y su volumen
+./mvnw spring-boot:run      # base nueva: esquema + todas las versiones semilla
+```
+
+Editar un script ya aplicado o cargar una versión incompatible con datos modificados a mano hace fallar
+el arranque; el mensaje incluye este mismo comando.
+
+## Credenciales
+
+Todas las cuentas usan la contraseña `Mangateca2026!`. No es un secreto: solo abre cuentas de la base
+local.
+
+## Catálogo de escenarios
+
+### Cuentas
+
+| Correo | Rol | Estado | Qué permite probar |
+|--------|-----|--------|--------------------|
+| `admin@mangateca.com` | ADMIN | habilitada | Administración de productos, usuarios, órdenes e inventario; sin teléfono |
+| `operaciones@mangateca.com` | ADMIN | habilitada | Autora de los ajustes manuales de stock y de las transiciones administrativas |
+| `cliente@mangateca.com` | CUSTOMER | habilitada | Cliente principal: 22 órdenes (2 páginas), 3 direcciones (una predeterminada), teléfono, carrito de 3 ítems (checkout feliz) |
+| `lectora@example.com` | CUSTOMER | habilitada | Carrito con *Tokyo Ghoul, Vol. 1* ×6 con solo 3 en stock (checkout rechazado, 409); 1 dirección predeterminada |
+| `otaku@example.com` | CUSTOMER | habilitada | Sin teléfono; carrito vacío; orden pendiente de pago vigente |
+| `comiquero@example.com` | CUSTOMER | habilitada | Sin direcciones ni carrito; orden pagada lista para enviar |
+| `bloqueado@example.com` | CUSTOMER | deshabilitada | El inicio de sesión se rechaza como credenciales inválidas |
+| `cliente01…15@example.com` | CUSTOMER | habilitadas | Volumen para el listado de usuarios (2 páginas) |
+
+### Órdenes (≥ 30)
+
+Los ids son `5eed0000-0008-4000-8000-<n en 12 dígitos>`.
+
+| Escenario | Ejemplo (n) | Cliente |
+|-----------|-------------|---------|
+| Pendiente de pago vigente | 6 | `otaku@example.com` |
+| Pendiente con un pago rechazado | 1021 | `cliente01@example.com` |
+| Pagada | 4, 1018, 1024 | `comiquero@`, `cliente@`, `cliente04@` |
+| Rechazado y luego aprobado | 1020, 1028 | `cliente@`, `cliente08@` |
+| Enviada | 3, 1019, 1023 | `otaku@`, `cliente@`, `cliente03@` |
+| Entregada | 1, 2, 1001…1014, 1022 | varios |
+| Cancelada por el cliente | 5, 1016, 1025 | `cliente@`, `cliente@`, `cliente05@` |
+| Expirada | 1015, 1026 | `cliente@`, `cliente06@` |
+| Cancelada por un administrador tras el pago, con reembolso | 1017, 1027 | `cliente@`, `cliente07@` |
+
+La orden pendiente vigente (6) vence 30 minutos después de la carga: pagarla antes (`POST
+/api/v1/orders/{id}/payments`). Para obtener otra, crear una orden desde un carrito o recrear la base.
+
+### Carritos
+
+| Cliente | Carrito (id `5eed0000-000e-4000-8000-<n>`) | Escenario |
+|---------|---------------------------------------------|-----------|
+| `cliente@mangateca.com` | `…000000000001`: *One Piece, Vol. 1*, *One Piece, Vol. 2* y *Fullmetal Alchemist, Vol. 1* ×2 | Checkout feliz |
+| `lectora@example.com` | `…000000000002`: *Tokyo Ghoul, Vol. 1* ×6 con 3 en stock | Checkout rechazado (409) |
+| `otaku@example.com` | `…000000001001` | Carrito vacío |
+| `comiquero@example.com` | — | Sin carrito |
+
+### Inventario
+
+- Cada producto publicado parte de una reposición inicial; el stock final es la suma de sus movimientos.
+- Hay productos agotados (*The Walking Dead, Vol. 1* y *Saga, Vol. 2*), con stock bajo (≤ 5, p. ej. *Tokyo Ghoul, Vol. 1*) y holgado.
+- *Berserk, Vol. 1* (`5eed0000-0005-4000-8000-000000000003`) acumula 23 movimientos de todos los motivos
+  (`RESTOCK`, `CORRECTION`, `LOSS`, `ORDER`, `RELEASE`).
+
+### Catálogo
+
+El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
+
+47 productos: 44 publicados, 1 despublicado y 2 borradores (`…0000001001`, `…0000001002`); 17 libros, 16
+mangas y 14 cómics; 26 con serie (*Berserk* con 3 volúmenes consecutivos). Los datos provienen de los
+JSON del frontend, convertidos una sola vez.
+
+## Patrón de IDs
+
+`5eed0000-EEEE-4000-8000-NNNNNNNNNNNN`: `EEEE` es el código de entidad y `NNNN…` conserva el `id` del JSON
+del frontend (los registros nuevos empiezan en 1001).
+
+| EEEE | Entidad | EEEE | Entidad |
+|------|---------|------|---------|
+| `0001` | publisher | `0009` | order_line |
+| `0002` | author | `000a` | order_status_change |
+| `0003` | genre | `000b` | payment_attempt |
+| `0004` | series | `000c` | refund |
+| `0005` | product | `000d` | stock_movement |
+| `0006` | user | `000e` | cart |
+| `0007` | shipping_address | `000f` | cart_item |
+| `0008` | order | | |
+
+Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
+
+## Añadir una versión
+
+1. Crear `src/main/resources/db/seed/V<n>__<descripcion>.sql`; nunca editar una versión aplicada.
+2. Usar IDs con el patrón anterior y fechas `now() - interval '…'`.
+3. Si hay invariantes nuevas, reemplazar `seed.assert_invariants()` con `CREATE OR REPLACE`.
+4. Terminar con `SELECT seed.assert_invariants();`.
+5. Añadir los escenarios nuevos a este documento y a las aserciones de cobertura de `SeedDataIT`.
