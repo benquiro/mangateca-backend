@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -31,8 +32,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
 /**
- * Agregado orden (data-model §1): líneas congeladas, historial de estados e intentos de pago. Toda transición pasa por
- * {@link OrderStatus#canTransitionTo}; si no se permite lanza {@link OrderTransitionException} sin modificar nada.
+ * Agregado orden (data-model §1): líneas congeladas, historial de estados, intentos de pago y, si un administrador
+ * canceló una orden pagada, su reembolso. Toda transición del cliente, del sistema y del despacho pasa por
+ * {@link OrderStatus#canTransitionTo}; la cancelación administrativa tiene sus propias reglas
+ * ({@link #cancelByAdmin}). Si una transición no se permite lanza {@link OrderTransitionException} sin modificar nada.
  * {@code Order} es palabra reservada en JPQL: la entidad se llama {@code CustomerOrder} (research R12).
  */
 @Entity(name = "CustomerOrder")
@@ -93,6 +96,11 @@ public class Order implements Persistable<UUID> {
 	@OrderBy("attemptedAt")
 	@Getter(AccessLevel.NONE)
 	private List<PaymentAttempt> paymentAttempts = new ArrayList<>();
+
+	/** Como máximo un reembolso (data-model §1); colección perezosa para evitar N+1 en los listados (research R5). */
+	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+	@Getter(AccessLevel.NONE)
+	private List<Refund> refunds = new ArrayList<>();
 
 	/** Verdadero hasta que se inserta o se carga: evita el {@code SELECT} previo de {@code merge} con id asignado. */
 	@Transient
@@ -158,6 +166,16 @@ public class Order implements Persistable<UUID> {
 		return Collections.unmodifiableList(paymentAttempts);
 	}
 
+	/** Reembolso de la orden, si un administrador la canceló estando pagada. */
+	public Optional<Refund> getRefund() {
+		return refunds.stream().findFirst();
+	}
+
+	/** Intento de pago aprobado (como máximo uno). */
+	public Optional<PaymentAttempt> approvedPayment() {
+		return paymentAttempts.stream().filter(a -> a.getResult() == PaymentAttemptResult.APPROVED).findFirst();
+	}
+
 	/** Verdadero si la orden sigue pendiente de pago y {@code now} alcanzó el plazo. */
 	public boolean isPaymentOverdue(Instant now) {
 		return status == OrderStatus.PENDING_PAYMENT && !now.isBefore(paymentDeadline);
@@ -171,12 +189,44 @@ public class Order implements Persistable<UUID> {
 		transition(OrderStatus.CANCELLED, reason, now);
 	}
 
-	public void ship(Instant now) {
-		transition(OrderStatus.SHIPPED, null, now);
+	/** {@code PAID → SHIPPED} por un administrador, con nota opcional (FR-011). */
+	public void ship(AdminActor by, @Nullable StatusNote note, Instant now) {
+		transition(OrderStatus.SHIPPED, null, now, by, note);
 	}
 
-	public void deliver(Instant now) {
-		transition(OrderStatus.DELIVERED, null, now);
+	/** {@code SHIPPED → DELIVERED} por un administrador, con nota opcional (FR-011). */
+	public void deliver(AdminActor by, @Nullable StatusNote note, Instant now) {
+		transition(OrderStatus.DELIVERED, null, now, by, note);
+	}
+
+	/**
+	 * Cancelación por un administrador (data-model §1, research R2): motivo {@code ADMIN} y un cambio de estado con el
+	 * autor y la nota. Desde {@code PENDING_PAYMENT} {@code refundReference} MUST ser nula; desde {@code PAID} MUST
+	 * estar presente y crea el reembolso por el total asociado al pago aprobado. Si no, {@link IllegalArgumentException};
+	 * en cualquier otro estado, {@link OrderTransitionException}. En ambos casos sin modificar nada.
+	 */
+	public void cancelByAdmin(AdminActor by, StatusNote note, @Nullable String refundReference, Instant now) {
+		@Nullable Refund refund = switch (status) {
+			case PENDING_PAYMENT -> {
+				if (refundReference != null) {
+					throw new IllegalArgumentException("una orden pendiente no se reembolsa");
+				}
+				yield null;
+			}
+			case PAID -> {
+				if (refundReference == null) {
+					throw new IllegalArgumentException("una orden pagada exige el reembolso");
+				}
+				PaymentAttempt approved = approvedPayment()
+					.orElseThrow(() -> new IllegalStateException("orden pagada sin pago aprobado"));
+				yield Refund.of(this, approved, total, refundReference, now);
+			}
+			case SHIPPED, DELIVERED, CANCELLED -> throw new OrderTransitionException();
+		};
+		if (refund != null) {
+			refunds.add(refund);
+		}
+		apply(OrderStatus.CANCELLED, CancellationReason.ADMIN, now, by, note);
 	}
 
 	/**
@@ -216,13 +266,25 @@ public class Order implements Persistable<UUID> {
 	}
 
 	private void transition(OrderStatus target, @Nullable CancellationReason reason, Instant now) {
+		transition(target, reason, now, null, null);
+	}
+
+	private void transition(OrderStatus target, @Nullable CancellationReason reason, Instant now,
+			@Nullable AdminActor by, @Nullable StatusNote note) {
 		if (!status.canTransitionTo(target)) {
 			throw new OrderTransitionException();
 		}
+		apply(target, reason, now, by, note);
+	}
+
+	private void apply(OrderStatus target, @Nullable CancellationReason reason, Instant now, @Nullable AdminActor by,
+			@Nullable StatusNote note) {
 		this.status = target;
 		this.cancellationReason = reason;
 		this.updatedAt = now;
-		statusHistory.add(OrderStatusChange.of(this, statusHistory.size() + 1, target, reason, now));
+		int sequence = statusHistory.size() + 1;
+		statusHistory.add(by == null ? OrderStatusChange.of(this, sequence, target, reason, now)
+				: OrderStatusChange.byAdmin(this, sequence, target, reason, now, by, note));
 	}
 
 }

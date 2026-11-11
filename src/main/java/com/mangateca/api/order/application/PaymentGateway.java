@@ -16,4 +16,12 @@ public interface PaymentGateway {
 	 */
 	PaymentResult charge(UUID orderId, BigDecimal amount, String paymentToken);
 
+	/**
+	 * Reembolsa {@code amount} (CLP, el total de la orden) del pago con referencia {@code paymentReference} (research
+	 * R4 de la 008). La pasarela aprueba todo reembolso.
+	 * @return la referencia del reembolso
+	 * @throws PaymentGatewayUnavailableException si la pasarela no responde o falla
+	 */
+	String refund(UUID orderId, String paymentReference, BigDecimal amount);
+
 }

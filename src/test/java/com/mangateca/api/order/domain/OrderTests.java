@@ -29,6 +29,8 @@ class OrderTests {
 
 	private static final UUID P2 = UUID.randomUUID();
 
+	private static final AdminActor ACTOR = new AdminActor(UUID.randomUUID(), "x-admin@example.com");
+
 	private static final ShippingAddress ADDRESS = new ShippingAddress("Ana", "Calle 1", null, "Providencia",
 			"Metropolitana", "+56911111111");
 
@@ -47,15 +49,22 @@ class OrderTests {
 			case PAID -> order.markPaid(NOW);
 			case SHIPPED -> {
 				order.markPaid(NOW);
-				order.ship(NOW);
+				order.ship(ACTOR, null, NOW);
 			}
 			case DELIVERED -> {
 				order.markPaid(NOW);
-				order.ship(NOW);
-				order.deliver(NOW);
+				order.ship(ACTOR, null, NOW);
+				order.deliver(ACTOR, null, NOW);
 			}
 			case CANCELLED -> order.cancel(CancellationReason.CUSTOMER, NOW);
 		}
+		return order;
+	}
+
+	/** Orden pagada con un intento APPROVED por el total (3000). */
+	private static Order paidWithAttempt() {
+		Order order = placed();
+		order.recordPayment(attempt(PaymentAttemptResult.APPROVED));
 		return order;
 	}
 
@@ -154,8 +163,8 @@ class OrderTests {
 			Order order = placed();
 
 			order.markPaid(NOW.plusSeconds(1));
-			order.ship(NOW.plusSeconds(2));
-			order.deliver(NOW.plusSeconds(3));
+			order.ship(ACTOR, null, NOW.plusSeconds(2));
+			order.deliver(ACTOR, null, NOW.plusSeconds(3));
 
 			assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
 			assertThat(order.getUpdatedAt()).isEqualTo(NOW.plusSeconds(3));
@@ -207,8 +216,8 @@ class OrderTests {
 			int history = order.getStatusHistory().size();
 			Consumer<Order> transition = switch (to) {
 				case PAID -> o -> o.markPaid(LATER);
-				case SHIPPED -> o -> o.ship(LATER);
-				case DELIVERED -> o -> o.deliver(LATER);
+				case SHIPPED -> o -> o.ship(ACTOR, null, LATER);
+				case DELIVERED -> o -> o.deliver(ACTOR, null, LATER);
 				case CANCELLED -> o -> o.cancel(CancellationReason.CUSTOMER, LATER);
 				case PENDING_PAYMENT -> throw new IllegalStateException();
 			};
@@ -288,6 +297,153 @@ class OrderTests {
 			assertThat(order.getStatus()).isEqualTo(status);
 		}
 
+	}
+
+	@Nested
+	class AdminChanges {
+
+		@Test
+		@DisplayName("008 FR-011: ship y deliver registran autor y nota (o nota nula)")
+		void shouldRecordAuthorAndNoteOnDispatch() {
+			Order order = paidWithAttempt();
+			AdminActor other = new AdminActor(UUID.randomUUID(), "y-admin@example.com");
+
+			order.ship(ACTOR, new StatusNote("  Despachado por Chilexpress 123 "), LATER);
+			order.deliver(other, null, LATER.plusSeconds(1));
+
+			List<OrderStatusChange> history = order.getStatusHistory();
+			assertThat(history).extracting(OrderStatusChange::getStatus, OrderStatusChange::getAdminId,
+					OrderStatusChange::getAdminEmail, OrderStatusChange::getNote)
+				.containsExactly(tuple(OrderStatus.PENDING_PAYMENT, null, null, null),
+						tuple(OrderStatus.PAID, null, null, null),
+						tuple(OrderStatus.SHIPPED, ACTOR.id(), ACTOR.email(), "Despachado por Chilexpress 123"),
+						tuple(OrderStatus.DELIVERED, other.id(), other.email(), null));
+		}
+
+		@Test
+		@DisplayName("008 FR-001: cancelByAdmin desde PENDING_PAYMENT sin referencia → CANCELLED/ADMIN, sin reembolso")
+		void shouldCancelPendingOrder() {
+			Order order = placed();
+
+			order.cancelByAdmin(ACTOR, new StatusNote("Pedido fraudulento"), null, LATER);
+
+			assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+			assertThat(order.getCancellationReason()).isEqualTo(CancellationReason.ADMIN);
+			assertThat(order.getUpdatedAt()).isEqualTo(LATER);
+			assertThat(order.getRefund()).isEmpty();
+			assertThat(order.getStatusHistory()).last().satisfies(change -> {
+				assertThat(change.getSequence()).isEqualTo(2);
+				assertThat(change.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+				assertThat(change.getCancellationReason()).isEqualTo(CancellationReason.ADMIN);
+				assertThat(change.getAdminId()).isEqualTo(ACTOR.id());
+				assertThat(change.getAdminEmail()).isEqualTo(ACTOR.email());
+				assertThat(change.getNote()).isEqualTo("Pedido fraudulento");
+				assertThat(change.getChangedAt()).isEqualTo(LATER);
+			});
+		}
+
+		@Test
+		@DisplayName("008 data-model §1: desde PENDING_PAYMENT con referencia de reembolso se rechaza sin cambios")
+		void shouldRejectRefundReferenceOnPendingOrder() {
+			Order order = placed();
+
+			assertThatThrownBy(() -> order.cancelByAdmin(ACTOR, new StatusNote("Nota"), "sim_ref", LATER))
+				.isInstanceOf(IllegalArgumentException.class);
+
+			assertUnchanged(order, OrderStatus.PENDING_PAYMENT, NOW, 1);
+		}
+
+		@Test
+		@DisplayName("008 FR-005: desde PAID con referencia crea el reembolso por el total asociado al pago aprobado")
+		void shouldCancelPaidOrderWithRefund() {
+			Order order = paidWithAttempt();
+			PaymentAttempt approved = order.approvedPayment().orElseThrow();
+			Instant at = LATER.plusSeconds(10);
+
+			order.cancelByAdmin(ACTOR, new StatusNote("Sin stock del proveedor"), "sim_refund", at);
+
+			assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+			assertThat(order.getCancellationReason()).isEqualTo(CancellationReason.ADMIN);
+			assertThat(order.getRefund()).hasValueSatisfying(refund -> {
+				assertThat(refund.getAmount()).isEqualTo(order.getTotal());
+				assertThat(refund.getPaymentAttempt()).isSameAs(approved);
+				assertThat(refund.getGatewayReference()).isEqualTo("sim_refund");
+				assertThat(refund.getRefundedAt()).isEqualTo(at);
+			});
+			assertThat(order.getStatusHistory()).last()
+				.extracting(OrderStatusChange::getStatus, OrderStatusChange::getNote)
+				.containsExactly(OrderStatus.CANCELLED, "Sin stock del proveedor");
+		}
+
+		@Test
+		@DisplayName("008 FR-005: desde PAID sin referencia de reembolso se rechaza sin cambios")
+		void shouldRequireRefundReferenceOnPaidOrder() {
+			Order order = paidWithAttempt();
+
+			assertThatThrownBy(() -> order.cancelByAdmin(ACTOR, new StatusNote("Nota"), null, LATER.plusSeconds(10)))
+				.isInstanceOf(IllegalArgumentException.class);
+
+			assertUnchanged(order, OrderStatus.PAID, LATER, 2);
+			assertThat(order.getRefund()).isEmpty();
+		}
+
+		@ParameterizedTest
+		@MethodSource("com.mangateca.api.order.domain.OrderTests#notCancellableByAdmin")
+		@DisplayName("008 FR-001: desde SHIPPED, DELIVERED o CANCELLED → OrderTransitionException sin cambios")
+		void shouldRejectNotCancellable(OrderStatus status) {
+			Order order = inStatus(status);
+			Instant updatedAt = order.getUpdatedAt();
+			int history = order.getStatusHistory().size();
+
+			assertThatThrownBy(() -> order.cancelByAdmin(ACTOR, new StatusNote("Nota"), "sim_ref", LATER))
+				.isInstanceOf(OrderTransitionException.class);
+			assertThatThrownBy(() -> order.cancelByAdmin(ACTOR, new StatusNote("Nota"), null, LATER))
+				.isInstanceOf(OrderTransitionException.class);
+
+			assertUnchanged(order, status, updatedAt, history);
+			assertThat(order.getRefund()).isEmpty();
+		}
+
+		@Test
+		@DisplayName("008 research R2: cancel(CUSTOMER|EXPIRED) sigue rechazando PAID")
+		void shouldKeepRejectingCustomerCancellationOfPaidOrder() {
+			Order order = paidWithAttempt();
+
+			assertThatThrownBy(() -> order.cancel(CancellationReason.CUSTOMER, LATER))
+				.isInstanceOf(OrderTransitionException.class);
+			assertThatThrownBy(() -> order.cancel(CancellationReason.EXPIRED, LATER))
+				.isInstanceOf(OrderTransitionException.class);
+			assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+		}
+
+		@Test
+		@DisplayName("008 FR-014: creación, pago y cancelación del cliente o expiración no tienen autor ni nota")
+		void shouldNotRecordAuthorOnCustomerOrSystemChanges() {
+			Order paid = paidWithAttempt();
+			Order cancelled = placed();
+			cancelled.cancel(CancellationReason.CUSTOMER, LATER);
+			Order expired = placed();
+			expired.cancel(CancellationReason.EXPIRED, LATER);
+
+			for (Order order : List.of(paid, cancelled, expired)) {
+				assertThat(order.getStatusHistory()).allSatisfy(change -> {
+					assertThat(change.getAdminId()).isNull();
+					assertThat(change.getAdminEmail()).isNull();
+					assertThat(change.getNote()).isNull();
+				});
+			}
+		}
+
+		private void assertUnchanged(Order order, OrderStatus status, Instant updatedAt, int history) {
+			assertThat(order.getStatus()).isEqualTo(status);
+			assertThat(order.getUpdatedAt()).isEqualTo(updatedAt);
+			assertThat(order.getStatusHistory()).hasSize(history);
+		}
+
+	}
+
+	static Stream<OrderStatus> notCancellableByAdmin() {
+		return Stream.of(OrderStatus.SHIPPED, OrderStatus.DELIVERED, OrderStatus.CANCELLED);
 	}
 
 }

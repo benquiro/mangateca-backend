@@ -1,9 +1,14 @@
 package com.mangateca.api.order.application;
 
+import com.mangateca.api.inventory.InventoryReservations;
+import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.Order;
 import com.mangateca.api.order.domain.OrderRepository;
+import com.mangateca.api.order.domain.OrderSpecifications;
 import com.mangateca.api.order.domain.OrderStatus;
 import com.mangateca.api.order.domain.OrderTransitionException;
+import com.mangateca.api.order.domain.PaymentAttempt;
+import com.mangateca.api.order.domain.StatusNote;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -16,9 +21,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Gestión de órdenes por el administrador (US6): listado y detalle de todas las órdenes y avance del despacho
- * {@code PAID → SHIPPED → DELIVERED}. El cambio de estado bloquea la orden ({@code FOR UPDATE}) antes de comprobarla,
- * igual que toda escritura de órdenes (research R9).
+ * Gestión de órdenes por el administrador (US6 de la 007, 008): listado y detalle de todas las órdenes, avance del
+ * despacho {@code PAID → SHIPPED → DELIVERED} y cancelación con reembolso. El cambio de estado bloquea la orden
+ * ({@code FOR UPDATE}) antes de comprobarla, igual que toda escritura de órdenes (research R9 de la 007, R12 de la 008).
+ * Nunca registra la nota ni correos.
+ * <p>
+ * Invariante: {@link OrderStatusConflictException} está en {@code noRollbackFor} porque solo se lanza con la orden sin
+ * cambios o expirada con su stock liberado, y esa expiración debe persistir (FR-006), igual que en
+ * {@link OrderCancellationService}.
  */
 @Service
 @PreAuthorize("hasRole('ADMIN')")
@@ -28,18 +38,29 @@ public class AdminOrderService {
 
 	private final OrderRepository orderRepository;
 
+	private final PaymentGateway paymentGateway;
+
+	private final InventoryReservations inventoryReservations;
+
 	private final Clock clock;
 
-	public AdminOrderService(OrderRepository orderRepository, Clock clock) {
+	public AdminOrderService(OrderRepository orderRepository, PaymentGateway paymentGateway,
+			InventoryReservations inventoryReservations, Clock clock) {
 		this.orderRepository = orderRepository;
+		this.paymentGateway = paymentGateway;
+		this.inventoryReservations = inventoryReservations;
 		this.clock = clock;
 	}
 
-	/** Órdenes de todos los clientes, de la más reciente a la más antigua, opcionalmente filtradas por estado. */
+	/**
+	 * Órdenes de todos los clientes que cumplen todos los filtros presentes, de la más reciente a la más antigua (FR-007,
+	 * FR-009): 1 consulta más 1 {@code count}.
+	 */
 	@Transactional(readOnly = true)
-	public Page<OrderSummary> list(@Nullable OrderStatus status, int page, int size) {
+	public Page<OrderSummary> list(OrderSearchCriteria criteria, int page, int size) {
 		PageRequest pageable = PageRequest.of(page, size, NEWEST_FIRST);
-		return (status == null ? orderRepository.findAll(pageable) : orderRepository.findByStatus(status, pageable))
+		return orderRepository.findAll(OrderSpecifications.of(criteria.statuses(), criteria.customer(),
+				criteria.createdFrom(), criteria.createdToExclusive()), pageable)
 			.map(OrderSummary::of);
 	}
 
@@ -53,22 +74,63 @@ public class AdminOrderService {
 	}
 
 	/**
-	 * Avanza el despacho: {@code SHIPPED} desde {@code PAID} o {@code DELIVERED} desde {@code SHIPPED}.
+	 * Cambio de estado administrativo con autor (FR-011). {@code Advance}: {@code SHIPPED} desde {@code PAID} o
+	 * {@code DELIVERED} desde {@code SHIPPED}, con nota opcional. {@code Cancel}: desde {@code PENDING_PAYMENT} o
+	 * {@code PAID} con motivo {@code ADMIN}, reembolso del total si estaba pagada y devolución del stock una sola vez
+	 * (FR-001, FR-002, FR-005).
 	 * @throws OrderNotFoundException si la orden no existe
-	 * @throws OrderStatusConflictException si la transición no está permitida desde el estado vigente (la orden no
-	 * cambia)
-	 * @throws IllegalArgumentException si {@code target} no es {@code SHIPPED} ni {@code DELIVERED} (el controlador ya
-	 * lo valida)
+	 * @throws OrderStatusConflictException si la transición no está permitida desde el estado vigente, si al cancelar
+	 * el estado vigente no es {@code expectedStatus} (la orden no cambia) o si el plazo de pago venció (la orden expira)
+	 * @throws PaymentGatewayUnavailableException si la pasarela no puede reembolsar (la transacción revierte)
+	 * @throws IllegalArgumentException si el destino del avance no es {@code SHIPPED} ni {@code DELIVERED} (el
+	 * controlador ya lo valida)
 	 */
-	@Transactional
-	public OrderDetail changeStatus(UUID orderId, OrderStatus target) {
-		Order order = orderRepository.findForUpdate(orderId).orElseThrow(OrderNotFoundException::new);
+	@Transactional(noRollbackFor = OrderStatusConflictException.class)
+	public OrderDetail changeStatus(AdminStatusChangeCommand command) {
+		return switch (command) {
+			case AdminStatusChangeCommand.Advance advance -> advance(advance);
+			case AdminStatusChangeCommand.Cancel cancel -> cancel(cancel);
+		};
+	}
+
+	/** Orden de comprobación de research R12: 404 → plazo vencido → {@code expectedStatus} → reembolso → efecto. */
+	private OrderDetail cancel(AdminStatusChangeCommand.Cancel command) {
+		Order order = orderRepository.findForUpdate(command.orderId()).orElseThrow(OrderNotFoundException::new);
 		Instant now = clock.instant();
+		if (order.isPaymentOverdue(now)) {
+			order.cancel(CancellationReason.EXPIRED, now);
+			inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+			throw new OrderStatusConflictException();
+		}
+		if (order.getStatus() != command.expectedStatus()) {
+			throw new OrderStatusConflictException();
+		}
+		StatusNote note = new StatusNote(command.note());
+		@Nullable String refundReference = null;
+		if (order.getStatus() == OrderStatus.PAID) {
+			PaymentAttempt approved = order.approvedPayment()
+				.orElseThrow(() -> new IllegalStateException("orden pagada sin pago aprobado"));
+			refundReference = paymentGateway.refund(order.getId(), approved.getGatewayReference(), order.getTotal());
+		}
 		try {
-			switch (target) {
-				case SHIPPED -> order.ship(now);
-				case DELIVERED -> order.deliver(now);
-				default -> throw new IllegalArgumentException("Estado destino no admitido: " + target);
+			order.cancelByAdmin(command.by(), note, refundReference, now);
+		}
+		catch (OrderTransitionException ex) {
+			throw new OrderStatusConflictException();
+		}
+		inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+		return OrderDetail.of(order);
+	}
+
+	private OrderDetail advance(AdminStatusChangeCommand.Advance command) {
+		Order order = orderRepository.findForUpdate(command.orderId()).orElseThrow(OrderNotFoundException::new);
+		Instant now = clock.instant();
+		@Nullable StatusNote note = command.note() == null ? null : new StatusNote(command.note());
+		try {
+			switch (command.target()) {
+				case SHIPPED -> order.ship(command.by(), note, now);
+				case DELIVERED -> order.deliver(command.by(), note, now);
+				default -> throw new IllegalArgumentException("Estado destino no admitido: " + command.target());
 			}
 		}
 		catch (OrderTransitionException ex) {

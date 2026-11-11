@@ -37,6 +37,10 @@ public interface OrderMapper {
 
 	StatusChangeResponse toResponse(OrderDetail.StatusChange change);
 
+	AdminStatusChangeResponse toAdminResponse(OrderDetail.StatusChange change);
+
+	RefundResponse toResponse(OrderDetail.RefundView refund);
+
 	PaymentAttemptResponse toResponse(OrderDetail.Attempt attempt);
 
 	default long amount(BigDecimal amount) {
