@@ -76,7 +76,8 @@ public class AuthenticationService {
     }
     user.registerSuccessfulLogin(now);
     AccessTokenIssuer.IssuedAccessToken access =
-        accessTokenIssuer.issue(user.getId(), user.getRole(), user.getEmail());
+        accessTokenIssuer.issue(
+            user.getId(), user.getRole(), user.getEmail(), user.getTokenVersion());
     String refresh = refreshTokenService.issue(user.getId(), now);
     return new IssuedTokens(access.value(), access.expiresIn(), refresh);
   }
