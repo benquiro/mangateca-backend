@@ -73,7 +73,10 @@ class RefreshTokenServiceTests {
     lenient()
         .when(refreshTokenRepository.findByTokenHashForUpdate(sha256(PLAIN_TOKEN)))
         .thenReturn(Optional.of(stored));
-    lenient().when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
+    lenient().when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
+    lenient()
+        .when(refreshTokenRepository.findUserIdByTokenHash(sha256(PLAIN_TOKEN)))
+        .thenReturn(Optional.of(user.getId()));
     lenient().when(refreshTokenRepository.save(any())).thenAnswer(i -> i.getArgument(0));
     // la revocacion de familia del repositorio real tambien marca el token almacenado
     lenient()
@@ -167,7 +170,7 @@ class RefreshTokenServiceTests {
   @Test
   @DisplayName("US3 / FR-013 / R7 paso 4: usuario inexistente revoca la familia y responde el mismo invalido generico")
   void shouldRevokeFamilyAndThrowWhenUserDoesNotExist() {
-    when(userRepository.findById(user.getId())).thenReturn(Optional.empty());
+    when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.empty());
     InvalidRefreshTokenException unknown = catchInvalid(() -> service.rotate("token-desconocido"));
 
     InvalidRefreshTokenException thrown = catchInvalid(() -> service.rotate(PLAIN_TOKEN));

@@ -1,0 +1,99 @@
+package com.mangateca.api.identity.support;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.mangateca.api.identity.domain.UserRepository;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Registro, inicio de sesion y renovacion por HTTP real para los IT del perfil. Cada sesion usa un
+ * correo unico, asi que no hace falta limpiar tablas entre tests.
+ */
+public final class IdentityTestClient {
+
+  public static final String PASSWORD = "S3cret-pass-123";
+
+  private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+  private final RestTestClient client;
+  private final UserRepository userRepository;
+  private final TransactionTemplate transactionTemplate;
+
+  public IdentityTestClient(
+      RestTestClient client,
+      UserRepository userRepository,
+      TransactionTemplate transactionTemplate) {
+    this.client = client;
+    this.userRepository = userRepository;
+    this.transactionTemplate = transactionTemplate;
+  }
+
+  /** Sesion iniciada: el token de acceso y el valor de la cookie {@code refresh_token}. */
+  public record Session(
+      UUID userId, String email, String password, String accessToken, String refreshCookie) {}
+
+  /** Registra un usuario con correo unico e inicia sesion. */
+  public Session registerAndLogin() {
+    String email = "u" + UUID.randomUUID() + "@example.com";
+    EntityExchangeResult<String> registered =
+        client
+            .post()
+            .uri("/api/v1/auth/register")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                "{\"email\":\"" + email + "\",\"displayName\":\"Flow\",\"password\":\"" + PASSWORD + "\"}")
+            .exchange()
+            .returnResult(String.class);
+    assertThat(registered.getStatus().value()).isEqualTo(201);
+    UUID userId = UUID.fromString(MAPPER.readTree(registered.getResponseBody()).path("id").asString());
+    return session(userId, email, PASSWORD);
+  }
+
+  /** Inicia sesion con un usuario existente y exige 200. */
+  public Session session(UUID userId, String email, String password) {
+    EntityExchangeResult<String> result = login(email, password);
+    assertThat(result.getStatus().value()).isEqualTo(200);
+    return new Session(userId, email, password, accessToken(result), refreshCookieValue(result));
+  }
+
+  public EntityExchangeResult<String> login(String email, String password) {
+    return client
+        .post()
+        .uri("/api/v1/auth/login")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}")
+        .exchange()
+        .returnResult(String.class);
+  }
+
+  public EntityExchangeResult<String> refresh(String cookieValue) {
+    return client
+        .post()
+        .uri("/api/v1/auth/refresh")
+        .header("Cookie", "refresh_token=" + cookieValue)
+        .exchange()
+        .returnResult(String.class);
+  }
+
+  /** Deshabilita la cuenta mediante el dominio ({@code User.disable}). */
+  public void disable(UUID userId) {
+    transactionTemplate.executeWithoutResult(
+        status -> userRepository.findById(userId).orElseThrow().disable(Instant.now()));
+  }
+
+  public static String accessToken(EntityExchangeResult<String> loginResult) {
+    return MAPPER.readTree(loginResult.getResponseBody()).path("access_token").asString();
+  }
+
+  public static String refreshCookieValue(EntityExchangeResult<String> result) {
+    String header = result.getResponseHeaders().getFirst("Set-Cookie");
+    assertThat(header).isNotNull().startsWith("refresh_token=");
+    return header.substring("refresh_token=".length(), header.indexOf(';'));
+  }
+}
