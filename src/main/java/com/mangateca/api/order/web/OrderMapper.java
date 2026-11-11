@@ -1,0 +1,46 @@
+package com.mangateca.api.order.web;
+
+import com.mangateca.api.order.application.OrderDetail;
+import com.mangateca.api.order.application.OrderSummary;
+import com.mangateca.api.order.domain.ShippingAddress;
+import java.math.BigDecimal;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+/** Mapeo de las vistas de órdenes a sus DTO; el dinero (CLP, escala 0) se publica como entero exacto. */
+@Mapper(componentModel = "spring")
+public interface OrderMapper {
+
+	@Mapping(target = "id", source = "summary.id")
+	@Mapping(target = "createdAt", source = "summary.createdAt")
+	@Mapping(target = "status", source = "summary.status")
+	@Mapping(target = "total", source = "summary.total")
+	@Mapping(target = "totalQuantity", source = "summary.totalQuantity")
+	OrderDetailResponse toResponse(OrderDetail detail);
+
+	OrderSummaryResponse toResponse(OrderSummary summary);
+
+	@Mapping(target = "id", source = "summary.id")
+	@Mapping(target = "createdAt", source = "summary.createdAt")
+	@Mapping(target = "status", source = "summary.status")
+	@Mapping(target = "total", source = "summary.total")
+	@Mapping(target = "totalQuantity", source = "summary.totalQuantity")
+	@Mapping(target = "customerId", source = "summary.customerId")
+	@Mapping(target = "customerEmail", source = "summary.customerEmail")
+	AdminOrderDetailResponse toAdminResponse(OrderDetail detail);
+
+	AdminOrderSummaryResponse toAdminResponse(OrderSummary summary);
+
+	ShippingAddressResponse toResponse(ShippingAddress address);
+
+	OrderLineResponse toResponse(OrderDetail.Line line);
+
+	StatusChangeResponse toResponse(OrderDetail.StatusChange change);
+
+	PaymentAttemptResponse toResponse(OrderDetail.Attempt attempt);
+
+	default long amount(BigDecimal amount) {
+		return amount.longValueExact();
+	}
+
+}

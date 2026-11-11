@@ -65,7 +65,7 @@ class StockLevelTests {
 		assertThat(movement.getDelta()).isEqualTo(10);
 		assertThat(movement.getQuantityAfter()).isEqualTo(10);
 		assertThat(movement.getStockVersion()).isEqualTo(stock.getVersion() + 1);
-		assertThat(movement.getReason()).isEqualTo(AdjustmentReason.RESTOCK);
+		assertThat(movement.getReason()).isEqualTo(MovementReason.RESTOCK);
 		assertThat(movement.getNote()).isEqualTo("Llegada");
 		assertThat(movement.getAdminId()).isEqualTo(ADMIN.id());
 		assertThat(movement.getAdminEmail()).isEqualTo(ADMIN.email());
