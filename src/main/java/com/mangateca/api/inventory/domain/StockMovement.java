@@ -16,7 +16,10 @@ import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
-/** Movimiento de stock inmutable: se crea solo desde {@link StockLevel#adjust} y nunca se modifica. */
+/**
+ * Movimiento de stock inmutable: se crea solo desde {@link StockLevel#adjust} (ajuste del administrador),
+ * {@link StockLevel#reserve} y {@link StockLevel#release} (orden, sin administrador) y nunca se modifica.
+ */
 @Entity
 @Table(name = "stock_movements")
 @Getter
@@ -39,16 +42,22 @@ public class StockMovement implements Persistable<UUID> {
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
-	private AdjustmentReason reason;
+	private MovementReason reason;
 
 	@Column(length = MAX_NOTE_LENGTH)
 	private @Nullable String note;
 
-	@Column(name = "admin_id", nullable = false)
-	private UUID adminId;
+	/** Nulo en movimientos {@code ORDER} y {@code RELEASE}. */
+	@Column(name = "admin_id")
+	private @Nullable UUID adminId;
 
-	@Column(name = "admin_email", nullable = false, length = 254)
-	private String adminEmail;
+	/** Nulo en movimientos {@code ORDER} y {@code RELEASE}. */
+	@Column(name = "admin_email", length = 254)
+	private @Nullable String adminEmail;
+
+	/** Orden que causó el movimiento; nulo en ajustes del administrador. */
+	@Column(name = "order_id")
+	private @Nullable UUID orderId;
 
 	/** Versión que tiene el stock tras este ajuste; ordena el historial (research R7). */
 	@Column(name = "stock_version", nullable = false)
@@ -66,16 +75,18 @@ public class StockMovement implements Persistable<UUID> {
 		// JPA
 	}
 
-	private StockMovement(UUID productId, int delta, int quantityAfter, AdjustmentReason reason,
-			@Nullable String note, AdminRef by, Instant createdAt, long stockVersion) {
+	private StockMovement(UUID productId, int delta, int quantityAfter, MovementReason reason,
+			@Nullable String note, @Nullable AdminRef by, @Nullable UUID orderId, Instant createdAt,
+			long stockVersion) {
 		this.id = UUID.randomUUID();
 		this.productId = productId;
 		this.delta = delta;
 		this.quantityAfter = quantityAfter;
 		this.reason = reason;
 		this.note = note;
-		this.adminId = by.id();
-		this.adminEmail = by.email();
+		this.adminId = by == null ? null : by.id();
+		this.adminEmail = by == null ? null : by.email();
+		this.orderId = orderId;
 		this.stockVersion = stockVersion;
 		this.createdAt = createdAt;
 	}
@@ -94,7 +105,20 @@ public class StockMovement implements Persistable<UUID> {
 	/** Movimiento del ajuste ya aplicado a {@code stock}: la cantidad resultante es la actual del stock. */
 	static StockMovement record(StockLevel stock, int delta, AdjustmentReason reason, @Nullable String note,
 			AdminRef by, Instant at, long stockVersion) {
-		return new StockMovement(stock.getProductId(), delta, stock.getQuantity(), reason, normalizeNote(note), by, at,
+		return new StockMovement(stock.getProductId(), delta, stock.getQuantity(), MovementReason.of(reason),
+				normalizeNote(note), by, null, at, stockVersion);
+	}
+
+	/**
+	 * Movimiento de una reserva ({@code ORDER}) o liberación ({@code RELEASE}) ya aplicada a {@code stock}, sin
+	 * administrador. Otro motivo → {@link IllegalArgumentException}.
+	 */
+	static StockMovement forOrder(StockLevel stock, int delta, MovementReason reason, UUID orderId, Instant at,
+			long stockVersion) {
+		if (reason != MovementReason.ORDER && reason != MovementReason.RELEASE) {
+			throw new IllegalArgumentException("motivo no válido para un movimiento de orden");
+		}
+		return new StockMovement(stock.getProductId(), delta, stock.getQuantity(), reason, null, null, orderId, at,
 				stockVersion);
 	}
 
