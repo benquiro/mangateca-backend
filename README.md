@@ -46,6 +46,22 @@ Fuera de dev, la configuración llega por variables de entorno:
 | `SPRING_DATASOURCE_PASSWORD` | Sí | *(secreto)* | El arranque falla |
 | `MANGATECA_CORS_ALLOWED_ORIGINS` | No | `https://app.example.com,https://admin.example.com` | Vacía: ningún origen cruzado permitido. Con `*` o un valor que no sea `scheme://host[:port]`, la aplicación no arranca |
 
+## Datos semilla, contrato OpenAPI y CORS del frontend
+
+- **Semilla local**: en `dev` se cargan al arrancar datos de demostración (catálogo, cuentas, órdenes,
+  inventario y carritos). Cuentas, escenarios y cómo restablecerlos: [`docs/seed-data.md`](docs/seed-data.md)
+  (contraseña común `Mangateca2026!`; reiniciar desde cero con `docker compose down -v`).
+- **Contrato**: [`docs/api/openapi.json`](docs/api/openapi.json) es la copia versionada de `/v3/api-docs`.
+  `OpenApiContractIT` falla si el documento publicado se desvía. Tras cambiar la API, regenerar con:
+
+  ```bash
+  ./mvnw test -Dtest=OpenApiContractIT -Dmangateca.openapi.update=true
+  ```
+
+- **CORS**: el frontend en `http://localhost:5173` funciona en `dev` sin configurar nada. Para otros
+  orígenes define `MANGATECA_CORS_ALLOWED_ORIGINS` con la lista exacta de orígenes (nunca `*`). El
+  navegador puede leer `Location` y `Retry-After`, y reutiliza el *preflight* durante 1 hora.
+
 ## Identidad y claves
 
 En `dev` y `test`, si no se define ninguna ruta de clave, la aplicación genera un par RSA 2048
