@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API - User Administration (010)
+  version: 1.0.0
+  description: >
+    Gestión de cuentas para el administrador. Todas las operaciones exigen rol ADMIN (401 sin token
+    o con token inválido, 403 para CUSTOMER). El administrador que actúa se toma del `sub` del token.
+    Un token de acceso emitido antes de bloquear la cuenta o cambiar su rol responde 401 en
+    cualquier recurso protegido (claim `token_version`, research R3). Errores en ProblemDetail
+    (RFC 9457).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Admin Users
+paths:
+  /admin/users:
+    get:
+      tags: [Admin Users]
+      operationId: adminListUsers
+      summary: Listar y filtrar cuentas (US1)
+      description: >
+        Filtros combinables (todos deben cumplirse). Orden: de la más reciente a la más antigua.
+        `q` se recorta; vacío no filtra; busca contenido en correo o nombre visible sin distinguir
+        mayúsculas. `size` mayor que 100 se recorta a 100.
+      parameters:
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/Role' }, description: 'Valor desconocido => 400 en `role`.' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AccountStatus' }, description: 'Valor desconocido => 400 en `status`.' }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: 'Más de 100 caracteres tras recortar => 400 en `q`.' }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, default: 20 }, description: 'Mayor que 100 se recorta a 100.' }
+      responses:
+        '200':
+          description: Página de cuentas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/users/{userId}:
+    parameters:
+      - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Admin Users]
+      operationId: adminGetUser
+      summary: Detalle de una cuenta (US1)
+      responses:
+        '200':
+          description: Detalle de la cuenta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserDetailResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/UserNotFound' }
+  /admin/users/{userId}/status:
+    parameters:
+      - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Admin Users]
+      operationId: adminChangeUserStatus
+      summary: Bloquear o desbloquear una cuenta (US2)
+      description: >
+        Orden de comprobación: cuerpo (400) -> cuenta propia (409 `self-administration`) -> actor
+        aún administrador habilitado (403) -> cuenta (404) -> último administrador habilitado
+        (409 `last-admin`) -> efecto. `BLOCKED` sobre una cuenta habilitada la deshabilita, revoca
+        todas sus sesiones de renovación e invalida sus tokens de acceso. `ENABLED` la habilita y
+        reinicia el contador de fallos y el bloqueo temporal; no recupera sesiones. Mismo estado =>
+        200 sin cambios.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUserStatusRequest' }
+            examples:
+              block: { value: { status: BLOCKED } }
+              unblock: { value: { status: ENABLED } }
+      responses:
+        '200':
+          description: Estado vigente de la cuenta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserDetailResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/UserNotFound' }
+        '409': { $ref: '#/components/responses/AdministrationConflict' }
+  /admin/users/{userId}/role:
+    parameters:
+      - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [Admin Users]
+      operationId: adminChangeUserRole
+      summary: Cambiar el rol de una cuenta (US3)
+      description: >
+        Mismo orden de comprobación que `status`. Un rol distinto del actual se asigna, revoca todas
+        las sesiones de renovación e invalida los tokens de acceso; el nuevo rol rige desde el
+        próximo inicio de sesión. Mismo rol => 200 sin cambios y sesiones conservadas. No altera el
+        estado de bloqueo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUserRoleRequest' }
+            examples:
+              promote: { value: { role: ADMIN } }
+      responses:
+        '200':
+          description: Rol vigente de la cuenta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserDetailResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/UserNotFound' }
+        '409': { $ref: '#/components/responses/AdministrationConflict' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Role: { type: string, enum: [CUSTOMER, ADMIN] }
+    AccountStatus: { type: string, enum: [ENABLED, BLOCKED] }
+    AdminUserResponse:
+      type: object
+      required: [id, email, displayName, role, status, temporarilyLocked, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email, example: ana.perez@mail.cl }
+        displayName: { type: string, example: Ana Pérez }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { $ref: '#/components/schemas/AccountStatus' }
+        temporarilyLocked: { type: boolean, description: 'Bloqueo temporal por intentos fallidos vigente (feature 002, FR-010).' }
+        createdAt: { type: string, format: date-time }
+    AdminUserDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/AdminUserResponse'
+        - type: object
+          required: [updatedAt]
+          properties:
+            updatedAt: { type: string, format: date-time }
+    AdminUserPage:
+      type: object
+      required: [content, page]
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/AdminUserResponse' } }
+        page:
+          type: object
+          required: [size, number, totalElements, totalPages]
+          properties:
+            size: { type: integer }
+            number: { type: integer }
+            totalElements: { type: integer, format: int64 }
+            totalPages: { type: integer }
+    AdminUserStatusRequest:
+      type: object
+      required: [status]
+      description: '`email`, `password`, `role` y `enabled` deben estar ausentes o ser null (400 en su campo).'
+      properties:
+        status: { type: string, enum: [ENABLED, BLOCKED], description: 'Ausente o desconocido => 400 en `status`.' }
+    AdminUserRoleRequest:
+      type: object
+      required: [role]
+      description: '`email`, `password`, `status` y `enabled` deben estar ausentes o ser null (400 en su campo).'
+      properties:
+        role: { type: string, enum: [CUSTOMER, ADMIN], description: 'Ausente o desconocido => 400 en `role`.' }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+  responses:
+    BadRequest:
+      description: Parámetro, filtro o cuerpo inválidos; `errors[]` detalla cada campo.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Sin token, token inválido o emitido antes de bloquear la cuenta o cambiar su rol.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: El usuario no es administrador habilitado (incluye al autor bloqueado o degradado por una operación simultánea ya confirmada, FR-015).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UserNotFound:
+      description: La cuenta no existe.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notFound:
+              value: { type: 'urn:mangateca:problem:user-not-found', title: Not Found, status: 404, detail: La cuenta no existe. }
+    AdministrationConflict:
+      description: Operación sobre la cuenta propia o que dejaría la plataforma sin administradores habilitados; nada cambia.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            self:
+              value: { type: 'urn:mangateca:problem:self-administration', title: Conflict, status: 409, detail: Un administrador no puede bloquear su cuenta ni cambiar su rol. }
+            lastAdmin:
+              value: { type: 'urn:mangateca:problem:last-admin', title: Conflict, status: 409, detail: Debe quedar al menos un administrador habilitado. }
