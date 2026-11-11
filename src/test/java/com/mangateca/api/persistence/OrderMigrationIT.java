@@ -28,8 +28,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import com.mangateca.api.TestcontainersConfiguration;
 
 /**
- * Verifica V7 sobre una base nueva migrada hasta V6 con datos previos y luego hasta V7 (la base por
- * defecto del contexto no se toca).
+ * Verifica V7 sobre una base nueva migrada hasta V6 con datos previos y luego hasta V7, y V8 sobre esa misma base
+ * con un historial previo (la base por defecto del contexto no se toca).
  */
 @JdbcTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -51,6 +51,8 @@ class OrderMigrationIT {
 	private UUID productId;
 
 	private UUID previousMovementId;
+
+	private UUID previousStatusChangeId;
 
 	@BeforeAll
 	void migrateFreshDatabaseThroughV7() {
@@ -80,6 +82,10 @@ class OrderMigrationIT {
 				""", previousMovementId, productId, UUID.randomUUID(), utc(NOW));
 
 		Flyway.configure().dataSource(dataSource).target("7").load().migrate();
+		UUID previousOrderId = insertOrder("PENDING_PAYMENT", null);
+		previousStatusChangeId = insertStatusChange(previousOrderId, 1);
+
+		Flyway.configure().dataSource(dataSource).load().migrate();
 	}
 
 	private UUID insertOrder(String status, String cancellationReason) {
@@ -102,18 +108,38 @@ class OrderMigrationIT {
 				""", UUID.randomUUID(), orderId, position, product, unitPrice, quantity, subtotal);
 	}
 
-	private void insertStatusChange(UUID orderId, int sequence) {
+	private UUID insertStatusChange(UUID orderId, int sequence) {
+		UUID id = UUID.randomUUID();
 		jdbc.update("""
 				INSERT INTO order_status_changes (id, order_id, sequence, status, cancellation_reason, changed_at)
 				VALUES (?, ?, ?, 'PENDING_PAYMENT', NULL, ?)
-				""", UUID.randomUUID(), orderId, sequence, utc(NOW));
+				""", id, orderId, sequence, utc(NOW));
+		return id;
 	}
 
-	private void insertAttempt(UUID orderId, String result) {
+	private void insertCancellation(UUID orderId, int sequence, String reason, UUID adminId, String adminEmail,
+			String note) {
+		jdbc.update("""
+				INSERT INTO order_status_changes (id, order_id, sequence, status, cancellation_reason, changed_at,
+				  admin_id, admin_email, note)
+				VALUES (?, ?, ?, 'CANCELLED', ?, ?, ?, ?, ?)
+				""", UUID.randomUUID(), orderId, sequence, reason, utc(NOW), adminId, adminEmail, note);
+	}
+
+	private UUID insertAttempt(UUID orderId, String result) {
+		UUID id = UUID.randomUUID();
 		jdbc.update("""
 				INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, attempted_at)
 				VALUES (?, ?, ?, 2100, 'ref-1', ?)
-				""", UUID.randomUUID(), orderId, result, utc(NOW));
+				""", id, orderId, result, utc(NOW));
+		return id;
+	}
+
+	private void insertRefund(UUID orderId, UUID paymentAttemptId, long amount) {
+		jdbc.update("""
+				INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, refunded_at)
+				VALUES (?, ?, ?, ?, 'sim_ref', ?)
+				""", UUID.randomUUID(), orderId, paymentAttemptId, amount, utc(NOW));
 	}
 
 	private void insertMovement(String reason, int delta, UUID adminId, String adminEmail, UUID orderId,
@@ -128,6 +154,10 @@ class OrderMigrationIT {
 
 	private long count(String table, UUID orderId) {
 		return jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE order_id = ?", Long.class, orderId);
+	}
+
+	private UUID insertAdminCancelledOrder() {
+		return insertOrder("CANCELLED", "ADMIN");
 	}
 
 	private static OffsetDateTime utc(Instant instant) {
@@ -243,6 +273,100 @@ class OrderMigrationIT {
 		assertThat(count("order_lines", orderId)).isZero();
 		assertThat(count("order_status_changes", orderId)).isZero();
 		assertThat(count("payment_attempts", orderId)).isZero();
+	}
+
+	// --- V8 (feature 008) ---
+
+	@Test
+	@DisplayName("008 FR-014: las filas previas de order_status_changes quedan con admin_id, admin_email y note en NULL")
+	void shouldKeepPreviousStatusChangesWithoutAuthor() {
+		assertThat(jdbc.queryForObject(
+				"SELECT admin_id IS NULL AND admin_email IS NULL AND note IS NULL FROM order_status_changes WHERE id = ?",
+				Boolean.class, previousStatusChangeId))
+			.isTrue();
+	}
+
+	@Test
+	@DisplayName("008 data-model §7: columnas nuevas de order_status_changes con su tipo y nulas")
+	void shouldAddAuthorAndNoteColumns() {
+		List<String> columns = jdbc.queryForList("""
+				SELECT column_name || ':' || data_type || ':' || coalesce(character_maximum_length::text, '-') || ':'
+				  || is_nullable
+				FROM information_schema.columns
+				WHERE table_name = 'order_status_changes' AND column_name IN ('admin_id', 'admin_email', 'note')
+				""", String.class);
+
+		assertThat(columns).containsExactlyInAnyOrder("admin_id:uuid:-:YES",
+				"admin_email:character varying:254:YES", "note:character varying:500:YES");
+	}
+
+	@Test
+	@DisplayName("008 data-model §7: los CHECK de motivo aceptan ADMIN y siguen rechazando un valor desconocido")
+	void shouldAcceptAdminCancellationReason() {
+		UUID orderId = insertAdminCancelledOrder();
+		UUID adminId = UUID.randomUUID();
+
+		assertThatCode(() -> insertCancellation(orderId, 1, "ADMIN", adminId, "admin@example.com", "Fraude"))
+			.doesNotThrowAnyException();
+		assertThatThrownBy(() -> insertOrder("CANCELLED", "FOO")).hasMessageContaining("orders_cancellation_reason_ck");
+		assertThatThrownBy(() -> insertCancellation(orderId, 2, "FOO", adminId, "admin@example.com", "Fraude"))
+			.hasMessageContaining("order_status_changes_cancellation_reason_ck");
+	}
+
+	@Test
+	@DisplayName("008 data-model §7: admin_id y admin_email van juntos (order_status_changes_admin_ck)")
+	void shouldRequireAdminIdAndEmailTogether() {
+		UUID orderId = insertAdminCancelledOrder();
+
+		assertThatThrownBy(() -> insertCancellation(orderId, 1, "ADMIN", UUID.randomUUID(), null, null))
+			.hasMessageContaining("order_status_changes_admin_ck");
+		assertThatThrownBy(() -> insertCancellation(orderId, 1, "ADMIN", null, "admin@example.com", null))
+			.hasMessageContaining("order_status_changes_admin_ck");
+	}
+
+	@Test
+	@DisplayName("008 FR-003: nota sin administrador o vacía viola order_status_changes_note_ck; 501 caracteres excede VARCHAR(500)")
+	void shouldRejectInvalidNotes() {
+		UUID orderId = insertAdminCancelledOrder();
+		UUID adminId = UUID.randomUUID();
+
+		assertThatThrownBy(() -> insertCancellation(orderId, 1, "ADMIN", null, null, "Fraude"))
+			.hasMessageContaining("order_status_changes_note_ck");
+		assertThatThrownBy(() -> insertCancellation(orderId, 1, "ADMIN", adminId, "admin@example.com", ""))
+			.hasMessageContaining("order_status_changes_note_ck");
+		assertThatThrownBy(
+				() -> insertCancellation(orderId, 1, "ADMIN", adminId, "admin@example.com", "x".repeat(501)))
+			.hasMessageContaining("character varying(500)");
+		assertThatCode(() -> insertCancellation(orderId, 1, "ADMIN", adminId, "admin@example.com", "x".repeat(500)))
+			.doesNotThrowAnyException();
+	}
+
+	@Test
+	@DisplayName("008 FR-005: un segundo reembolso de la misma orden o del mismo intento y un monto 0 se rechazan")
+	void shouldRejectInvalidRefunds() {
+		UUID orderId = insertAdminCancelledOrder();
+		UUID approved = insertAttempt(orderId, "APPROVED");
+		UUID declined = insertAttempt(orderId, "DECLINED");
+		UUID otherOrderId = insertAdminCancelledOrder();
+
+		assertThatThrownBy(() -> insertRefund(orderId, approved, 0)).hasMessageContaining("refunds_amount_ck");
+		insertRefund(orderId, approved, 2100);
+		assertThatThrownBy(() -> insertRefund(orderId, declined, 2100)).hasMessageContaining("refunds_order_uk");
+		assertThatThrownBy(() -> insertRefund(otherOrderId, approved, 2100))
+			.hasMessageContaining("refunds_payment_attempt_uk");
+		assertThatThrownBy(() -> insertRefund(otherOrderId, UUID.randomUUID(), 2100))
+			.hasMessageContaining("refunds_payment_attempt_id_fkey");
+	}
+
+	@Test
+	@DisplayName("008 data-model §7: borrar una orden borra su reembolso en cascada")
+	void shouldCascadeRefundDeletion() {
+		UUID orderId = insertAdminCancelledOrder();
+		insertRefund(orderId, insertAttempt(orderId, "APPROVED"), 2100);
+
+		jdbc.update("DELETE FROM orders WHERE id = ?", orderId);
+
+		assertThat(count("refunds", orderId)).isZero();
 	}
 
 }

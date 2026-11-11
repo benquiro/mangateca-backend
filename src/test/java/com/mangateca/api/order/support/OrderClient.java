@@ -64,6 +64,19 @@ public final class OrderClient {
 				"{\"status\":\"" + status + "\"}", token);
 	}
 
+	/** Cambio de estado administrativo con un cuerpo JSON arbitrario (nota, {@code expectedStatus}). */
+	public EntityExchangeResult<String> adminUpdateStatus(UUID orderId, String body, @Nullable String token) {
+		return exchange(HttpMethod.PUT, ADMIN_ORDERS_URI + "/" + orderId + "/status", body, token);
+	}
+
+	/** Cancelación administrativa con {@code expectedStatus} y nota. */
+	public EntityExchangeResult<String> adminCancel(UUID orderId, String expectedStatus, String note,
+			@Nullable String token) {
+		return adminUpdateStatus(orderId,
+				"{\"status\":\"CANCELLED\",\"expectedStatus\":\"" + expectedStatus + "\",\"note\":\"" + note + "\"}",
+				token);
+	}
+
 	public EntityExchangeResult<String> exchange(HttpMethod method, String uri, @Nullable String body,
 			@Nullable String token) {
 		RestTestClient.RequestBodySpec request = this.client.method(method).uri(uri);
