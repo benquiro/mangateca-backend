@@ -5,6 +5,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
   web:
     error:
       include-stacktrace: never
@@ -30,6 +35,9 @@ mangateca:
       same-site: Strict
   inventory:
     low-stock-threshold: 5
+  orders:
+    expiration:
+      enabled: true
 
 management:
   endpoints:

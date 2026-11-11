@@ -1,0 +1,23 @@
+package com.mangateca.api.order.config;
+
+import com.mangateca.api.order.application.OrderExpirationService;
+import org.springframework.scheduling.annotation.Scheduled;
+
+/**
+ * Expira cada 30 s las órdenes impagas vencidas (FR-014, SC-003: a más tardar 1 minuto tras el plazo). Sin
+ * {@code @Component}: solo existe si {@link OrderSchedulingConfiguration} la registra.
+ */
+public class OrderExpirationJob {
+
+	private final OrderExpirationService service;
+
+	public OrderExpirationJob(OrderExpirationService service) {
+		this.service = service;
+	}
+
+	@Scheduled(fixedDelayString = "PT30S")
+	public void expireDue() {
+		service.expireDue();
+	}
+
+}

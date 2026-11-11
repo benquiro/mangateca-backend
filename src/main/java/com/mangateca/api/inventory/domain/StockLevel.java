@@ -78,6 +78,41 @@ public class StockLevel {
 		return StockMovement.record(this, delta, reason, normalizedNote, by, updatedAt, version + 1);
 	}
 
+	/**
+	 * Reserva {@code quantity} unidades para una orden y devuelve su movimiento {@code ORDER}, con la versión que tendrá
+	 * el stock tras guardarse. Si algo falla no modifica nada: {@link IllegalArgumentException} (cantidad no positiva)
+	 * o {@link InsufficientStockException} (resultado bajo cero).
+	 */
+	public StockMovement reserve(int quantity, UUID orderId, Clock clock) {
+		if (quantity <= 0) {
+			throw new IllegalArgumentException("la cantidad a reservar debe ser positiva");
+		}
+		if (quantity > this.quantity) {
+			throw new InsufficientStockException();
+		}
+		this.quantity -= quantity;
+		this.updatedAt = clock.instant();
+		return StockMovement.forOrder(this, -quantity, MovementReason.ORDER, orderId, updatedAt, version + 1);
+	}
+
+	/**
+	 * Devuelve {@code quantity} unidades de una orden cancelada o expirada y su movimiento {@code RELEASE}. Si algo falla
+	 * no modifica nada: {@link IllegalArgumentException} (cantidad no positiva o resultado mayor que
+	 * {@link Integer#MAX_VALUE}).
+	 */
+	public StockMovement release(int quantity, UUID orderId, Clock clock) {
+		if (quantity <= 0) {
+			throw new IllegalArgumentException("la cantidad a liberar debe ser positiva");
+		}
+		long result = (long) this.quantity + quantity;
+		if (result > Integer.MAX_VALUE) {
+			throw new IllegalArgumentException("el stock resultante supera el máximo representable");
+		}
+		this.quantity = (int) result;
+		this.updatedAt = clock.instant();
+		return StockMovement.forOrder(this, quantity, MovementReason.RELEASE, orderId, updatedAt, version + 1);
+	}
+
 	/** Indica si la cantidad es menor o igual que el umbral de stock bajo. */
 	public boolean isLow(int threshold) {
 		return quantity <= threshold;

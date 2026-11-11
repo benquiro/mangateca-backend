@@ -2,6 +2,9 @@ mangateca:
   identity:
     jwt:
       issuer: mangateca-test
+  orders:
+    expiration:
+      enabled: false
 spring:
   jpa:
     show-sql: false
