@@ -50,7 +50,7 @@ Nunca `env`, `java`, `os` ni `process` (FR-016a). Sin directorio `.git` en el bu
 
 Series mínimas presentes con la credencial correcta (ver [data-model.md](../data-model.md) §5):
 `http_server_requests_seconds_*`, `jvm_memory_used_bytes`, `jvm_threads_live_threads`,
-`process_uptime_seconds`, `hikaricp_connections_active`, `mangateca_orders_created_total`,
+`process_uptime_seconds`, `hikaricp_connections_active`, `mangateca_orders_placed_total`,
 `mangateca_payments_total{outcome=…}`, `mangateca_orders_cancelled_total{reason=…}`,
 `mangateca_auth_login_failures_total`, `mangateca_auth_lockouts_total`,
 `mangateca_events_published_total{type=…}`, `mangateca_events_completed_total{type=…}`,

@@ -66,7 +66,7 @@ Prometheus, `.` se convierte en `_` y los contadores llevan el sufijo `_total`.
 
 | Métrica | Tipo | Tags (valores) | Se incrementa / mide | Módulo |
 |---|---|---|---|---|
-| `mangateca.orders.created` | counter | — | orden creada en el checkout | order |
+| `mangateca.orders.placed` | counter | — | orden creada en el checkout (no se llama `created`: el cliente Prometheus elimina ese sufijo reservado y exportaría `mangateca_orders_total`) | order |
 | `mangateca.payments` | counter | `outcome` (`approved`, `declined`) | resultado de la pasarela en `OrderPaymentService` | order |
 | `mangateca.orders.cancelled` | counter | `reason` (`customer`, `expired`, `admin`) | cada llamada a `order.cancel(...)`, con el motivo que recibe; `expired` se asigna en cuatro servicios (research R12) | order |
 | `mangateca.auth.login.failures` | counter | — | cada `InvalidCredentialsException` de `login` | identity |

@@ -45,13 +45,17 @@ public class OrderCheckoutService {
 
 	private final Clock clock;
 
+	private final OrderMetrics metrics;
+
 	public OrderCheckoutService(CartCheckout cartCheckout, CatalogProducts catalogProducts,
-			InventoryReservations inventoryReservations, OrderRepository orderRepository, Clock clock) {
+			InventoryReservations inventoryReservations, OrderRepository orderRepository, Clock clock,
+			OrderMetrics metrics) {
 		this.cartCheckout = cartCheckout;
 		this.catalogProducts = catalogProducts;
 		this.inventoryReservations = inventoryReservations;
 		this.orderRepository = orderRepository;
 		this.clock = clock;
+		this.metrics = metrics;
 	}
 
 	/**
@@ -112,6 +116,7 @@ public class OrderCheckoutService {
 		Order order = Order.place(orderId, command.customerId(), command.customerEmail(), command.address(), lines,
 				clock.instant());
 		orderRepository.save(order);
+		metrics.orderCreated();
 		return OrderDetail.of(order);
 	}
 

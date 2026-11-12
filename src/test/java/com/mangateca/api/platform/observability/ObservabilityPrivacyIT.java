@@ -2,10 +2,15 @@ package com.mangateca.api.platform.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -13,6 +18,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.NestedTestConfiguration;
+import org.springframework.test.context.NestedTestConfiguration.EnclosingConfiguration;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
@@ -27,6 +34,8 @@ import tools.jackson.databind.JsonNode;
 class ObservabilityPrivacyIT {
 
 	static final String EMAIL = "privacy-check@example.com";
+
+	static final String COLLECTOR_SECRET = "privacy-collector-secret";
 
 	static final String PASSWORD = "Pr1vacy-pass-123";
 
@@ -45,6 +54,43 @@ class ObservabilityPrivacyIT {
 			.doesNotContain(tokens[1])
 			.doesNotContain("secret-q")
 			.doesNotContain("email=");
+	}
+
+	@Nested
+	@NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+	@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+			properties = "mangateca.observability.metrics.password=" + COLLECTOR_SECRET)
+	@AutoConfigureMetrics
+	@AutoConfigureRestTestClient
+	@Import(TestcontainersConfiguration.class)
+	@ExtendWith(OutputCaptureExtension.class)
+	@DisplayName("Metricas")
+	class Metrics {
+
+		@Autowired
+		private RestTestClient nestedClient;
+
+		@Test
+		@DisplayName("FR-020 / SC-006: ningun valor de tag contiene @ ni un UUID, y no aparece el correo")
+		void shouldNotLeakPersonalDataToMetricTags() {
+			runPrivacyFlow(this.nestedClient);
+
+			EntityExchangeResult<String> scrape = this.nestedClient.get()
+				.uri("/actuator/prometheus")
+				.headers(headers -> headers.setBasicAuth("metrics", COLLECTOR_SECRET))
+				.exchange()
+				.returnResult(String.class);
+
+			assertThat(scrape.getStatus().value()).isEqualTo(200);
+			String body = scrape.getResponseBody();
+			assertThat(body).doesNotContain(EMAIL);
+			Matcher tags = Pattern.compile("=\"([^\"]*)\"").matcher(body);
+			while (tags.find()) {
+				String value = tags.group(1);
+				assertThat(value).doesNotContain("@").doesNotMatch(".*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}.*");
+			}
+		}
+
 	}
 
 	/** Registro, login fallido y correcto, perfil y listado con query sensible. Devuelve {access, refresh}. */

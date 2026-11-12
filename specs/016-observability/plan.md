@@ -171,7 +171,7 @@ src/main/java/com/mangateca/api/platform/
 
 src/main/java/com/mangateca/api/order/application/
 ├── OrderMetrics.java                                 # NUEVO: registra las series a 0 y las incrementa
-├── OrderCheckoutService.java                         # mangateca.orders.created
+├── OrderCheckoutService.java                         # mangateca.orders.placed
 ├── OrderPaymentService.java                          # mangateca.payments{outcome}, cancelled{expired}
 ├── OrderCancellationService.java                     # mangateca.orders.cancelled{customer|expired}
 ├── OrderExpirationService.java                       # mangateca.orders.cancelled{expired}

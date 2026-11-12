@@ -276,7 +276,7 @@ contadores directamente.
 
 | Contador | Dónde | Tags |
 |---|---|---|
-| `mangateca.orders.created` | `OrderCheckoutService` tras guardar | — |
+| `mangateca.orders.placed` | `OrderCheckoutService` tras guardar | — |
 | `mangateca.payments` | `OrderPaymentService` | `outcome` = `approved` \| `declined` |
 | `mangateca.orders.cancelled` | **Toda** llamada a `order.cancel(...)`: `OrderCancellationService` (`CUSTOMER` y `EXPIRED`), `OrderPaymentService` (`EXPIRED`), `OrderExpirationService` (`EXPIRED`) y `AdminOrderService` (`ADMIN` y `EXPIRED`) | `reason` = el `CancellationReason` pasado a `cancel`, en minúsculas: `customer` \| `expired` \| `admin` |
 | `mangateca.auth.login.failures` | `AuthenticationService.login`, en cada `InvalidCredentialsException` | — |

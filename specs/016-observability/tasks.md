@@ -324,13 +324,13 @@ de 001–011); quickstart §3.
 pool y de negocio, todas con tags acotados.
 
 **Independent Test**: con la credencial, ejecutar una compra pagada y un pago rechazado y ver subir
-`mangateca_orders_created_total` y `mangateca_payments_total{outcome=…}`; sin ella, 401.
+`mangateca_orders_placed_total` y `mangateca_payments_total{outcome=…}`; sin ella, 401.
 
 **⚠️ Gate**: no empieza hasta cerrar T001 (Constitución v6.0.0 en la rama).
 
 ### Tests for User Story 3
 
-- [ ] T025 [P] [US3] [TEST] Crear `MetricsEndpointIT` según contracts/management-endpoints.md
+- [X] T025 [P] [US3] [TEST] Crear `MetricsEndpointIT` según contracts/management-endpoints.md
   «Prometheus»: (1) contexto sin `mangateca.observability.metrics.password`: `GET
   /actuator/prometheus` sin `Authorization` y con `Basic metrics:x` → 401 o 403 *Problem Details*, el
   cuerpo no contiene `# HELP`; (2) `@Nested` con `@NestedTestConfiguration(OVERRIDE)` y
@@ -340,7 +340,7 @@ pool y de negocio, todas con tags acotados.
   `Content-Type` `text/plain` u `application/openmetrics-text`, y contiene las series mínimas de
   «Prometheus»: `http_server_requests_seconds_count`, `jvm_memory_used_bytes`,
   `jvm_threads_live_threads`, `process_uptime_seconds`, `hikaricp_connections_active`,
-  `mangateca_orders_created_total`, `mangateca_payments_total{outcome="approved"}`,
+  `mangateca_orders_placed_total`, `mangateca_payments_total{outcome="approved"}`,
   `mangateca_payments_total{outcome="declined"}`, `mangateca_orders_cancelled_total` para
   `customer`/`expired`/`admin`, `mangateca_auth_login_failures_total`, `mangateca_auth_lockouts_total`,
   `mangateca_events_pending`, `mangateca_events_pending_oldest_age_seconds`; la credencial del
@@ -348,9 +348,9 @@ pool y de negocio, todas con tags acotados.
   contiene `test-collector-secret` y `MetricsCollectorProperties#toString()` tampoco (FR-022).
   Debe fallar hasta T028–T030. — `tobs/MetricsEndpointIT.java` — FR-019, FR-021, FR-022, FR-028;
   US3 escenario 7; research R10, R11
-- [ ] T026 [P] [US3] [TEST] Crear `BusinessMetricsIT` (lee el `MeterRegistry`; toma el valor antes y
+- [X] T026 [P] [US3] [TEST] Crear `BusinessMetricsIT` (lee el `MeterRegistry`; toma el valor antes y
   después de cada acción): (1) al arrancar existen con valor 0 las series de cada `outcome` y cada
-  `reason`; (2) checkout + pago aprobado → `mangateca.orders.created` +1 y
+  `reason`; (2) checkout + pago aprobado → `mangateca.orders.placed` +1 y
   `mangateca.payments{outcome=approved}` +1 (US3-2); (3) pago rechazado, provocado como lo hace
   `test/order/OrderPaymentIT.java` → `{outcome=declined}` +1 (US3-3); (4) cancelación por el cliente
   → `mangateca.orders.cancelled{reason=customer}` +1; orden vencida cancelada al invocar
@@ -363,7 +363,7 @@ pool y de negocio, todas con tags acotados.
   etiqueta (`NOT_FOUND`, `UNKNOWN` o `/**`, según resuelva la convención nativa), y ninguna serie
   contiene `nope` ni `otra` (US3-1, FR-017, Edge Cases). Debe fallar hasta
   T031–T032. — `tobs/BusinessMetricsIT.java` — FR-017, FR-018; SC-005; US3 escenarios 1–5; research R12
-- [ ] T027 [US3] [TEST] **Modifica** `ObservabilityPrivacyIT`: `@Nested` con la contraseña del
+- [X] T027 [US3] [TEST] **Modifica** `ObservabilityPrivacyIT`: `@Nested` con la contraseña del
   recolector configurada; tras el flujo de T010, leer `/actuator/prometheus` con la credencial y
   afirmar que ningún valor de tag (`{…="valor"}`) contiene `@` ni coincide con un UUID, y que la
   respuesta no contiene el correo del test (FR-020, US3-6, SC-006). Debe fallar hasta T030. —
@@ -371,17 +371,17 @@ pool y de negocio, todas con tags acotados.
 
 ### Implementation for User Story 3
 
-- [ ] T028 [US3] [CONFIG] **Modifica** `pom.xml`: dependencia `io.micrometer:micrometer-registry-prometheus`
+- [X] T028 [US3] [CONFIG] **Modifica** `pom.xml`: dependencia `io.micrometer:micrometer-registry-prometheus`
   con `<scope>runtime</scope>` y sin versión. **Modifica** `application.yaml`:
   `management.endpoints.web.exposure.include: health,info,prometheus` (nada más, FR-028). —
   `pom.xml`, `src/main/resources/application.yaml` — FR-021, FR-028; research R10; depende de T001
-- [ ] T029 [P] [US3] [CODE] Crear `MetricsCollectorProperties`, `record`
+- [X] T029 [P] [US3] [CODE] Crear `MetricsCollectorProperties`, `record`
   `@ConfigurationProperties("mangateca.observability.metrics")` con `@DefaultValue("metrics") String
   username` y `@Nullable String password` (vacío o ausente = sin credencial). `toString()` sobrescrito
   que devuelve `MetricsCollectorProperties[username=…, password=***]` o `password=<unset>`; nunca el
   valor. Documentar en el Javadoc la variable `MANGATECA_OBSERVABILITY_METRICS_PASSWORD`. —
   `main/platform/security/MetricsCollectorProperties.java` — FR-022; data-model §7; research R11
-- [ ] T030 [US3] [CODE] Crear `MetricsSecurityConfiguration` (`@Configuration`,
+- [X] T030 [US3] [CODE] Crear `MetricsSecurityConfiguration` (`@Configuration`,
   `@EnableConfigurationProperties(MetricsCollectorProperties.class)`): bean `SecurityFilterChain`
   `@Order(0)` con `securityMatcher("/actuator/prometheus")`, `csrf` desactivado, sesión `STATELESS`,
   `exceptionHandling` con `ProblemDetailsAuthenticationEntryPoint` y
@@ -395,9 +395,9 @@ pool y de negocio, todas con tags acotados.
   autentica). Verificar que las cinco cadenas existentes no cambian su orden ni su comportamiento (IT de
   seguridad de 001–011 en verde). — `main/platform/security/MetricsSecurityConfiguration.java` —
   FR-022; Constitución V (v6.0.0); research R11; depende de T028, T029
-- [ ] T031 [P] [US3] [CODE] Crear `OrderMetrics` (`@Component`, package-private si lo permite la
+- [X] T031 [P] [US3] [CODE] Crear `OrderMetrics` (`@Component`, package-private si lo permite la
   inyección, en `order.application`): recibe `MeterRegistry`; en el constructor registra con valor 0
-  `mangateca.orders.created`, `mangateca.payments` con `outcome` = `approved` y `declined`, y
+  `mangateca.orders.placed`, `mangateca.payments` con `outcome` = `approved` y `declined`, y
   `mangateca.orders.cancelled` con `reason` = cada `CancellationReason` en minúsculas (`customer`,
   `expired`, `admin`); métodos `orderCreated()`, `payment(PaymentAttemptResult)` y
   `cancelled(CancellationReason)`. Inyectarlo en `OrderCheckoutService` (tras `orderRepository.save`),
@@ -411,7 +411,7 @@ pool y de negocio, todas con tags acotados.
   `main/order/application/OrderCheckoutService.java`, `…/OrderPaymentService.java`,
   `…/OrderCancellationService.java`, `…/OrderExpirationService.java`, `…/AdminOrderService.java` —
   FR-018, FR-020; data-model §5.1; research R12
-- [ ] T032 [P] [US3] [CODE] **Modifica (002)** `AuthenticationService`: recibe `MeterRegistry`; registra
+- [X] T032 [P] [US3] [CODE] **Modifica (002)** `AuthenticationService`: recibe `MeterRegistry`; registra
   en el constructor `mangateca.auth.login.failures` y `mangateca.auth.lockouts` (valor 0). En `login`,
   incrementar `failures` justo antes de **cada** `throw new InvalidCredentialsException()`; en la rama
   de `user.registerFailedLogin(now)`, si `!wasLocked && user.isLocked(now)` tras el registro,
