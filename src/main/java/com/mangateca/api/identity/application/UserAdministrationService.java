@@ -77,7 +77,8 @@ public class UserAdministrationService {
    * eventos. Desbloquear tambien reinicia el bloqueo temporal por intentos fallidos.
    */
   @Transactional
-  public ManagedUser changeStatus(UUID actorId, UUID userId, AccountStatus target) {
+  public ManagedUser changeStatus(
+      UUID actorId, String actorEmail, UUID userId, AccountStatus target) {
     Locked locked = lockForAdministration(actorId, userId);
     User user = locked.target();
     Instant now = clock.instant();
@@ -88,12 +89,14 @@ public class UserAdministrationService {
       if (user.block(now)) {
         refreshTokenRepository.revokeAllByUser(userId, now);
         events.publishEvent(
-            new UserStatusChanged(userId, actorId, AccountStatus.ENABLED, AccountStatus.BLOCKED, now));
+            new UserStatusChanged(
+                userId, actorId, actorEmail, AccountStatus.ENABLED, AccountStatus.BLOCKED, now));
         log.info("Cuenta bloqueada; userId={} actorId={}", userId, actorId);
       }
     } else if (user.unblock(now)) {
       events.publishEvent(
-          new UserStatusChanged(userId, actorId, AccountStatus.BLOCKED, AccountStatus.ENABLED, now));
+          new UserStatusChanged(
+              userId, actorId, actorEmail, AccountStatus.BLOCKED, AccountStatus.ENABLED, now));
       log.info("Cuenta desbloqueada; userId={} actorId={}", userId, actorId);
     }
     return ManagedUser.of(user, now);
@@ -105,7 +108,7 @@ public class UserAdministrationService {
    * cambia nada. Nunca altera el estado de bloqueo.
    */
   @Transactional
-  public ManagedUser changeRole(UUID actorId, UUID userId, Role target) {
+  public ManagedUser changeRole(UUID actorId, String actorEmail, UUID userId, Role target) {
     Locked locked = lockForAdministration(actorId, userId);
     User user = locked.target();
     if (user.isEnabledAdmin() && target == Role.CUSTOMER && locked.enabledAdmins() == 1) {
@@ -115,7 +118,7 @@ public class UserAdministrationService {
     Instant now = clock.instant();
     if (user.changeRole(target, now)) {
       refreshTokenRepository.revokeAllByUser(userId, now);
-      events.publishEvent(new UserRoleChanged(userId, actorId, previous, target, now));
+      events.publishEvent(new UserRoleChanged(userId, actorId, actorEmail, previous, target, now));
       log.info("Rol cambiado; userId={} actorId={}", userId, actorId);
     }
     return ManagedUser.of(user, now);

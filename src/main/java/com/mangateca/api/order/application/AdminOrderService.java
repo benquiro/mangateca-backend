@@ -1,6 +1,7 @@
 package com.mangateca.api.order.application;
 
 import com.mangateca.api.inventory.InventoryReservations;
+import com.mangateca.api.order.OrderStatusChangedByAdmin;
 import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.Order;
 import com.mangateca.api.order.domain.OrderRepository;
@@ -13,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -46,13 +48,17 @@ public class AdminOrderService {
 
 	private final OrderMetrics metrics;
 
+	private final ApplicationEventPublisher events;
+
 	public AdminOrderService(OrderRepository orderRepository, PaymentGateway paymentGateway,
-			InventoryReservations inventoryReservations, Clock clock, OrderMetrics metrics) {
+			InventoryReservations inventoryReservations, Clock clock, OrderMetrics metrics,
+			ApplicationEventPublisher events) {
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
 		this.inventoryReservations = inventoryReservations;
 		this.clock = clock;
 		this.metrics = metrics;
+		this.events = events;
 	}
 
 	/**
@@ -110,6 +116,7 @@ public class AdminOrderService {
 			throw new OrderStatusConflictException();
 		}
 		StatusNote note = new StatusNote(command.note());
+		OrderStatus previous = order.getStatus();
 		@Nullable String refundReference = null;
 		if (order.getStatus() == OrderStatus.PAID) {
 			PaymentAttempt approved = order.approvedPayment()
@@ -124,6 +131,9 @@ public class AdminOrderService {
 		}
 		inventoryReservations.release(order.getId(), order.quantitiesByProduct());
 		metrics.cancelled(CancellationReason.ADMIN);
+		events.publishEvent(new OrderStatusChangedByAdmin(order.getId(), previous.name(),
+				OrderStatus.CANCELLED.name(), note.value(), refundReference, command.by().id(),
+				command.by().email(), now));
 		return OrderDetail.of(order);
 	}
 
@@ -131,6 +141,7 @@ public class AdminOrderService {
 		Order order = orderRepository.findForUpdate(command.orderId()).orElseThrow(OrderNotFoundException::new);
 		Instant now = clock.instant();
 		@Nullable StatusNote note = command.note() == null ? null : new StatusNote(command.note());
+		OrderStatus previous = order.getStatus();
 		try {
 			switch (command.target()) {
 				case SHIPPED -> order.ship(command.by(), note, now);
@@ -141,6 +152,8 @@ public class AdminOrderService {
 		catch (OrderTransitionException ex) {
 			throw new OrderStatusConflictException();
 		}
+		events.publishEvent(new OrderStatusChangedByAdmin(order.getId(), previous.name(), order.getStatus().name(),
+				note == null ? null : note.value(), null, command.by().id(), command.by().email(), now));
 		return OrderDetail.of(order);
 	}
 

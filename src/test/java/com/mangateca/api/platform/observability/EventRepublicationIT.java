@@ -26,6 +26,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.mangateca.api.ApiApplication;
 import com.mangateca.api.TestcontainersConfiguration;
+import com.mangateca.api.catalog.application.ProductAdmin;
 import com.mangateca.api.catalog.application.ProductAdminService;
 import com.mangateca.api.catalog.application.ProductCommand;
 import com.mangateca.api.catalog.domain.Money;
@@ -143,7 +144,7 @@ class EventRepublicationIT {
 				Money.clp(9990), "https://covers.example/cover.jpg", null, null);
 		SecurityContextHolder.getContext()
 			.setAuthentication(new TestingAuthenticationToken("admin", "x", "ROLE_ADMIN"));
-		return context.getBean(ProductAdminService.class).create(command).getId();
+		return context.getBean(ProductAdminService.class).create(command, new ProductAdmin(UUID.randomUUID(), "admin@example.com")).getId();
 	}
 
 }
