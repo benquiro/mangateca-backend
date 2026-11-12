@@ -114,6 +114,7 @@ class InventoryNotFoundIT {
 	private static JsonNode withoutInstance(EntityExchangeResult<String> result) {
 		ObjectNode body = (ObjectNode) MAPPER.readTree(result.getResponseBody());
 		body.remove("instance");
+		body.remove("requestId"); // unico por peticion (feature 016)
 		return body;
 	}
 

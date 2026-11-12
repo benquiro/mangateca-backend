@@ -80,16 +80,32 @@ class StockLevelInitializerIT {
 
 	@Test
 	@WithMockUser(roles = "ADMIN")
+	// Republicacion (FR-026b): el MISMO evento otra vez; R3, mas abajo, cubre una re-entrega con otra fecha.
+	@DisplayName("FR-026b: procesar dos veces el mismo ProductCreated deja una fila con cantidad 0 y ningún movimiento")
+	void shouldBeIdempotentWhenTheSameEventIsProcessedTwice(Scenario scenario) {
+		UUID id = createProductAndAwaitStock(scenario, "Producto reprocesado");
+		ProductCreated event = new ProductCreated(id, productCreatedAt(id));
+
+		scenario.publish(event)
+			.andWaitForStateChange(() -> completedPublications(id), count -> count >= 2)
+			.andVerify(count -> {
+				assertThat(jdbc.sql("SELECT count(*) FROM stock_levels WHERE product_id = :id")
+					.param("id", id)
+					.query(Long.class)
+					.single()).isEqualTo(1L);
+				assertThat(stockLevels.findById(id).orElseThrow().getQuantity()).isZero();
+				assertThat(jdbc.sql("SELECT count(*) FROM stock_movements WHERE product_id = :id")
+					.param("id", id)
+					.query(Long.class)
+					.single()).isZero();
+			});
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
 	@DisplayName("R3: una re-entrega de ProductCreated no duplica ni modifica la fila")
 	void shouldIgnoreRedeliveredEvent(Scenario scenario) {
-		AtomicReference<UUID> createdId = new AtomicReference<>();
-		scenario.stimulate(() -> {
-			UUID id = productAdminService.create(command("Producto repetido")).getId();
-			createdId.set(id);
-			return id;
-		}).andWaitForStateChange(() -> stockLevels.findById(createdId.get())).andVerify(stock -> {
-		});
-		UUID id = createdId.get();
+		UUID id = createProductAndAwaitStock(scenario, "Producto repetido");
 		Instant original = productCreatedAt(id);
 
 		scenario.publish(new ProductCreated(id, original.plusSeconds(3600)))
@@ -140,6 +156,18 @@ class StockLevelInitializerIT {
 			.param("id", "%" + productId + "%")
 			.query(Long.class)
 			.single();
+	}
+
+	/** Crea un producto y espera a que el oyente de inventario cree su stock. */
+	private UUID createProductAndAwaitStock(Scenario scenario, String name) {
+		AtomicReference<UUID> createdId = new AtomicReference<>();
+		scenario.stimulate(() -> {
+			UUID id = productAdminService.create(command(name)).getId();
+			createdId.set(id);
+			return id;
+		}).andWaitForStateChange(() -> stockLevels.findById(createdId.get()))
+			.andVerify(stock -> assertThat(stock).isPresent());
+		return createdId.get();
 	}
 
 }

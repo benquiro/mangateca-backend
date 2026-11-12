@@ -113,6 +113,34 @@ class CorsIT {
 	}
 
 	@Test
+	@DisplayName("FR-010: una respuesta con origen permitido expone también X-Request-Id")
+	void shouldExposeRequestIdHeader() {
+		EntityExchangeResult<String> result = this.client.get()
+			.uri("/actuator/health")
+			.header(HttpHeaders.ORIGIN, ALLOWED)
+			.exchange()
+			.returnResult(String.class);
+
+		assertThat(exposedHeaders(result)).contains("location", "retry-after", "x-request-id");
+	}
+
+	@Test
+	@DisplayName("FR-010: el preflight permite enviar X-Request-Id")
+	void shouldAllowRequestIdHeaderOnPreflight() {
+		EntityExchangeResult<String> result = this.client.options()
+			.uri("/api/v1/probes")
+			.header(HttpHeaders.ORIGIN, ALLOWED)
+			.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+			.header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-request-id")
+			.exchange()
+			.returnResult(String.class);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		assertThat(tokens(result.getResponseHeaders().getFirst(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS)))
+			.contains("x-request-id");
+	}
+
+	@Test
 	@DisplayName("US4-1 / FR-025: un POST que crea un recurso desde un origen permitido devuelve Location legible")
 	void shouldExposeLocationOnCreatedResource() {
 		String token = registerAndLogin().token();

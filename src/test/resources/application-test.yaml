@@ -5,6 +5,10 @@ mangateca:
   orders:
     expiration:
       enabled: false
+  observability:
+    events:
+      scheduling:
+        enabled: false
 spring:
   jpa:
     show-sql: false

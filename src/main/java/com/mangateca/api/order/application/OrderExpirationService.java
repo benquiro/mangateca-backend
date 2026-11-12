@@ -35,12 +35,15 @@ public class OrderExpirationService {
 
 	private final Clock clock;
 
+	private final OrderMetrics metrics;
+
 	public OrderExpirationService(OrderRepository orderRepository, InventoryReservations inventoryReservations,
-			PlatformTransactionManager transactionManager, Clock clock) {
+			PlatformTransactionManager transactionManager, Clock clock, OrderMetrics metrics) {
 		this.orderRepository = orderRepository;
 		this.inventoryReservations = inventoryReservations;
 		this.transaction = new TransactionTemplate(transactionManager);
 		this.clock = clock;
+		this.metrics = metrics;
 	}
 
 	/**
@@ -78,6 +81,7 @@ public class OrderExpirationService {
 				}
 				order.cancel(CancellationReason.EXPIRED, now);
 				inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+				metrics.cancelled(CancellationReason.EXPIRED);
 				return true;
 			}));
 		}

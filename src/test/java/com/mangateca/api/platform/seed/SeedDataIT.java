@@ -102,6 +102,16 @@ class SeedDataIT {
 		assertThat(applied).isZero();
 	}
 
+	@Test
+	@Order(101)
+	@DisplayName("FR-026 (016): tras cargar la semilla completa no queda ninguna publicación de evento pendiente")
+	void shouldLeaveNoPendingEventPublications() {
+		org.awaitility.Awaitility.await()
+			.atMost(java.time.Duration.ofSeconds(10))
+			.untilAsserted(() -> assertThat(this.jdbc.queryForObject(
+					"SELECT count(*) FROM event_publication WHERE completion_date IS NULL", Integer.class)).isZero());
+	}
+
 	private static final String PASSWORD = "Mangateca2026!";
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();

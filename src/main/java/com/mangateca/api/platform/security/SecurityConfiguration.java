@@ -5,6 +5,8 @@ import java.util.List;
 
 import jakarta.servlet.DispatcherType;
 
+import com.mangateca.api.platform.observability.CorrelationId;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -38,8 +40,8 @@ public class SecurityConfiguration {
 		configuration.setAllowedOrigins(properties.allowedOrigins());
 		configuration.setAllowCredentials(true);
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-		configuration.setExposedHeaders(List.of("Location", "Retry-After"));
+		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", CorrelationId.HEADER));
+		configuration.setExposedHeaders(List.of("Location", "Retry-After", CorrelationId.HEADER));
 		configuration.setMaxAge(Duration.ofHours(1));
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/**", configuration);

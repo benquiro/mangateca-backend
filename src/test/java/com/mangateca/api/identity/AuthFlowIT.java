@@ -182,7 +182,7 @@ class AuthFlowIT {
       assertThat(b.path("detail")).isEqualTo(a.path("detail"));
       assertThat(a.path("status").asInt()).isEqualTo(401);
       assertThat(b.path("status").asInt()).isEqualTo(401);
-      for (String variable : new String[] {"instance", "timestamp", "traceId"}) {
+      for (String variable : new String[] {"instance", "timestamp", "traceId", "requestId"}) {
         a.remove(variable);
         b.remove(variable);
       }
@@ -209,7 +209,7 @@ class AuthFlowIT {
       assertThat(locked.getStatus().value()).isEqualTo(401);
       ObjectNode expected = (ObjectNode) MAPPER.readTree(firstFailure.getResponseBody());
       ObjectNode actual = (ObjectNode) MAPPER.readTree(locked.getResponseBody());
-      for (String variable : new String[] {"instance", "timestamp", "traceId"}) {
+      for (String variable : new String[] {"instance", "timestamp", "traceId", "requestId"}) {
         expected.remove(variable);
         actual.remove(variable);
       }
