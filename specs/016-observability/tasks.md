@@ -275,7 +275,7 @@ de 001–011); quickstart §3.
 
 ### Tests for User Story 2
 
-- [ ] T022 [US2] [TEST] Crear `HealthProbesIT`: (1) `GET /actuator/health/liveness` y
+- [X] T022 [US2] [TEST] Crear `HealthProbesIT`: (1) `GET /actuator/health/liveness` y
   `/actuator/health/readiness` anónimos → 200 `UP`; `readiness` lista `components.db` y
   `components.readinessState`; `liveness` no lista `db`; ninguna respuesta contiene `details`
   (FR-012, FR-013, FR-016, US2-1, US2-5); (2) `AvailabilityChangeEvent.publish(context,
@@ -298,13 +298,13 @@ de 001–011); quickstart §3.
 
 ### Implementation for User Story 2
 
-- [ ] T023 [US2] [CONFIG] **Modifica (001)** `application.yaml`, bloque `management`:
+- [X] T023 [US2] [CONFIG] **Modifica (001)** `application.yaml`, bloque `management`:
   `endpoint.health.probes.enabled: true`; `endpoint.health.group.liveness.include: livenessState`;
   `endpoint.health.group.readiness.include: readinessState,db`;
   `health.livenessstate.enabled: true` y `health.readinessstate.enabled: true`. Mantener
   `show-details: never` y `show-components: always`. Ningún indicador de eventos (FR-015). —
   `src/main/resources/application.yaml` — FR-012–FR-016; research R8
-- [ ] T024 [US2] [CONFIG] **Modifica** `pom.xml`: añadir `io.github.git-commit-id:git-commit-id-maven-plugin`
+- [X] T024 [US2] [CONFIG] **Modifica** `pom.xml`: añadir `io.github.git-commit-id:git-commit-id-maven-plugin`
   sin versión (la gestiona el parent de Boot 4.1.2) con el goal `revision`,
   `generateGitPropertiesFile: true`, `failOnNoGitDirectory: false` y
   `includeOnlyProperties` con expresiones regulares ancladas (el plugin las trata como *regex*:

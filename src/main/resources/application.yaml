@@ -52,6 +52,18 @@ management:
     health:
       show-details: never
       show-components: always
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
   info:
     env:
       enabled: false
@@ -59,8 +71,11 @@ management:
       enabled: false
     os:
       enabled: false
-    git:
+    process:
       enabled: false
+    git:
+      enabled: true
+      mode: simple
 
 logging:
   level:
