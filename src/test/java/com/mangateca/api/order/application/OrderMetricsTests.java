@@ -2,6 +2,7 @@ package com.mangateca.api.order.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Locale;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -77,10 +78,37 @@ class OrderMetricsTests {
 		assertThat(count("mangateca.orders.placed")).isZero();
 		assertThat(count("mangateca.payments", "outcome", "approved")).isZero();
 		assertThat(count("mangateca.orders.cancelled", "reason", "customer")).isZero();
-		TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+		commit();
 		assertThat(count("mangateca.orders.placed")).isEqualTo(1);
 		assertThat(count("mangateca.payments", "outcome", "approved")).isEqualTo(1);
 		assertThat(count("mangateca.orders.cancelled", "reason", "customer")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("Un incremento hecho durante la fase afterCommit de otra sincronizacion tambien cuenta")
+	void shouldCountIncrementMadeDuringAfterCommitPhase() {
+		TransactionSynchronizationManager.initSynchronization();
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
+			@Override
+			public void afterCommit() {
+				OrderMetricsTests.this.metrics.orderPlaced();
+			}
+
+		});
+
+		commit();
+
+		assertThat(count("mangateca.orders.placed")).isEqualTo(1);
+	}
+
+	/** Reproduce el orden de Spring: afterCommit sobre una copia de la lista, afterCompletion sobre una nueva. */
+	private static void commit() {
+		List<TransactionSynchronization> snapshot = List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+		snapshot.forEach(TransactionSynchronization::afterCommit);
+		List<TransactionSynchronization> current = TransactionSynchronizationManager.getSynchronizations();
+		TransactionSynchronizationManager.clearSynchronization();
+		current.forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
 	}
 
 	@Test

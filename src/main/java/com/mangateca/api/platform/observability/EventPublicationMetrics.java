@@ -37,8 +37,11 @@ class EventPublicationMetrics {
 
 	private static final Logger log = LoggerFactory.getLogger(EventPublicationMetrics.class);
 
-	/** Margen de relectura: cubre completadas confirmadas tarde y pequeñas diferencias de reloj. */
-	static final Duration OVERLAP = Duration.ofMinutes(5);
+	/**
+	 * Margen de relectura: cubre completadas confirmadas tarde y pequeñas diferencias de reloj. Cada refresco
+	 * relee las completadas de este margen (solo id, tipo y fecha), asi que se mantiene corto.
+	 */
+	static final Duration OVERLAP = Duration.ofMinutes(1);
 
 	private final JdbcClient jdbc;
 

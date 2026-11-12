@@ -6,10 +6,14 @@ import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -21,6 +25,19 @@ class EventListenerFailureLoggerTests {
 
 	private final AsyncUncaughtExceptionHandler handler = new EventListenerFailureLogger()
 		.getAsyncUncaughtExceptionHandler();
+
+	private final LoggingSystem loggingSystem = LoggingSystem.get(getClass().getClassLoader());
+
+	/** Con DEBUG el manejador adjunta la traza (y con ella el mensaje): el test fija INFO para no depender del entorno. */
+	@BeforeEach
+	void fixLogLevel() {
+		this.loggingSystem.setLogLevel(EventListenerFailureLogger.class.getName(), LogLevel.INFO);
+	}
+
+	@AfterEach
+	void resetLogLevel() {
+		this.loggingSystem.setLogLevel(EventListenerFailureLogger.class.getName(), null);
+	}
 
 	/** Una tarea {@code @Async} cualquiera, que no es un oyente de eventos. */
 	static class ReportJob {

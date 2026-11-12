@@ -38,9 +38,13 @@ class DomainEventCounter {
 		}
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 
+			// afterCompletion y no afterCommit: Spring relee la lista para afterCompletion, asi que tambien
+			// recibe el aviso una sincronizacion registrada durante la fase afterCommit de otra.
 			@Override
-			public void afterCommit() {
-				counter.increment();
+			public void afterCompletion(int status) {
+				if (status == STATUS_COMMITTED) {
+					counter.increment();
+				}
 			}
 
 		});
