@@ -131,3 +131,32 @@ excepciones.
 | `mangateca.observability.metrics.password` | (sin valor) | Contraseña del recolector (`MANGATECA_OBSERVABILITY_METRICS_PASSWORD`) |
 | `mangateca.observability.events.retention` | `P7D` | Retención de publicaciones completadas |
 | `mangateca.observability.events.scheduling.enabled` | `true` | Activa las tareas programadas de observabilidad (los tests la desactivan) |
+
+## 7. Paneles locales (Prometheus y Grafana, solo desarrollo)
+
+`compose.yaml` incluye Prometheus y Grafana en el perfil `observability`. Spring Boot no los arranca
+con la aplicación; se levantan aparte y no hace falta instalar nada salvo Docker.
+
+```bash
+export MANGATECA_OBSERVABILITY_METRICS_PASSWORD="$(openssl rand -base64 32)"  # la misma en ambas terminales
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev                         # terminal 1
+docker compose --profile observability up -d                                  # terminal 2
+```
+
+| Herramienta | URL | Qué hace |
+|---|---|---|
+| Prometheus | <http://localhost:9090> | Lee `/actuator/prometheus` cada 15 s (`host.docker.internal:8080`) y guarda 7 días |
+| Grafana | <http://localhost:3000> | Abre directamente el panel **Mangateca API**, sin login (acceso anónimo como admin, solo en `127.0.0.1`) |
+
+- La contraseña llega a Prometheus como *secret* de Compose desde la variable de entorno y nunca se escribe
+  en el repositorio. Si cambia, reinicia Prometheus: `docker compose --profile observability restart prometheus`.
+- El estado del *scrape* se ve en <http://localhost:9090/targets>: `DOWN` con 401 indica una contraseña
+  distinta a la de la aplicación; `DOWN` con *connection refused*, que la aplicación no está arrancada.
+- Los paneles de eventos publicados y completados aparecen vacíos hasta el primer evento de dominio:
+  esas series se crean con el primer evento de cada tipo.
+- Configuración: `observability/prometheus/prometheus.yml`, `observability/grafana/provisioning/` y el
+  panel `observability/grafana/dashboards/mangateca.json`. Los cambios hechos en la interfaz de Grafana se
+  pierden al borrar el volumen; para conservarlos, exporta el JSON y reemplaza ese archivo.
+- Parar: `docker compose --profile observability stop prometheus grafana`. Borrar también los datos:
+  `docker compose --profile observability down -v`. Ojo: `down` elimina también el contenedor de Postgres,
+  que no tiene volumen, así que la base local se recrea desde las migraciones y la semilla.
