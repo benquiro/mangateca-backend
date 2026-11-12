@@ -33,6 +33,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.sql.SQLException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -94,7 +95,8 @@ class AuthenticationServiceTests {
                 userRepository,
                 new AccessTokenIssuer(jwtEncoder(), properties, CLOCK),
                 properties,
-                CLOCK));
+                CLOCK),
+            new SimpleMeterRegistry());
     // el constructor calcula el hash ficticio; los tests parten sin interacciones previas
     clearInvocations(passwordEncoder);
   }
@@ -185,7 +187,8 @@ class AuthenticationServiceTests {
                   userRepository,
                   new AccessTokenIssuer(jwtEncoder(), properties, clock),
                   properties,
-                  clock));
+                  clock),
+              new SimpleMeterRegistry());
     }
 
     @Test

@@ -30,11 +30,14 @@ public class OrderCancellationService {
 
 	private final Clock clock;
 
+	private final OrderMetrics metrics;
+
 	public OrderCancellationService(OrderRepository orderRepository, InventoryReservations inventoryReservations,
-			Clock clock) {
+			Clock clock, OrderMetrics metrics) {
 		this.orderRepository = orderRepository;
 		this.inventoryReservations = inventoryReservations;
 		this.clock = clock;
+		this.metrics = metrics;
 	}
 
 	/**
@@ -50,6 +53,7 @@ public class OrderCancellationService {
 		if (order.isPaymentOverdue(now)) {
 			order.cancel(CancellationReason.EXPIRED, now);
 			inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+			metrics.cancelled(CancellationReason.EXPIRED);
 			throw new OrderStatusConflictException();
 		}
 		if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
@@ -57,6 +61,7 @@ public class OrderCancellationService {
 		}
 		order.cancel(CancellationReason.CUSTOMER, now);
 		inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+		metrics.cancelled(CancellationReason.CUSTOMER);
 		return OrderDetail.of(order);
 	}
 

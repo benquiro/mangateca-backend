@@ -75,7 +75,7 @@ curl -s -u metrics:"$MANGATECA_OBSERVABILITY_METRICS_PASSWORD" localhost:8080/ac
 ```
 
 Ejecutar un flujo de compra y un pago rechazado (escenarios semilla en `docs/seed-data.md`) y volver a
-leer: suben `mangateca_orders_created_total`,
+leer: suben `mangateca_orders_placed_total`,
 `mangateca_payments_total{outcome="approved"}` y `{outcome="declined"}`. Ningún valor de tag contiene
 `@` ni UUIDs.
 
