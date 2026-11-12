@@ -357,6 +357,7 @@ class AddressBookIT {
   private static JsonNode withoutInstance(EntityExchangeResult<String> result) {
     ObjectNode node = (ObjectNode) json(result);
     node.remove("instance");
+    node.remove("requestId"); // unico por peticion (feature 016)
     return node;
   }
 }

@@ -187,6 +187,7 @@ class AdminPublicVisibilityIT {
 	private static String withoutInstance(EntityExchangeResult<String> result) {
 		ObjectNode node = (ObjectNode) MAPPER.readTree(result.getResponseBody());
 		node.remove("instance");
+		node.remove("requestId"); // unico por peticion (feature 016)
 		return node.toString();
 	}
 
