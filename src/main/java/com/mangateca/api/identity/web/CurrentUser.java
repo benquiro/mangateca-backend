@@ -22,6 +22,18 @@ final class CurrentUser {
     }
   }
 
+  /**
+   * Devuelve el claim {@code email} del token (el correo del administrador que firma el cambio);
+   * ausente o en blanco responde 401.
+   */
+  static String email(@Nullable Jwt jwt) {
+    String email = jwt == null ? null : jwt.getClaimAsString("email");
+    if (email == null || email.isBlank()) {
+      throw new IdentityAdminTokenException();
+    }
+    return email;
+  }
+
   static UserNotFoundException unauthorized() {
     return new UserNotFoundException();
   }

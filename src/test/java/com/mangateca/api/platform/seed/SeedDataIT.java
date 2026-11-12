@@ -576,6 +576,78 @@ class SeedDataIT {
 			.isEqualTo(200);
 	}
 
+	@Test
+	@Order(104)
+	@DisplayName("FR-016 / SC-005 (019): la semilla de auditoría tiene los 5 tipos, 2 autores y 2 fechas, sin entradas futuras")
+	void shouldSeedEveryAuditChangeTypeWithSeveralAuthorsAndDays() {
+		String seeded = " FROM admin_audit_entries WHERE id::text LIKE '5eed0000-0010-%'";
+
+		Integer types = this.jdbc.queryForObject("SELECT count(DISTINCT change_type)" + seeded, Integer.class);
+		Integer actors = this.jdbc.queryForObject("SELECT count(DISTINCT actor_id)" + seeded, Integer.class);
+		Integer days = this.jdbc.queryForObject("SELECT count(DISTINCT date_trunc('day', occurred_at))" + seeded,
+				Integer.class);
+		Integer future = this.jdbc.queryForObject("SELECT count(*)" + seeded + " AND occurred_at > now()",
+				Integer.class);
+
+		assertThat(types).isEqualTo(5);
+		assertThat(actors).isGreaterThanOrEqualTo(2);
+		assertThat(days).isGreaterThanOrEqualTo(2);
+		assertThat(future).isZero();
+	}
+
+	@Test
+	@Order(104)
+	@DisplayName("FR-016 (019): cada ajuste de stock auditado coincide con un movimiento manual de la semilla (producto, cantidad, motivo, nota, instante) y viceversa")
+	void shouldMatchEveryAuditedStockAdjustmentWithAManualMovement() {
+		Integer unmatchedEntries = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries e
+				WHERE e.id::text LIKE '5eed0000-0010-%' AND e.change_type = 'STOCK_ADJUSTMENT'
+				  AND NOT EXISTS (SELECT 1 FROM stock_movements m
+				    WHERE m.product_id = e.resource_id AND m.admin_id = e.actor_id
+				      AND m.quantity_after::text = e.new_value AND (m.quantity_after - m.delta)::text = e.previous_value
+				      AND m.reason = e.reason AND m.note IS NOT DISTINCT FROM e.note AND m.created_at = e.occurred_at)
+				""", Integer.class);
+		Integer manualMovements = this.jdbc.queryForObject(
+				"SELECT count(*) FROM stock_movements WHERE admin_id IS NOT NULL AND id::text LIKE '5eed0000-000d-%'",
+				Integer.class);
+		Integer auditedAdjustments = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries
+				WHERE id::text LIKE '5eed0000-0010-%' AND change_type = 'STOCK_ADJUSTMENT'
+				""", Integer.class);
+
+		assertThat(unmatchedEntries).isZero();
+		assertThat(auditedAdjustments).isPositive().isEqualTo(manualMovements);
+	}
+
+	@Test
+	@Order(104)
+	@DisplayName("FR-016 (019): cada cambio de estado de orden auditado coincide con una fila de historial administrativo (orden, estado, nota, autor, instante) y viceversa")
+	void shouldMatchEveryAuditedOrderTransitionWithAnAdministrativeHistoryRow() {
+		Integer unmatchedEntries = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries e
+				WHERE e.id::text LIKE '5eed0000-0010-%' AND e.change_type = 'ORDER_STATUS'
+				  AND NOT EXISTS (SELECT 1 FROM order_status_changes c
+				    WHERE c.order_id = e.resource_id AND c.admin_id = e.actor_id AND c.status = e.new_value
+				      AND c.note IS NOT DISTINCT FROM e.note AND c.changed_at = e.occurred_at)
+				""", Integer.class);
+		Integer adminTransitions = this.jdbc.queryForObject(
+				"SELECT count(*) FROM order_status_changes WHERE admin_id IS NOT NULL AND id::text LIKE '5eed0000-000a-%'",
+				Integer.class);
+		Integer auditedTransitions = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries
+				WHERE id::text LIKE '5eed0000-0010-%' AND change_type = 'ORDER_STATUS'
+				""", Integer.class);
+		Integer refundedCancellations = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries e JOIN refunds r ON r.order_id = e.resource_id
+				WHERE e.id::text LIKE '5eed0000-0010-%' AND e.new_value = 'CANCELLED'
+				  AND e.refund_reference = r.gateway_reference
+				""", Integer.class);
+
+		assertThat(unmatchedEntries).isZero();
+		assertThat(auditedTransitions).isPositive().isEqualTo(adminTransitions);
+		assertThat(refundedCancellations).isPositive();
+	}
+
 	private static String checkoutBody(long expectedTotal) {
 		return "{\"expectedTotal\":" + expectedTotal + ",\"shippingAddress\":{\"recipient\":\"Cliente Demo\","
 				+ "\"street\":\"Av. Providencia 1234\",\"additionalInfo\":\"Depto 56\",\"commune\":\"Providencia\","

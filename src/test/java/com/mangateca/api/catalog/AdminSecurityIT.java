@@ -118,7 +118,7 @@ class AdminSecurityIT {
 	@DisplayName("FR-021 / SC-005 / US7 escenarios 1 y 2: ADMIN recibe la respuesta de exito de cada operacion")
 	void shouldReturnSuccessResponseForAdmin(AdminCase op) {
 		Seed seed = seed();
-		String admin = this.tokens.token("admin-1", List.of("ADMIN"));
+		String admin = this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com");
 
 		EntityExchangeResult<String> result = exchange(op.method(), op.uri().apply(seed), op.body().apply(seed),
 				admin);

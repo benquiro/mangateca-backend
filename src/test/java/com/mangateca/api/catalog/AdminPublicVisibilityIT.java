@@ -154,7 +154,7 @@ class AdminPublicVisibilityIT {
 				""".formatted(author, publisher, genre, series);
 		EntityExchangeResult<String> created = this.client.post()
 			.uri("/api/v1/admin/products")
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.contentType(MediaType.APPLICATION_JSON)
 			.body(body)
 			.exchange()
@@ -194,7 +194,7 @@ class AdminPublicVisibilityIT {
 	private EntityExchangeResult<String> changeStatus(UUID id, String status, long version) {
 		return this.client.method(HttpMethod.PUT)
 			.uri("/api/v1/admin/products/" + id + "/status")
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.contentType(MediaType.APPLICATION_JSON)
 			.body("{\"status\":\"" + status + "\",\"version\":" + version + "}")
 			.exchange()

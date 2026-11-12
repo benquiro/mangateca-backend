@@ -83,6 +83,29 @@ La orden pendiente vigente (6) vence 30 minutos después de la carga: pagarla an
 - *Berserk, Vol. 1* (`5eed0000-0005-4000-8000-000000000003`) acumula 23 movimientos de todos los motivos
   (`RESTOCK`, `CORRECTION`, `LOSS`, `ORDER`, `RELEASE`).
 
+### Auditoría
+
+Versión semilla `V6` (feature 019). Las entradas de `admin_audit_entries` (ids `5eed0000-0010-4000-8000-<n>`) se
+derivan de las filas semilla de los otros módulos, de modo que cada una coincide con su origen. Consultarlas en
+`GET /api/v1/admin/audit-entries` con un token de administrador (`admin@mangateca.com` u
+`operaciones@mangateca.com`); filtrar por recurso con `resourceType` + `resourceId`.
+
+| Tipo | Recurso | Autor | Anterior → nuevo | Fecha |
+|------|---------|-------|------------------|-------|
+| `PRODUCT_PRICE` (creación) | 10 productos publicados: `5eed0000-0005-4000-8000-000000000001` … `…0010` | `admin@mangateca.com` | — → precio inicial (`16990 CLP`, `9990 CLP` y `8990 CLP` en los tres con cambio posterior; el vigente en el resto) | Alta del producto |
+| `PRODUCT_PRICE` (cambio) | *Cien años de soledad* (`…0001`) | `admin@mangateca.com` | `16990 CLP` → `18990 CLP` | Alta + 20 días |
+| `PRODUCT_PRICE` (cambio) | *Berserk, Vol. 1* (`…0003`) | `admin@mangateca.com` | `9990 CLP` → `10990 CLP` | Alta + 25 días |
+| `PRODUCT_PRICE` (cambio) | *One Piece, Vol. 1* (`…0004`) | `operaciones@mangateca.com` | `8990 CLP` → `9990 CLP` | Alta + 30 días |
+| `STOCK_ADJUSTMENT` | Un producto por cada movimiento manual de V4 (los 20 ajustes explícitos y la reposición «Stock inicial») | autor del movimiento (`operaciones@mangateca.com`) | cantidad antes → después, con motivo `RESTOCK`/`CORRECTION`/`LOSS` y nota | Instante del movimiento |
+| `ORDER_STATUS` | Una por cada transición administrativa de V4: 20 envíos, 17 entregas y 2 cancelaciones | autor de la transición | estado anterior → nuevo, con nota | Instante del historial |
+| `ORDER_STATUS` (cancelación con reembolso) | Órdenes 1017 y 1027 | autor de la cancelación | `PAID` → `CANCELLED`, con `refundReference` = referencia del reembolso | Instante del historial |
+| `ACCOUNT_ROLE` | `operaciones@mangateca.com` | `admin@mangateca.com` | `CUSTOMER` → `ADMIN` | Alta + 1 hora |
+| `ACCOUNT_STATUS` | `bloqueado@example.com` | `operaciones@mangateca.com` | `ENABLED` → `BLOCKED` | Alta + 10 días |
+| `ACCOUNT_STATUS` | `cliente10@example.com` | `admin@mangateca.com`, luego `operaciones@mangateca.com` | `ENABLED` → `BLOCKED`, y dos días después `BLOCKED` → `ENABLED` | Alta + 3 y + 5 días |
+
+Las reservas y liberaciones de stock de las órdenes, las cancelaciones del cliente y las expiraciones no tienen
+entrada: no son cambios administrativos. Los instantes nunca son futuros.
+
 ### Catálogo
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
@@ -105,7 +128,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0005` | product | `000d` | stock_movement |
 | `0006` | user | `000e` | cart |
 | `0007` | shipping_address | `000f` | cart_item |
-| `0008` | order | | |
+| `0008` | order | `0010` | admin_audit_entry |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 
