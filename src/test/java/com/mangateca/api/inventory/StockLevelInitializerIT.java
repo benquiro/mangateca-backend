@@ -23,6 +23,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.catalog.ProductCreated;
+import com.mangateca.api.catalog.application.ProductAdmin;
 import com.mangateca.api.catalog.application.ProductAdminService;
 import com.mangateca.api.catalog.application.ProductCommand;
 import com.mangateca.api.catalog.domain.Money;
@@ -36,6 +37,8 @@ import com.mangateca.api.inventory.domain.StockLevelRepository;
 @EnableScenarios
 @Import(TestcontainersConfiguration.class)
 class StockLevelInitializerIT {
+
+	private static final ProductAdmin ADMIN = new ProductAdmin(UUID.randomUUID(), "admin@example.com");
 
 	@Autowired
 	private ProductAdminService productAdminService;
@@ -67,7 +70,7 @@ class StockLevelInitializerIT {
 		AtomicReference<UUID> createdId = new AtomicReference<>();
 
 		scenario.stimulate(() -> {
-			UUID id = productAdminService.create(command).getId();
+			UUID id = productAdminService.create(command, ADMIN).getId();
 			createdId.set(id);
 			return id;
 		}).andWaitForStateChange(() -> stockLevels.findById(createdId.get())).andVerify(stock -> {
@@ -162,7 +165,7 @@ class StockLevelInitializerIT {
 	private UUID createProductAndAwaitStock(Scenario scenario, String name) {
 		AtomicReference<UUID> createdId = new AtomicReference<>();
 		scenario.stimulate(() -> {
-			UUID id = productAdminService.create(command(name)).getId();
+			UUID id = productAdminService.create(command(name), ADMIN).getId();
 			createdId.set(id);
 			return id;
 		}).andWaitForStateChange(() -> stockLevels.findById(createdId.get()))

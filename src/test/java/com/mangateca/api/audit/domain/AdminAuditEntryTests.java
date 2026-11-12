@@ -1,0 +1,263 @@
+package com.mangateca.api.audit.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/** Invariantes de {@link AdminAuditEntry}, {@link AuditActor} y el contexto de una entrada. */
+class AdminAuditEntryTests {
+
+  private static final AuditActor ACTOR = new AuditActor(UUID.randomUUID(), "admin@mangateca.com");
+  private static final UUID RESOURCE = UUID.randomUUID();
+  private static final Instant AT = Instant.parse("2026-11-12T10:00:00Z");
+
+  @ParameterizedTest(name = "{0} → recurso {1}")
+  @CsvSource({
+    "PRODUCT_PRICE, PRODUCT, 100 CLP, 200 CLP",
+    "STOCK_ADJUSTMENT, PRODUCT, 3, 5",
+    "ORDER_STATUS, ORDER, PAID, SHIPPED",
+    "ACCOUNT_ROLE, ACCOUNT, CUSTOMER, ADMIN",
+    "ACCOUNT_STATUS, ACCOUNT, ENABLED, BLOCKED"
+  })
+  @DisplayName("Una entrada válida deriva el tipo de recurso del tipo de cambio")
+  void derivesResourceTypeFromChangeType(
+      AuditChangeType type, AuditResourceType resourceType, String previous, String current) {
+    AdminAuditEntry entry =
+        AdminAuditEntry.record(type, ACTOR, RESOURCE, previous, current, AuditContext.NONE, AT);
+
+    assertThat(entry.getId()).isNotNull();
+    assertThat(entry.getChangeType()).isEqualTo(type);
+    assertThat(entry.getResourceType()).isEqualTo(resourceType);
+    assertThat(entry.getResourceId()).isEqualTo(RESOURCE);
+    assertThat(entry.getActorId()).isEqualTo(ACTOR.id());
+    assertThat(entry.getActorEmail()).isEqualTo(ACTOR.email());
+    assertThat(entry.getPreviousValue()).isEqualTo(previous);
+    assertThat(entry.getNewValue()).isEqualTo(current);
+    assertThat(entry.getOccurredAt()).isEqualTo(AT);
+  }
+
+  @Test
+  @DisplayName("Una creación de producto no tiene valor anterior")
+  void priceCreationHasNoPreviousValue() {
+    AdminAuditEntry entry =
+        AdminAuditEntry.record(
+            AuditChangeType.PRODUCT_PRICE, ACTOR, RESOURCE, null, "9990 CLP", AuditContext.NONE, AT);
+
+    assertThat(entry.getPreviousValue()).isNull();
+  }
+
+  @Test
+  @DisplayName("El contexto permitido de cada tipo se conserva en la entrada")
+  void keepsTheAllowedContext() {
+    AdminAuditEntry stock =
+        AdminAuditEntry.record(
+            AuditChangeType.STOCK_ADJUSTMENT,
+            ACTOR,
+            RESOURCE,
+            "3",
+            "1",
+            new AuditContext("LOSS", "Daño en bodega", null),
+            AT);
+    AdminAuditEntry order =
+        AdminAuditEntry.record(
+            AuditChangeType.ORDER_STATUS,
+            ACTOR,
+            RESOURCE,
+            "PAID",
+            "CANCELLED",
+            new AuditContext(null, "Pedido del cliente", "sim_123"),
+            AT);
+
+    assertThat(stock.getReason()).isEqualTo("LOSS");
+    assertThat(stock.getNote()).isEqualTo("Daño en bodega");
+    assertThat(stock.getRefundReference()).isNull();
+    assertThat(order.getReason()).isNull();
+    assertThat(order.getNote()).isEqualTo("Pedido del cliente");
+    assertThat(order.getRefundReference()).isEqualTo("sim_123");
+  }
+
+  @Test
+  @DisplayName("Valor anterior igual al nuevo → IllegalArgumentException")
+  void rejectsEqualValues() {
+    assertThatThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS,
+                    ACTOR,
+                    RESOURCE,
+                    "PAID",
+                    "PAID",
+                    AuditContext.NONE,
+                    AT))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"STOCK_ADJUSTMENT", "ORDER_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS"})
+  @DisplayName("Sin valor anterior solo se acepta en PRODUCT_PRICE")
+  void rejectsMissingPreviousValueOutsidePrice(AuditChangeType type) {
+    assertThatThrownBy(
+            () -> AdminAuditEntry.record(type, ACTOR, RESOURCE, null, "X", AuditContext.NONE, AT))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  @DisplayName("El valor nuevo no puede estar en blanco ni superar 64 caracteres")
+  void rejectsInvalidCurrentValue() {
+    assertThatThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS, ACTOR, RESOURCE, "PAID", " ", AuditContext.NONE, AT))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS,
+                    ACTOR,
+                    RESOURCE,
+                    "PAID",
+                    "x".repeat(65),
+                    AuditContext.NONE,
+                    AT))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(
+            AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS,
+                    ACTOR,
+                    RESOURCE,
+                    "PAID",
+                    "x".repeat(64),
+                    AuditContext.NONE,
+                    AT)
+                .getNewValue())
+        .hasSize(64);
+  }
+
+  @Test
+  @DisplayName("El motivo solo se acepta en STOCK_ADJUSTMENT")
+  void rejectsReasonOutsideStockAdjustment() {
+    AuditContext withReason = new AuditContext("LOSS", null, null);
+    for (AuditChangeType type :
+        new AuditChangeType[] {
+          AuditChangeType.PRODUCT_PRICE,
+          AuditChangeType.ORDER_STATUS,
+          AuditChangeType.ACCOUNT_ROLE,
+          AuditChangeType.ACCOUNT_STATUS
+        }) {
+      assertThatThrownBy(() -> AdminAuditEntry.record(type, ACTOR, RESOURCE, "A", "B", withReason, AT))
+          .as(type.name())
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
+  @Test
+  @DisplayName("La nota no se acepta en PRODUCT_PRICE ni en ACCOUNT_*")
+  void rejectsNoteOutsideStockAndOrder() {
+    AuditContext withNote = new AuditContext(null, "nota", null);
+    for (AuditChangeType type :
+        new AuditChangeType[] {
+          AuditChangeType.PRODUCT_PRICE, AuditChangeType.ACCOUNT_ROLE, AuditChangeType.ACCOUNT_STATUS
+        }) {
+      assertThatThrownBy(() -> AdminAuditEntry.record(type, ACTOR, RESOURCE, "A", "B", withNote, AT))
+          .as(type.name())
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
+  @Test
+  @DisplayName("La referencia de reembolso solo se acepta en ORDER_STATUS")
+  void rejectsRefundReferenceOutsideOrderStatus() {
+    AuditContext withRefund = new AuditContext(null, null, "sim_1");
+    for (AuditChangeType type :
+        new AuditChangeType[] {
+          AuditChangeType.PRODUCT_PRICE,
+          AuditChangeType.STOCK_ADJUSTMENT,
+          AuditChangeType.ACCOUNT_ROLE,
+          AuditChangeType.ACCOUNT_STATUS
+        }) {
+      assertThatThrownBy(
+              () -> AdminAuditEntry.record(type, ACTOR, RESOURCE, "A", "B", withRefund, AT))
+          .as(type.name())
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
+  @Test
+  @DisplayName("La nota no supera 500 caracteres y la referencia de reembolso 64")
+  void rejectsOverlongNoteAndRefundReference() {
+    assertThatThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.STOCK_ADJUSTMENT,
+                    ACTOR,
+                    RESOURCE,
+                    "1",
+                    "2",
+                    new AuditContext("LOSS", "n".repeat(501), null),
+                    AT))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS,
+                    ACTOR,
+                    RESOURCE,
+                    "PAID",
+                    "CANCELLED",
+                    new AuditContext(null, null, "r".repeat(65)),
+                    AT))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(
+            AdminAuditEntry.record(
+                    AuditChangeType.STOCK_ADJUSTMENT,
+                    ACTOR,
+                    RESOURCE,
+                    "1",
+                    "2",
+                    new AuditContext("LOSS", "n".repeat(500), null),
+                    AT)
+                .getNote())
+        .hasSize(500);
+  }
+
+  @Test
+  @DisplayName("Tipo, autor, recurso o instante nulos → NullPointerException")
+  void rejectsNullRequiredArguments() {
+    assertThatNullPointerException()
+        .isThrownBy(
+            () -> AdminAuditEntry.record(null, ACTOR, RESOURCE, "A", "B", AuditContext.NONE, AT));
+    assertThatNullPointerException()
+        .isThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS, null, RESOURCE, "A", "B", AuditContext.NONE, AT));
+    assertThatNullPointerException()
+        .isThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS, ACTOR, null, "A", "B", AuditContext.NONE, AT));
+    assertThatNullPointerException()
+        .isThrownBy(
+            () ->
+                AdminAuditEntry.record(
+                    AuditChangeType.ORDER_STATUS, ACTOR, RESOURCE, "A", "B", AuditContext.NONE, null));
+  }
+
+  @Test
+  @DisplayName("AuditActor rechaza id nulo y correo en blanco o de más de 254 caracteres")
+  void actorRejectsInvalidValues() {
+    assertThatNullPointerException().isThrownBy(() -> new AuditActor(null, "a@b.c"));
+    assertThatThrownBy(() -> new AuditActor(UUID.randomUUID(), " "))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new AuditActor(UUID.randomUUID(), "a".repeat(255)))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(new AuditActor(UUID.randomUUID(), "a".repeat(254)).email()).hasSize(254);
+  }
+}
