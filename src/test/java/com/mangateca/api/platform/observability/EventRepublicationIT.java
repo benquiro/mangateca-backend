@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -22,9 +23,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 import com.mangateca.api.ApiApplication;
+import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.catalog.application.ProductAdminService;
 import com.mangateca.api.catalog.application.ProductCommand;
 import com.mangateca.api.catalog.domain.Money;
@@ -45,7 +46,7 @@ class EventRepublicationIT {
 	private static final class SharedPostgres extends PostgreSQLContainer {
 
 		SharedPostgres() {
-			super(DockerImageName.parse("postgres:18"));
+			super(TestcontainersConfiguration.POSTGRES_IMAGE);
 		}
 
 		@Override
@@ -102,18 +103,25 @@ class EventRepublicationIT {
 		}
 		finally {
 			SecurityContextHolder.clearContext();
+			// La bandera es estatica: si el primer contexto falla, no debe quedar activa para otras clases.
+			FailingProductListener.ACTIVE.set(false);
 		}
-		FailingProductListener.ACTIVE.set(false);
 
 		try (ConfigurableApplicationContext second = start()) {
 			JdbcTemplate jdbc = second.getBean(JdbcTemplate.class);
 			await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(pending(jdbc)).isZero());
-			second.getBean(EventPublicationMetrics.class).refresh();
 			// El oyente real de inventario tambien pudo quedar pendiente al cerrar el primer contexto.
 			await().atMost(Duration.ofSeconds(10))
 				.untilAsserted(() -> assertThat(jdbc.queryForObject(
 						"SELECT count(*) FROM stock_levels WHERE product_id = ?", Integer.class, productId))
 					.isEqualTo(1));
+			// T034: con todo republicado, refresh() deja la gauge de pendientes en 0.
+			EventPublicationMetrics metrics = second.getBean(EventPublicationMetrics.class);
+			MeterRegistry registry = second.getBean(MeterRegistry.class);
+			await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+				metrics.refresh();
+				assertThat(registry.get("mangateca.events.pending").gauge().value()).isZero();
+			});
 		}
 	}
 

@@ -31,16 +31,12 @@ import com.mangateca.api.platform.security.MetricsCollectorProperties;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 @Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class })
-@ExtendWith(OutputCaptureExtension.class)
 class MetricsEndpointIT {
 
 	static final String SECRET = "test-collector-secret";
 
 	@Autowired
 	private RestTestClient client;
-
-	@Autowired
-	private TestTokens tokens;
 
 	@Test
 	@DisplayName("FR-022: sin contraseña configurada el endpoint se niega a todos, incluso con una credencial")
@@ -135,7 +131,11 @@ class MetricsEndpointIT {
 		void shouldExposeEventGauges() {
 			String body = scrape(basic("metrics", SECRET)).getResponseBody();
 
-			assertThat(body).contains("mangateca_events_pending", "mangateca_events_pending_oldest_age_seconds");
+			// Anclado a la linea: "mangateca_events_pending" es prefijo de la serie de antigüedad.
+			for (String series : new String[] { "mangateca_events_pending",
+					"mangateca_events_pending_oldest_age_seconds" }) {
+				assertThat(body).as(series).containsPattern("(?m)^" + series + "(\\{[^}]*\\})? \\S+$");
+			}
 		}
 
 		@Test

@@ -553,6 +553,50 @@ dependen de US3.
 
 ---
 
+## Phase 8: Correcciones de la revisión Gentle AI (commits 2–4)
+
+Origen: hallazgos no bloqueantes (WARNING y SUGGESTION) de la revisión Gentle AI aprobada de
+`61636ba`, `b73a53b` y `e4254b0`. Petición del usuario: «corrige todo los problemas». El commit
+`17e7980` no se pudo revisar (excede el presupuesto de contexto del revisor). Semilla: sin
+entidades, estados ni migraciones nuevas, no cambia.
+
+- [X] T046 [TEST][CODE] Las métricas de negocio cuentan solo lo confirmado: `OrderMetrics` y
+  `DomainEventCounter` incrementan tras el commit si hay transacción (al momento si no); `payment`
+  con `switch` exhaustivo; `orderCreated`→`orderPlaced`. Tests: una transacción revertida no
+  cuenta; `reason=expired` en cancelar, pagar y transición de admin sobre una orden vencida; series a
+  0 en un registro nuevo. — R3-count-before-commit, R4-counter-before-commit,
+  R3-published-counted-before-commit, R3-expired-paths-untested, R2/R3/R4-payment-*,
+  R2-created-vs-placed-naming, R2/R3-startup-zero-*
+- [X] T047 [TEST] `AuthenticationServiceTests`: una contraseña errónea sobre una cuenta ya
+  bloqueada no suma `lockouts`; el quinto fallo suma exactamente uno. — R2-dead-wasLocked-guard,
+  R2-auth-lockout-guard-removed, R3-lockout-guard-removed-unproved
+- [X] T048 [CODE][TEST] Cadena del recolector: verificación de la credencial en tiempo constante y
+  sin hash de coste alto (la contraseña es un secreto de alta entropía en memoria, no se almacena);
+  WARN al arrancar si no hay contraseña. — R4-scrape-password-hash-cost,
+  R1-metrics-basic-unthrottled-hash, R4-silent-deny-when-unset
+- [X] T049 [CODE][TEST] `EventPublicationMetrics`: el contador de completadas no repite el
+  histórico al arrancar, no pierde completadas con fecha igual o anterior a la marca y no cuenta dos
+  veces si la consulta falla a medias; el WARN de refresco lleva la clase de la excepción; explicar
+  el mínimo de 1 s. — R4/R3-completed-*, R2-completed-counter-semantics, R4-refresh-warn-no-cause,
+  R2-refresh-failure-log-opaque, R2-oldest-age-min-clamp
+- [X] T050 [CODE][TEST] `EventListenerFailureLogger`: distinguir el fallo de un oyente de eventos
+  del de cualquier otro método `@Async`. — R2-async-handler-misdescribed, R3-async-handler-scope
+- [X] T051 [CODE] Constante única del paquete base; explicar por qué la limpieza no registra cuántas
+  filas borra. — R2-base-package-duplicated, R2-cleanup-log-vs-task
+- [X] T052 [TEST] Higiene de tests: `HealthProbesIT` (git con *assumption* y solo claves del modo
+  simple, exposición comprobada con los endpoints registrados, un solo helper, límites con nombre,
+  `unpause` que no oculta el fallo), imagen de PostgreSQL compartida, cardinalidad de rutas
+  inexistentes demostrada, *fixtures* sin uso, exposición de `mangateca_events_pending` exacta, «+2»
+  explicado, filas y bandera estática limpiadas en `finally`, gauge tras republicar comprobada, test
+  de idempotencia sin duplicar. — resto de hallazgos de tests
+- [X] T053 [DOC] `docs/observability.md`: revisar pendientes antes del primer despliegue con
+  republicación, semántica de `mangateca.events.completed` (desde el arranque), entropía de la
+  contraseña del recolector. — R1-republish-replay, R2-completed-counter-semantics
+- [ ] T054 Pendiente de decisión: límites de BD en producción para que readiness caiga en ≤ 10 s
+  (hoy solo el test los fija). — R4-readiness-timeout-test-only, R3-socket-timeout-whole-context
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
