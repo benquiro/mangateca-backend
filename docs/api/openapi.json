@@ -41,6 +41,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -51,7 +53,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -61,7 +68,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -71,7 +83,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -81,7 +98,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Todos los autores, en orden alfabético (nombre, id)",
@@ -89,6 +111,9 @@
       },
       "post" : {
         "operationId" : "adminCreateAuthor",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -108,7 +133,12 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "Created",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -118,7 +148,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -128,7 +163,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -138,7 +178,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Crear un autor (el nombre puede repetirse)",
@@ -156,10 +201,17 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "204" : {
-            "description" : "No Content"
+            "description" : "No Content",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -169,7 +221,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -179,7 +236,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -189,7 +251,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -199,7 +266,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -209,7 +281,12 @@
                 }
               }
             },
-            "description" : "Clasificación en uso por algún producto (classification-in-use)"
+            "description" : "Clasificación en uso por algún producto (classification-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Eliminar un autor que ningún producto usa",
@@ -225,6 +302,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -235,7 +314,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -245,7 +329,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -255,7 +344,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -265,7 +359,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -275,7 +374,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Detalle de un autor",
@@ -291,6 +395,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -311,7 +417,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -321,7 +432,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -331,7 +447,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -341,7 +462,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -351,7 +477,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Renombrar un autor",
@@ -381,6 +512,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -391,7 +524,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -401,7 +539,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -411,7 +554,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -421,7 +569,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Todos los géneros, en orden alfabético (nombre, id)",
@@ -429,6 +582,9 @@
       },
       "post" : {
         "operationId" : "adminCreateGenre",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -448,7 +604,12 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "Created",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -458,7 +619,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -468,7 +634,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -478,7 +649,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -488,7 +664,12 @@
                 }
               }
             },
-            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)"
+            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Crear un género (nombre único, máx. 100)",
@@ -506,10 +687,17 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "204" : {
-            "description" : "No Content"
+            "description" : "No Content",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -519,7 +707,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -529,7 +722,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -539,7 +737,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -549,7 +752,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -559,7 +767,12 @@
                 }
               }
             },
-            "description" : "Clasificación en uso por algún producto (classification-in-use)"
+            "description" : "Clasificación en uso por algún producto (classification-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Eliminar un género que ningún producto usa",
@@ -575,6 +788,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -585,7 +800,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -595,7 +815,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -605,7 +830,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -615,7 +845,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -625,7 +860,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Detalle de un género",
@@ -641,6 +881,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -661,7 +903,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -671,7 +918,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -681,7 +933,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -691,7 +948,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -701,7 +963,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -711,7 +978,12 @@
                 }
               }
             },
-            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)"
+            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Renombrar un género",
@@ -782,6 +1054,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -792,7 +1066,12 @@
                 }
               }
             },
-            "description" : "Página de órdenes que cumplen los filtros."
+            "description" : "Página de órdenes que cumplen los filtros.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -802,7 +1081,12 @@
                 }
               }
             },
-            "description" : "Filtro o paginación inválidos"
+            "description" : "Filtro o paginación inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -812,7 +1096,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -822,7 +1111,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Listar y filtrar todas las órdenes (US2)",
@@ -840,6 +1134,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -850,7 +1146,12 @@
                 }
               }
             },
-            "description" : "Detalle con el cliente."
+            "description" : "Detalle con el cliente.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -860,7 +1161,12 @@
                 }
               }
             },
-            "description" : "orderId mal formado"
+            "description" : "orderId mal formado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -870,7 +1176,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -880,7 +1191,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -890,7 +1206,12 @@
                 }
               }
             },
-            "description" : "La orden no existe"
+            "description" : "La orden no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Detalle de cualquier orden (US6)",
@@ -909,6 +1230,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -929,7 +1252,12 @@
                 }
               }
             },
-            "description" : "Estado actualizado."
+            "description" : "Estado actualizado.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -939,7 +1267,12 @@
                 }
               }
             },
-            "description" : "Cuerpo u orderId inválidos"
+            "description" : "Cuerpo u orderId inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -949,7 +1282,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -959,7 +1297,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -969,7 +1312,12 @@
                 }
               }
             },
-            "description" : "La orden no existe"
+            "description" : "La orden no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -979,7 +1327,12 @@
                 }
               }
             },
-            "description" : "order-status-conflict."
+            "description" : "order-status-conflict.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "503" : {
             "content" : {
@@ -989,7 +1342,12 @@
                 }
               }
             },
-            "description" : "La pasarela no pudo reembolsar; la orden sigue PAID sin cambios."
+            "description" : "La pasarela no pudo reembolsar; la orden sigue PAID sin cambios.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Avanzar el despacho o cancelar la orden (US1, US3)",
@@ -1102,6 +1460,8 @@
             "type" : [ "string", "null" ],
             "enum" : [ "DRAFT", "PUBLISHED", "UNPUBLISHED" ]
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -1112,7 +1472,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1122,7 +1487,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1132,7 +1502,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1142,7 +1517,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Listar productos de todos los estados",
@@ -1150,6 +1530,9 @@
       },
       "post" : {
         "operationId" : "adminCreateProduct",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1169,7 +1552,12 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "Created",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1179,7 +1567,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1189,7 +1582,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1199,7 +1597,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1209,7 +1612,12 @@
                 }
               }
             },
-            "description" : "ISBN o número de volumen ya usados (isbn-already-in-use, volume-already-in-use)"
+            "description" : "ISBN o número de volumen ya usados (isbn-already-in-use, volume-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Crear un producto en DRAFT",
@@ -1237,10 +1645,17 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "204" : {
-            "description" : "No Content"
+            "description" : "No Content",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1250,7 +1665,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1260,7 +1680,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1270,7 +1695,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1280,7 +1710,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1290,7 +1725,12 @@
                 }
               }
             },
-            "description" : "Versión desactualizada o producto no eliminable (stale-version, product-not-deletable)"
+            "description" : "Versión desactualizada o producto no eliminable (stale-version, product-not-deletable)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Eliminar un producto en DRAFT",
@@ -1306,6 +1746,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -1316,7 +1758,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1326,7 +1773,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1336,7 +1788,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1346,7 +1803,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1356,7 +1818,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Obtener el detalle administrativo de un producto",
@@ -1372,6 +1839,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -1392,7 +1861,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1402,7 +1876,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1412,7 +1891,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1422,7 +1906,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1432,7 +1921,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1442,7 +1936,12 @@
                 }
               }
             },
-            "description" : "Versión desactualizada, ISBN o volumen duplicados (stale-version, isbn-already-in-use, volume-already-in-use)"
+            "description" : "Versión desactualizada, ISBN o volumen duplicados (stale-version, isbn-already-in-use, volume-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Reemplazar un producto con control de versión",
@@ -1460,6 +1959,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -1480,7 +1981,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1490,7 +1996,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1500,7 +2011,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1510,7 +2026,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1520,7 +2041,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1530,7 +2056,12 @@
                 }
               }
             },
-            "description" : "Versión desactualizada o transición no permitida (stale-version, status-transition-not-allowed)"
+            "description" : "Versión desactualizada o transición no permitida (stale-version, status-transition-not-allowed)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Cambiar el estado de publicación de un producto",
@@ -1549,6 +2080,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -1559,7 +2092,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1569,7 +2107,12 @@
                 }
               }
             },
-            "description" : "Identificador mal formado"
+            "description" : "Identificador mal formado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1579,7 +2122,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1589,7 +2137,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1599,7 +2152,12 @@
                 }
               }
             },
-            "description" : "Producto inexistente"
+            "description" : "Producto inexistente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Consultar el stock de un producto",
@@ -1638,6 +2196,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -1648,7 +2208,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1658,7 +2223,12 @@
                 }
               }
             },
-            "description" : "Identificador o parámetros de paginación no válidos"
+            "description" : "Identificador o parámetros de paginación no válidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1668,7 +2238,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1678,7 +2253,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1688,7 +2268,12 @@
                 }
               }
             },
-            "description" : "Producto inexistente"
+            "description" : "Producto inexistente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Historial de movimientos",
@@ -1705,6 +2290,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -1725,7 +2312,12 @@
                 }
               }
             },
-            "description" : "Ajuste aceptado"
+            "description" : "Ajuste aceptado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1735,7 +2327,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o identificador no válido"
+            "description" : "Cuerpo o identificador no válido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1745,7 +2342,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1755,7 +2357,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1765,7 +2372,12 @@
                 }
               }
             },
-            "description" : "Producto inexistente"
+            "description" : "Producto inexistente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1775,7 +2387,12 @@
                 }
               }
             },
-            "description" : "Versión desactualizada o stock insuficiente; no se aplica ningún cambio"
+            "description" : "Versión desactualizada o stock insuficiente; no se aplica ningún cambio",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Ajustar el stock",
@@ -1805,6 +2422,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -1815,7 +2434,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1825,7 +2449,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1835,7 +2464,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1845,7 +2479,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Todas las editoriales, en orden alfabético (nombre, id)",
@@ -1853,6 +2492,9 @@
       },
       "post" : {
         "operationId" : "adminCreatePublisher",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1872,7 +2514,12 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "Created",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1882,7 +2529,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1892,7 +2544,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1902,7 +2559,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1912,7 +2574,12 @@
                 }
               }
             },
-            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)"
+            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Crear una editorial (nombre único)",
@@ -1930,10 +2597,17 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "204" : {
-            "description" : "No Content"
+            "description" : "No Content",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1943,7 +2617,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1953,7 +2632,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -1963,7 +2647,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1973,7 +2662,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1983,7 +2677,12 @@
                 }
               }
             },
-            "description" : "Clasificación en uso por algún producto (classification-in-use)"
+            "description" : "Clasificación en uso por algún producto (classification-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Eliminar una editorial que ningún producto usa",
@@ -1999,6 +2698,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -2009,7 +2710,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2019,7 +2725,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2029,7 +2740,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2039,7 +2755,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2049,7 +2770,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Detalle de una editorial",
@@ -2065,6 +2791,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -2085,7 +2813,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2095,7 +2828,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2105,7 +2843,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2115,7 +2858,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2125,7 +2873,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -2135,7 +2888,12 @@
                 }
               }
             },
-            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)"
+            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Renombrar una editorial",
@@ -2165,6 +2923,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -2175,7 +2935,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2185,7 +2950,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2195,7 +2965,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2205,7 +2980,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Todas las series (con o sin volúmenes publicados), en orden alfabético",
@@ -2213,6 +2993,9 @@
       },
       "post" : {
         "operationId" : "adminCreateSeries",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2232,7 +3015,12 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "Created",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2242,7 +3030,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2252,7 +3045,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2262,7 +3060,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -2272,7 +3075,12 @@
                 }
               }
             },
-            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)"
+            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Crear una serie (nombre único, descripción obligatoria)",
@@ -2290,10 +3098,17 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "204" : {
-            "description" : "No Content"
+            "description" : "No Content",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2303,7 +3118,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2313,7 +3133,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2323,7 +3148,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2333,7 +3163,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -2343,7 +3178,12 @@
                 }
               }
             },
-            "description" : "Clasificación en uso por algún producto (classification-in-use)"
+            "description" : "Clasificación en uso por algún producto (classification-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Eliminar una serie que ningún producto usa",
@@ -2359,6 +3199,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -2369,7 +3211,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2379,7 +3226,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2389,7 +3241,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2399,7 +3256,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2409,7 +3271,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Detalle administrativo de una serie, aunque no tenga volúmenes publicados",
@@ -2425,6 +3292,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -2445,7 +3314,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2455,7 +3329,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`"
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2465,7 +3344,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2475,7 +3359,12 @@
                 }
               }
             },
-            "description" : "Token válido sin rol ADMIN"
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2485,7 +3374,12 @@
                 }
               }
             },
-            "description" : "El recurso no existe"
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -2495,7 +3389,12 @@
                 }
               }
             },
-            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)"
+            "description" : "Nombre de clasificación ya en uso (classification-name-already-in-use)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Cambiar nombre y descripción de una serie",
@@ -2541,6 +3440,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -2551,7 +3452,12 @@
                 }
               }
             },
-            "description" : "Página de stocks"
+            "description" : "Página de stocks",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2561,7 +3467,12 @@
                 }
               }
             },
-            "description" : "Filtros o parámetros de paginación no válidos"
+            "description" : "Filtros o parámetros de paginación no válidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2571,7 +3482,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2581,7 +3497,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Listado de stocks",
@@ -2641,6 +3562,8 @@
             "format" : "int32",
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -2651,7 +3574,12 @@
                 }
               }
             },
-            "description" : "Página de cuentas."
+            "description" : "Página de cuentas.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2661,7 +3589,12 @@
                 }
               }
             },
-            "description" : "Filtro o paginación inválidos"
+            "description" : "Filtro o paginación inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2671,7 +3604,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2681,7 +3619,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Listar y filtrar cuentas (US1)",
@@ -2699,6 +3642,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -2709,7 +3654,12 @@
                 }
               }
             },
-            "description" : "Detalle de la cuenta."
+            "description" : "Detalle de la cuenta.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2719,7 +3669,12 @@
                 }
               }
             },
-            "description" : "userId mal formado"
+            "description" : "userId mal formado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2729,7 +3684,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2739,7 +3699,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador"
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2749,7 +3714,12 @@
                 }
               }
             },
-            "description" : "La cuenta no existe"
+            "description" : "La cuenta no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Detalle de una cuenta (US1)",
@@ -2768,6 +3738,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -2788,7 +3760,12 @@
                 }
               }
             },
-            "description" : "Rol vigente de la cuenta."
+            "description" : "Rol vigente de la cuenta.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2798,7 +3775,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o userId inválidos"
+            "description" : "Cuerpo o userId inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2808,7 +3790,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2818,7 +3805,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador habilitado"
+            "description" : "El usuario no es administrador habilitado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2828,7 +3820,12 @@
                 }
               }
             },
-            "description" : "La cuenta no existe"
+            "description" : "La cuenta no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -2838,7 +3835,12 @@
                 }
               }
             },
-            "description" : "self-administration o last-admin; nada cambia"
+            "description" : "self-administration o last-admin; nada cambia",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Cambiar el rol de una cuenta (US3)",
@@ -2857,6 +3859,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -2877,7 +3881,12 @@
                 }
               }
             },
-            "description" : "Estado vigente de la cuenta."
+            "description" : "Estado vigente de la cuenta.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -2887,7 +3896,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o userId inválidos"
+            "description" : "Cuerpo o userId inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2897,7 +3911,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -2907,7 +3926,12 @@
                 }
               }
             },
-            "description" : "El usuario no es administrador habilitado"
+            "description" : "El usuario no es administrador habilitado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -2917,7 +3941,12 @@
                 }
               }
             },
-            "description" : "La cuenta no existe"
+            "description" : "La cuenta no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -2927,7 +3956,12 @@
                 }
               }
             },
-            "description" : "self-administration o last-admin; nada cambia"
+            "description" : "self-administration o last-admin; nada cambia",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Bloquear o desbloquear una cuenta (US2)",
@@ -2938,6 +3972,9 @@
       "post" : {
         "description" : "Credenciales incorrectas, correo inexistente, cuenta bloqueada o deshabilitada producen la misma respuesta. El token de renovación llega solo en la cookie refresh_token.",
         "operationId" : "login",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2965,6 +4002,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -2976,7 +4016,12 @@
                 }
               }
             },
-            "description" : "Cuerpo inválido: `email` o `password` vacíos o ausentes."
+            "description" : "Cuerpo inválido: `email` o `password` vacíos o ausentes.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -2993,7 +4038,12 @@
                 }
               }
             },
-            "description" : "Credenciales inválidas (tipo invalid-credentials)."
+            "description" : "Credenciales inválidas (tipo invalid-credentials).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -3013,6 +4063,8 @@
           "schema" : {
             "type" : [ "string", "null" ]
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "204" : {
@@ -3024,6 +4076,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -3035,7 +4090,12 @@
                 }
               }
             },
-            "description" : "Origen no permitido (CORS)."
+            "description" : "Origen no permitido (CORS).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -3046,6 +4106,9 @@
     "/api/v1/auth/me" : {
       "get" : {
         "operationId" : "me",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -3055,7 +4118,12 @@
                 }
               }
             },
-            "description" : "Datos de la cuenta autenticada."
+            "description" : "Datos de la cuenta autenticada.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3072,6 +4140,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           }
@@ -3092,6 +4163,8 @@
           "schema" : {
             "type" : [ "string", "null" ]
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -3110,6 +4183,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -3128,7 +4204,12 @@
                 }
               }
             },
-            "description" : "Token ausente, desconocido, expirado, reutilizado o usuario deshabilitado (tipo invalid-refresh-token)."
+            "description" : "Token ausente, desconocido, expirado, reutilizado o usuario deshabilitado (tipo invalid-refresh-token).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -3139,6 +4220,9 @@
     "/api/v1/auth/register" : {
       "post" : {
         "operationId" : "register",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3158,7 +4242,12 @@
                 }
               }
             },
-            "description" : "Cuenta creada. No inicia sesión."
+            "description" : "Cuenta creada. No inicia sesión.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3168,7 +4257,12 @@
                 }
               }
             },
-            "description" : "Validación fallida (incluye enviar `role` o una contraseña fuera de política)."
+            "description" : "Validación fallida (incluye enviar `role` o una contraseña fuera de política).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -3185,7 +4279,12 @@
                 }
               }
             },
-            "description" : "El correo ya está en uso (tipo email-already-in-use)."
+            "description" : "El correo ya está en uso (tipo email-already-in-use).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -3216,6 +4315,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -3226,7 +4327,12 @@
                 }
               }
             },
-            "description" : "Página de authors"
+            "description" : "Página de authors",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3236,7 +4342,12 @@
                 }
               }
             },
-            "description" : "Parámetros inválidos"
+            "description" : "Parámetros inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -3248,6 +4359,9 @@
       "get" : {
         "description" : "Precio, disponibilidad, subtotales y total vigentes. Sin carrito => carrito vacío, sin crearlo. Ninguna respuesta revela cantidades de stock.",
         "operationId" : "getMyCart",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -3257,7 +4371,12 @@
                 }
               }
             },
-            "description" : "Carrito completo del cliente"
+            "description" : "Carrito completo del cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3267,7 +4386,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3277,7 +4401,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Consultar el carrito (US2)",
@@ -3288,6 +4417,9 @@
       "delete" : {
         "description" : "Quita todas las líneas. Vaciar un carrito vacío o inexistente responde 200 vacío.",
         "operationId" : "clearCart",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -3297,7 +4429,12 @@
                 }
               }
             },
-            "description" : "Carrito completo del cliente"
+            "description" : "Carrito completo del cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3307,7 +4444,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3317,7 +4459,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Vaciar el carrito (US3)",
@@ -3326,6 +4473,9 @@
       "post" : {
         "description" : "Si el producto ya está en el carrito, suma la cantidad a su línea; si no, crea una línea al final. Orden de comprobación: cuerpo (400) -> producto inexistente, en borrador o despublicado (404) -> cantidad resultante > 10 (400, campo `quantity`) -> stock 0 (409 `product-out-of-stock`) -> cantidad resultante > stock (409 `cart-insufficient-stock`) -> línea nueva con 50 líneas (409 `cart-full`). Un rechazo no cambia el carrito.",
         "operationId" : "addCartItem",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3345,7 +4495,12 @@
                 }
               }
             },
-            "description" : "Carrito completo del cliente"
+            "description" : "Carrito completo del cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3355,7 +4510,12 @@
                 }
               }
             },
-            "description" : "Cuerpo inválido o cantidad resultante fuera de 1..10"
+            "description" : "Cuerpo inválido o cantidad resultante fuera de 1..10",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3365,7 +4525,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3375,7 +4540,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -3385,7 +4555,12 @@
                 }
               }
             },
-            "description" : "Producto inexistente o no publicado"
+            "description" : "Producto inexistente o no publicado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -3395,7 +4570,12 @@
                 }
               }
             },
-            "description" : "Producto agotado, stock insuficiente o carrito lleno; el carrito no cambia"
+            "description" : "Producto agotado, stock insuficiente o carrito lleno; el carrito no cambia",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Agregar un producto (US1)",
@@ -3414,6 +4594,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -3424,7 +4606,12 @@
                 }
               }
             },
-            "description" : "Carrito completo del cliente"
+            "description" : "Carrito completo del cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3434,7 +4621,12 @@
                 }
               }
             },
-            "description" : "Identificador mal formado"
+            "description" : "Identificador mal formado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3444,7 +4636,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3454,7 +4651,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -3464,7 +4666,12 @@
                 }
               }
             },
-            "description" : "El producto no está en el carrito"
+            "description" : "El producto no está en el carrito",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Quitar una línea (US3)",
@@ -3481,6 +4688,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -3501,7 +4710,12 @@
                 }
               }
             },
-            "description" : "Carrito completo del cliente"
+            "description" : "Carrito completo del cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3511,7 +4725,12 @@
                 }
               }
             },
-            "description" : "Cuerpo o identificador no válido"
+            "description" : "Cuerpo o identificador no válido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3521,7 +4740,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3531,7 +4755,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -3541,7 +4770,12 @@
                 }
               }
             },
-            "description" : "Línea inexistente o producto no publicado"
+            "description" : "Línea inexistente o producto no publicado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -3551,7 +4785,12 @@
                 }
               }
             },
-            "description" : "Producto agotado o stock insuficiente; el carrito no cambia"
+            "description" : "Producto agotado o stock insuficiente; el carrito no cambia",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Fijar la cantidad de una línea (US3)",
@@ -3581,6 +4820,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -3591,7 +4832,12 @@
                 }
               }
             },
-            "description" : "Página de genres"
+            "description" : "Página de genres",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3601,7 +4847,12 @@
                 }
               }
             },
-            "description" : "Parámetros inválidos"
+            "description" : "Parámetros inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -3641,6 +4892,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -3651,7 +4904,12 @@
                 }
               }
             },
-            "description" : "Órdenes del cliente, de la más reciente a la más antigua."
+            "description" : "Órdenes del cliente, de la más reciente a la más antigua.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3661,7 +4919,12 @@
                 }
               }
             },
-            "description" : "Estado o paginación inválidos"
+            "description" : "Estado o paginación inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3671,7 +4934,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3681,7 +4949,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Listar mis órdenes (US3)",
@@ -3690,6 +4963,9 @@
       "post" : {
         "description" : "Orden de comprobación: cuerpo (400) -> carrito vacío (409 `cart-empty`) -> alguna línea no comprable (409 `cart-not-purchasable`, con todas las líneas afectadas) -> `expectedTotal` distinto del total con precios vigentes (409 `order-total-changed`). Un rechazo no crea la orden ni cambia el carrito ni el stock.",
         "operationId" : "placeOrder",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3709,7 +4985,12 @@
                 }
               }
             },
-            "description" : "Orden creada en PENDING_PAYMENT."
+            "description" : "Orden creada en PENDING_PAYMENT.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3719,7 +5000,12 @@
                 }
               }
             },
-            "description" : "Cuerpo inválido"
+            "description" : "Cuerpo inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3729,7 +5015,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3739,7 +5030,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -3749,7 +5045,12 @@
                 }
               }
             },
-            "description" : "cart-empty, cart-not-purchasable u order-total-changed."
+            "description" : "cart-empty, cart-not-purchasable u order-total-changed.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Crear la orden desde el carrito (US1)",
@@ -3767,6 +5068,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -3777,7 +5080,12 @@
                 }
               }
             },
-            "description" : "Detalle."
+            "description" : "Detalle.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3787,7 +5095,12 @@
                 }
               }
             },
-            "description" : "orderId mal formado"
+            "description" : "orderId mal formado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3797,7 +5110,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3807,7 +5125,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -3817,7 +5140,12 @@
                 }
               }
             },
-            "description" : "La orden no existe o es de otro cliente"
+            "description" : "La orden no existe o es de otro cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Detalle de una orden propia (US3)",
@@ -3836,6 +5164,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -3856,7 +5186,12 @@
                 }
               }
             },
-            "description" : "Pago aprobado; la orden queda PAID."
+            "description" : "Pago aprobado; la orden queda PAID.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3866,7 +5201,12 @@
                 }
               }
             },
-            "description" : "Cuerpo u orderId inválidos"
+            "description" : "Cuerpo u orderId inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3876,7 +5216,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3886,7 +5231,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -3896,7 +5246,12 @@
                 }
               }
             },
-            "description" : "La orden no existe o es de otro cliente"
+            "description" : "La orden no existe o es de otro cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -3906,7 +5261,12 @@
                 }
               }
             },
-            "description" : "payment-declined u order-status-conflict."
+            "description" : "payment-declined u order-status-conflict.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "503" : {
             "content" : {
@@ -3916,7 +5276,12 @@
                 }
               }
             },
-            "description" : "payment-gateway-unavailable."
+            "description" : "payment-gateway-unavailable.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Pagar la orden (US2)",
@@ -3935,6 +5300,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -3955,7 +5322,12 @@
                 }
               }
             },
-            "description" : "Orden cancelada; el stock vuelve."
+            "description" : "Orden cancelada; el stock vuelve.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -3965,7 +5337,12 @@
                 }
               }
             },
-            "description" : "Cuerpo u orderId inválidos"
+            "description" : "Cuerpo u orderId inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -3975,7 +5352,12 @@
                 }
               }
             },
-            "description" : "Sin token o token inválido"
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -3985,7 +5367,12 @@
                 }
               }
             },
-            "description" : "El usuario no es cliente"
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -3995,7 +5382,12 @@
                 }
               }
             },
-            "description" : "La orden no existe o es de otro cliente"
+            "description" : "La orden no existe o es de otro cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -4005,7 +5397,12 @@
                 }
               }
             },
-            "description" : "order-status-conflict."
+            "description" : "order-status-conflict.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Cancelar una orden propia pendiente (US4)",
@@ -4110,6 +5507,8 @@
             "format" : "int64",
             "exclusiveMinimum" : 0
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4120,7 +5519,12 @@
                 }
               }
             },
-            "description" : "Página de productos"
+            "description" : "Página de productos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4130,7 +5534,12 @@
                 }
               }
             },
-            "description" : "Parámetros inválidos"
+            "description" : "Parámetros inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -4149,6 +5558,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4159,7 +5570,12 @@
                 }
               }
             },
-            "description" : "Detalle del producto"
+            "description" : "Detalle del producto",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4169,7 +5585,12 @@
                 }
               }
             },
-            "description" : "Identificador con formato inválido"
+            "description" : "Identificador con formato inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -4179,7 +5600,12 @@
                 }
               }
             },
-            "description" : "Producto no encontrado"
+            "description" : "Producto no encontrado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -4210,6 +5636,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4220,7 +5648,12 @@
                 }
               }
             },
-            "description" : "Página de publishers"
+            "description" : "Página de publishers",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4230,7 +5663,12 @@
                 }
               }
             },
-            "description" : "Parámetros inválidos"
+            "description" : "Parámetros inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -4261,6 +5699,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4271,7 +5711,12 @@
                 }
               }
             },
-            "description" : "Página de series"
+            "description" : "Página de series",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4281,7 +5726,12 @@
                 }
               }
             },
-            "description" : "Parámetros inválidos"
+            "description" : "Parámetros inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -4300,6 +5750,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4310,7 +5762,12 @@
                 }
               }
             },
-            "description" : "Detalle de la serie"
+            "description" : "Detalle de la serie",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4320,7 +5777,12 @@
                 }
               }
             },
-            "description" : "Identificador con formato inválido"
+            "description" : "Identificador con formato inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -4330,7 +5792,12 @@
                 }
               }
             },
-            "description" : "Serie no encontrada"
+            "description" : "Serie no encontrada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -4369,6 +5836,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4379,7 +5848,12 @@
                 }
               }
             },
-            "description" : "Página de volúmenes"
+            "description" : "Página de volúmenes",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4389,7 +5863,12 @@
                 }
               }
             },
-            "description" : "Parámetros inválidos"
+            "description" : "Parámetros inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -4399,7 +5878,12 @@
                 }
               }
             },
-            "description" : "Serie no encontrada"
+            "description" : "Serie no encontrada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -4424,6 +5908,8 @@
             "maxItems" : 100,
             "minItems" : 0
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4437,7 +5923,12 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4447,7 +5938,12 @@
                 }
               }
             },
-            "description" : "productIds ausente, vacío, con más de 100 elementos o mal formado"
+            "description" : "productIds ausente, vacío, con más de 100 elementos o mal formado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -4458,6 +5954,9 @@
     "/api/v1/users/me" : {
       "get" : {
         "operationId" : "get_1",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -4467,7 +5966,12 @@
                 }
               }
             },
-            "description" : "Perfil sin datos sensibles."
+            "description" : "Perfil sin datos sensibles.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -4484,6 +5988,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           }
@@ -4494,6 +6001,9 @@
       "patch" : {
         "description" : "Campo ausente o null se conserva. `phone` vacío elimina el teléfono. Enviar `email`, `role` o `enabled` con cualquier valor no nulo produce 400 sin aplicar cambios.",
         "operationId" : "update_1",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4528,7 +6038,12 @@
                 }
               }
             },
-            "description" : "Perfil actualizado (o sin cambios)."
+            "description" : "Perfil actualizado (o sin cambios).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4538,7 +6053,12 @@
                 }
               }
             },
-            "description" : "Validación fallida, con un elemento en `errors` por campo."
+            "description" : "Validación fallida, con un elemento en `errors` por campo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -4555,6 +6075,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           }
@@ -4587,6 +6110,8 @@
             "maximum" : 100,
             "minimum" : 1
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4597,7 +6122,12 @@
                 }
               }
             },
-            "description" : "Página de direcciones."
+            "description" : "Página de direcciones.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4607,7 +6137,12 @@
                 }
               }
             },
-            "description" : "Validación fallida, con un elemento en `errors` por campo."
+            "description" : "Validación fallida, con un elemento en `errors` por campo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -4624,6 +6159,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           }
@@ -4634,6 +6172,9 @@
       "post" : {
         "description" : "La primera dirección queda predeterminada aunque `makeDefault` sea false.",
         "operationId" : "create",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4661,6 +6202,9 @@
                   "example" : "/api/v1/users/me/addresses/0b7f…"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -4672,7 +6216,12 @@
                 }
               }
             },
-            "description" : "Validación fallida, con un elemento en `errors` por campo."
+            "description" : "Validación fallida, con un elemento en `errors` por campo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -4689,6 +6238,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -4712,7 +6264,12 @@
                 }
               }
             },
-            "description" : "Límite de 10 direcciones alcanzado."
+            "description" : "Límite de 10 direcciones alcanzado.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Agregar una dirección",
@@ -4731,10 +6288,17 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "204" : {
-            "description" : "Eliminada."
+            "description" : "Eliminada.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4744,7 +6308,12 @@
                 }
               }
             },
-            "description" : "addressId mal formado."
+            "description" : "addressId mal formado.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -4761,6 +6330,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -4784,7 +6356,12 @@
                 }
               }
             },
-            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica)."
+            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Eliminar una dirección propia",
@@ -4800,6 +6377,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
           "200" : {
@@ -4810,7 +6389,12 @@
                 }
               }
             },
-            "description" : "Dirección."
+            "description" : "Dirección.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4820,7 +6404,12 @@
                 }
               }
             },
-            "description" : "addressId mal formado."
+            "description" : "addressId mal formado.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -4837,6 +6426,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -4860,7 +6452,12 @@
                 }
               }
             },
-            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica)."
+            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Consultar una dirección propia",
@@ -4877,6 +6474,8 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
         } ],
         "requestBody" : {
           "content" : {
@@ -4897,7 +6496,12 @@
                 }
               }
             },
-            "description" : "Dirección actualizada."
+            "description" : "Dirección actualizada.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4907,7 +6511,12 @@
                 }
               }
             },
-            "description" : "Validación fallida, con un elemento en `errors` por campo."
+            "description" : "Validación fallida, con un elemento en `errors` por campo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -4924,6 +6533,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -4947,7 +6559,12 @@
                 }
               }
             },
-            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica)."
+            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Editar una dirección propia (reemplazo completo)",
@@ -4957,6 +6574,9 @@
     "/api/v1/users/me/default-address" : {
       "put" : {
         "operationId" : "makeDefault",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4976,7 +6596,12 @@
                 }
               }
             },
-            "description" : "Nueva predeterminada (idempotente si ya lo era)."
+            "description" : "Nueva predeterminada (idempotente si ya lo era).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -4986,7 +6611,12 @@
                 }
               }
             },
-            "description" : "Validación fallida, con un elemento en `errors` por campo."
+            "description" : "Validación fallida, con un elemento en `errors` por campo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -5003,6 +6633,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -5026,7 +6659,12 @@
                 }
               }
             },
-            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica)."
+            "description" : "Dirección inexistente o de otro usuario (respuesta idéntica).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           }
         },
         "summary" : "Marcar la dirección predeterminada",
@@ -5037,6 +6675,9 @@
       "put" : {
         "description" : "Revoca todas las sesiones de renovación del usuario, incluida la actual. El token de acceso vigente sigue siendo válido hasta expirar (máx. 15 min).",
         "operationId" : "changePassword",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5049,7 +6690,12 @@
         },
         "responses" : {
           "204" : {
-            "description" : "Contraseña cambiada."
+            "description" : "Contraseña cambiada.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -5071,7 +6717,12 @@
                 }
               }
             },
-            "description" : "Validación (política 8-64 caracteres, campos vacíos), `same-password` (con errors[].field = newPassword) o `invalid-current-password` (suma al contador de bloqueo)."
+            "description" : "Validación (política 8-64 caracteres, campos vacíos), `same-password` (con errors[].field = newPassword) o `invalid-current-password` (suma al contador de bloqueo).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -5088,6 +6739,9 @@
                   "type" : "string"
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           },
@@ -5120,6 +6774,9 @@
                   "minimum" : 1
                 },
                 "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
               }
             }
           }
@@ -5130,6 +6787,28 @@
     }
   },
   "components" : {
+    "headers" : {
+      "RequestId" : {
+        "description" : "Identificador de correlación de la petición; presente en todas las respuestas.",
+        "schema" : {
+          "type" : "string",
+          "maxLength" : 64
+        }
+      }
+    },
+    "parameters" : {
+      "RequestId" : {
+        "description" : "Identificador de correlación opcional. Se reutiliza si es válido; si no, se genera uno.",
+        "in" : "header",
+        "name" : "X-Request-Id",
+        "required" : false,
+        "schema" : {
+          "type" : "string",
+          "maxLength" : 64,
+          "pattern" : "^[A-Za-z0-9._-]{1,64}$"
+        }
+      }
+    },
     "schemas" : {
       "AddCartItemRequest" : {
         "type" : "object",
@@ -6256,6 +7935,10 @@
           "properties" : {
             "type" : "object",
             "additionalProperties" : { }
+          },
+          "requestId" : {
+            "type" : "string",
+            "maxLength" : 64
           },
           "status" : {
             "type" : "integer",

@@ -2,6 +2,7 @@ package com.mangateca.api.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mangateca.api.ProblemDetailsAssertions;
 import com.mangateca.api.TestSecurityConfiguration;
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.identity.domain.UserRepository;
@@ -65,7 +66,8 @@ class AdminUserStatusIT {
     EntityExchangeResult<String> wrongPassword = identity.login(customer.email(), "wrong-" + customer.password());
     assertThat(blocked.getStatus().value()).isEqualTo(401);
     assertThat(blocked.getStatus()).isEqualTo(wrongPassword.getStatus());
-    assertThat(blocked.getResponseBody()).isEqualTo(wrongPassword.getResponseBody());
+    assertThat(ProblemDetailsAssertions.withoutRequestId(blocked.getResponseBody()))
+        .isEqualTo(ProblemDetailsAssertions.withoutRequestId(wrongPassword.getResponseBody()));
   }
 
   @Test

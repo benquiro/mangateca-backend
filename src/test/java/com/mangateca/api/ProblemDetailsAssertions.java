@@ -22,6 +22,16 @@ public final class ProblemDetailsAssertions {
 	}
 
 	/**
+	 * Devuelve el cuerpo sin {@code requestId} (distinto en cada peticion desde la feature 016) para
+	 * comparar dos Problem Details que deben ser indistinguibles en todo lo demas.
+	 */
+	public static String withoutRequestId(String body) {
+		tools.jackson.databind.node.ObjectNode node = (tools.jackson.databind.node.ObjectNode) MAPPER.readTree(body);
+		node.remove("requestId");
+		return node.toString();
+	}
+
+	/**
 	 * Comprueba Content-Type, type, title, status, detail e instance, y que no se filtre
 	 * informacion interna.
 	 * @param result respuesta con cuerpo String
