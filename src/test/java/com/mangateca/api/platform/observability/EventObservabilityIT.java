@@ -3,13 +3,16 @@ package com.mangateca.api.platform.observability;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,7 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,6 +31,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import com.mangateca.api.TestSecurityConfiguration;
 import com.mangateca.api.TestSecurityConfiguration.TestTokens;
 import com.mangateca.api.TestcontainersConfiguration;
+import com.mangateca.api.catalog.ProductCreated;
 import com.mangateca.api.identity.support.IdentityTestClient;
 import tools.jackson.databind.JsonNode;
 
@@ -59,16 +64,26 @@ class EventObservabilityIT {
 	private EventPublicationCleanupJob cleanupJob;
 
 	@Autowired
+	private ApplicationEventPublisher eventPublisher;
+
+	@Autowired
 	private com.mangateca.api.identity.domain.UserRepository userRepository;
 
 	@Autowired
 	private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
+	/** Oyente ficticio de las filas que este test inserta a mano; {@link #cleanUp()} las borra aunque falle. */
+	private static final String TEST_LISTENER = "event-observability-test-listener";
+
+	/** Tipo ficticio para los contadores de los tests de marca: ninguna publicacion real lo usa. */
+	private static final String PROBE_TYPE = "com.mangateca.api.platform.observability.WatermarkProbe";
 
 	@AfterEach
 	void cleanUp() {
 		FailingProductListener.ACTIVE.set(false);
 		this.jdbc.update("DELETE FROM event_publication WHERE completion_date IS NULL AND listener_id LIKE ?",
 				"%FailingProductListener%");
+		this.jdbc.update("DELETE FROM event_publication WHERE listener_id = ?", TEST_LISTENER);
 	}
 
 	private double count(String name, String type) {
@@ -96,9 +111,12 @@ class EventObservabilityIT {
 		support().createProduct(null);
 
 		assertThat(count("mangateca.events.published", "ProductCreated")).isEqualTo(published + 1);
+		// Una publicacion por oyente: el de inventario y FailingProductListener (importado e inactivo, completa).
+		int productCreatedListeners = 2;
 		await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
 			this.metrics.refresh();
-			assertThat(count("mangateca.events.completed", "ProductCreated")).isGreaterThanOrEqualTo(completed + 2);
+			assertThat(count("mangateca.events.completed", "ProductCreated"))
+				.isGreaterThanOrEqualTo(completed + productCreatedListeners);
 		});
 
 		double userPublished = count("mangateca.events.published", "UserRegistered");
@@ -165,16 +183,66 @@ class EventObservabilityIT {
 		assertThat(exists(pending)).isTrue();
 		this.metrics.refresh();
 		assertThat(count("mangateca.events.completed", "ProductCreated")).isGreaterThanOrEqualTo(completedBefore);
-		this.jdbc.update("DELETE FROM event_publication WHERE id IN (?, ?)", recent, pending);
+	}
+
+	@Test
+	@DisplayName("FR-023: un evento publicado en una transacción revertida no se cuenta como publicado")
+	void shouldNotCountEventPublishedInRolledBackTransaction() {
+		double published = count("mangateca.events.published", "ProductCreated");
+
+		this.transactionTemplate.executeWithoutResult(status -> {
+			this.eventPublisher.publishEvent(new ProductCreated(UUID.randomUUID(), Instant.now()));
+			status.setRollbackOnly();
+		});
+
+		assertThat(count("mangateca.events.published", "ProductCreated")).isEqualTo(published);
+	}
+
+	@Test
+	@DisplayName("FR-023: tras arrancar no se suman las publicaciones completadas antes del arranque")
+	void shouldNotReplayCompletionsFromBeforeStartup() {
+		insert(PROBE_TYPE, Instant.now().minusSeconds(120), Instant.now().minusSeconds(60));
+		insert(PROBE_TYPE, Instant.now().minusSeconds(60), Instant.now().minusSeconds(1));
+		MeterRegistry fresh = new SimpleMeterRegistry();
+
+		new EventPublicationMetrics(this.jdbcClient, fresh).refresh();
+
+		assertThat(fresh.find("mangateca.events.completed").tag("type", "WatermarkProbe").counter()).isNull();
+	}
+
+	@Test
+	@DisplayName("FR-023: una completada confirmada tarde con fecha anterior a la marca cuenta, y ninguna dos veces")
+	void shouldCountLateCompletionsExactlyOnce() {
+		MeterRegistry fresh = new SimpleMeterRegistry();
+		EventPublicationMetrics probe = new EventPublicationMetrics(this.jdbcClient, fresh);
+		Instant start = Instant.now();
+		insert(PROBE_TYPE, start, start.plusSeconds(2));
+		insert(PROBE_TYPE, start, start.plusSeconds(3));
+		probe.refresh();
+		assertThat(fresh.get("mangateca.events.completed").tag("type", "WatermarkProbe").counter().count())
+			.isEqualTo(2);
+
+		insert(PROBE_TYPE, start, start.plusSeconds(1));
+		probe.refresh();
+		probe.refresh();
+
+		assertThat(fresh.get("mangateca.events.completed").tag("type", "WatermarkProbe").counter().count())
+			.isEqualTo(3);
 	}
 
 	private UUID insert(String publicationDate, String completionDate) {
 		UUID id = UUID.randomUUID();
 		this.jdbc.update("INSERT INTO event_publication (id, listener_id, event_type, serialized_event, "
 				+ "publication_date, completion_date) VALUES (?, ?, ?, ?, " + publicationDate + ", "
-				+ ((completionDate == null) ? "NULL" : completionDate) + ")", id, "cleanup-test-listener",
+				+ ((completionDate == null) ? "NULL" : completionDate) + ")", id, TEST_LISTENER,
 				"com.mangateca.api.catalog.ProductCreated", "{}");
 		return id;
+	}
+
+	private void insert(String eventType, Instant publishedAt, Instant completedAt) {
+		this.jdbc.update("INSERT INTO event_publication (id, listener_id, event_type, serialized_event, "
+				+ "publication_date, completion_date) VALUES (?, ?, ?, ?, ?, ?)", UUID.randomUUID(), TEST_LISTENER,
+				eventType, "{}", Timestamp.from(publishedAt), Timestamp.from(completedAt));
 	}
 
 	private boolean exists(UUID id) {

@@ -27,6 +27,7 @@ class EventPublicationCleanupJob {
 
 	@Scheduled(cron = "0 15 3 * * *")
 	public void run() {
+		// El API de Modulith devuelve void: el log no puede decir cuantas filas borro (T041 pedia el numero).
 		this.completed.deletePublicationsOlderThan(this.properties.events().retention());
 		log.info("Limpieza de publicaciones de eventos completadas terminada (retención {})",
 				this.properties.events().retention());

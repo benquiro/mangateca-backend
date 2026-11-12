@@ -1,11 +1,15 @@
 package com.mangateca.api.order.application;
 
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.PaymentAttemptResult;
@@ -13,51 +17,64 @@ import com.mangateca.api.order.domain.PaymentAttemptResult;
 /**
  * Metricas de negocio de las ordenes (feature 016). Las series se registran a 0 al arrancar y los tags salen
  * solo de enums (nunca datos personales). Una sola clase porque cuatro servicios cancelan con tres motivos.
+ * Dentro de una transaccion cada contador sube solo tras el commit: una orden revertida no se cuenta.
  */
 @Component
 class OrderMetrics {
 
-	private final Counter created;
+	/**
+	 * Se llama {@code placed} y no {@code created} a proposito: el cliente de Prometheus quita el sufijo
+	 * reservado {@code _created} y la serie exportada perderia su nombre.
+	 */
+	private final Counter placed;
 
-	private final Counter approved;
+	private final Map<PaymentAttemptResult, Counter> payments = new EnumMap<>(PaymentAttemptResult.class);
 
-	private final Counter declined;
-
-	private final Counter[] cancelled;
+	private final Map<CancellationReason, Counter> cancelled = new EnumMap<>(CancellationReason.class);
 
 	OrderMetrics(MeterRegistry registry) {
-		this.created = Counter.builder("mangateca.orders.placed")
+		this.placed = Counter.builder("mangateca.orders.placed")
 			.description("Ordenes creadas desde un carrito")
 			.register(registry);
-		this.approved = payments(registry, PaymentAttemptResult.APPROVED);
-		this.declined = payments(registry, PaymentAttemptResult.DECLINED);
-		CancellationReason[] reasons = CancellationReason.values();
-		this.cancelled = new Counter[reasons.length];
-		for (CancellationReason reason : reasons) {
-			this.cancelled[reason.ordinal()] = Counter.builder("mangateca.orders.cancelled")
+		for (PaymentAttemptResult result : PaymentAttemptResult.values()) {
+			this.payments.put(result, Counter.builder("mangateca.payments")
+				.description("Intentos de pago, por resultado")
+				.tag("outcome", result.name().toLowerCase(Locale.ROOT))
+				.register(registry));
+		}
+		for (CancellationReason reason : CancellationReason.values()) {
+			this.cancelled.put(reason, Counter.builder("mangateca.orders.cancelled")
 				.description("Ordenes canceladas, por motivo")
 				.tag("reason", reason.name().toLowerCase(Locale.ROOT))
-				.register(registry);
+				.register(registry));
 		}
 	}
 
-	private static Counter payments(MeterRegistry registry, PaymentAttemptResult result) {
-		return Counter.builder("mangateca.payments")
-			.description("Intentos de pago, por resultado")
-			.tag("outcome", result.name().toLowerCase(Locale.ROOT))
-			.register(registry);
-	}
-
-	void orderCreated() {
-		this.created.increment();
+	void orderPlaced() {
+		incrementAfterCommit(this.placed);
 	}
 
 	void payment(PaymentAttemptResult result) {
-		(result == PaymentAttemptResult.APPROVED ? this.approved : this.declined).increment();
+		incrementAfterCommit(this.payments.get(result));
 	}
 
 	void cancelled(CancellationReason reason) {
-		this.cancelled[reason.ordinal()].increment();
+		incrementAfterCommit(this.cancelled.get(reason));
+	}
+
+	private static void incrementAfterCommit(Counter counter) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			counter.increment();
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
+			@Override
+			public void afterCommit() {
+				counter.increment();
+			}
+
+		});
 	}
 
 }

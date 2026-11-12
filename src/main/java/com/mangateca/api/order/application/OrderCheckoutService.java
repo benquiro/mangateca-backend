@@ -116,7 +116,7 @@ public class OrderCheckoutService {
 		Order order = Order.place(orderId, command.customerId(), command.customerEmail(), command.address(), lines,
 				clock.instant());
 		orderRepository.save(order);
-		metrics.orderCreated();
+		metrics.orderPlaced();
 		return OrderDetail.of(order);
 	}
 

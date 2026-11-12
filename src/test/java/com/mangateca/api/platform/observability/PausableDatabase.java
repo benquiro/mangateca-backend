@@ -4,7 +4,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
+
+import com.mangateca.api.TestcontainersConfiguration;
 
 /**
  * Contenedor propio para poder pausarlo sin afectar al compartido por el resto de los IT. Es una
@@ -16,7 +17,7 @@ class PausableDatabase {
 	@Bean
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
-		return new PostgreSQLContainer(DockerImageName.parse("postgres:18"));
+		return new PostgreSQLContainer(TestcontainersConfiguration.POSTGRES_IMAGE);
 	}
 
 }

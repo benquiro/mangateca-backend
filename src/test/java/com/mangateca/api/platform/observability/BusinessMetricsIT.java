@@ -1,11 +1,14 @@
 package com.mangateca.api.platform.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -114,12 +117,12 @@ class BusinessMetricsIT {
 
 	private UUID pendingOrder(UUID product, int quantity, long price) {
 		return this.orders.order(this.customerId, EMAIL, OrderStatus.PENDING_PAYMENT, this.clock.instant(),
-				java.util.Map.of(product, quantity), java.util.Map.of(product, price));
+				Map.of(product, quantity), Map.of(product, price));
 	}
 
 	@Test
-	@DisplayName("US3-1 / FR-018: al arrancar existen con valor 0 las series de cada outcome y cada reason")
-	void shouldRegisterSeriesAtStartup() {
+	@DisplayName("US3-1 / FR-018: el contexto registra las series de cada outcome y cada reason (su valor 0 lo fija OrderMetricsTests)")
+	void shouldRegisterSeriesInContext() {
 		for (String outcome : new String[] { "approved", "declined" }) {
 			assertThat(this.registry.find("mangateca.payments").tag("outcome", outcome).counter()).isNotNull();
 		}
@@ -133,12 +136,12 @@ class BusinessMetricsIT {
 	}
 
 	@Test
-	@DisplayName("US3-2: crear una orden y pagarla suma orders.created y payments{approved}")
+	@DisplayName("US3-2: crear una orden y pagarla suma orders.placed y payments{approved}")
 	void shouldCountCreatedOrderAndApprovedPayment() {
 		UUID product = published(1000, 5);
 		UUID cartId = this.carts.cart(this.customerId);
 		this.carts.line(cartId, product, 2, 1);
-		double created = count("mangateca.orders.placed");
+		double placedBefore = count("mangateca.orders.placed");
 		double approved = count("mangateca.payments", "outcome", "approved");
 
 		EntityExchangeResult<String> placed = this.client.place(2000, OrderClient.validAddress(), this.token);
@@ -147,7 +150,7 @@ class BusinessMetricsIT {
 
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		assertThat(paid.getStatus().value()).isEqualTo(200);
-		assertThat(count("mangateca.orders.placed")).isEqualTo(created + 1);
+		assertThat(count("mangateca.orders.placed")).isEqualTo(placedBefore + 1);
 		assertThat(count("mangateca.payments", "outcome", "approved")).isEqualTo(approved + 1);
 	}
 
@@ -189,6 +192,30 @@ class BusinessMetricsIT {
 	}
 
 	@Test
+	@DisplayName("US3-4: una orden vencida que el cliente cancela, paga o el administrador transiciona cuenta como expired")
+	void shouldCountExpiredWhenOverdueOrderIsTouched() {
+		UUID toCancel = pendingOrder(published(1000, 5), 1, 1000);
+		UUID toPay = pendingOrder(published(1000, 5), 1, 1000);
+		UUID toTransition = pendingOrder(published(1000, 5), 1, 1000);
+		this.clock.advance(Duration.ofMinutes(31));
+		double expired = count("mangateca.orders.cancelled", "reason", "expired");
+		double customer = count("mangateca.orders.cancelled", "reason", "customer");
+		double admin = count("mangateca.orders.cancelled", "reason", "admin");
+
+		assertThat(this.client.cancel(toCancel, this.token).getStatus().value()).isEqualTo(409);
+		assertThat(this.client.pay(toPay, "tok_visa", this.token).getStatus().value()).isEqualTo(409);
+		assertThat(this.client.adminCancel(toTransition, "PENDING_PAYMENT", "nota", this.adminToken).getStatus()
+			.value()).isEqualTo(409);
+
+		for (UUID order : new UUID[] { toCancel, toPay, toTransition }) {
+			assertThat(this.orders.status(order)).as("la cancelacion por vencimiento se confirma").isEqualTo("CANCELLED");
+		}
+		assertThat(count("mangateca.orders.cancelled", "reason", "expired")).isEqualTo(expired + 3);
+		assertThat(count("mangateca.orders.cancelled", "reason", "customer")).isEqualTo(customer);
+		assertThat(count("mangateca.orders.cancelled", "reason", "admin")).isEqualTo(admin);
+	}
+
+	@Test
 	@DisplayName("US3-5: los inicios fallidos y el bloqueo de cuenta se cuentan, el bloqueo exactamente una vez")
 	void shouldCountLoginFailuresAndLockoutOnce() {
 		IdentityTestClient identity = new IdentityTestClient(this.restClient, this.userRepository,
@@ -206,35 +233,46 @@ class BusinessMetricsIT {
 	@Test
 	@DisplayName("US3-1 / FR-017: las rutas se agrupan por plantilla y las inexistentes comparten una sola serie")
 	void shouldBoundHttpMetricCardinality() {
+		// Registro compartido por los IT del contexto: se compara antes y despues para aislar estas peticiones.
+		Map<String, Long> before = requestCounts();
 		for (int i = 0; i < 3; i++) {
 			this.restClient.get().uri("/api/v1/products/" + UUID.randomUUID()).exchange().returnResult(String.class);
 		}
-		this.restClient.get().uri("/api/v1/nope/1").exchange().returnResult(String.class);
-		this.restClient.get().uri("/api/v1/otra/2").exchange().returnResult(String.class);
+		this.restClient.get().uri("/api/v1/nope/" + UUID.randomUUID()).exchange().returnResult(String.class);
+		this.restClient.get().uri("/api/v1/otra/" + UUID.randomUUID()).exchange().returnResult(String.class);
 
+		await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+			Map<String, Long> grown = grownSince(before, requestCounts());
+			assertThat(grown).as("los tres ids de producto caen en su plantilla")
+				.containsEntry("404 /api/v1/products/{id}", 3L);
+			assertThat(grown).as("las dos rutas inexistentes caen en una sola serie, fuera de la plantilla")
+				.hasSize(2)
+				.containsValue(2L);
+		});
 		List<String> uris = this.registry.find("http.server.requests")
 			.timers()
 			.stream()
 			.map(timer -> timer.getId().getTag("uri"))
 			.toList();
-		assertThat(uris.stream().filter("/api/v1/products/{id}"::equals).count())
-			.as("series de la plantilla (una por combinacion de estado)")
-			.isGreaterThanOrEqualTo(1);
 		assertThat(uris).noneMatch(uri -> uri != null && (uri.contains("nope") || uri.contains("otra")));
 		assertThat(uris).noneMatch(uri -> uri != null && uri.matches(".*[0-9a-f]{8}-[0-9a-f]{4}-.*"));
-		List<String> unmatched = this.registry.find("http.server.requests")
-			.tag("status", "404")
+	}
+
+	private static Map<String, Long> grownSince(Map<String, Long> before, Map<String, Long> after) {
+		return after.entrySet()
+			.stream()
+			.filter(entry -> entry.getValue() > before.getOrDefault(entry.getKey(), 0L))
+			.collect(Collectors.toMap(Map.Entry::getKey,
+					entry -> entry.getValue() - before.getOrDefault(entry.getKey(), 0L)));
+	}
+
+	/** Peticiones por serie, con clave {@code "<status> <uri>"}. */
+	private Map<String, Long> requestCounts() {
+		return this.registry.find("http.server.requests")
 			.timers()
 			.stream()
-			.map(Timer::getId)
-			.map(id -> id.getTag("uri"))
-			// El registro es compartido por todos los IT del contexto: solo cuentan las etiquetas que no son una
-			// plantilla de ruta conocida (las rutas sin coincidencia deben colapsar en una sola).
-			.filter(uri -> uri != null && !uri.contains("{") && !uri.startsWith("/api/v1/") || "UNKNOWN".equals(uri)
-					|| "NOT_FOUND".equals(uri) || "/**".equals(uri))
-			.distinct()
-			.toList();
-		assertThat(unmatched).hasSizeLessThanOrEqualTo(1);
+			.collect(Collectors.toMap(timer -> timer.getId().getTag("status") + " " + timer.getId().getTag("uri"),
+					Timer::count, Long::sum));
 	}
 
 }

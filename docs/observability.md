@@ -53,7 +53,13 @@ para decidir si enviar tráfico. Las publicaciones de eventos pendientes **no** 
 El endpoint exige HTTP Basic con la credencial del recolector (Constitución V, v6.0.0). La contraseña se
 aporta con la variable de entorno `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` y **nunca se versiona**; el
 usuario por defecto es `metrics` (`mangateca.observability.metrics.username`). Sin contraseña el endpoint
-se niega a todos. Un JWT no autentica aquí y esta credencial no autentica en `/api/v1/**`.
+se niega a todos y el arranque deja un WARN que lo dice. Un JWT no autentica aquí y esta credencial no
+autentica en `/api/v1/**`.
+
+La contraseña **MUST** ser un secreto aleatorio de alta entropía (p. ej. `openssl rand -base64 32`): se
+compara en tiempo constante con su SHA-256, sin el hash lento de las contraseñas de usuario, para que cada
+*scrape* sea barato; la resistencia a la adivinación la da su longitud. Si el endpoint queda expuesto
+fuera de la red interna, conviene limitarlo también por red.
 
 ```bash
 curl -u "metrics:$MANGATECA_OBSERVABILITY_METRICS_PASSWORD" http://localhost:8080/actuator/prometheus
@@ -69,11 +75,15 @@ curl -u "metrics:$MANGATECA_OBSERVABILITY_METRICS_PASSWORD" http://localhost:808
 | `mangateca_auth_login_failures_total` | — | Inicios de sesión fallidos |
 | `mangateca_auth_lockouts_total` | — | Cuentas bloqueadas por intentos fallidos |
 | `mangateca_events_published_total` | `type` (nombre simple) | Eventos de dominio publicados |
-| `mangateca_events_completed_total` | `type` | Publicaciones completadas |
+| `mangateca_events_completed_total` | `type` | Publicaciones completadas desde el arranque |
 | `mangateca_events_pending` | — | Publicaciones sin completar |
 | `mangateca_events_pending_oldest_age_seconds` | — | Antigüedad de la más vieja pendiente |
 
 Los tags salen solo de enumeraciones y plantillas de ruta: nunca correos, ids ni datos personales.
+
+Los contadores de órdenes, pagos y eventos publicados suben solo cuando su transacción se confirma: una
+operación revertida no cuenta. `mangateca_events_completed_total` y `mangateca_events_published_total`
+empiezan en 0 en cada arranque y no suman el histórico de la tabla.
 
 > El contador de órdenes se llama `placed` y no `created`: el cliente Prometheus elimina el sufijo
 > reservado `_created` y la serie se exportaría como `mangateca_orders_total`.
@@ -84,9 +94,14 @@ Los tags salen solo de enumeraciones y plantillas de ruta: nunca correos, ids ni
   *scrapes* no consultan la BD). Una publicación pendiente indica que un oyente falló.
 - **Fallo de un oyente**: una única línea ERROR con `eventType`, `module`, `exceptionClass` y el
   `requestId` de origen, sin contenido del evento ni mensaje de la excepción (con `DEBUG` se añade la traza).
+  Cualquier otro método `@Async` que falle deja una línea ERROR «Fallo en la tarea asíncrona» con `task`
+  (clase y método) en lugar de `eventType`, con la misma política.
 - **Reinicio**: las publicaciones pendientes se republican al arrancar
   (`spring.modulith.events.republish-outstanding-events-on-restart`). Pensado para **una sola instancia**.
   Una publicación reprocesada recibe un `requestId` nuevo, no el de la petición original.
+  **Antes del primer despliegue** con este ajuste, revisar las pendientes viejas
+  (`SELECT listener_id, event_type, publication_date FROM event_publication WHERE completion_date IS NULL`):
+  todas se reprocesarán al arrancar, así que su oyente debe ser idempotente o la fila debe borrarse a mano.
 - **Limpieza**: cada día a las 03:15 se borran las publicaciones **completadas** con más de 7 días
   (`mangateca.observability.events.retention`, `P7D` por defecto). Las pendientes nunca se borran.
 

@@ -87,7 +87,9 @@ public class AuthenticationService {
     if (!passwordEncoder.matches(password, user.getPasswordHash())) {
       user.registerFailedLogin(now);
       loginFailures.increment();
-      // la cuenta no estaba bloqueada (la rama anterior ya habria salido): si ahora lo esta, este fallo la bloquea
+      // Una cuenta bloqueada nunca llega aqui (sale en la primera rama con el mismo `now`), asi que si
+      // ahora esta bloqueada es este fallo el que la bloqueo: se cuenta una vez por bloqueo.
+      // Lo fija AuthenticationServiceTests#shouldCountLockoutOnlyOnceWhenLockedAccountKeepsFailing.
       if (user.isLocked(now)) {
         lockouts.increment();
       }
