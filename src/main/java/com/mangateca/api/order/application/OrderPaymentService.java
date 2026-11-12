@@ -35,12 +35,15 @@ public class OrderPaymentService {
 
 	private final Clock clock;
 
+	private final OrderMetrics metrics;
+
 	public OrderPaymentService(OrderRepository orderRepository, InventoryReservations inventoryReservations,
-			PaymentGateway gateway, Clock clock) {
+			PaymentGateway gateway, Clock clock, OrderMetrics metrics) {
 		this.orderRepository = orderRepository;
 		this.inventoryReservations = inventoryReservations;
 		this.gateway = gateway;
 		this.clock = clock;
+		this.metrics = metrics;
 	}
 
 	/**
@@ -58,6 +61,7 @@ public class OrderPaymentService {
 		if (order.isPaymentOverdue(now)) {
 			order.cancel(CancellationReason.EXPIRED, now);
 			inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+			metrics.cancelled(CancellationReason.EXPIRED);
 			throw new OrderStatusConflictException();
 		}
 		if (order.getStatus() != OrderStatus.PENDING_PAYMENT) {
@@ -68,11 +72,15 @@ public class OrderPaymentService {
 		Instant attemptedAt = clock.instant();
 		try {
 			switch (result) {
-				case PaymentResult.Approved approved -> order.recordPayment(PaymentAttempt
-					.of(PaymentAttemptResult.APPROVED, order.getTotal(), approved.reference(), attemptedAt));
+				case PaymentResult.Approved approved -> {
+					order.recordPayment(PaymentAttempt.of(PaymentAttemptResult.APPROVED, order.getTotal(),
+							approved.reference(), attemptedAt));
+					metrics.payment(PaymentAttemptResult.APPROVED);
+				}
 				case PaymentResult.Declined declined -> {
 					order.recordPayment(PaymentAttempt.of(PaymentAttemptResult.DECLINED, order.getTotal(),
 							declined.reference(), attemptedAt));
+					metrics.payment(PaymentAttemptResult.DECLINED);
 					throw new PaymentDeclinedException();
 				}
 			}

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.mangateca.api.ProblemDetailsAssertions;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -132,8 +133,9 @@ class OrderSecurityIT {
 		assertThat(nonexistent.getStatus().value()).isEqualTo(404);
 		assertThat(foreign.getResponseHeaders().getContentType()).isNotNull()
 			.satisfies(type -> assertThat(type.isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)).isTrue());
-		assertThat(String.valueOf(foreign.getResponseBody()).replace(orderOfA.toString(), missing.toString()))
-			.isEqualTo(nonexistent.getResponseBody());
+		assertThat(ProblemDetailsAssertions
+			.withoutRequestId(String.valueOf(foreign.getResponseBody()).replace(orderOfA.toString(), missing.toString())))
+			.isEqualTo(ProblemDetailsAssertions.withoutRequestId(nonexistent.getResponseBody()));
 		assertThat(this.orders.status(orderOfA)).isEqualTo("PENDING_PAYMENT");
 		assertThat(this.orders.cancellationReason(orderOfA)).isNull();
 		assertThat(this.orders.attempts(orderOfA)).isEmpty();

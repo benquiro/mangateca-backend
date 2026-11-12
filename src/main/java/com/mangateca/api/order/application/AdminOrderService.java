@@ -44,12 +44,15 @@ public class AdminOrderService {
 
 	private final Clock clock;
 
+	private final OrderMetrics metrics;
+
 	public AdminOrderService(OrderRepository orderRepository, PaymentGateway paymentGateway,
-			InventoryReservations inventoryReservations, Clock clock) {
+			InventoryReservations inventoryReservations, Clock clock, OrderMetrics metrics) {
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
 		this.inventoryReservations = inventoryReservations;
 		this.clock = clock;
+		this.metrics = metrics;
 	}
 
 	/**
@@ -100,6 +103,7 @@ public class AdminOrderService {
 		if (order.isPaymentOverdue(now)) {
 			order.cancel(CancellationReason.EXPIRED, now);
 			inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+			metrics.cancelled(CancellationReason.EXPIRED);
 			throw new OrderStatusConflictException();
 		}
 		if (order.getStatus() != command.expectedStatus()) {
@@ -119,6 +123,7 @@ public class AdminOrderService {
 			throw new OrderStatusConflictException();
 		}
 		inventoryReservations.release(order.getId(), order.quantitiesByProduct());
+		metrics.cancelled(CancellationReason.ADMIN);
 		return OrderDetail.of(order);
 	}
 
