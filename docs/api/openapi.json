@@ -18,6 +18,153 @@
     "name" : "Auth"
   } ],
   "paths" : {
+    "/api/v1/admin/audit-entries" : {
+      "get" : {
+        "description" : "Filtros opcionales y combinables (todos deben cumplirse). Orden fijo: `occurredAt` descendente y, a igual instante, `id` descendente. Un filtro sin coincidencias devuelve una página vacía.",
+        "operationId" : "adminListAuditEntries",
+        "parameters" : [ {
+          "description" : "Tipo de cambio. Valor desconocido => 400.",
+          "in" : "query",
+          "name" : "changeType",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
+          }
+        }, {
+          "description" : "Administrador autor.",
+          "in" : "query",
+          "name" : "actorId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Tipo de recurso. Exige `resourceId`.",
+          "in" : "query",
+          "name" : "resourceType",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PRODUCT", "ORDER", "ACCOUNT" ]
+          }
+        }, {
+          "description" : "Identificador del recurso. Exige `resourceType`.",
+          "in" : "query",
+          "name" : "resourceId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Desde, inclusivo (ISO-8601 con zona).",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        }, {
+          "description" : "Hasta, exclusivo (ISO-8601 con zona).",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000000,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdminAuditEntryResponse"
+                }
+              }
+            },
+            "description" : "Página de entradas.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Parámetro inválido o filtro incoherente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Listar y filtrar entradas de auditoría",
+        "tags" : [ "Admin Audit" ]
+      }
+    },
     "/api/v1/admin/authors" : {
       "get" : {
         "operationId" : "adminListAuthors",
@@ -6810,6 +6957,19 @@
       }
     },
     "schemas" : {
+      "Actor" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "email", "id" ]
+      },
       "AddCartItemRequest" : {
         "type" : "object",
         "description" : "Producto y unidades a agregar",
@@ -6924,6 +7084,49 @@
           }
         },
         "required" : [ "commune", "complement", "createdAt", "id", "isDefault", "phone", "postalCode", "recipient", "region", "street", "updatedAt" ]
+      },
+      "AdminAuditEntryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "actor" : {
+            "$ref" : "#/components/schemas/Actor"
+          },
+          "changeType" : {
+            "type" : "string",
+            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "newValue" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "description" : "Solo en ajustes de stock y cambios de estado de orden."
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "previousValue" : {
+            "type" : [ "string", "null" ],
+            "description" : "Nulo solo en el precio inicial de un producto."
+          },
+          "reason" : {
+            "type" : [ "string", "null" ],
+            "description" : "Solo en ajustes de stock: RESTOCK, CORRECTION o LOSS."
+          },
+          "refundReference" : {
+            "type" : [ "string", "null" ],
+            "description" : "Solo en cancelaciones de órdenes pagadas."
+          },
+          "resource" : {
+            "$ref" : "#/components/schemas/Resource"
+          }
+        },
+        "required" : [ "actor", "changeType", "id", "newValue", "occurredAt", "resource" ]
       },
       "AdminGenreRequest" : {
         "type" : "object",
@@ -7748,6 +7951,20 @@
           }
         }
       },
+      "PageResponseAdminAuditEntryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminAuditEntryResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        }
+      },
       "PageResponseAdminOrderSummaryResponse" : {
         "type" : "object",
         "properties" : {
@@ -8132,6 +8349,20 @@
           }
         },
         "required" : [ "displayName", "email", "password" ]
+      },
+      "Resource" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "PRODUCT", "ORDER", "ACCOUNT" ]
+          }
+        },
+        "required" : [ "id", "type" ]
       },
       "SeriesResponse" : {
         "type" : "object",
