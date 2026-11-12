@@ -51,6 +51,12 @@ para no cortar consultas ni migraciones largas, así que si la BD se cuelga con 
 mientras la sonda usa una conexión recién validada, esa sonda puede tardar más; el orquestador debe darle a
 `readiness` un timeout propio (p. ej. 5 s), que cuenta como fallo.
 
+**Compromiso aceptado**: esos 5 s valen para toda la aplicación, no solo para la sonda (el valor por defecto
+de Hikari es 30 s). Si el pool está agotado más de 5 s, una petición falla en lugar de esperar; y al arrancar
+con la BD aún levantándose, la aplicación se rinde antes. Si un despliegue lo necesita, se puede subir con
+`SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT` sin tocar el código. `DatasourceTimeoutConfigTests` comprueba
+que `application.yaml` carga estos valores.
+
 Son anónimas y no muestran detalles. Un orquestador usa `liveness` para decidir reinicios y `readiness`
 para decidir si enviar tráfico. Las publicaciones de eventos pendientes **no** afectan a la salud.
 

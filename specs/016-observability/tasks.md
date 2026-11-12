@@ -592,7 +592,7 @@ entidades, estados ni migraciones nuevas, no cambia.
 - [X] T053 [DOC] `docs/observability.md`: revisar pendientes antes del primer despliegue con
   republicación, semántica de `mangateca.events.completed` (desde el arranque), entropía de la
   contraseña del recolector. — R1-republish-replay, R2-completed-counter-semantics
-- [X] T054 Decidido (el usuario delegó la decisión): Hikari `connection-timeout` 5 s, `validation-timeout` 2 s y `cancelSignalTimeout` 2 en producción, sin `socketTimeout` (cortaría consultas y migraciones largas); límite documentado en `docs/observability.md` §3. Antes: límites de BD en producción para que readiness caiga en ≤ 10 s
+- [X] T054 Decidido (el usuario delegó la decisión): Hikari `connection-timeout` 5 s, `validation-timeout` 2 s y `cancelSignalTimeout` 2 en producción, sin `socketTimeout` (cortaría consultas y migraciones largas); límite y compromiso (5 s global) documentados en `docs/observability.md` §3; `DatasourceTimeoutConfigTests` comprueba que `application.yaml` los carga. Antes: límites de BD en producción para que readiness caiga en ≤ 10 s
   (hoy solo el test los fija). — R4-readiness-timeout-test-only, R3-socket-timeout-whole-context
 
 ---
