@@ -71,6 +71,19 @@ class DomainEventCounterTests {
 	}
 
 	@Test
+	@DisplayName("Un evento publicado en una transaccion revertida no cuenta")
+	void shouldNotCountRolledBackTransaction() {
+		TransactionSynchronizationManager.initSynchronization();
+
+		this.counter.on(event());
+		List<TransactionSynchronization> current = TransactionSynchronizationManager.getSynchronizations();
+		TransactionSynchronizationManager.clearSynchronization();
+		current.forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+		assertThat(published()).isZero();
+	}
+
+	@Test
 	@DisplayName("Los objetos que no son eventos de dominio de la aplicacion no cuentan")
 	void shouldIgnoreNonDomainEvents() {
 		this.counter.on("texto");
