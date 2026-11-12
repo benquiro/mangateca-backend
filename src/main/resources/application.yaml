@@ -1,6 +1,14 @@
 spring:
   application:
     name: api
+  datasource:
+    hikari:
+      # Readiness (SC-003): con la BD colgada, pedir y validar una conexion falla en segundos y no a los 30 s
+      # por defecto. Sin socketTimeout a proposito: cortaria consultas y migraciones largas legitimas.
+      connection-timeout: 5000
+      validation-timeout: 2000
+      data-source-properties:
+        cancelSignalTimeout: 2
   jpa:
     hibernate:
       ddl-auto: validate

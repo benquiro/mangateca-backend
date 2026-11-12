@@ -45,6 +45,12 @@ tokens, contenido de eventos ni mensajes de excepciones de oyentes.
 | `/actuator/health/readiness` | Estado de disponibilidad y base de datos | 200 `UP`; 503 si la BD no responde. Se recupera sola al volver la BD |
 | `/actuator/info` | Versión y commit | `build.version`, `git.commit.id`, `git.branch`, `git.commit.time` |
 
+Con la base de datos caída o colgada, `readiness` pasa a 503 en pocos segundos: el pool espera 5 s por una
+conexión y 2 s por su validación (`spring.datasource.hikari.*`). **Límite conocido**: no hay `socketTimeout`
+para no cortar consultas ni migraciones largas, así que si la BD se cuelga con la conexión abierta justo
+mientras la sonda usa una conexión recién validada, esa sonda puede tardar más; el orquestador debe darle a
+`readiness` un timeout propio (p. ej. 5 s), que cuenta como fallo.
+
 Son anónimas y no muestran detalles. Un orquestador usa `liveness` para decidir reinicios y `readiness`
 para decidir si enviar tráfico. Las publicaciones de eventos pendientes **no** afectan a la salud.
 
