@@ -138,10 +138,15 @@ excepciones.
 con la aplicación; se levantan aparte y no hace falta instalar nada salvo Docker.
 
 ```bash
-export MANGATECA_OBSERVABILITY_METRICS_PASSWORD="$(openssl rand -base64 32)"  # la misma en ambas terminales
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev                         # terminal 1
-docker compose --profile observability up -d                                  # terminal 2
+# Una sola vez, en ~/.zshrc o en cada terminal: aplicación y Prometheus deben ver el mismo valor
+export MANGATECA_OBSERVABILITY_METRICS_PASSWORD='mangateca-local'
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev     # terminal 1
+docker compose --profile observability up -d              # terminal 2
 ```
+
+En local basta cualquier valor no vacío. No generes uno aleatorio por terminal (`openssl rand` en cada una):
+serían dos contraseñas distintas y Prometheus recibiría 401. Fuera de tu máquina usa un secreto largo y
+aleatorio (§4).
 
 | Herramienta | URL | Qué hace |
 |---|---|---|
