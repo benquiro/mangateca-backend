@@ -51,6 +51,7 @@ Fuera de dev, la configuración llega por variables de entorno:
 - **Semilla local**: en `dev` se cargan al arrancar datos de demostración (catálogo, cuentas, órdenes,
   inventario y carritos). Cuentas, escenarios y cómo restablecerlos: [`docs/seed-data.md`](docs/seed-data.md)
   (contraseña común `Mangateca2026!`; reiniciar desde cero con `docker compose down -v`).
+- **Observabilidad**: trazado por `X-Request-Id`, sondas de salud, métricas y eventos: [`docs/observability.md`](docs/observability.md).
 - **Contrato**: [`docs/api/openapi.json`](docs/api/openapi.json) es la copia versionada de `/v3/api-docs`.
   `OpenApiContractIT` falla si el documento publicado se desvía. Tras cambiar la API, regenerar con:
 

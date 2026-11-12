@@ -55,6 +55,11 @@ public class ObservabilityConfiguration {
 		return new ScheduledTaskCorrelationHandler();
 	}
 
+	@Bean
+	EventListenerFailureLogger eventListenerFailureLogger() {
+		return new EventListenerFailureLogger();
+	}
+
 	/**
 	 * Habilita {@code @Scheduled} para las tareas de observabilidad. Coexiste con el
 	 * {@code @EnableScheduling} de las ordenes.

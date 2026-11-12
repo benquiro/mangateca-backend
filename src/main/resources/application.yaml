@@ -26,6 +26,8 @@ spring:
       jdbc:
         schema-initialization:
           enabled: false
+      republish-outstanding-events-on-restart: true
+      completion-mode: update
 
 mangateca:
   identity:
@@ -79,6 +81,9 @@ management:
 
 logging:
   level:
+    # Su linea INFO de "Failure during event processing" incluye el mensaje de la excepcion del oyente,
+    # que puede llevar datos personales (FR-025). El fallo se registra sin contenido en EventListenerFailureLogger.
+    org.springframework.modulith.events.support.CompletionRegisteringAdvisor: WARN
     # Hibernate registra el "Detail: Key (lower(email::text))=(...)" de PostgreSQL al violar
     # users_email_lower_uk, exponiendo el correo en claro (FR-002, R14). Se silencia ese logger.
     org.hibernate.orm.jdbc.error: "OFF"
