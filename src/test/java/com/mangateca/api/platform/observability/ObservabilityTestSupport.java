@@ -34,7 +34,7 @@ final class ObservabilityTestSupport {
 	}
 
 	String adminToken() {
-		return this.tokens.token("admin-1", List.of("ADMIN"));
+		return this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com");
 	}
 
 	/** Crea un producto por la API de administracion con el {@code X-Request-Id} dado (si no es null). */

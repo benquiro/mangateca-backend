@@ -159,7 +159,8 @@ public class AdminUserController {
       @PathVariable UUID userId,
       @Valid @RequestBody AdminUserStatusRequest request) {
     return mapper.toDetailResponse(
-        service.changeStatus(CurrentUser.id(jwt), userId, request.target()));
+        service.changeStatus(
+            CurrentUser.id(jwt), CurrentUser.email(jwt), userId, request.target()));
   }
 
   @PutMapping("/{userId}/role")
@@ -212,6 +213,7 @@ public class AdminUserController {
       @PathVariable UUID userId,
       @Valid @RequestBody AdminUserRoleRequest request) {
     return mapper.toDetailResponse(
-        service.changeRole(CurrentUser.id(jwt), userId, request.target()));
+        service.changeRole(
+            CurrentUser.id(jwt), CurrentUser.email(jwt), userId, request.target()));
   }
 }
