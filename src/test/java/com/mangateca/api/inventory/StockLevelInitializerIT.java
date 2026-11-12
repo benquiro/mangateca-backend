@@ -80,6 +80,35 @@ class StockLevelInitializerIT {
 
 	@Test
 	@WithMockUser(roles = "ADMIN")
+	@DisplayName("FR-026b: procesar dos veces el mismo ProductCreated deja una fila con cantidad 0 y ningún movimiento")
+	void shouldBeIdempotentWhenTheSameEventIsProcessedTwice(Scenario scenario) {
+		AtomicReference<UUID> createdId = new AtomicReference<>();
+		scenario.stimulate(() -> {
+			UUID id = productAdminService.create(command("Producto reprocesado")).getId();
+			createdId.set(id);
+			return id;
+		}).andWaitForStateChange(() -> stockLevels.findById(createdId.get())).andVerify(stock -> {
+		});
+		UUID id = createdId.get();
+		ProductCreated event = new ProductCreated(id, productCreatedAt(id));
+
+		scenario.publish(event)
+			.andWaitForStateChange(() -> completedPublications(id), count -> count >= 2)
+			.andVerify(count -> {
+				assertThat(jdbc.sql("SELECT count(*) FROM stock_levels WHERE product_id = :id")
+					.param("id", id)
+					.query(Long.class)
+					.single()).isEqualTo(1L);
+				assertThat(stockLevels.findById(id).orElseThrow().getQuantity()).isZero();
+				assertThat(jdbc.sql("SELECT count(*) FROM stock_movements WHERE product_id = :id")
+					.param("id", id)
+					.query(Long.class)
+					.single()).isZero();
+			});
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
 	@DisplayName("R3: una re-entrega de ProductCreated no duplica ni modifica la fila")
 	void shouldIgnoreRedeliveredEvent(Scenario scenario) {
 		AtomicReference<UUID> createdId = new AtomicReference<>();

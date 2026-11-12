@@ -1,0 +1,35 @@
+package com.mangateca.api.platform.observability;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import org.springframework.modulith.events.CompletedEventPublications;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Borra a diario las publicaciones completadas con mas de {@code mangateca.observability.events.retention}
+ * (7 dias por defecto). Nunca borra las pendientes: lo garantiza el API de Modulith.
+ */
+@Component
+class EventPublicationCleanupJob {
+
+	private static final Logger log = LoggerFactory.getLogger(EventPublicationCleanupJob.class);
+
+	private final CompletedEventPublications completed;
+
+	private final ObservabilityProperties properties;
+
+	EventPublicationCleanupJob(CompletedEventPublications completed, ObservabilityProperties properties) {
+		this.completed = completed;
+		this.properties = properties;
+	}
+
+	@Scheduled(cron = "0 15 3 * * *")
+	public void run() {
+		this.completed.deletePublicationsOlderThan(this.properties.events().retention());
+		log.info("Limpieza de publicaciones de eventos completadas terminada (retención {})",
+				this.properties.events().retention());
+	}
+
+}

@@ -131,6 +131,14 @@ class MetricsEndpointIT {
 		}
 
 		@Test
+		@DisplayName("FR-024: las gauges de eventos pendientes y su antigüedad están en la exposición")
+		void shouldExposeEventGauges() {
+			String body = scrape(basic("metrics", SECRET)).getResponseBody();
+
+			assertThat(body).contains("mangateca_events_pending", "mangateca_events_pending_oldest_age_seconds");
+		}
+
+		@Test
 		@DisplayName("FR-022: la credencial del recolector no sirve en la API de negocio")
 		void shouldNotAuthenticateBusinessApi() {
 			EntityExchangeResult<String> result = this.nestedClient.get()

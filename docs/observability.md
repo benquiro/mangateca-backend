@@ -1,0 +1,106 @@
+# Observabilidad
+
+Guía de la feature 016: cómo seguir una petición en los logs, qué comprueban las sondas de salud, qué
+métricas existen y cómo se vigilan los eventos entre módulos. Decisiones de diseño:
+[`specs/016-observability/research.md`](../specs/016-observability/research.md) y
+[ADR-007](adr/ADR-007-observability.md).
+
+## 1. Identificador de correlación (`X-Request-Id`)
+
+- Cada respuesta lleva la cabecera `X-Request-Id`, también las de error de seguridad (401), de CORS (403)
+  y las de `/actuator/**`.
+- Si la petición trae `X-Request-Id` **y** cumple `[A-Za-z0-9._-]{1,64}`, se reutiliza tal cual. Si no
+  (vacío, más de 64 caracteres, espacios, saltos de línea u otros símbolos), se descarta sin error y se
+  genera un UUID v4. La unicidad de un valor enviado por el cliente es responsabilidad del cliente.
+- Todo *Problem Details* (`application/problem+json`) incluye la propiedad `requestId` con el mismo valor.
+- CORS: la cabecera se acepta en peticiones y se expone en respuestas (`Access-Control-Expose-Headers`).
+
+**Seguir una petición**: tome el valor de `X-Request-Id` de la respuesta y filtre los logs (JSON ECS) por
+el campo `requestId`:
+
+```bash
+./mvnw spring-boot:run | jq -c 'select(.requestId == "<valor>")'
+```
+
+Aparecen la línea de acceso, las líneas de los oyentes asíncronos que la petición disparó y, si la
+petición falló, el error. Cada ejecución programada recibe su propio `requestId`.
+
+## 2. Campos de log añadidos
+
+| Campo | Cuándo |
+|---|---|
+| `requestId` | Toda línea emitida durante una petición, una ejecución programada o una tarea asíncrona |
+| `userId` | Peticiones autenticadas con JWT; es el `sub` (UUID), nunca el correo |
+| `http.method`, `http.route`, `http.status`, `duration_ms` | Línea de acceso (logger `com.mangateca.api.access`), una por petición fuera de `/actuator/**`. `http.route` es la plantilla (`/api/v1/products/{id}`) o `UNKNOWN` si ninguna ruta coincide |
+| `eventType`, `module`, `exceptionClass` | Línea ERROR de un oyente de eventos que falla |
+
+Nunca se registran: query string, cuerpos, cabeceras `Authorization` o `Cookie`, correos, contraseñas,
+tokens, contenido de eventos ni mensajes de excepciones de oyentes.
+
+## 3. Sondas de salud
+
+| Ruta | Comprueba | Respuesta |
+|---|---|---|
+| `/actuator/health/liveness` | Estado del proceso | 200 `UP` mientras viva; no depende de la BD |
+| `/actuator/health/readiness` | Estado de disponibilidad y base de datos | 200 `UP`; 503 si la BD no responde. Se recupera sola al volver la BD |
+| `/actuator/info` | Versión y commit | `build.version`, `git.commit.id`, `git.branch`, `git.commit.time` |
+
+Son anónimas y no muestran detalles. Un orquestador usa `liveness` para decidir reinicios y `readiness`
+para decidir si enviar tráfico. Las publicaciones de eventos pendientes **no** afectan a la salud.
+
+## 4. Métricas (`/actuator/prometheus`)
+
+El endpoint exige HTTP Basic con la credencial del recolector (Constitución V, v6.0.0). La contraseña se
+aporta con la variable de entorno `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` y **nunca se versiona**; el
+usuario por defecto es `metrics` (`mangateca.observability.metrics.username`). Sin contraseña el endpoint
+se niega a todos. Un JWT no autentica aquí y esta credencial no autentica en `/api/v1/**`.
+
+```bash
+curl -u "metrics:$MANGATECA_OBSERVABILITY_METRICS_PASSWORD" http://localhost:8080/actuator/prometheus
+```
+
+| Serie (Prometheus) | Tags | Significado |
+|---|---|---|
+| `http_server_requests_seconds_*` | `method`, `uri` (plantilla), `status`, `outcome` | Peticiones HTTP; las rutas sin coincidencia colapsan en una sola serie |
+| `jvm_*`, `process_*`, `hikaricp_*` | — | JVM, proceso y pool de conexiones |
+| `mangateca_orders_placed_total` | — | Órdenes creadas desde un carrito |
+| `mangateca_payments_total` | `outcome` = `approved`/`declined` | Intentos de pago |
+| `mangateca_orders_cancelled_total` | `reason` = `customer`/`expired`/`admin` | Órdenes canceladas |
+| `mangateca_auth_login_failures_total` | — | Inicios de sesión fallidos |
+| `mangateca_auth_lockouts_total` | — | Cuentas bloqueadas por intentos fallidos |
+| `mangateca_events_published_total` | `type` (nombre simple) | Eventos de dominio publicados |
+| `mangateca_events_completed_total` | `type` | Publicaciones completadas |
+| `mangateca_events_pending` | — | Publicaciones sin completar |
+| `mangateca_events_pending_oldest_age_seconds` | — | Antigüedad de la más vieja pendiente |
+
+Los tags salen solo de enumeraciones y plantillas de ruta: nunca correos, ids ni datos personales.
+
+> El contador de órdenes se llama `placed` y no `created`: el cliente Prometheus elimina el sufijo
+> reservado `_created` y la serie se exportaría como `mangateca_orders_total`.
+
+## 5. Eventos entre módulos
+
+- **Pendientes**: `mangateca_events_pending` y `…_oldest_age_seconds` se refrescan cada 30 s (los
+  *scrapes* no consultan la BD). Una publicación pendiente indica que un oyente falló.
+- **Fallo de un oyente**: una única línea ERROR con `eventType`, `module`, `exceptionClass` y el
+  `requestId` de origen, sin contenido del evento ni mensaje de la excepción (con `DEBUG` se añade la traza).
+- **Reinicio**: las publicaciones pendientes se republican al arrancar
+  (`spring.modulith.events.republish-outstanding-events-on-restart`). Pensado para **una sola instancia**.
+  Una publicación reprocesada recibe un `requestId` nuevo, no el de la petición original.
+- **Limpieza**: cada día a las 03:15 se borran las publicaciones **completadas** con más de 7 días
+  (`mangateca.observability.events.retention`, `P7D` por defecto). Las pendientes nunca se borran.
+
+### Regla para oyentes futuros
+
+Todo método `@ApplicationModuleListener` **MUST** ser idempotente (la misma publicación puede procesarse
+dos veces, p. ej. al reiniciar) y **MUST NOT** registrar el contenido del evento ni el mensaje de las
+excepciones.
+
+## 6. Configuración
+
+| Propiedad | Por defecto | Uso |
+|---|---|---|
+| `mangateca.observability.metrics.username` | `metrics` | Usuario del recolector |
+| `mangateca.observability.metrics.password` | (sin valor) | Contraseña del recolector (`MANGATECA_OBSERVABILITY_METRICS_PASSWORD`) |
+| `mangateca.observability.events.retention` | `P7D` | Retención de publicaciones completadas |
+| `mangateca.observability.events.scheduling.enabled` | `true` | Activa las tareas programadas de observabilidad (los tests la desactivan) |

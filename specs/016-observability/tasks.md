@@ -436,7 +436,7 @@ dependen de US3.
 
 ### Tests for User Story 4
 
-- [ ] T033 [P] [US4] [TEST] Crear `EventObservabilityIT` con una `@TestConfiguration` que declara, en el
+- [X] T033 [P] [US4] [TEST] Crear `EventObservabilityIT` con una `@TestConfiguration` que declara, en el
   paquete de test `com.mangateca.api.platform.observability`, un `@ApplicationModuleListener` de prueba
   sobre `ProductCreated` que lanza `IllegalStateException("SENTINEL-" + event.productId())` mientras un
   `AtomicBoolean` estático esté activo (por defecto inactivo): (1) un administrador crea un producto →
@@ -456,7 +456,7 @@ dependen de US3.
   siguen; `refresh()` posterior no hace bajar `completed` (US4-6, FR-026a). Desactivar el oyente que
   falla al terminar cada caso. Debe fallar hasta T037–T041. — `tobs/EventObservabilityIT.java` —
   FR-015, FR-023–FR-026a; SC-004; US4 escenarios 1–4, 6; contracts/domain-events.md
-- [ ] T034 [P] [US4] [TEST] Crear `EventRepublicationIT` (sin `@SpringBootTest`, porque necesita dos
+- [X] T034 [P] [US4] [TEST] Crear `EventRepublicationIT` (sin `@SpringBootTest`, porque necesita dos
   arranques sobre la misma BD). `SharedDatabase`, una `@TestConfiguration` anidada, declara
   `@Bean(destroyMethod = "") @ServiceConnection PostgreSQLContainer postgresContainer()`, que devuelve
   un contenedor `static` (`postgres:18`) arrancado en `@BeforeAll` y parado en `@AfterAll`.
@@ -471,24 +471,24 @@ dependen de US3.
   (4) desactivar el fallo; (5) arrancar un segundo contexto igual → en ≤ 10 s (Awaitility) la fila tiene
   `completion_date` no nula y `EventPublicationMetrics.refresh()` deja `pending` en 0 (US4-5, FR-026).
   — `tobs/EventRepublicationIT.java` — FR-026; US4 escenario 5; research R14
-- [ ] T035 [P] [US4] [TEST] **Modifica (004)** `StockLevelInitializerIT`: invocar
+- [X] T035 [P] [US4] [TEST] **Modifica (004)** `StockLevelInitializerIT`: invocar
   `StockLevelInitializer.on(...)` dos veces con el **mismo** `ProductCreated` de un producto existente →
   una sola fila en `stock_levels` para ese producto, `quantity = 0`, y ningún movimiento de stock
   (FR-026b, Edge Cases «evento reprocesado»). — `test/inventory/StockLevelInitializerIT.java` —
   FR-026b; research R15
-- [ ] T036 [P] [US4] [TEST] **Modifica (011)** `SeedDataIT`: tras cargar la semilla completa,
+- [X] T036 [P] [US4] [TEST] **Modifica (011)** `SeedDataIT`: tras cargar la semilla completa,
   `SELECT count(*) FROM event_publication WHERE completion_date IS NULL` = 0 (Edge Cases «datos
   semilla», CLAUDE.md). — `test/platform/seed/SeedDataIT.java` — FR-026; research R19
 
 ### Implementation for User Story 4
 
-- [ ] T037 [US4] [CONFIG] **Modifica** `application.yaml`: `spring.modulith.events.republish-outstanding-events-on-restart:
+- [X] T037 [US4] [CONFIG] **Modifica** `application.yaml`: `spring.modulith.events.republish-outstanding-events-on-restart:
   true`, `spring.modulith.events.completion-mode: update` y
   `logging.level.org.springframework.modulith.events.support.CompletionRegisteringAdvisor: WARN` con un
   comentario que explique que su línea INFO incluye el mensaje de la excepción. —
   `src/main/resources/application.yaml` — FR-025, FR-026; research R6, R14; contracts/domain-events.md
   «Configuración»
-- [ ] T038 [US4] [CODE] Crear `EventListenerFailureLogger` (`AsyncConfigurer`, solo
+- [X] T038 [US4] [CODE] Crear `EventListenerFailureLogger` (`AsyncConfigurer`, solo
   `getAsyncUncaughtExceptionHandler()`; **no** sobrescribe `getAsyncExecutor()`): registra en ERROR
   `"Fallo al procesar evento {} en el módulo {} ({})"` con `addKeyValue` de `eventType` (nombre simple
   del tipo del primer parámetro del método, o `unknown`), `module` (segmento del paquete de
@@ -497,11 +497,11 @@ dependen de US3.
   traza solo con `log.isDebugEnabled()`. `requestId` llega por el MDC (T016). Bean en
   `ObservabilityConfiguration`. — `obs/EventListenerFailureLogger.java`,
   `obs/ObservabilityConfiguration.java` — FR-025; data-model §2; research R6
-- [ ] T039 [P] [US4] [CODE] Crear `DomainEventCounter` (`@Component`): `@EventListener` sobre `Object`
+- [X] T039 [P] [US4] [CODE] Crear `DomainEventCounter` (`@Component`): `@EventListener` sobre `Object`
   que, si `event.getClass().isRecord()` y el paquete empieza por `com.mangateca.api.`, incrementa
   `mangateca.events.published` con `type` = nombre simple. Ignora los demás objetos (eventos de Spring).
   — `obs/DomainEventCounter.java` — FR-023; data-model §5.1; research R13
-- [ ] T040 [P] [US4] [CODE] Crear `EventPublicationMetrics` (`@Component`): recibe `JdbcClient` y
+- [X] T040 [P] [US4] [CODE] Crear `EventPublicationMetrics` (`@Component`): recibe `JdbcClient` y
   `MeterRegistry`; registra las *gauges* `mangateca.events.pending` y
   `mangateca.events.pending.oldest.age` (unidad `seconds`) sobre `AtomicLong` en memoria (el *scrape*
   nunca consulta la BD). `public void refresh()`, anotado con
@@ -516,7 +516,7 @@ dependen de US3.
   Constitución VI). Los tests desactivan la programación, así que la cadencia de 30 s de SC-004 se
   valida a mano (T044). — `obs/EventPublicationMetrics.java` — FR-023, FR-024; SC-004;
   data-model §5.1, §6; research R13
-- [ ] T041 [P] [US4] [CODE] Crear `EventPublicationCleanupJob` (`@Component`): recibe
+- [X] T041 [P] [US4] [CODE] Crear `EventPublicationCleanupJob` (`@Component`): recibe
   `CompletedEventPublications` y `ObservabilityProperties`; `public void run()` anotado con
   `@Scheduled(cron = "0 15 3 * * *")` llama a
   `deletePublicationsOlderThan(properties.events().retention())` y registra INFO con el número de filas
@@ -530,7 +530,7 @@ dependen de US3.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T042 [DOC] Crear `docs/observability.md`: cabecera `X-Request-Id` (formato aceptado, generado,
+- [X] T042 [DOC] Crear `docs/observability.md`: cabecera `X-Request-Id` (formato aceptado, generado,
   presencia, CORS) y cómo filtrar los logs por `requestId`; campos ECS añadidos (data-model §2);
   sondas `liveness`/`readiness` y su uso por un orquestador; `info`; métricas con sus tags
   (data-model §5) y cómo leerlas con `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` (nunca versionada);
@@ -539,7 +539,7 @@ dependen de US3.
   para oyentes futuros**: todo `@ApplicationModuleListener` MUST ser idempotente y MUST NOT registrar
   el contenido del evento (FR-026b). Enlazarlo desde el README si este enumera los documentos de
   `docs/`. — `docs/observability.md` — FR-026b; contracts/domain-events.md «Regla para oyentes futuros»
-- [ ] T043 [TEST] `./mvnw verify` completo: compilación sin advertencias (`-Xlint:all`),
+- [X] T043 [TEST] `./mvnw verify` completo: compilación sin advertencias (`-Xlint:all`),
   `ModularityTests` sin violaciones, todos los IT de 001–011 y los de esta feature en verde, y
   `SeedDataIT` sin pendientes (CLAUDE.md: MUST pasar antes del commit). — quickstart §1
 - [ ] T044 [DOC] Validación manual de quickstart §2–§6 con `docker compose` y el perfil `dev`, y
@@ -547,7 +547,7 @@ dependen de US3.
   cadencia de SC-004: con un oyente que falle (o una publicación pendiente insertada a mano en la BD
   local), `mangateca_events_pending` sube en ≤ 30 s sin invocar nada. Anotar los resultados medidos en
   la descripción del PR. — `specs/016-observability/quickstart.md` — SC-003, SC-005, SC-007
-- [ ] T045 Revisión con el agente `spec-reviewer` contra `spec.md`, `plan.md` y la Constitución
+- [X] T045 Revisión con el agente `spec-reviewer` contra `spec.md`, `plan.md` y la Constitución
   v6.0.0, incluida la comprobación de que la semilla sigue cubriendo lo nuevo (aquí: nada nuevo; cero
   pendientes, T036). Corregir lo que bloquee antes del último commit. — CLAUDE.md «Datos semilla»
 

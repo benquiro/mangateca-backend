@@ -85,10 +85,10 @@ public class AuthenticationService {
     }
     User user = found.get();
     if (!passwordEncoder.matches(password, user.getPasswordHash())) {
-      boolean wasLocked = user.isLocked(now);
       user.registerFailedLogin(now);
       loginFailures.increment();
-      if (!wasLocked && user.isLocked(now)) {
+      // la cuenta no estaba bloqueada (la rama anterior ya habria salido): si ahora lo esta, este fallo la bloquea
+      if (user.isLocked(now)) {
         lockouts.increment();
       }
       throw new InvalidCredentialsException();
