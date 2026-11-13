@@ -31,6 +31,8 @@
 		<spring-modulith.version>2.1.2</spring-modulith.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+		<dependency-check-maven.version>13.0.0</dependency-check-maven.version>
+		<swagger-ui.version>5.34.1</swagger-ui.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -40,6 +42,15 @@
 				<version>${spring-modulith.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
+			</dependency>
+			<!-- Feature 020 (T030): springdoc 3.2.0 trae swagger-ui 5.34.0 con DOMPurify 3.4.16 (CVE-2026-116803 y
+			     CVE-2026-116804, CVSS 10). 5.34.1 incluye DOMPurify 3.4.17. springdoc fija ademas
+			     springdoc.swagger-ui.version=5.34.0, que application.yaml sobrescribe con esta misma propiedad. Retirar
+			     ambos al subir springdoc si ya trae una version corregida. -->
+			<dependency>
+				<groupId>org.webjars</groupId>
+				<artifactId>swagger-ui</artifactId>
+				<version>${swagger-ui.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
@@ -294,6 +305,28 @@
 					<systemPropertyVariables>
 						<spring.profiles.active>test</spring.profiles.active>
 					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+			<!-- ADR-008: escaneo de dependencias. Sin <executions>: no corre en ./mvnw verify; se invoca con
+			     ./mvnw -B dependency-check:check ${NVD_API_KEY:+-DnvdApiKey="$NVD_API_KEY"} (la clave nunca se versiona). -->
+			<plugin>
+				<groupId>org.owasp</groupId>
+				<artifactId>dependency-check-maven</artifactId>
+				<version>${dependency-check-maven.version}</version>
+				<configuration>
+					<failBuildOnCVSS>7</failBuildOnCVSS>
+					<suppressionFiles>
+						<suppressionFile>${project.basedir}/config/dependency-check-suppressions.xml</suppressionFile>
+					</suppressionFiles>
+					<formats>
+						<format>HTML</format>
+						<format>JSON</format>
+					</formats>
+					<!-- Espejo de datos de NVD del propio proyecto Dependency-Check: no necesita clave. La API directa de
+					     NVD falla en 13.0.0 sin clave (envia apiKey vacia y NVD responde 404 «Invalid apiKey»). -->
+					<nvdDatafeedUrl>https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/</nvdDatafeedUrl>
+					<ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+					<assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
 				</configuration>
 			</plugin>
 		</plugins>

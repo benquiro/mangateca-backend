@@ -9,6 +9,17 @@ mangateca:
     events:
       scheduling:
         enabled: false
+  # research R12: el contexto se comparte entre clases y MockMvc sale siempre de 127.0.0.1; los tests del
+  # limite fijan cuotas bajas con @TestPropertySource (contexto propio).
+  rate-limit:
+    auth-requests-per-minute: 100000
+    general-requests-per-minute: 100000
 spring:
   jpa:
     show-sql: false
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

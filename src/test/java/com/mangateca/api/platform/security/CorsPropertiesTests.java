@@ -105,6 +105,31 @@ class CorsPropertiesTests {
 			.run(context -> assertThat(context).hasFailed());
 	}
 
+	@Test
+	@DisplayName("FR-013: en producción una lista vacía falla con el mensaje exacto")
+	void shouldRejectEmptyOriginsInProduction() {
+		assertThatThrownBy(() -> new CorsProperties(List.of()).requireProductionOrigins())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("La propiedad mangateca.cors.allowed-origins está vacía: producción exige al menos un origen "
+					+ "https (MANGATECA_CORS_ALLOWED_ORIGINS).");
+	}
+
+	@Test
+	@DisplayName("FR-014: en producción un origen http falla nombrando el origen")
+	void shouldRejectHttpOriginsInProduction() {
+		assertThatThrownBy(() -> new CorsProperties(List.of("https://tienda.mangateca.com", "http://x.example"))
+			.requireProductionOrigins()).isInstanceOf(IllegalStateException.class)
+			.hasMessage("Origen no permitido en producción en mangateca.cors.allowed-origins: 'http://x.example'. "
+					+ "Producción solo admite orígenes https.");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "https://tienda.mangateca.com", "HTTPS://Tienda.Mangateca.com" })
+	@DisplayName("FR-014: en producción un origen https (en cualquier capitalización) es válido")
+	void shouldAcceptHttpsOriginsInProduction(String origin) {
+		new CorsProperties(List.of(origin)).requireProductionOrigins();
+	}
+
 	@Configuration(proxyBeanMethods = false)
 	@EnableConfigurationProperties(CorsProperties.class)
 	static class CorsPropertiesConfiguration {

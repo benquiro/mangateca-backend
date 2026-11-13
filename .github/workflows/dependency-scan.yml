@@ -1,0 +1,51 @@
+# Escaneo de dependencias (ADR-008, FR-021a). Compilar y ejecutar los tests en CI queda fuera de alcance.
+name: dependency-scan
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1' # lunes 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-scan:
+    name: dependency-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # La base de NVD tarda minutos en descargarse: se guarda siempre la version actualizada (clave con run_id)
+      # y se restaura la mas reciente por prefijo.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: dependency-check-data-${{ github.run_id }}
+          restore-keys: |
+            dependency-check-data-
+
+      # La clave de NVD es opcional: los PR desde forks no reciben el secreto y el escaneo funciona, mas lento.
+      # Dependency-Check falla con una clave vacia ("Invalid API Key") y tambien lee la variable NVD_API_KEY, asi que
+      # el secreto llega con otro nombre y solo se pasa a -DnvdApiKey si esta definido.
+      - name: Dependency-Check
+        run: ./mvnw -B dependency-check:check ${NVD_KEY:+-DnvdApiKey="$NVD_KEY"}
+        env:
+          NVD_KEY: ${{ secrets.NVD_API_KEY }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: dependency-check-report
+          path: target/dependency-check-report.*

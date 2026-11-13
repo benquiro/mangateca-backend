@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hallazgos aceptados de OWASP Dependency-Check (ADR-008). Cada entrada MUST llevar:
+    - until: fecha de revision, formato YYYY-MM-DDZ, como maximo 90 dias despues de la aceptacion;
+    - en <notes>: una linea "Aceptado: YYYY-MM-DD" y otra "Justificación: ..." no vacia;
+    - <packageUrl> y <vulnerabilityName> (o <cve>).
+  DependencyCheckSuppressionsTests lo hace cumplir. Pasado "until" la entrada se ignora y el hallazgo vuelve
+  a fallar el escaneo. Plantilla:
+
+  <suppress until="2027-02-01Z">
+    <notes><![CDATA[
+    Aceptado: 2026-11-12
+    Justificación: por que no es explotable en Mangateca o por que no hay version corregida
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/GRUPO/ARTEFACTO@.*$</packageUrl>
+    <vulnerabilityName>CVE-AAAA-NNNNN</vulnerabilityName>
+  </suppress>
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+  <suppress until="2027-02-01Z">
+    <notes><![CDATA[
+    Aceptado: 2026-11-12
+    Justificación: falso positivo por CPE. CVE-2022-31691 afecta a las extensiones de IDE Spring Tools 4 (Eclipse/VSCode, 4.16.0 y anteriores) por su uso de SnakeYAML, no al artefacto spring-boot-devtools; el análisis lo asocia por la coincidencia de la version 4.1.2 con los CPE spring_tools y spring_boot_tools. Ademas devtools es opcional y solo existe en desarrollo.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
+    <vulnerabilityName>CVE-2022-31691</vulnerabilityName>
+  </suppress>
+</suppressions>
