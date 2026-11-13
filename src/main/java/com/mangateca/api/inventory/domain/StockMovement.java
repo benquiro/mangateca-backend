@@ -123,6 +123,14 @@ public class StockMovement implements Persistable<UUID> {
 	}
 
 	/**
+	 * Indica si este movimiento repone un producto agotado: sube el stock ({@code delta > 0}) y la cantidad anterior
+	 * era 0 (FR-009). Cubre ajustes del administrador y liberaciones de órdenes; una reserva nunca repone.
+	 */
+	public boolean replenished() {
+		return delta > 0 && quantityAfter - delta == 0;
+	}
+
+	/**
 	 * Recorta los espacios externos; una nota vacía queda nula. Más de {@link #MAX_NOTE_LENGTH} caracteres tras
 	 * recortar → {@link IllegalArgumentException}.
 	 */
