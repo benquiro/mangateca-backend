@@ -165,6 +165,31 @@ contiene el producto), `review-hidden` (ocultación coherente y `hidden_by` ADMI
 reseña por autor y producto). `SeedDataIT` verifica los escenarios y que los resúmenes coinciden con un cálculo SQL
 independiente (SC-003).
 
+### Lista de deseos y avisos
+
+Versión semilla `V8` (feature 024) sobre la migración `V14`. Los avisos usan ids
+`5eed0000-0012-4000-8000-<n>` (código `0012`, `restock_alert`); los elementos de lista no tienen id propio (su clave es
+cliente + producto). Probarlos con las rutas de `specs/024-wishlist-stock-alerts/quickstart.md` §3. Las letras son las
+del quickstart.
+
+| Letra | Escenario | Producto / cliente | Qué permite probar |
+|-------|-----------|--------------------|--------------------|
+| **D** | Producto con stock en una lista | *Berserk, Vol. 1* (`5eed0000-0005-4000-8000-000000000003`) en la lista de `lectora@example.com` | `price` y `available: true` |
+| — | Producto agotado en una lista | *The Walking Dead, Vol. 1* (`…0031`, stock 0) en la lista de `lectora@example.com` | `price` presente y `available: false` |
+| **U** | Producto despublicado en una lista | *El alquimista* (`…0012`) en la lista de `lectora@example.com` | Sin `price` y `available: false`; añadirlo de nuevo da 404 |
+| **X** | Agotado deseado por 2 clientes | *Saga, Vol. 2* (`…0043`, stock 0) en las listas de `cliente01@example.com` y `cliente02@example.com` | Reponer con un ajuste `RESTOCK` genera un aviso por cliente |
+| **C** | Cliente con avisos leídos y sin leer | `cliente01@example.com`: 2 sin leer y 1 leído (`5eed0000-0012-4000-8000-000000000001` y `…02` sin leer, `…03` leído) de los productos `…0004`, `…0010` y `…0001`, que hoy tienen stock | Recuento, marcar uno o todos |
+| **E** | Cliente con la lista vacía | `otaku@example.com`: sin elementos ni avisos | Página vacía y recuento 0 |
+| **Q** | Publicado con stock en ninguna lista | *Harry Potter y la piedra filosofal* (`…0010`) | Añadirlo (204) y consultar la pertenencia |
+
+Cada aviso de `cliente01@example.com` copia la `stock_version` y el instante del último movimiento real de 0 a 1 o
+más del producto (se consultan con un `SELECT` en la propia migración, no a mano), y su `created_at` es ese instante.
+
+`seed.assert_invariants()` comprueba además `wishlist-owner` (dueño `CUSTOMER` de cada elemento y aviso),
+`wishlist-product` (producto existente y no `DRAFT`), `wishlist-capacity` (máximo 100 elementos por cliente) y
+`alert-movement` (cada aviso corresponde a un movimiento con la misma versión, `delta > 0`, `quantity_after - delta = 0` y
+el mismo instante). `SeedDataIT` verifica los escenarios.
+
 ### Catálogo
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
@@ -188,7 +213,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0006` | user | `000e` | cart |
 | `0007` | shipping_address | `000f` | cart_item |
 | `0008` | order | `0010` | admin_audit_entry |
-| `0011` | review | | |
+| `0011` | review | `0012` | restock_alert |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 
