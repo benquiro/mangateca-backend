@@ -36,8 +36,11 @@ public class ReviewAuthorService {
 
 	private final Clock clock;
 
+	private final RatingCache ratingCache;
+
 	public ReviewAuthorService(ReviewRepository reviewRepository, CatalogProducts catalogProducts,
-			CustomerPurchases customerPurchases, Clock clock) {
+			CustomerPurchases customerPurchases, Clock clock, RatingCache ratingCache) {
+		this.ratingCache = ratingCache;
 		this.reviewRepository = reviewRepository;
 		this.catalogProducts = catalogProducts;
 		this.customerPurchases = customerPurchases;
@@ -49,6 +52,8 @@ public class ReviewAuthorService {
 	 * Una carrera entre dos creaciones simultáneas la resuelve la restricción única (R11).
 	 */
 	public MyReview create(UUID authorId, UUID productId, int rating, @Nullable String comment) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		ratingCache.invalidateAfterCommit();
 		ProductSnapshot product = publishedProduct(productId);
 		if (!customerPurchases.hasReceived(authorId, productId)) {
 			throw new ProductNotReceivedException();
@@ -74,6 +79,8 @@ public class ReviewAuthorService {
 	 * estado), producto publicado (409 no disponible).
 	 */
 	public MyReview edit(UUID authorId, UUID reviewId, int rating, @Nullable String comment) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		ratingCache.invalidateAfterCommit();
 		Review review = reviewRepository.findOwnForUpdate(reviewId, authorId).orElseThrow(ReviewNotFoundException::new);
 		if (review.getStatus() == ReviewStatus.HIDDEN) {
 			throw new ReviewStatusConflictException();
@@ -90,6 +97,8 @@ public class ReviewAuthorService {
 
 	/** Borra la reseña propia en cualquier estado, sin más condiciones (FR-009). */
 	public void delete(UUID authorId, UUID reviewId) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		ratingCache.invalidateAfterCommit();
 		Review review = reviewRepository.findOwnForUpdate(reviewId, authorId).orElseThrow(ReviewNotFoundException::new);
 		reviewRepository.delete(review);
 	}

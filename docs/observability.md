@@ -105,6 +105,28 @@ El límite de peticiones también escribe un log `INFO` en el logger `com.mangat
 peticiones agotada», con `rate_limit.quota` y `url.path`), una sola vez por transición de atendido a rechazado y
 sin dirección, cuenta ni token. Detalle en [`security.md`](security.md).
 
+### Caché del catálogo
+
+Spring Boot publica las estadísticas de cada caché (feature 025). Las etiquetas salen solo del nombre de la
+caché y del gestor, y de `result`: nunca ids de producto, textos de búsqueda ni datos de usuarios.
+
+| Serie (Prometheus) | Tags | Significado |
+|---|---|---|
+| `cache_gets_total` | `cache`, `cache_manager`, `name`, `result` = `hit`/`miss` | Lecturas servidas desde la caché / desde la base |
+| `cache_puts_total` | `cache`, `cache_manager`, `name` | Entradas guardadas |
+| `cache_evictions_total` | `cache`, `cache_manager`, `name` | Descartes por tamaño o caducidad |
+| `cache_size` | `cache`, `cache_manager`, `name` | Entradas actuales (aproximado) |
+
+Valores de `cache`: `catalog.product-pages`, `catalog.product-details`, `catalog.series-volumes`,
+`catalog.series-details`, `catalog.classification-pages` y `review.product-ratings`.
+
+**Tasa de acierto** = `sum(cache_gets_total{result="hit"}) / sum(cache_gets_total)`, por caché o agregada. Una
+lectura de detalle o de listado consulta las cachés del catálogo y la de calificaciones. Nota: tras un cambio del
+administrador la caché del catálogo se invalida completa (frescura inmediata), así que la tasa baja y se recupera.
+
+Con `spring.cache.type=none` estas series no existen. Detalle de la caché, de la prueba de carga y de la tasa de
+acierto medida: [`performance.md`](performance.md).
+
 ## 5. Eventos entre módulos
 
 - **Pendientes**: `mangateca_events_pending` y `…_oldest_age_seconds` se refrescan cada 30 s (los
