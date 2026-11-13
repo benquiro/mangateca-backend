@@ -1,0 +1,42 @@
+package com.mangateca.api.order.web;
+
+import com.mangateca.api.order.application.BestSeller;
+import com.mangateca.api.order.application.BestSellersReport;
+import com.mangateca.api.order.application.PendingOrder;
+import com.mangateca.api.order.application.PendingOrdersSummary;
+import com.mangateca.api.order.domain.SalesInterval;
+import com.mangateca.api.order.domain.SalesSeries;
+import java.math.BigDecimal;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+/** Mapeo de los informes a sus DTO; el dinero (CLP, escala 0) se publica como entero exacto. */
+@Mapper(componentModel = "spring")
+public interface OrderReportMapper {
+
+	@Mapping(target = "totals", source = "series")
+	SalesReportResponse toResponse(SalesSeries series);
+
+	@Mapping(target = "amount", source = "totalAmount")
+	@Mapping(target = "orders", source = "totalOrders")
+	@Mapping(target = "units", source = "totalUnits")
+	@Mapping(target = "averageTicket", source = "averageTicket")
+	SalesReportResponse.Totals toTotals(SalesSeries series);
+
+	SalesReportResponse.Interval toInterval(SalesInterval interval);
+
+	PendingOrdersReportResponse toResponse(PendingOrdersSummary summary);
+
+	PendingOrdersReportResponse.Item toItem(PendingOrder order);
+
+	@Mapping(target = "from", source = "period.from")
+	@Mapping(target = "to", source = "period.to")
+	BestSellersReportResponse toResponse(BestSellersReport report);
+
+	BestSellersReportResponse.Item toItem(BestSeller seller);
+
+	default long amount(BigDecimal amount) {
+		return amount.longValueExact();
+	}
+
+}
