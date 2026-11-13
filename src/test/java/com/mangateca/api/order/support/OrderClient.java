@@ -19,6 +19,8 @@ public final class OrderClient {
 
 	public static final String ADMIN_ORDERS_URI = "/api/v1/admin/orders";
 
+	public static final String ADMIN_REPORTS_URI = "/api/v1/admin/reports";
+
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
 	private final RestTestClient client;
@@ -75,6 +77,11 @@ public final class OrderClient {
 		return adminUpdateStatus(orderId,
 				"{\"status\":\"CANCELLED\",\"expectedStatus\":\"" + expectedStatus + "\",\"note\":\"" + note + "\"}",
 				token);
+	}
+
+	/** Informe del panel de administración: {@code GET /api/v1/admin/reports/{name}?{query}} ({@code query} sin {@code ?}). */
+	public EntityExchangeResult<String> report(String name, String query, @Nullable String token) {
+		return exchange(HttpMethod.GET, withQuery(ADMIN_REPORTS_URI + "/" + name, query), null, token);
 	}
 
 	public EntityExchangeResult<String> exchange(HttpMethod method, String uri, @Nullable String body,

@@ -1,0 +1,271 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API - Admin Dashboard (021)
+  version: 1.0.0
+  description: >
+    Panel de indicadores del administrador: cuatro informes de solo lectura que se consultan por
+    separado (FR-003). Exigen rol ADMIN (401 sin token o con token inválido, 403 para CUSTOMER).
+    Ninguna consulta modifica datos (FR-002). Fechas de calendario en America/Santiago. Montos en CLP
+    sin decimales. Errores en ProblemDetail (RFC 9457) con `errors: [{field, message}]`.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Admin Dashboard
+paths:
+  /admin/reports/sales:
+    get:
+      tags: [Admin Dashboard]
+      operationId: adminGetSalesReport
+      summary: Ventas por período (US1)
+      description: >
+        Cuenta como venta una orden PAID, SHIPPED o DELIVERED, en el día de su paso a PAID (FR-004).
+        Las órdenes pagadas y luego canceladas con reembolso no cuentan (FR-005). Devuelve todos los
+        intervalos del rango, con 0 los que no tienen ventas (FR-008). Semanas de lunes a domingo;
+        la primera y la última semana o mes se recortan al rango.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: 'Inclusivo. Por defecto `to` − 29 días.' }
+        - { name: to, in: query, schema: { type: string, format: date }, description: 'Inclusivo. Por defecto hoy. Se aceptan fechas futuras.' }
+        - { name: groupBy, in: query, schema: { $ref: '#/components/schemas/SalesGrouping' }, description: 'Por defecto DAY. Valor desconocido => 400 en `groupBy`.' }
+      responses:
+        '200':
+          description: Serie de ventas del rango.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesReportResponse' }
+              example:
+                from: '2026-11-01'
+                to: '2026-11-07'
+                groupBy: DAY
+                intervals:
+                  - { start: '2026-11-01', end: '2026-11-01', amount: 0, orders: 0, units: 0 }
+                  - { start: '2026-11-02', end: '2026-11-02', amount: 0, orders: 0, units: 0 }
+                  - { start: '2026-11-03', end: '2026-11-03', amount: 10000, orders: 1, units: 2 }
+                  - { start: '2026-11-04', end: '2026-11-04', amount: 0, orders: 0, units: 0 }
+                  - { start: '2026-11-05', end: '2026-11-05', amount: 5000, orders: 1, units: 1 }
+                  - { start: '2026-11-06', end: '2026-11-06', amount: 0, orders: 0, units: 0 }
+                  - { start: '2026-11-07', end: '2026-11-07', amount: 0, orders: 0, units: 0 }
+                totals: { amount: 15000, orders: 2, units: 3, averageTicket: 7500 }
+        '400':
+          description: >
+            Fecha mal formada o `groupBy` desconocido (400 con su campo); `from` posterior a `to`, o
+            rango mayor que 366 días con DAY o que 1.096 días con WEEK/MONTH, ambos extremos incluidos
+            (400 `invalid-report-period` en `from`, FR-009).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              example:
+                type: urn:mangateca:problem:invalid-report-period
+                title: Bad Request
+                status: 400
+                detail: El período del informe no es válido.
+                instance: /api/v1/admin/reports/sales
+                errors:
+                  - { field: from, message: 'el rango no puede superar 366 días con groupBy=DAY' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/reports/best-sellers:
+    get:
+      tags: [Admin Dashboard]
+      operationId: adminGetBestSellersReport
+      summary: Productos más vendidos (US3)
+      description: >
+        Solo cuentan las líneas de órdenes que cuentan como venta en el rango (mismas reglas que
+        ventas). Orden: unidades desc, monto desc, productId asc (FR-011). Título actual del catálogo
+        o, si el producto ya no existe, el último título congelado en una venta. Período sin ventas =>
+        `items` vacío.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: 'Inclusivo. Por defecto `to` − 29 días.' }
+        - { name: to, in: query, schema: { type: string, format: date }, description: 'Inclusivo. Por defecto hoy.' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 }, description: 'Fuera de 1..50 => 400 en `limit` (FR-012).' }
+      responses:
+        '200':
+          description: Ranking del rango.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BestSellersReportResponse' }
+              example:
+                from: '2026-10-14'
+                to: '2026-11-12'
+                items:
+                  - { productId: 9d1e2f3a-4b5c-4d6e-8f70-0000000000b2, title: B, units: 8, amount: 40000 }
+                  - { productId: 9d1e2f3a-4b5c-4d6e-8f70-0000000000c3, title: C, units: 5, amount: 60000 }
+                  - { productId: 9d1e2f3a-4b5c-4d6e-8f70-0000000000a1, title: A, units: 5, amount: 50000 }
+        '400':
+          description: >
+            Fecha mal formada o `limit` fuera de 1..50 (400 con su campo); `from` posterior a `to` o
+            rango mayor que 1.096 días (400 `invalid-report-period` en `from`, FR-010).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/reports/pending-orders:
+    get:
+      tags: [Admin Dashboard]
+      operationId: adminGetPendingOrdersReport
+      summary: Órdenes pendientes (US2)
+      description: >
+        Pendientes = PAID (esperan el despacho) y PENDING_PAYMENT (esperan el pago) (FR-015). Lista
+        las 10 que más esperan, de la más antigua a la más reciente y, a igual instante, por id;
+        `waitingSince` es la creación para PENDING_PAYMENT y el pago para PAID (FR-016).
+      responses:
+        '200':
+          description: Conteos y órdenes que más esperan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PendingOrdersReportResponse' }
+              example:
+                paidCount: 5
+                pendingPaymentCount: 2
+                totalCount: 7
+                orders:
+                  - { id: 5eed0000-0008-4000-8000-000000001018, status: PAID, total: 28980, totalQuantity: 2, waitingSince: '2026-10-29T14:20:00Z' }
+                  - { id: 5eed0000-0008-4000-8000-000000000006, status: PENDING_PAYMENT, total: 15990, totalQuantity: 1, waitingSince: '2026-11-12T13:00:00Z' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/reports/low-stock-products:
+    get:
+      tags: [Admin Dashboard]
+      operationId: adminGetLowStockReport
+      summary: Productos con stock bajo (US4)
+      description: >
+        Solo productos PUBLISHED. Stock bajo = cantidad <= umbral global (`threshold`); agotado =
+        cantidad 0 (FR-013). Lista los 10 de menor cantidad, por cantidad asc y productId asc (FR-014).
+      responses:
+        '200':
+          description: Resumen de stock bajo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LowStockReportResponse' }
+              example:
+                threshold: 5
+                lowStockCount: 3
+                outOfStockCount: 1
+                products:
+                  - { productId: 0b6f1c2e-7a41-4d1e-9c3b-1f2a3b4c5d01, title: 'Producto X', quantity: 0 }
+                  - { productId: 0b6f1c2e-7a41-4d1e-9c3b-1f2a3b4c5d02, title: 'Producto Y', quantity: 3 }
+                  - { productId: 0b6f1c2e-7a41-4d1e-9c3b-1f2a3b4c5d03, title: 'Producto Z', quantity: 5 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    SalesGrouping:
+      type: string
+      enum: [DAY, WEEK, MONTH]
+    SalesReportResponse:
+      type: object
+      required: [from, to, groupBy, intervals, totals]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        groupBy: { $ref: '#/components/schemas/SalesGrouping' }
+        intervals:
+          type: array
+          description: Todos los intervalos del rango, en orden cronológico; como máximo 366 (DAY), 158 (WEEK) o 37 (MONTH).
+          items: { $ref: '#/components/schemas/SalesInterval' }
+        totals: { $ref: '#/components/schemas/SalesTotals' }
+    SalesInterval:
+      type: object
+      required: [start, end, amount, orders, units]
+      properties:
+        start: { type: string, format: date, description: Primer día del intervalo (inclusivo). }
+        end: { type: string, format: date, description: Último día del intervalo (inclusivo). }
+        amount: { type: integer, format: int64, minimum: 0, description: Monto vendido en CLP. }
+        orders: { type: integer, format: int64, minimum: 0 }
+        units: { type: integer, format: int64, minimum: 0 }
+    SalesTotals:
+      type: object
+      required: [amount, orders, units, averageTicket]
+      properties:
+        amount: { type: integer, format: int64, minimum: 0 }
+        orders: { type: integer, format: int64, minimum: 0 }
+        units: { type: integer, format: int64, minimum: 0 }
+        averageTicket: { type: integer, format: int64, minimum: 0, description: 'amount / orders redondeado al peso más cercano (0,5 sube); 0 sin órdenes.' }
+    BestSellersReportResponse:
+      type: object
+      required: [from, to, items]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        items:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/BestSellerItem' }
+    BestSellerItem:
+      type: object
+      required: [productId, title, units, amount]
+      properties:
+        productId: { type: string, format: uuid }
+        title: { type: string }
+        units: { type: integer, format: int64, minimum: 1 }
+        amount: { type: integer, format: int64, minimum: 1 }
+    PendingOrdersReportResponse:
+      type: object
+      required: [paidCount, pendingPaymentCount, totalCount, orders]
+      properties:
+        paidCount: { type: integer, format: int64, minimum: 0, description: Órdenes PAID (por despachar). }
+        pendingPaymentCount: { type: integer, format: int64, minimum: 0, description: Órdenes PENDING_PAYMENT (por pagar). }
+        totalCount: { type: integer, format: int64, minimum: 0 }
+        orders:
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/PendingOrderItem' }
+    PendingOrderItem:
+      type: object
+      required: [id, status, total, totalQuantity, waitingSince]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [PENDING_PAYMENT, PAID] }
+        total: { type: integer, format: int64 }
+        totalQuantity: { type: integer }
+        waitingSince: { type: string, format: date-time }
+    LowStockReportResponse:
+      type: object
+      required: [threshold, lowStockCount, outOfStockCount, products]
+      properties:
+        threshold: { type: integer, minimum: 0 }
+        lowStockCount: { type: integer, format: int64, minimum: 0 }
+        outOfStockCount: { type: integer, format: int64, minimum: 0 }
+        products:
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/LowStockProductItem' }
+    LowStockProductItem:
+      type: object
+      required: [productId, title, quantity]
+      properties:
+        productId: { type: string, format: uuid }
+        title: { type: string }
+        quantity: { type: integer, minimum: 0 }
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+    ProblemDetail:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+  responses:
+    Unauthorized:
+      description: Sin token o token inválido.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    Forbidden:
+      description: El usuario no es administrador.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
