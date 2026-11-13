@@ -87,4 +87,13 @@ public class InventoryTestData {
 			.list();
 	}
 
+	/** Huella ({@code md5}) de stocks y movimientos: igual antes y después de una consulta de solo lectura (SC-005). */
+	public String snapshotHash() {
+		return jdbc.sql("""
+				SELECT md5(concat_ws('|',
+				  (SELECT coalesce(string_agg(t::text, ',' ORDER BY t.product_id), '') FROM stock_levels t),
+				  (SELECT coalesce(string_agg(t::text, ',' ORDER BY t.id), '') FROM stock_movements t)))
+				""").query(String.class).single();
+	}
+
 }
