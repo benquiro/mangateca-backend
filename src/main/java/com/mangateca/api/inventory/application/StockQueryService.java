@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -82,16 +83,35 @@ public class StockQueryService {
 		}
 		int threshold = properties.lowStockThreshold();
 		Page<StockLevel> page = stockLevels.findPage(lowStock ? threshold : null, productIds, pageable);
+		return new PageImpl<>(toItems(page.getContent(), threshold), pageable, page.getTotalElements());
+	}
+
+	/**
+	 * Resumen de stock bajo entre los productos publicados (FR-013, FR-014): cuántos están en o bajo el umbral, cuántos
+	 * agotados y los {@value LowStockSummary#MAX_PRODUCTS} de menor cantidad. Sin productos publicados no consulta
+	 * stocks.
+	 */
+	public LowStockSummary lowStockSummary() {
+		int threshold = properties.lowStockThreshold();
+		Set<UUID> published = catalogProducts.findIdsByStatus(ProductStatus.PUBLISHED);
+		if (published.isEmpty()) {
+			return new LowStockSummary(threshold, 0, 0, List.of());
+		}
+		Page<StockLevel> page = stockLevels.findPage(threshold, published,
+				PageRequest.of(0, LowStockSummary.MAX_PRODUCTS));
+		return new LowStockSummary(threshold, page.getTotalElements(), stockLevels.count(0, published),
+				toItems(page.getContent(), threshold));
+	}
+
+	private List<StockLevelItem> toItems(List<StockLevel> stocks, int threshold) {
 		Map<UUID, ProductSnapshot> products = catalogProducts
-			.findAllById(page.getContent().stream().map(StockLevel::getProductId).toList())
+			.findAllById(stocks.stream().map(StockLevel::getProductId).toList())
 			.stream()
 			.collect(Collectors.toMap(ProductSnapshot::id, Function.identity()));
-		List<StockLevelItem> items = page.getContent()
-			.stream()
+		return stocks.stream()
 			.filter(stock -> products.containsKey(stock.getProductId()))
 			.map(stock -> toItem(stock, products.get(stock.getProductId()), threshold))
 			.toList();
-		return new PageImpl<>(items, pageable, page.getTotalElements());
 	}
 
 	private static StockLevelItem toItem(StockLevel stock, ProductSnapshot product, int threshold) {

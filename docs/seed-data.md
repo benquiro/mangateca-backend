@@ -106,6 +106,37 @@ derivan de las filas semilla de los otros módulos, de modo que cada una coincid
 Las reservas y liberaciones de stock de las órdenes, las cancelaciones del cliente y las expiraciones no tienen
 entrada: no son cambios administrativos. Los instantes nunca son futuros.
 
+### Panel de administración
+
+Feature 021. **No añade versión semilla**: los cuatro informes de `GET /api/v1/admin/reports/…` se calculan sobre las
+filas de `V4` (órdenes, historial, líneas e inventario). Consultarlos con un token de administrador
+(`admin@mangateca.com` u `operaciones@mangateca.com`).
+
+| Informe | Qué muestra sobre la semilla |
+|---------|------------------------------|
+| `sales` | Las órdenes `PAID`, `SHIPPED` y `DELIVERED`, fechadas por su pago, repartidas en los 120 días previos a la carga (rango de ejemplo: `hoy − 119` a `hoy`) |
+| `best-sellers` | El ranking de unidades y montos de esas mismas órdenes |
+| `pending-orders` | 5 órdenes `PAID` pendientes de despacho (4, 1018, 1020, 1024, 1028) y las `PENDING_PAYMENT` vigentes |
+| `low-stock-products` | Productos publicados agotados (*The Walking Dead, Vol. 1*, *Saga, Vol. 2*) y con stock bajo (≤ 5, p. ej. *Tokyo Ghoul, Vol. 1*) |
+
+Lo que **no** suma en ventas ni en más vendidos: las órdenes 1017 y 1027 (pagadas y luego canceladas con reembolso),
+las canceladas por el cliente o expiradas (nunca se pagaron) y las `PENDING_PAYMENT`. Los borradores y el producto
+despublicado no aparecen en stock bajo.
+
+Las `PENDING_PAYMENT` (6 y 1021) vencen 30 minutos después de la carga: pasado ese plazo `pendingPaymentCount` baja a 0.
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"admin@mangateca.com","password":"Mangateca2026!"}' | jq -r .access_token)
+H="Authorization: Bearer $TOKEN"
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/sales?groupBy=WEEK' | jq .totals
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/best-sellers?limit=10' | jq .
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/pending-orders' | jq .
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/low-stock-products' | jq .
+```
+
+`SeedDataIT` cruza las cifras con un cálculo SQL independiente (SC-002).
+
 ### Catálogo
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).

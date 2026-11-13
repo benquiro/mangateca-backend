@@ -648,6 +648,139 @@ class SeedDataIT {
 		assertThat(refundedCancellations).isPositive();
 	}
 
+	// ------------------------------------------------------------------ 021: informes del panel de administración
+	// Los cuatro tests van con @Order 1 a 4: leen la semilla antes de que otros tests paguen, despachen o creen órdenes.
+
+	private static final String STORE_ZONE = "America/Santiago";
+
+	private static String salesRange() {
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(STORE_ZONE));
+		return "from=" + today.minusDays(119) + "&to=" + today;
+	}
+
+	/** Totales de ventas calculados con SQL independiente: fecha de pago en la zona de la tienda, sin pasar por la API. */
+	private Map<String, Object> independentSales() {
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(STORE_ZONE));
+		return this.jdbc.queryForMap("""
+				SELECT coalesce(sum(o.total), 0) AS amount, count(*) AS orders, coalesce(sum(o.total_quantity), 0) AS units
+				FROM orders o JOIN order_status_changes c ON c.order_id = o.id AND c.status = 'PAID'
+				WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')
+				  AND CAST(c.changed_at AT TIME ZONE 'America/Santiago' AS date) BETWEEN ? AND ?
+				""", java.sql.Date.valueOf(today.minusDays(119)), java.sql.Date.valueOf(today));
+	}
+
+	@Test
+	@Order(1)
+	@DisplayName("021 SC-002: las ventas por DAY, WEEK y MONTH coinciden entre sí y con un SQL independiente; las reembolsadas no suman")
+	void shouldReportSalesThatMatchAnIndependentCalculation() {
+		Map<String, Object> expected = independentSales();
+		long expectedAmount = ((Number) expected.get("amount")).longValue();
+		long expectedOrders = ((Number) expected.get("orders")).longValue();
+		long expectedUnits = ((Number) expected.get("units")).longValue();
+
+		for (String grouping : List.of("DAY", "WEEK", "MONTH")) {
+			JsonNode totals = get("/api/v1/admin/reports/sales?" + salesRange() + "&groupBy=" + grouping,
+					"admin@mangateca.com")
+				.get("totals");
+			assertThat(totals.get("amount").asLong()).as(grouping + " amount").isEqualTo(expectedAmount);
+			assertThat(totals.get("orders").asLong()).as(grouping + " orders").isEqualTo(expectedOrders);
+			assertThat(totals.get("units").asLong()).as(grouping + " units").isEqualTo(expectedUnits);
+		}
+		assertThat(expectedOrders).isPositive();
+		JsonNode daily = get("/api/v1/admin/reports/sales?" + salesRange(), "admin@mangateca.com").get("intervals");
+		long daysWithSales = 0;
+		for (JsonNode interval : daily) {
+			if (interval.get("orders").asLong() > 0) {
+				daysWithSales++;
+			}
+		}
+		assertThat(daysWithSales).isGreaterThanOrEqualTo(3);
+		Integer refundedStatus = this.jdbc.queryForObject("""
+				SELECT count(*) FROM orders WHERE status = 'CANCELLED'
+				  AND id IN ('5eed0000-0008-4000-8000-000000001017', '5eed0000-0008-4000-8000-000000001027')
+				""", Integer.class);
+		Integer paidThenCancelled = this.jdbc.queryForObject("""
+				SELECT count(*) FROM orders o WHERE o.status = 'CANCELLED'
+				  AND EXISTS (SELECT 1 FROM order_status_changes c WHERE c.order_id = o.id AND c.status = 'PAID')
+				""", Integer.class);
+		assertThat(refundedStatus).isEqualTo(2);
+		assertThat(paidThenCancelled).isEqualTo(2);
+	}
+
+	@Test
+	@Order(2)
+	@DisplayName("021 SC-002: el ranking de más vendidos coincide en orden, unidades y montos con un SQL independiente")
+	void shouldReportBestSellersThatMatchAnIndependentCalculation() {
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(STORE_ZONE));
+		List<Map<String, Object>> expected = this.jdbc.queryForList("""
+				SELECT l.product_id AS id, sum(l.quantity) AS units, sum(l.subtotal) AS amount
+				FROM orders o
+				JOIN order_status_changes c ON c.order_id = o.id AND c.status = 'PAID'
+				JOIN order_lines l ON l.order_id = o.id
+				WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')
+				  AND CAST(c.changed_at AT TIME ZONE 'America/Santiago' AS date) BETWEEN ? AND ?
+				GROUP BY l.product_id ORDER BY units DESC, amount DESC, l.product_id ASC LIMIT 50
+				""", java.sql.Date.valueOf(today.minusDays(119)), java.sql.Date.valueOf(today));
+
+		JsonNode items = get("/api/v1/admin/reports/best-sellers?" + salesRange() + "&limit=50",
+				"admin@mangateca.com")
+			.get("items");
+
+		assertThat(expected).isNotEmpty();
+		assertThat(items).hasSize(expected.size());
+		for (int i = 0; i < expected.size(); i++) {
+			assertThat(items.get(i).get("productId").asString()).as("producto " + i)
+				.isEqualTo(expected.get(i).get("id").toString());
+			assertThat(items.get(i).get("units").asLong()).as("unidades " + i)
+				.isEqualTo(((Number) expected.get(i).get("units")).longValue());
+			assertThat(items.get(i).get("amount").asLong()).as("monto " + i)
+				.isEqualTo(((Number) expected.get(i).get("amount")).longValue());
+		}
+	}
+
+	@Test
+	@Order(3)
+	@DisplayName("021: 5 órdenes PAID pendientes de despacho y las PENDING_PAYMENT coinciden con el conteo SQL")
+	void shouldReportPendingOrders() {
+		JsonNode report = get("/api/v1/admin/reports/pending-orders", "admin@mangateca.com");
+
+		long pendingPayment = count("SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT'");
+		assertThat(report.get("paidCount").asLong()).isEqualTo(5);
+		assertThat(report.get("pendingPaymentCount").asLong()).isEqualTo(pendingPayment);
+		assertThat(report.get("totalCount").asLong()).isEqualTo(5 + pendingPayment);
+		Set<String> paidIds = new HashSet<>();
+		report.get("orders").forEach(order -> {
+			if ("PAID".equals(order.get("status").asString())) {
+				paidIds.add(order.get("id").asString());
+			}
+		});
+		assertThat(paidIds).containsExactlyInAnyOrder("5eed0000-0008-4000-8000-000000000004",
+				"5eed0000-0008-4000-8000-000000001018", "5eed0000-0008-4000-8000-000000001020",
+				"5eed0000-0008-4000-8000-000000001024", "5eed0000-0008-4000-8000-000000001028");
+	}
+
+	@Test
+	@Order(4)
+	@DisplayName("021: el stock bajo informa umbral 5, al menos 2 agotados publicados y ningún borrador ni despublicado")
+	void shouldReportLowStockOfPublishedProducts() {
+		JsonNode report = get("/api/v1/admin/reports/low-stock-products", "admin@mangateca.com");
+
+		assertThat(report.get("threshold").asInt()).isEqualTo(5);
+		assertThat(report.get("outOfStockCount").asLong()).isGreaterThanOrEqualTo(2);
+		List<String> titles = new ArrayList<>();
+		report.get("products").forEach(product -> {
+			titles.add(product.get("title").asString());
+			assertThat(product.get("quantity").asInt()).isLessThanOrEqualTo(5);
+			assertThat(count("SELECT count(*) FROM products WHERE status <> 'PUBLISHED' AND id = '"
+					+ product.get("productId").asString() + "'")).isZero();
+		});
+		assertThat(titles).contains("The Walking Dead, Vol. 1", "Saga, Vol. 2", "Tokyo Ghoul, Vol. 1");
+		long lowPublished = count("""
+				SELECT count(*) FROM stock_levels s JOIN products p ON p.id = s.product_id
+				WHERE p.status = 'PUBLISHED' AND s.quantity <= 5""");
+		assertThat(report.get("lowStockCount").asLong()).isEqualTo(lowPublished);
+	}
+
 	private static String checkoutBody(long expectedTotal) {
 		return "{\"expectedTotal\":" + expectedTotal + ",\"shippingAddress\":{\"recipient\":\"Cliente Demo\","
 				+ "\"street\":\"Av. Providencia 1234\",\"additionalInfo\":\"Depto 56\",\"commune\":\"Providencia\","
