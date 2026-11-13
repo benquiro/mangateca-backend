@@ -1,6 +1,6 @@
 package com.mangateca.api.catalog.web;
 
-import com.mangateca.api.catalog.application.ClassificationQueryService;
+import com.mangateca.api.catalog.application.CatalogReads;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -21,12 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Classifications")
 public class ClassificationController {
 
-	private final ClassificationQueryService service;
+	private final CatalogReads reads;
 
 	private final CatalogMapper mapper;
 
-	public ClassificationController(ClassificationQueryService service, CatalogMapper mapper) {
-		this.service = service;
+	public ClassificationController(CatalogReads reads, CatalogMapper mapper) {
+		this.reads = reads;
 		this.mapper = mapper;
 	}
 
@@ -39,7 +39,7 @@ public class ClassificationController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<NamedResponse> genres(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.listGenres(params.toPageRequest()).map(this.mapper::toNamed));
+		return PageResponse.from(this.reads.genres(params.toPageRequest()).map(this.mapper::toNamed));
 	}
 
 	@GetMapping("/authors")
@@ -51,7 +51,7 @@ public class ClassificationController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<NamedResponse> authors(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.listAuthors(params.toPageRequest()).map(this.mapper::toNamed));
+		return PageResponse.from(this.reads.authors(params.toPageRequest()).map(this.mapper::toNamed));
 	}
 
 	@GetMapping("/publishers")
@@ -63,7 +63,7 @@ public class ClassificationController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<NamedResponse> publishers(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.listPublishers(params.toPageRequest()).map(this.mapper::toNamed));
+		return PageResponse.from(this.reads.publishers(params.toPageRequest()).map(this.mapper::toNamed));
 	}
 
 }

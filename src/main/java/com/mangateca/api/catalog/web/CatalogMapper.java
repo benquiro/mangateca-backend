@@ -8,6 +8,10 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.mangateca.api.catalog.ProductRating;
+import com.mangateca.api.catalog.application.NamedView;
+import com.mangateca.api.catalog.application.ProductCard;
+import com.mangateca.api.catalog.application.ProductDetails;
+import com.mangateca.api.catalog.application.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Isbn;
@@ -24,14 +28,16 @@ import com.mangateca.api.catalog.domain.Series;
 public interface CatalogMapper {
 
 	@Mapping(target = "rating", source = "rating")
-	ProductSummaryResponse toSummary(Product product, ProductRating rating);
+	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating);
 
 	AdminProductSummaryResponse toAdminSummary(Product product);
 
 	@Mapping(target = "rating", source = "rating")
-	ProductDetailResponse toDetail(Product product, ProductRating rating);
+	ProductDetailResponse toDetail(ProductDetails details, ProductRating rating);
 
 	AdminProductDetailResponse toAdminDetail(Product product);
+
+	NamedResponse toNamed(NamedView view);
 
 	NamedResponse toNamed(Author author);
 
@@ -42,6 +48,8 @@ public interface CatalogMapper {
 	@Nullable NamedResponse toNamed(@Nullable Series series);
 
 	SeriesResponse toSeries(Series series);
+
+	SeriesResponse toSeries(SeriesView series);
 
 	default @Nullable String toString(@Nullable Isbn isbn) {
 		return isbn == null ? null : isbn.value();
