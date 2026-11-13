@@ -3551,6 +3551,396 @@
         "tags" : [ "Admin Classifications" ]
       }
     },
+    "/api/v1/admin/reports/best-sellers" : {
+      "get" : {
+        "description" : "Solo cuentan las líneas de órdenes que cuentan como venta en el rango (mismas reglas que ventas). Orden: unidades desc, monto desc, productId asc (FR-011). Título actual del catálogo o, si el producto ya no existe, el último título congelado en una venta. Período sin ventas => `items` vacío.",
+        "operationId" : "adminGetBestSellersReport",
+        "parameters" : [ {
+          "description" : "Inclusivo. Por defecto `to` − 29 días. Formato inválido => 400 en `from`.",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "description" : "Inclusivo. Por defecto hoy. Formato inválido => 400 en `to`.",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "description" : "Fuera de 1..50 => 400 en `limit` (FR-012).",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 10,
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BestSellersReportResponse"
+                }
+              }
+            },
+            "description" : "Ranking del rango.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Fecha mal formada o `limit` fuera de 1..50 (400 con su campo); `from` posterior a `to` o rango mayor que 1.096 días (400 `invalid-report-period` en `from`, FR-010).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Productos más vendidos (US3)",
+        "tags" : [ "Admin Dashboard" ]
+      }
+    },
+    "/api/v1/admin/reports/low-stock-products" : {
+      "get" : {
+        "description" : "Solo productos PUBLISHED. Stock bajo = cantidad <= umbral global (`threshold`); agotado = cantidad 0 (FR-013). Lista los 10 de menor cantidad, por cantidad asc y productId asc (FR-014).",
+        "operationId" : "adminGetLowStockReport",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LowStockReportResponse"
+                }
+              }
+            },
+            "description" : "Resumen de stock bajo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Productos con stock bajo (US4)",
+        "tags" : [ "Admin Dashboard" ]
+      }
+    },
+    "/api/v1/admin/reports/pending-orders" : {
+      "get" : {
+        "description" : "Pendientes = PAID (esperan el despacho) y PENDING_PAYMENT (esperan el pago) (FR-015). Lista las 10 que más esperan, de la más antigua a la más reciente y, a igual instante, por id; `waitingSince` es la creación para PENDING_PAYMENT y el pago para PAID (FR-016).",
+        "operationId" : "adminGetPendingOrdersReport",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PendingOrdersReportResponse"
+                }
+              }
+            },
+            "description" : "Conteos y órdenes que más esperan.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Órdenes pendientes (US2)",
+        "tags" : [ "Admin Dashboard" ]
+      }
+    },
+    "/api/v1/admin/reports/sales" : {
+      "get" : {
+        "description" : "Cuenta como venta una orden PAID, SHIPPED o DELIVERED, en el día de su paso a PAID (FR-004). Las órdenes pagadas y luego canceladas con reembolso no cuentan (FR-005). Devuelve todos los intervalos del rango, con 0 los que no tienen ventas (FR-008). Semanas de lunes a domingo; la primera y la última semana o mes se recortan al rango.",
+        "operationId" : "adminGetSalesReport",
+        "parameters" : [ {
+          "description" : "Inclusivo. Por defecto `to` − 29 días. Formato inválido => 400 en `from`.",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "description" : "Inclusivo. Por defecto hoy. Se aceptan fechas futuras. Formato inválido => 400 en `to`.",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        }, {
+          "description" : "Por defecto DAY. Valor desconocido => 400 en `groupBy`.",
+          "in" : "query",
+          "name" : "groupBy",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "DAY", "WEEK", "MONTH" ]
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalesReportResponse"
+                }
+              }
+            },
+            "description" : "Serie de ventas del rango.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Fecha mal formada o `groupBy` desconocido (400 con su campo); `from` posterior a `to`, o rango mayor que 366 días con DAY o que 1.096 días con WEEK/MONTH, ambos extremos incluidos (400 `invalid-report-period` en `from`, FR-009).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Ventas por período (US1)",
+        "tags" : [ "Admin Dashboard" ]
+      }
+    },
     "/api/v1/admin/series" : {
       "get" : {
         "operationId" : "adminListSeries",
@@ -8938,6 +9328,47 @@
         },
         "required" : [ "status" ]
       },
+      "BestSellerItem" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amount", "productId", "title", "units" ]
+      },
+      "BestSellersReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BestSellerItem"
+            }
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "from", "items", "to" ]
+      },
       "CartItemResponse" : {
         "type" : "object",
         "description" : "Línea del carrito con precio vigente",
@@ -9057,6 +9488,47 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "LowStockProductItem" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "productId", "quantity", "title" ]
+      },
+      "LowStockReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "lowStockCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outOfStockCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "products" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LowStockProductItem"
+            }
+          },
+          "threshold" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "lowStockCount", "outOfStockCount", "products", "threshold" ]
       },
       "NamedResponse" : {
         "type" : "object",
@@ -9392,6 +9864,56 @@
           }
         }
       },
+      "PendingOrderItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING_PAYMENT", "PAID" ]
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalQuantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waitingSince" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "id", "status", "total", "totalQuantity", "waitingSince" ]
+      },
+      "PendingOrdersReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PendingOrderItem"
+            }
+          },
+          "paidCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pendingPaymentCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "orders", "paidCount", "pendingPaymentCount", "totalCount" ]
+      },
       "PlaceOrderRequest" : {
         "type" : "object",
         "properties" : {
@@ -9631,6 +10153,81 @@
           }
         },
         "required" : [ "id", "type" ]
+      },
+      "SalesInterval" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "end" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amount", "end", "orders", "start", "units" ]
+      },
+      "SalesReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "groupBy" : {
+            "type" : "string",
+            "enum" : [ "DAY", "WEEK", "MONTH" ]
+          },
+          "intervals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesInterval"
+            }
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/SalesTotals"
+          }
+        },
+        "required" : [ "from", "groupBy", "intervals", "to", "totals" ]
+      },
+      "SalesTotals" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "averageTicket" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amount", "averageTicket", "orders", "units" ]
       },
       "SeriesResponse" : {
         "type" : "object",
