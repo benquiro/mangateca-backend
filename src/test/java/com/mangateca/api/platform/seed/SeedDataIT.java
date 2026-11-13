@@ -75,6 +75,9 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '7' AND success = true"))
 			.as("versión semilla V7 (reseñas, feature 023)")
 			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '8' AND success = true"))
+			.as("versión semilla V8 (lista de deseos, feature 024)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -871,6 +874,63 @@ class SeedDataIT {
 				+ " AND product_id = '" + REVIEWED_P + "'"));
 		page.get("content").forEach(review -> assertThat(review.get("comment").asString())
 			.doesNotContain("Pésimo"));
+	}
+
+	private static final String WISH_D = "5eed0000-0005-4000-8000-000000000003";
+
+	private static final String WISH_Q = "5eed0000-0005-4000-8000-000000000010";
+
+	private static final String WISH_WALKING_DEAD = "5eed0000-0005-4000-8000-000000000031";
+
+	private static final String WISH_ALCHEMIST = "5eed0000-0005-4000-8000-000000000012";
+
+	private static final String WISH_X = "5eed0000-0005-4000-8000-000000000043";
+
+	private static final String LECTORA_ID = "5eed0000-0006-4000-8000-000000000003";
+
+	private static final String CLIENTE01_ID = "5eed0000-0006-4000-8000-000000001003";
+
+	private static final String CLIENTE02_ID = "5eed0000-0006-4000-8000-000000001004";
+
+	private static final String OTAKU_ID = "5eed0000-0006-4000-8000-000000000004";
+
+	@Test
+	@Order(8)
+	@DisplayName("024: cada escenario de lista de deseos y avisos existe (D, agotado, despublicado, X, avisos de cliente01, otaku vacío, Q fuera)")
+	void shouldHaveEveryWishlistScenario() {
+		for (String product : List.of(WISH_D, WISH_Q)) {
+			assertThat(count("SELECT count(*) FROM products p JOIN stock_levels s ON s.product_id = p.id WHERE p.id = '"
+					+ product + "' AND p.status = 'PUBLISHED' AND s.quantity >= 1")).as(product).isEqualTo(1);
+		}
+		assertThat(count("SELECT count(DISTINCT added_at) FROM wishlist_items WHERE customer_id = '" + LECTORA_ID
+				+ "' AND product_id IN ('" + WISH_D + "', '" + WISH_WALKING_DEAD + "', '" + WISH_ALCHEMIST + "')"))
+			.isEqualTo(3);
+		assertThat(count("SELECT count(*) FROM wishlist_items WHERE product_id = '" + WISH_X + "' AND customer_id IN ('"
+				+ CLIENTE01_ID + "', '" + CLIENTE02_ID + "')")).isEqualTo(2);
+		assertThat(count("SELECT quantity FROM stock_levels WHERE product_id = '" + WISH_X + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE customer_id = '" + CLIENTE01_ID
+				+ "' AND NOT read")).isGreaterThanOrEqualTo(2);
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE customer_id = '" + CLIENTE01_ID + "' AND read"))
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE id::text LIKE '5eed0000-0012-4000-8000-%'"))
+			.isEqualTo(count("SELECT count(*) FROM restock_alerts"));
+		assertThat(count("SELECT count(*) FROM wishlist_items WHERE customer_id = '" + OTAKU_ID + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE customer_id = '" + OTAKU_ID + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM wishlist_items WHERE product_id = '" + WISH_Q + "'")).isZero();
+
+		JsonNode items = get("/api/v1/users/me/wishlist-items", "lectora@example.com").get("content");
+		assertThat(items).hasSize(3);
+		Map<String, JsonNode> byProduct = new HashMap<>();
+		items.forEach(item -> byProduct.put(item.get("productId").asString(), item));
+		assertThat(byProduct.get(WISH_D).get("available").asBoolean()).isTrue();
+		assertThat(byProduct.get(WISH_D).has("price")).isTrue();
+		assertThat(byProduct.get(WISH_WALKING_DEAD).get("available").asBoolean()).isFalse();
+		assertThat(byProduct.get(WISH_WALKING_DEAD).has("price")).isTrue();
+		assertThat(byProduct.get(WISH_ALCHEMIST).get("available").asBoolean()).isFalse();
+		assertThat(byProduct.get(WISH_ALCHEMIST).has("price")).isFalse();
+		assertThat(get("/api/v1/users/me/restock-alerts/unread-count", "cliente01@example.com").get("unreadCount")
+			.asLong()).isGreaterThanOrEqualTo(2);
+		assertThat(get("/api/v1/users/me/wishlist-items", "otaku@example.com").get("content")).isEmpty();
 	}
 
 	private static String checkoutBody(long expectedTotal) {
