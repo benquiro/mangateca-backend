@@ -1,5 +1,6 @@
 package com.mangateca.api.inventory.web;
 
+import com.mangateca.api.inventory.application.LowStockSummary;
 import com.mangateca.api.inventory.application.StockAdjustmentResult;
 import com.mangateca.api.inventory.application.StockAvailability;
 import com.mangateca.api.inventory.application.StockLevelItem;
@@ -20,5 +21,9 @@ public interface InventoryMapper {
 	StockAvailabilityResponse toResponse(StockAvailability availability);
 
 	StockLevelItemResponse toResponse(StockLevelItem item);
+
+	LowStockReportResponse toResponse(LowStockSummary summary);
+
+	LowStockReportResponse.Item toLowStockItem(StockLevelItem item);
 
 }

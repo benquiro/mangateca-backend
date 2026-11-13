@@ -38,14 +38,18 @@ public interface StockLevelRepository extends JpaRepository<StockLevel, UUID> {
 
 	/**
 	 * Página de stocks ordenada por {@code (quantity, product_id)}. Los IDs viajan como un solo literal de arreglo
-	 * convertido a {@code uuid[]}: sin el límite de parámetros de un {@code IN}. Usar {@link #findPage}.
+	 * convertido a {@code uuid[]}: sin el límite de parámetros de un {@code IN}. El CTE {@code MATERIALIZED} evalúa esa
+	 * conversión una sola vez: sin él, según las estadísticas de la tabla, PostgreSQL la repite por cada fila y el
+	 * costo se vuelve cuadrático (minutos con 70.000 productos). Usar {@link #findPage}.
 	 */
 	@Query(nativeQuery = true, value = """
-			SELECT * FROM stock_levels
-			WHERE quantity <= :maxQuantity AND (:allProducts OR product_id = ANY (CAST(:productIds AS uuid[])))
-			ORDER BY quantity, product_id""", countQuery = """
-			SELECT count(*) FROM stock_levels
-			WHERE quantity <= :maxQuantity AND (:allProducts OR product_id = ANY (CAST(:productIds AS uuid[])))""")
+			WITH ids AS MATERIALIZED (SELECT CAST(:productIds AS uuid[]) AS ids)
+			SELECT s.* FROM stock_levels s CROSS JOIN ids
+			WHERE s.quantity <= :maxQuantity AND (:allProducts OR s.product_id = ANY (ids.ids))
+			ORDER BY s.quantity, s.product_id""", countQuery = """
+			WITH ids AS MATERIALIZED (SELECT CAST(:productIds AS uuid[]) AS ids)
+			SELECT count(*) FROM stock_levels s CROSS JOIN ids
+			WHERE s.quantity <= :maxQuantity AND (:allProducts OR s.product_id = ANY (ids.ids))""")
 	Page<StockLevel> findPageNative(@Param("maxQuantity") int maxQuantity, @Param("allProducts") boolean allProducts,
 			@Param("productIds") String productIds, Pageable pageable);
 
@@ -58,6 +62,23 @@ public interface StockLevelRepository extends JpaRepository<StockLevel, UUID> {
 		String literal = productIds == null ? "{}" : arrayLiteral(productIds);
 		return findPageNative(maxQuantity == null ? Integer.MAX_VALUE : maxQuantity, productIds == null, literal,
 				pageable);
+	}
+
+	/** Cantidad de stocks con el mismo {@code WHERE} y el mismo CTE que {@link #findPageNative}. Usar {@link #count}. */
+	@Query(nativeQuery = true, value = """
+			WITH ids AS MATERIALIZED (SELECT CAST(:productIds AS uuid[]) AS ids)
+			SELECT count(*) FROM stock_levels s CROSS JOIN ids
+			WHERE s.quantity <= :maxQuantity AND (:allProducts OR s.product_id = ANY (ids.ids))""")
+	long countNative(@Param("maxQuantity") int maxQuantity, @Param("allProducts") boolean allProducts,
+			@Param("productIds") String productIds);
+
+	/**
+	 * Cantidad de stocks con los mismos filtros opcionales que {@link #findPage}: {@code maxQuantity} nulo no limita
+	 * la cantidad y {@code productIds} nulo no limita los productos.
+	 */
+	default long count(@Nullable Integer maxQuantity, @Nullable Set<UUID> productIds) {
+		String literal = productIds == null ? "{}" : arrayLiteral(productIds);
+		return countNative(maxQuantity == null ? Integer.MAX_VALUE : maxQuantity, productIds == null, literal);
 	}
 
 	private static String arrayLiteral(Set<UUID> ids) {
