@@ -1,8 +1,6 @@
 package com.mangateca.api.catalog.application;
 
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -12,8 +10,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.mangateca.api.catalog.ProductRating;
-import com.mangateca.api.catalog.ProductRatings;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductRepository;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
@@ -32,13 +28,9 @@ public class ProductQueryService {
 
 	private final SeriesRepository seriesRepository;
 
-	private final ProductRatings productRatings;
-
-	public ProductQueryService(ProductRepository productRepository, SeriesRepository seriesRepository,
-			ProductRatings productRatings) {
+	public ProductQueryService(ProductRepository productRepository, SeriesRepository seriesRepository) {
 		this.productRepository = productRepository;
 		this.seriesRepository = seriesRepository;
-		this.productRatings = productRatings;
 	}
 
 	/**
@@ -55,14 +47,6 @@ public class ProductQueryService {
 			.map(o -> "createdAt".equals(o.getProperty()) ? o.withProperty("firstPublishedAt") : o)
 			.toList();
 		return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
-	}
-
-	/**
-	 * Resumen de calificaciones de los productos dados, en una consulta; un producto sin reseñas visibles no aparece en
-	 * el mapa (feature 023).
-	 */
-	public Map<UUID, ProductRating> ratingsOf(Collection<UUID> productIds) {
-		return productRatings.findByProductIds(productIds);
 	}
 
 	public Product detail(UUID id) {

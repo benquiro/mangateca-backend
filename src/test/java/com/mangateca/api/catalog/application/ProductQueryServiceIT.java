@@ -28,7 +28,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -36,7 +35,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import com.mangateca.api.TestcontainersConfiguration;
-import com.mangateca.api.catalog.ProductRatings;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.catalog.domain.PublicationStatus;
@@ -46,10 +44,6 @@ import com.mangateca.api.catalog.support.CatalogTestData;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({ TestcontainersConfiguration.class, ProductQueryService.class })
 class ProductQueryServiceIT {
-
-	/** {@code search} no consulta reseñas; el puerto solo se necesita para que el contexto arranque (feature 023). */
-	@MockitoBean
-	private ProductRatings productRatings;
 
 	private static final Instant BASE = Instant.parse("2025-01-01T00:00:00Z");
 

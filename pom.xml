@@ -33,6 +33,9 @@
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 		<dependency-check-maven.version>13.0.0</dependency-check-maven.version>
 		<swagger-ui.version>5.34.1</swagger-ui.version>
+		<!-- ADR-010: prueba de carga bajo demanda (no corre en verify). Ultimas estables con mas de 2 semanas. -->
+		<gatling.version>3.16.0</gatling.version>
+		<gatling-maven-plugin.version>4.21.12</gatling-maven-plugin.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -58,6 +61,15 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+		<!-- ADR-009: cache acotada del catalogo; version gestionada por el BOM de Spring Boot. -->
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -176,6 +188,13 @@
 		<dependency>
 			<groupId>org.springframework.modulith</groupId>
 			<artifactId>spring-modulith-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- ADR-010: simulacion de carga (src/test/java/.../loadtest); surefire no la ejecuta. -->
+		<dependency>
+			<groupId>io.gatling.highcharts</groupId>
+			<artifactId>gatling-charts-highcharts</artifactId>
+			<version>${gatling.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
@@ -328,6 +347,13 @@
 					<ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
 					<assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
 				</configuration>
+			</plugin>
+			<!-- ADR-010: prueba de carga. Sin <executions>: no corre en ./mvnw verify; se lanza con load-test/run.sh
+			     (./mvnw gatling:test -Dgatling.simulationClass=...). -->
+			<plugin>
+				<groupId>io.gatling</groupId>
+				<artifactId>gatling-maven-plugin</artifactId>
+				<version>${gatling-maven-plugin.version}</version>
 			</plugin>
 		</plugins>
 	</build>

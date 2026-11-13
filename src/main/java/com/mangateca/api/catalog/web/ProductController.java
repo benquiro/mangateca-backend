@@ -1,8 +1,10 @@
 package com.mangateca.api.catalog.web;
 
 import com.mangateca.api.catalog.ProductRating;
-import com.mangateca.api.catalog.application.ProductQueryService;
-import com.mangateca.api.catalog.domain.Product;
+import com.mangateca.api.catalog.application.CatalogPage;
+import com.mangateca.api.catalog.application.CatalogReads;
+import com.mangateca.api.catalog.application.ProductCard;
+import com.mangateca.api.catalog.application.ProductDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,7 +15,6 @@ import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,12 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Products")
 public class ProductController {
 
-	private final ProductQueryService service;
+	private final CatalogReads reads;
 
 	private final CatalogMapper mapper;
 
-	public ProductController(ProductQueryService service, CatalogMapper mapper) {
-		this.service = service;
+	public ProductController(CatalogReads reads, CatalogMapper mapper) {
+		this.reads = reads;
 		this.mapper = mapper;
 	}
 
@@ -46,10 +47,10 @@ public class ProductController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<ProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request) {
-		Page<Product> page = this.service.search(request.toCriteria(), request.toPageable());
-		Map<UUID, ProductRating> ratings = this.service.ratingsOf(page.map(Product::getId).getContent());
-		return PageResponse.from(page.map(product -> this.mapper.toSummary(product,
-				ratings.getOrDefault(product.getId(), ProductRating.empty()))));
+		CatalogPage<ProductCard> page = this.reads.searchProducts(request.toCriteria(), request.toPageable());
+		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
+		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
+				ratings.getOrDefault(card.id(), ProductRating.empty()))));
 	}
 
 	@GetMapping("/{id}")
@@ -66,8 +67,8 @@ public class ProductController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public ProductDetailResponse get(@PathVariable UUID id) {
-		Product product = this.service.detail(id);
-		ProductRating rating = this.service.ratingsOf(Set.of(id)).getOrDefault(id, ProductRating.empty());
+		ProductDetails product = this.reads.product(id);
+		ProductRating rating = this.reads.ratingsOf(Set.of(id)).getOrDefault(id, ProductRating.empty());
 		return this.mapper.toDetail(product, rating);
 	}
 

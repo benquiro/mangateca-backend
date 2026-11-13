@@ -15,6 +15,9 @@ mangateca:
     auth-requests-per-minute: 100000
     general-requests-per-minute: 100000
 spring:
+  # R7: la suite inserta por SQL directo entre peticiones; los IT de cache la activan con @TestPropertySource.
+  cache:
+    type: none
   jpa:
     show-sql: false
 

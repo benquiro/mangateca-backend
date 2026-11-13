@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -24,12 +23,12 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
-import com.mangateca.api.catalog.application.ClassificationQueryService;
-import com.mangateca.api.catalog.application.ProductQueryService;
+import com.mangateca.api.catalog.application.CatalogReads;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.Series;
 import com.mangateca.api.catalog.support.CatalogFixtures;
+import com.mangateca.api.catalog.support.CatalogViews;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.platform.security.ProblemDetailsAccessDeniedHandler;
@@ -55,16 +54,13 @@ class SeriesControllerTests {
 	private MockMvcTester mvc;
 
 	@MockitoBean
-	private ProductQueryService productService;
-
-	@MockitoBean
-	private ClassificationQueryService classificationService;
+	private CatalogReads reads;
 
 	@Test
 	@DisplayName("US4 Escenario 1 / FR-011: GET /series/{id} responde 200 con id, name y description")
 	void shouldReturnSeriesDetailWithIdNameAndDescription() {
 		Series series = CatalogFixtures.series("Dragon Ball", "Historia de Goku");
-		when(this.classificationService.seriesDetail(series.getId())).thenReturn(series);
+		when(this.reads.series(series.getId())).thenReturn(CatalogViews.series(series));
 
 		MvcTestResult result = this.mvc.get().uri(SERIES + "/" + series.getId()).exchange();
 
@@ -81,9 +77,9 @@ class SeriesControllerTests {
 	void shouldReturnPageOfSeries() {
 		Series dragonBall = CatalogFixtures.series("Dragon Ball", "Historia de Goku");
 		Series naruto = CatalogFixtures.series("Naruto", "Historia de un ninja");
-		when(this.classificationService.listSeries(any(Pageable.class))).thenAnswer(invocation -> {
+		when(this.reads.seriesPage(any(Pageable.class))).thenAnswer(invocation -> {
 			Pageable pageable = invocation.getArgument(0);
-			return new PageImpl<>(List.of(dragonBall, naruto), pageable, 2);
+			return CatalogViews.page(List.of(dragonBall, naruto), pageable, 2, CatalogViews::series);
 		});
 
 		MvcTestResult result = this.mvc.get().uri(SERIES).exchange();
@@ -106,9 +102,9 @@ class SeriesControllerTests {
 		Series series = CatalogFixtures.series("Dragon Ball", "Historia de Goku");
 		Product first = CatalogFixtures.productInSeries("Dragon Ball 1", series, 1);
 		Product third = CatalogFixtures.productInSeries("Dragon Ball 3", series, 3);
-		when(this.productService.volumes(any(UUID.class), any(Pageable.class))).thenAnswer(invocation -> {
+		when(this.reads.volumes(any(UUID.class), any(Pageable.class))).thenAnswer(invocation -> {
 			Pageable pageable = invocation.getArgument(1);
-			return new PageImpl<>(List.of(first, third), pageable, 2);
+			return CatalogViews.cards(List.of(first, third), pageable, 2);
 		});
 
 		MvcTestResult result = this.mvc.get().uri(SERIES + "/" + series.getId() + "/volumes").exchange();
@@ -129,11 +125,11 @@ class SeriesControllerTests {
 		Series series = CatalogFixtures.series("Dragon Ball", "Historia de Goku");
 		Product first = CatalogFixtures.productInSeries("Dragon Ball 1", series, 1);
 		Product second = CatalogFixtures.productInSeries("Dragon Ball 2", series, 2);
-		when(this.productService.volumes(any(UUID.class), any(Pageable.class))).thenAnswer(invocation -> {
+		when(this.reads.volumes(any(UUID.class), any(Pageable.class))).thenAnswer(invocation -> {
 			Pageable pageable = invocation.getArgument(1);
-			return new PageImpl<>(List.of(first, second), pageable, 2);
+			return CatalogViews.cards(List.of(first, second), pageable, 2);
 		});
-		when(this.productService.ratingsOf(any()))
+		when(this.reads.ratingsOf(any()))
 			.thenReturn(Map.of(first.getId(), ProductRating.of(Map.of(5, 1L, 4, 1L))));
 
 		JsonNode content = json(this.mvc.get().uri(SERIES + "/" + series.getId() + "/volumes").exchange())
@@ -149,8 +145,8 @@ class SeriesControllerTests {
 	@DisplayName("US4 Escenario 3 / FR-011, FR-022: serie inexistente da el mismo 404 problem+json en detalle y volúmenes")
 	void shouldReturnIdentical404ForDetailAndVolumes() {
 		UUID id = UUID.randomUUID();
-		when(this.classificationService.seriesDetail(any(UUID.class))).thenThrow(new CatalogNotFoundException());
-		when(this.productService.volumes(any(UUID.class), any(Pageable.class)))
+		when(this.reads.series(any(UUID.class))).thenThrow(new CatalogNotFoundException());
+		when(this.reads.volumes(any(UUID.class), any(Pageable.class)))
 			.thenThrow(new CatalogNotFoundException());
 
 		MvcTestResult detail = this.mvc.get().uri(SERIES + "/" + id).exchange();
@@ -207,7 +203,7 @@ class SeriesControllerTests {
 			body.remove("instance");
 			assertThat(body.toString()).doesNotContain(forbiddenInBody);
 		}
-		verifyNoInteractions(this.productService, this.classificationService);
+		verifyNoInteractions(this.reads);
 	}
 
 	private static JsonNode json(MvcTestResult result) {

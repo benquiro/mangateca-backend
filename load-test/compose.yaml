@@ -1,0 +1,36 @@
+# Entorno aislado de la prueba de carga (feature 025, FR-014, R9). No toca la base de desarrollo del
+# compose.yaml de la raiz: proyecto, puerto y volumen propios. Los datos viven en tmpfs: `docker compose down`
+# los descarta.
+#
+#   docker compose -f load-test/compose.yaml up -d --wait
+#   docker compose -f load-test/compose.yaml down
+name: mangateca-load-test
+
+services:
+  postgres:
+    # Misma imagen y etiqueta que el compose.yaml de la raiz.
+    image: postgres:18
+    environment:
+      POSTGRES_DB: mangateca
+      POSTGRES_USER: ${LOAD_TEST_DB_USER:-mangateca}
+      # Valor local y descartable: la base solo existe mientras corre este entorno.
+      POSTGRES_PASSWORD: ${LOAD_TEST_DB_PASSWORD:-mangateca}
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - max_connections=200
+    ports:
+      - '127.0.0.1:5433:5432'
+    tmpfs:
+      - /var/lib/postgresql
+    volumes:
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d mangateca']
+      interval: 2s
+      timeout: 3s
+      retries: 30

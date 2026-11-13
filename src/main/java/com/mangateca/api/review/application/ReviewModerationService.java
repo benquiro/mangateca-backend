@@ -38,8 +38,11 @@ public class ReviewModerationService {
 
 	private final Clock clock;
 
+	private final RatingCache ratingCache;
+
 	public ReviewModerationService(ReviewRepository reviewRepository, CatalogProducts catalogProducts,
-			UserDisplayNames userDisplayNames, Clock clock) {
+			UserDisplayNames userDisplayNames, Clock clock, RatingCache ratingCache) {
+		this.ratingCache = ratingCache;
 		this.reviewRepository = reviewRepository;
 		this.catalogProducts = catalogProducts;
 		this.userDisplayNames = userDisplayNames;
@@ -60,6 +63,8 @@ public class ReviewModerationService {
 
 	/** Oculta (con motivo) o vuelve a mostrar la reseña; una transición no permitida responde 409 sin cambios. */
 	public ModeratedReview changeStatus(UUID adminId, UUID reviewId, ReviewStatus status, @Nullable String reason) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		ratingCache.invalidateAfterCommit();
 		Review review = reviewRepository.findForUpdate(reviewId).orElseThrow(ReviewNotFoundException::new);
 		try {
 			switch (status) {
