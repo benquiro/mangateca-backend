@@ -1,8 +1,13 @@
 package com.mangateca.api.catalog.web;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
+import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Isbn;
@@ -18,11 +23,13 @@ import com.mangateca.api.catalog.domain.Series;
 @Mapper(componentModel = "spring")
 public interface CatalogMapper {
 
-	ProductSummaryResponse toSummary(Product product);
+	@Mapping(target = "rating", source = "rating")
+	ProductSummaryResponse toSummary(Product product, ProductRating rating);
 
 	AdminProductSummaryResponse toAdminSummary(Product product);
 
-	ProductDetailResponse toDetail(Product product);
+	@Mapping(target = "rating", source = "rating")
+	ProductDetailResponse toDetail(Product product, ProductRating rating);
 
 	AdminProductDetailResponse toAdminDetail(Product product);
 
@@ -38,6 +45,18 @@ public interface CatalogMapper {
 
 	default @Nullable String toString(@Nullable Isbn isbn) {
 		return isbn == null ? null : isbn.value();
+	}
+
+	default RatingOverviewResponse toRatingOverview(ProductRating rating) {
+		return new RatingOverviewResponse(rating.average(), rating.count());
+	}
+
+	default RatingSummaryResponse toRatingSummary(ProductRating rating) {
+		List<RatingSummaryResponse.StarCount> distribution = new ArrayList<>();
+		for (int stars = 5; stars >= 1; stars--) {
+			distribution.add(new RatingSummaryResponse.StarCount(stars, rating.distribution().get(stars)));
+		}
+		return new RatingSummaryResponse(rating.average(), rating.count(), distribution);
 	}
 
 	default long toLong(Money money) {

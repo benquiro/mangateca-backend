@@ -50,7 +50,8 @@ class OpenApiContractIT {
 			"POST /api/v1/auth/refresh", "POST /api/v1/auth/logout", "GET /api/v1/products",
 			"GET /api/v1/products/{id}", "GET /api/v1/series", "GET /api/v1/series/{id}",
 			"GET /api/v1/series/{id}/volumes", "GET /api/v1/genres", "GET /api/v1/authors",
-			"GET /api/v1/publishers", "GET /api/v1/stock-availabilities");
+			"GET /api/v1/publishers", "GET /api/v1/stock-availabilities",
+			"GET /api/v1/products/{productId}/reviews");
 
 	private static final ObjectMapper MAPPER = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
