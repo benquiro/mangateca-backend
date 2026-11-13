@@ -3,6 +3,7 @@ package com.mangateca.api.inventory.application;
 import com.mangateca.api.catalog.CatalogProducts;
 import com.mangateca.api.catalog.ProductSnapshot;
 import com.mangateca.api.inventory.StockAdjusted;
+import com.mangateca.api.inventory.StockReplenished;
 import com.mangateca.api.inventory.config.InventoryProperties;
 import com.mangateca.api.inventory.domain.StockLevel;
 import com.mangateca.api.inventory.domain.StockLevelRepository;
@@ -106,6 +107,10 @@ public class StockAdjustmentService {
 		events.publishEvent(new StockAdjusted(productId, movement.getQuantityAfter() - movement.getDelta(),
 				movement.getQuantityAfter(), cmd.reason().name(), movement.getNote(), cmd.by().id(),
 				cmd.by().email(), movement.getCreatedAt()));
+		if (movement.replenished()) {
+			events.publishEvent(
+					new StockReplenished(productId, movement.getStockVersion(), movement.getCreatedAt()));
+		}
 		return new StockAdjustmentResult(StockView.of(stock, properties.lowStockThreshold()), movement);
 	}
 
