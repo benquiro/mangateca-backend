@@ -55,6 +55,7 @@ Fuera de dev, la configuración llega por variables de entorno:
   inventario y carritos). Cuentas, escenarios y cómo restablecerlos: [`docs/seed-data.md`](docs/seed-data.md)
   (contraseña común `Mangateca2026!`; reiniciar desde cero con `docker compose down -v`).
 - **Observabilidad**: trazado por `X-Request-Id`, sondas de salud, métricas y eventos: [`docs/observability.md`](docs/observability.md).
+- **Rendimiento**: caché del catálogo, prueba de carga repetible, informes y revisión de índices: [`docs/performance.md`](docs/performance.md).
 - **Seguridad**: límite de peticiones, proxy de confianza, cabeceras, producción por defecto y escaneo de dependencias: [`docs/security.md`](docs/security.md).
 - **Contrato**: [`docs/api/openapi.json`](docs/api/openapi.json) es la copia versionada de `/v3/api-docs`.
   `OpenApiContractIT` falla si el documento publicado se desvía. Tras cambiar la API, regenerar con:

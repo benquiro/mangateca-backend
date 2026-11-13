@@ -54,6 +54,9 @@ mangateca:
   orders:
     expiration:
       enabled: true
+  cache:
+    # FR-009 / R6: caducidad maxima por entrada; la frescura la da la generacion (R3), no el tiempo.
+    time-to-live: 10m
   # FR-002 / research R12: peticiones por minuto en cualquier intervalo de 60 s, por cliente.
   rate-limit:
     auth-requests-per-minute: 10
@@ -83,9 +86,12 @@ management:
         enabled: true
       group:
         liveness:
-          include: livenessState
+          include:
+            - livenessState
         readiness:
-          include: readinessState,db
+          include:
+            - readinessState
+            - db
   health:
     livenessstate:
       enabled: true

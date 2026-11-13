@@ -12,19 +12,19 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-import com.mangateca.api.catalog.application.ClassificationQueryService;
+import com.mangateca.api.catalog.application.CatalogReads;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.support.CatalogFixtures;
+import com.mangateca.api.catalog.support.CatalogViews;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.platform.security.ProblemDetailsAccessDeniedHandler;
@@ -47,7 +47,7 @@ class ClassificationControllerTests {
 	private MockMvcTester mvc;
 
 	@MockitoBean
-	private ClassificationQueryService service;
+	private CatalogReads service;
 
 	@ParameterizedTest
 	@ValueSource(strings = { "genres", "authors", "publishers" })
@@ -74,21 +74,21 @@ class ClassificationControllerTests {
 		switch (path) {
 			case "genres" -> {
 				List<Genre> items = List.of(CatalogFixtures.genre("Alpha"), CatalogFixtures.genre("Bravo"));
-				when(this.service.listGenres(any(Pageable.class)))
-					.thenAnswer(i -> new PageImpl<>(items, i.<Pageable>getArgument(0), items.size()));
+				when(this.service.genres(any(Pageable.class)))
+					.thenAnswer(i -> CatalogViews.page(items, i.<Pageable>getArgument(0), items.size(), CatalogViews::named));
 				return items;
 			}
 			case "authors" -> {
 				List<Author> items = List.of(CatalogFixtures.author("Alpha"), CatalogFixtures.author("Bravo"));
-				when(this.service.listAuthors(any(Pageable.class)))
-					.thenAnswer(i -> new PageImpl<>(items, i.<Pageable>getArgument(0), items.size()));
+				when(this.service.authors(any(Pageable.class)))
+					.thenAnswer(i -> CatalogViews.page(items, i.<Pageable>getArgument(0), items.size(), CatalogViews::named));
 				return items;
 			}
 			default -> {
 				List<Publisher> items = List.of(CatalogFixtures.publisher("Alpha"),
 						CatalogFixtures.publisher("Bravo"));
-				when(this.service.listPublishers(any(Pageable.class)))
-					.thenAnswer(i -> new PageImpl<>(items, i.<Pageable>getArgument(0), items.size()));
+				when(this.service.publishers(any(Pageable.class)))
+					.thenAnswer(i -> CatalogViews.page(items, i.<Pageable>getArgument(0), items.size(), CatalogViews::named));
 				return items;
 			}
 		}

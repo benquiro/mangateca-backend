@@ -1,9 +1,9 @@
 package com.mangateca.api.catalog.web;
 
 import com.mangateca.api.catalog.ProductRating;
-import com.mangateca.api.catalog.application.ClassificationQueryService;
-import com.mangateca.api.catalog.application.ProductQueryService;
-import com.mangateca.api.catalog.domain.Product;
+import com.mangateca.api.catalog.application.CatalogPage;
+import com.mangateca.api.catalog.application.CatalogReads;
+import com.mangateca.api.catalog.application.ProductCard;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,16 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Series")
 public class SeriesController {
 
-	private final ClassificationQueryService classificationService;
-
-	private final ProductQueryService productService;
+	private final CatalogReads reads;
 
 	private final CatalogMapper mapper;
 
-	public SeriesController(ClassificationQueryService classificationService, ProductQueryService productService,
-			CatalogMapper mapper) {
-		this.classificationService = classificationService;
-		this.productService = productService;
+	public SeriesController(CatalogReads reads, CatalogMapper mapper) {
+		this.reads = reads;
 		this.mapper = mapper;
 	}
 
@@ -50,8 +45,7 @@ public class SeriesController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<SeriesResponse> list(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.classificationService.listSeries(params.toPageRequest())
-			.map(this.mapper::toSeries));
+		return PageResponse.from(this.reads.seriesPage(params.toPageRequest()).map(this.mapper::toSeries));
 	}
 
 	@GetMapping("/{id}")
@@ -68,7 +62,7 @@ public class SeriesController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public SeriesResponse get(@PathVariable UUID id) {
-		return this.mapper.toSeries(this.classificationService.seriesDetail(id));
+		return this.mapper.toSeries(this.reads.series(id));
 	}
 
 	@GetMapping("/{id}/volumes")
@@ -84,10 +78,10 @@ public class SeriesController {
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<ProductSummaryResponse> volumes(@PathVariable UUID id,
 			@Valid @ModelAttribute PageParams params) {
-		Page<Product> page = this.productService.volumes(id, params.toPageRequest());
-		Map<UUID, ProductRating> ratings = this.productService.ratingsOf(page.map(Product::getId).getContent());
-		return PageResponse.from(page.map(product -> this.mapper.toSummary(product,
-				ratings.getOrDefault(product.getId(), ProductRating.empty()))));
+		CatalogPage<ProductCard> page = this.reads.volumes(id, params.toPageRequest());
+		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
+		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
+				ratings.getOrDefault(card.id(), ProductRating.empty()))));
 	}
 
 }
