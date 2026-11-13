@@ -766,7 +766,18 @@ hueco más grave.
   documentación; uso humano del cliente web sin 429) y la métrica `mangateca_rate_limit_rejections_total` en
   `/actuator/prometheus` contra la app en ejecución (sin contraseña del recolector en `dev`; la cubre `RateLimitIT`).
 
+- **T035 (verificación manual, 2026-11-12)**:
+  - §2.4: en Safari, Swagger UI 5.34.1 mostró dos errores de CSP por `style-src 'self'`; se añadió `'unsafe-inline'`
+    solo a `style-src` de la CSP de documentación (ver research R7) y tras reiniciar la consola ya no muestra
+    violaciones. Queda un 404 de `swagger-ui.css.map` (source map que solo pide la consola de desarrollador), sin efecto.
+  - §2.5 **no verificado**: el proyecto no tiene cliente web todavía; SC-007 queda cubierto solo por el recorrido
+    con la cuenta semilla de T034 (ningún 429).
+  - Métrica: con `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` definida, 12 logins fallidos dieron 10×401 y 2×429, y
+    `/actuator/prometheus` mostró `mangateca_rate_limit_rejections_total{quota="auth"} 2.0`.
+  - CI: `dependency-scan` apareció como comprobación del PR #19 (verde en 1m51s, sin clave de NVD); tras el merge,
+    `workflow_dispatch` y el `push` a `main` terminaron en `success`.
+
 ## Phase 9: Convergence
 
-- [ ] T035 [DOC] Completar la verificación manual que T034 dejó sin hacer: abrir `/swagger-ui/index.html` en un navegador con la app en `dev` y confirmar que la consola no muestra violaciones de CSP (quickstart §2.4); recorrer el cliente web sobre la semilla sin recibir ningún 429 (quickstart §2.5); comprobar `mangateca_rate_limit_rejections_total` en `/actuator/prometheus` con la app en ejecución; y, una vez la rama esté en GitHub, comprobar que el flujo `dependency-scan` aparece como comprobación del pull request y de `workflow_dispatch`. Anotar el resultado (o las desviaciones) en «Notas de implementación» per US3/AC3, SC-007, FR-008, US5/AC5, US5/AC6 (partial)
+- [X] T035 [DOC] Completar la verificación manual que T034 dejó sin hacer: abrir `/swagger-ui/index.html` en un navegador con la app en `dev` y confirmar que la consola no muestra violaciones de CSP (quickstart §2.4); recorrer el cliente web sobre la semilla sin recibir ningún 429 (quickstart §2.5); comprobar `mangateca_rate_limit_rejections_total` en `/actuator/prometheus` con la app en ejecución; y, una vez la rama esté en GitHub, comprobar que el flujo `dependency-scan` aparece como comprobación del pull request y de `workflow_dispatch`. Anotar el resultado (o las desviaciones) en «Notas de implementación» per US3/AC3, SC-007, FR-008, US5/AC5, US5/AC6 (partial)
 - [X] T036 [DOC] Documentar en `docs/adr/ADR-008-dependency-scanning.md` y en `docs/security.md` §6 el override temporal de `org.webjars:swagger-ui` 5.34.1 y de `springdoc.swagger-ui.version` (`pom.xml`, `application.yaml`): por qué existe (CVE-2026-116803 y CVE-2026-116804 en DOMPurify de 5.34.0, CVSS 10) y la condición para retirarlo (springdoc trae una versión corregida), ya que hoy solo consta en comentarios del `pom.xml` y en las notas de este fichero per FR-018, FR-021, Constitution III (unrequested)
