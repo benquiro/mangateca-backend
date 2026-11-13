@@ -29,6 +29,24 @@ public record CorsProperties(@Nullable List<String> allowedOrigins) {
 		return (this.allowedOrigins == null) ? List.of() : this.allowedOrigins;
 	}
 
+	/**
+	 * Reglas de produccion (FR-013, FR-014; research R8): al menos un origen y todos {@code https}. Lo invoca
+	 * {@link SecurityConfiguration} cuando el entorno no es {@code dev} ni {@code test}; la validacion de formato
+	 * del constructor no cambia.
+	 */
+	public void requireProductionOrigins() {
+		if (allowedOrigins().isEmpty()) {
+			throw new IllegalStateException("La propiedad " + PROPERTY
+					+ " está vacía: producción exige al menos un origen https (MANGATECA_CORS_ALLOWED_ORIGINS).");
+		}
+		for (String origin : allowedOrigins()) {
+			if (!origin.toLowerCase(Locale.ROOT).startsWith("https://")) {
+				throw new IllegalStateException("Origen no permitido en producción en " + PROPERTY + ": '" + origin
+						+ "'. Producción solo admite orígenes https.");
+			}
+		}
+	}
+
 	private static void validate(String origin) {
 		if (!isValidOrigin(origin)) {
 			throw new IllegalArgumentException("Valor invalido en la propiedad " + PROPERTY + ": '" + origin

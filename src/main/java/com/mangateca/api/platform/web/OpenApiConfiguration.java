@@ -3,20 +3,27 @@ package com.mangateca.api.platform.web;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.headers.Header;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+
+import java.math.BigDecimal;
 
 import com.mangateca.api.platform.observability.CorrelationId;
 
@@ -31,6 +38,8 @@ class OpenApiConfiguration {
 
 	private static final String REQUEST_ID = "RequestId";
 
+	private static final String RETRY_AFTER = "RetryAfter";
+
 	private static final String API_PREFIX = "/api/v1";
 
 	private static final String REQUEST_ID_PATTERN = "^[A-Za-z0-9._-]{1,64}$";
@@ -44,8 +53,52 @@ class OpenApiConfiguration {
 			.addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
 	}
 
+	/**
+	 * Declara la respuesta 429 (feature 020, FR-023) en toda operacion bajo {@code /api/v1} que no la declare ya,
+	 * con {@code Retry-After}. Corre antes que {@link #requestIdCustomizer()} para que ese 429 tambien lleve
+	 * {@code X-Request-Id}.
+	 */
+	@Bean
+	@Order(1)
+	OpenApiCustomizer rateLimitCustomizer() {
+		return openApi -> {
+			Components components = openApi.getComponents();
+			if (components == null) {
+				components = new Components();
+				openApi.setComponents(components);
+			}
+			components.addHeaders(RETRY_AFTER, new Header().description("Segundos hasta que el cliente recupera cuota.")
+				.schema(new IntegerSchema().minimum(BigDecimal.ONE)));
+			if (openApi.getPaths() == null) {
+				return;
+			}
+			openApi.getPaths().forEach((path, item) -> {
+				if (path.startsWith(API_PREFIX)) {
+					for (Operation operation : operations(item)) {
+						addTooManyRequests(operation);
+					}
+				}
+			});
+		};
+	}
+
+	private static void addTooManyRequests(Operation operation) {
+		if (operation.getResponses() == null) {
+			operation.setResponses(new ApiResponses());
+		}
+		if (operation.getResponses().containsKey("429")) {
+			return;
+		}
+		operation.getResponses()
+			.addApiResponse("429", new ApiResponse().description("Demasiadas peticiones.")
+				.content(new Content().addMediaType("application/problem+json",
+						new MediaType().schema(new Schema<>().$ref("#/components/schemas/ProblemDetail"))))
+				.addHeaderObject("Retry-After", new Header().$ref("#/components/headers/" + RETRY_AFTER)));
+	}
+
 	/** Declara {@code X-Request-Id} en cada operacion y respuesta bajo {@code /api/v1} y {@code requestId} en los errores. */
 	@Bean
+	@Order(2)
 	OpenApiCustomizer requestIdCustomizer() {
 		return openApi -> {
 			Components components = openApi.getComponents();

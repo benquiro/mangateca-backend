@@ -86,6 +86,7 @@ curl -u "metrics:$MANGATECA_OBSERVABILITY_METRICS_PASSWORD" http://localhost:808
 | `mangateca_orders_cancelled_total` | `reason` = `customer`/`expired`/`admin` | Órdenes canceladas |
 | `mangateca_auth_login_failures_total` | — | Inicios de sesión fallidos |
 | `mangateca_auth_lockouts_total` | — | Cuentas bloqueadas por intentos fallidos |
+| `mangateca_rate_limit_rejections_total` | `quota` = `auth`/`general` | Peticiones rechazadas con 429 por el límite de peticiones ([`security.md`](security.md)) |
 | `mangateca_events_published_total` | `type` (nombre simple) | Eventos de dominio publicados |
 | `mangateca_events_completed_total` | `type` | Publicaciones completadas desde el arranque |
 | `mangateca_events_pending` | — | Publicaciones sin completar |
@@ -99,6 +100,10 @@ empiezan en 0 en cada arranque y no suman el histórico de la tabla.
 
 > El contador de órdenes se llama `placed` y no `created`: el cliente Prometheus elimina el sufijo
 > reservado `_created` y la serie se exportaría como `mangateca_orders_total`.
+
+El límite de peticiones también escribe un log `INFO` en el logger `com.mangateca.api.ratelimit` («Cuota de
+peticiones agotada», con `rate_limit.quota` y `url.path`), una sola vez por transición de atendido a rechazado y
+sin dirección, cuenta ni token. Detalle en [`security.md`](security.md).
 
 ## 5. Eventos entre módulos
 
