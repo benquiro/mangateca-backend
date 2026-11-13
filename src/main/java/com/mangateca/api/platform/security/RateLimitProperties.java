@@ -1,0 +1,29 @@
+package com.mangateca.api.platform.security;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/**
+ * Cuotas de peticiones por minuto ({@code mangateca.rate-limit}, FR-002). Un valor menor que 1 impide arrancar.
+ */
+@ConfigurationProperties("mangateca.rate-limit")
+public record RateLimitProperties(@DefaultValue("10") int authRequestsPerMinute,
+		@DefaultValue("120") int generalRequestsPerMinute) {
+
+	public RateLimitProperties {
+		require("mangateca.rate-limit.auth-requests-per-minute", authRequestsPerMinute);
+		require("mangateca.rate-limit.general-requests-per-minute", generalRequestsPerMinute);
+	}
+
+	int limitFor(Quota quota) {
+		return (quota == Quota.AUTH) ? this.authRequestsPerMinute : this.generalRequestsPerMinute;
+	}
+
+	private static void require(String property, int value) {
+		if (value < 1) {
+			throw new IllegalArgumentException("Valor invalido en la propiedad " + property + ": " + value
+					+ ". Se esperaba un entero mayor o igual que 1.");
+		}
+	}
+
+}

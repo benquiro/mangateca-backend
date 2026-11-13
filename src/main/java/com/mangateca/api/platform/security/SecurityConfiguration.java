@@ -1,16 +1,20 @@
 package com.mangateca.api.platform.security;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.DispatcherType;
 
 import com.mangateca.api.platform.observability.CorrelationId;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -19,6 +23,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -31,11 +36,16 @@ import org.springframework.web.filter.CorsFilter;
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableConfigurationProperties(CorsProperties.class)
+@EnableConfigurationProperties({ CorsProperties.class, RateLimitProperties.class })
 public class SecurityConfiguration {
 
 	@Bean
-	CorsFilter corsFilter(CorsProperties properties, ProblemDetailsResponseWriter writer) {
+	CorsFilter corsFilter(CorsProperties properties, ProblemDetailsResponseWriter writer, Environment environment) {
+		// FR-012a / research R8: sin dev ni test (misma convencion que JwtKeyConfiguration) CORS debe estar
+		// configurado y ser solo https; si no, la aplicacion no arranca.
+		if (!environment.matchesProfiles("dev | test")) {
+			properties.requireProductionOrigins();
+		}
 		CorsConfiguration configuration = new CorsConfiguration();
 		configuration.setAllowedOrigins(properties.allowedOrigins());
 		configuration.setAllowCredentials(true);
@@ -58,6 +68,31 @@ public class SecurityConfiguration {
 		return registration;
 	}
 
+	/**
+	 * Limite de peticiones por instancia (FR-002a). No es un componente de servlet: lo usan el filtro y el
+	 * punto de entrada de tokens invalidos. {@code Clock} y {@code MeterRegistry} son opcionales para que los
+	 * slices {@code @WebMvcTest} que importan esta configuracion sigan arrancando.
+	 */
+	@Bean
+	RateLimiter rateLimiter(RateLimitProperties properties, ObjectProvider<Clock> clock,
+			ObjectProvider<MeterRegistry> registry) {
+		return new RateLimiter(properties, clock.getIfAvailable(Clock::systemUTC), registry.getIfAvailable());
+	}
+
+	/**
+	 * Spring Security aplica todo bean {@code Customizer<HttpSecurity>} a cada cadena (principal, metricas,
+	 * identity, catalog e inventory) sin que ningun modulo importe {@code platform.security} (research R3, R6):
+	 * el filtro del limite y las cabeceras de seguridad llegan asi a las cinco. El tipo de retorno debe ser
+	 * exactamente {@code Customizer<HttpSecurity>}.
+	 */
+	@Bean
+	Customizer<HttpSecurity> httpSecurityHardening(RateLimiter limiter, ProblemDetailsResponseWriter writer) {
+		return http -> {
+			http.addFilterAfter(new RateLimitFilter(limiter, writer), BearerTokenAuthenticationFilter.class);
+			http.headers(new SecurityHeaders());
+		};
+	}
+
 	@Bean
 	JwtAuthenticationConverter jwtAuthenticationConverter() {
 		JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
@@ -70,7 +105,8 @@ public class SecurityConfiguration {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter,
-			ProblemDetailsAuthenticationEntryPoint entryPoint, ProblemDetailsAccessDeniedHandler accessDeniedHandler) {
+			ProblemDetailsAuthenticationEntryPoint entryPoint, ProblemDetailsAccessDeniedHandler accessDeniedHandler,
+			RateLimiter limiter, ProblemDetailsResponseWriter writer) {
 		http.cors(Customizer.withDefaults())
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -91,7 +127,7 @@ public class SecurityConfiguration {
 				.authenticated())
 			.oauth2ResourceServer(oauth2 -> oauth2
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
-				.authenticationEntryPoint(entryPoint)
+				.authenticationEntryPoint(new RateLimitedAuthenticationEntryPoint(entryPoint, limiter, writer))
 				.accessDeniedHandler(accessDeniedHandler))
 			.exceptionHandling(handling -> handling.authenticationEntryPoint(entryPoint)
 				.accessDeniedHandler(accessDeniedHandler));
