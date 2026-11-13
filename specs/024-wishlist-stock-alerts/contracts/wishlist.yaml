@@ -1,0 +1,301 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API - Wishlist & Back-in-Stock Alerts (024)
+  version: 1.0.0
+  description: >
+    Lista de deseos privada del cliente (máximo 100 productos, FR-004) y avisos dentro de la tienda
+    cuando un producto agotado de su lista vuelve a tener stock (FR-009, FR-013). Solo rol CUSTOMER:
+    sin token => 401; ADMIN => 403 (FR-001). La identidad sale del token; lo ajeno responde 404
+    (FR-016, FR-018). Los listados se paginan con `page` (desde 0) y `size` (por defecto 20, máximo
+    100; fuera de rango => 400). Los campos opcionales vacíos se omiten del JSON. Errores en
+    ProblemDetail (RFC 9457) con `errors: [{field, message}]` en la validación. El catálogo público
+    no cambia (FR-008).
+servers:
+  - url: /api/v1
+tags:
+  - name: Wishlist
+  - name: Restock Alerts
+security:
+  - bearerAuth: []
+paths:
+  /users/me/wishlist-items:
+    get:
+      tags: [Wishlist]
+      operationId: listWishlistItems
+      summary: Mi lista de deseos (US2)
+      description: >
+        Del añadido más reciente al más antiguo; desempate por `productId` descendente (FR-006).
+        Datos actuales del producto. `available` = PUBLISHED y al menos 1 unidad. `price` solo si el
+        producto está PUBLISHED. Nunca expone las unidades en stock (FR-007).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página de la lista (vacía si no hay elementos).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WishlistItemPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/me/wishlist-items/{productId}:
+    put:
+      tags: [Wishlist]
+      operationId: addWishlistItem
+      summary: Añadir un producto a mi lista (US1)
+      description: >
+        Idempotente: si ya está, éxito sin cambiar la lista ni su fecha (FR-003), aunque la lista
+        esté llena. Orden de comprobación: producto inexistente o no PUBLISHED (404) -> ya está
+        (204) -> lista con 100 productos (409 `wishlist-full`). Sin cuerpo.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '204': { description: El producto está en la lista. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/WishlistFull' }
+    delete:
+      tags: [Wishlist]
+      operationId: removeWishlistItem
+      summary: Quitar un producto de mi lista (US1)
+      description: En cualquier estado del producto; si no está, éxito sin cambios (FR-005).
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '204': { description: El producto no está en la lista. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/me/wishlist-product-ids:
+    get:
+      tags: [Wishlist]
+      operationId: findWishlistedProductIds
+      summary: Cuáles de estos productos están en mi lista (US2, FR-008)
+      description: >
+        Devuelve solo los IDs pedidos que están en la lista, en cualquier estado del producto; los
+        demás se omiten sin error. Entre 1 y 100 valores (repetidos cuentan); fuera de rango o UUID
+        mal formado => 400 en `productId`. Sin orden garantizado.
+      parameters:
+        - name: productId
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: IDs presentes en la lista.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WishlistProductIds' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/me/restock-alerts:
+    get:
+      tags: [Restock Alerts]
+      operationId: listRestockAlerts
+      summary: Mis avisos de reposición (US4)
+      description: >
+        Del más reciente al más antiguo; desempate por `id` descendente (FR-015). Datos actuales del
+        producto; `available` = PUBLISHED y al menos 1 unidad, así que un producto despublicado
+        aparece como no disponible.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página de avisos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestockAlertPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/me/restock-alerts/unread-count:
+    get:
+      tags: [Restock Alerts]
+      operationId: countUnreadRestockAlerts
+      summary: Recuento de mis avisos sin leer (US4)
+      responses:
+        '200':
+          description: Recuento.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnreadCount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/me/restock-alerts/read-status:
+    put:
+      tags: [Restock Alerts]
+      operationId: markAllRestockAlertsRead
+      summary: Marcar todos mis avisos como leídos (US4)
+      description: Sin avisos sin leer, éxito sin cambios.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReadStatusRequest' }
+      responses:
+        '204': { description: Ningún aviso propio queda sin leer. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users/me/restock-alerts/{alertId}/read-status:
+    put:
+      tags: [Restock Alerts]
+      operationId: markRestockAlertRead
+      summary: Marcar un aviso propio como leído (US4)
+      description: Ya leído => éxito sin cambios. Ajeno o inexistente => 404 sin distinguirlos (FR-016).
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReadStatusRequest' }
+      responses:
+        '204': { description: El aviso está leído. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    ProductId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+    Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+
+  responses:
+    ValidationError:
+      description: Campo inválido; `errors` indica cuál.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: La petición contiene campos inválidos.
+            errors: [{ field: productId, message: debe tener entre 1 y 100 elementos }]
+    Unauthorized:
+      description: Sin token o token inválido.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemDetail' } } }
+    Forbidden:
+      description: Rol ADMIN (la lista y los avisos son solo del cliente).
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemDetail' } } }
+    NotFound:
+      description: >
+        Al añadir, el producto no existe o no está PUBLISHED; al marcar, el aviso no existe o no es
+        del cliente (no revela su existencia).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          example: { type: 'about:blank', title: Not Found, status: 404, detail: Recurso no encontrado. }
+    WishlistFull:
+      description: La lista ya tiene 100 productos y el pedido no está en ella (FR-004).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+          example:
+            type: urn:mangateca:problem:wishlist-full
+            title: Conflict
+            status: 409
+            detail: Tu lista de deseos está llena (máximo 100 productos).
+
+  schemas:
+    WishlistItem:
+      type: object
+      required: [productId, title, coverUrl, available, addedAt]
+      properties:
+        productId: { type: string, format: uuid }
+        title: { type: string }
+        coverUrl: { type: string }
+        price:
+          type: integer
+          format: int64
+          description: Precio actual en CLP; ausente si el producto no está PUBLISHED.
+        available: { type: boolean, description: PUBLISHED y al menos 1 unidad. }
+        addedAt: { type: string, format: date-time }
+    RestockAlert:
+      type: object
+      required: [id, productId, title, coverUrl, available, createdAt, read]
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        title: { type: string }
+        coverUrl: { type: string }
+        available: { type: boolean, description: PUBLISHED y al menos 1 unidad en este momento. }
+        createdAt: { type: string, format: date-time, description: Instante en que volvió el stock. }
+        read: { type: boolean }
+    WishlistProductIds:
+      type: object
+      required: [productIds]
+      properties:
+        productIds: { type: array, items: { type: string, format: uuid } }
+    UnreadCount:
+      type: object
+      required: [unreadCount]
+      properties:
+        unreadCount: { type: integer, format: int64, minimum: 0 }
+    ReadStatusRequest:
+      type: object
+      required: [read]
+      properties:
+        read:
+          type: boolean
+          const: true
+          description: Solo `true`; ausente o `false` => 400 en `read`.
+
+    PageMetadata:
+      type: object
+      properties:
+        size: { type: integer }
+        number: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    WishlistItemPage:
+      type: object
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/WishlistItem' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    RestockAlertPage:
+      type: object
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/RestockAlert' } }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+
+    ProblemDetail:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
