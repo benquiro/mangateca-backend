@@ -37,6 +37,12 @@ spring:
       republish-outstanding-events-on-restart: true
       completion-mode: update
 
+server:
+  # FR-004 / research R4: X-Forwarded-* se ignoran por defecto (Spring Boot activa NATIVE en plataformas cloud
+  # detectadas y la lista por defecto de Tomcat confia en todas las redes privadas). Solo detras de un proxy de
+  # confianza: SERVER_FORWARD_HEADERS_STRATEGY=native y SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES=<regex del proxy>.
+  forward-headers-strategy: none
+
 mangateca:
   identity:
     access-token-ttl: PT15M
@@ -48,10 +54,21 @@ mangateca:
   orders:
     expiration:
       enabled: true
+  # FR-002 / research R12: peticiones por minuto en cualquier intervalo de 60 s, por cliente.
+  rate-limit:
+    auth-requests-per-minute: 10
+    general-requests-per-minute: 120
 
 springdoc:
   writer-with-order-by-keys: true
   writer-with-default-pretty-printer: true
+  # FR-011a / research R7: la documentacion interactiva solo se sirve en dev y test.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+    # springdoc 3.2.0 fija 5.34.0 (con DOMPurify vulnerable, T030); misma propiedad que dependencyManagement.
+    version: '@swagger-ui.version@'
 
 management:
   endpoints:

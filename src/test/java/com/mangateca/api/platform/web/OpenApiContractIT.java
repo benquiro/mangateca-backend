@@ -97,6 +97,12 @@ class OpenApiContractIT {
 		}
 		assertThat(operations).as("operaciones auditadas").isGreaterThan(60);
 		assertThat(document.at("/security/0/bearerAuth").isArray()).as("requisito global bearerAuth").isTrue();
+		JsonNode retryAfter = document.at("/components/headers/RetryAfter/schema");
+		assertThat(retryAfter.path("type").asString()).as("RetryAfter.type").isEqualTo("integer");
+		assertThat(retryAfter.path("minimum").asInt()).as("RetryAfter.minimum").isEqualTo(1);
+		assertThat(document.at("/paths/~1api~1v1~1users~1me~1password/put/responses/429/description").asString())
+			.as("el 429 de bloqueo de cuenta conserva su descripcion")
+			.isEqualTo("Cuenta bloqueada temporalmente; no se evalúa la contraseña.");
 		assertThat(violations).as("Violaciones del contrato (una por operacion)").isEmpty();
 	}
 
@@ -115,6 +121,13 @@ class OpenApiContractIT {
 					problems.add(code + " sin " + PROBLEM_JSON);
 				}
 			}
+		}
+		JsonNode tooMany = responses.path("429");
+		if (!tooMany.path("content").has(PROBLEM_JSON)) {
+			problems.add("429 sin " + PROBLEM_JSON + " (feature 020, FR-023)");
+		}
+		if (!tooMany.path("headers").has("Retry-After")) {
+			problems.add("429 sin cabecera Retry-After (feature 020, FR-023)");
 		}
 		if (!success) {
 			problems.add("sin respuesta 2xx");

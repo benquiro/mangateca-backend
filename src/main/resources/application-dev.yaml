@@ -11,3 +11,9 @@ mangateca:
   identity:
     jwt:
       issuer: http://localhost:8080
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
