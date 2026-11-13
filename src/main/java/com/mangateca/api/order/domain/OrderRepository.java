@@ -1,6 +1,7 @@
 package com.mangateca.api.order.domain;
 
 import jakarta.persistence.LockModeType;
+import com.mangateca.api.order.ReceivedProduct;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -45,5 +46,23 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
 			where o.status = com.mangateca.api.order.domain.OrderStatus.PENDING_PAYMENT and o.paymentDeadline <= :now
 			order by o.paymentDeadline""")
 	List<UUID> findExpiredIds(@Param("now") Instant now, Limit limit);
+
+	/** Indica si el cliente tiene una orden {@code DELIVERED} con una línea de ese producto (feature 023). */
+	@Query("""
+			select count(o) > 0 from CustomerOrder o join o.lines l
+			where o.customerId = :customerId
+			and o.status = com.mangateca.api.order.domain.OrderStatus.DELIVERED
+			and l.productId = :productId""")
+	boolean existsDeliveredWithProduct(@Param("customerId") UUID customerId, @Param("productId") UUID productId);
+
+	/** Productos recibidos por el cliente con el instante de su entrega más reciente (feature 023). */
+	@Query("""
+			select new com.mangateca.api.order.ReceivedProduct(l.productId, max(h.changedAt))
+			from CustomerOrder o join o.lines l join o.statusHistory h
+			where o.customerId = :customerId
+			and o.status = com.mangateca.api.order.domain.OrderStatus.DELIVERED
+			and h.status = com.mangateca.api.order.domain.OrderStatus.DELIVERED
+			group by l.productId""")
+	List<ReceivedProduct> findReceivedProducts(@Param("customerId") UUID customerId);
 
 }

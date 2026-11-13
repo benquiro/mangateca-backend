@@ -1,7 +1,9 @@
 package com.mangateca.api.catalog.web;
 
+import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.ClassificationQueryService;
 import com.mangateca.api.catalog.application.ProductQueryService;
+import com.mangateca.api.catalog.domain.Product;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,7 +11,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.Map;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -80,8 +84,10 @@ public class SeriesController {
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<ProductSummaryResponse> volumes(@PathVariable UUID id,
 			@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.productService.volumes(id, params.toPageRequest())
-			.map(this.mapper::toSummary));
+		Page<Product> page = this.productService.volumes(id, params.toPageRequest());
+		Map<UUID, ProductRating> ratings = this.productService.ratingsOf(page.map(Product::getId).getContent());
+		return PageResponse.from(page.map(product -> this.mapper.toSummary(product,
+				ratings.getOrDefault(product.getId(), ProductRating.empty()))));
 	}
 
 }

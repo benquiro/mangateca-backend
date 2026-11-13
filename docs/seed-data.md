@@ -137,6 +137,34 @@ curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/low-stock-products' | jq .
 
 `SeedDataIT` cruza las cifras con un cálculo SQL independiente (SC-002).
 
+### Reseñas
+
+Versión semilla `V7` (feature 023). Las reseñas (ids `5eed0000-0011-4000-8000-<n>`) usan compras entregadas de V4 y
+dos órdenes `DELIVERED` nuevas de esta versión (`5eed0000-0008-4000-8000-000000002001` y `…002002`, con su historial,
+pago aprobado, movimiento de stock y auditoría). Probarlas con las rutas de `quickstart.md` §3.
+
+**Producto P** = *Harry Potter y la piedra filosofal* (`5eed0000-0005-4000-8000-000000000010`), recibido por cuatro
+clientes distintos. Resumen esperado: `count` 3, `average` 3.7 (calificaciones 5, 4 y 2), distribución
+`5:1, 4:1, 3:0, 2:1, 1:0`; la oculta no cuenta.
+
+| Reseña (id `…`) | Autor | Calificación | Estado | Qué permite probar |
+|-----------------|-------|--------------|--------|--------------------|
+| `…0011-4000-8000-000000000001` | `lectora@example.com` | 5 | `VISIBLE` | Reseña reciente de una orden nueva |
+| `…0011-4000-8000-000000000002` | `cliente02@example.com` | 4 | `VISIBLE`, editada (`edited_at` > `created_at`) | `editedAt` en la lista pública |
+| `…0011-4000-8000-000000000003` | `cliente01@example.com` | 2 | `VISIBLE` | Tres calificaciones distintas |
+| `…0011-4000-8000-000000000004` | `cliente@mangateca.com` | 1 | `HIDDEN` por `admin@mangateca.com`, motivo «Lenguaje ofensivo» | Moderación: no aparece en la lista pública ni en el resumen; el autor ve el motivo en `GET /users/me/reviews`; el administrador puede volver a mostrarla |
+
+| Escenario | Producto / cuenta | Qué permite probar |
+|-----------|-------------------|--------------------|
+| Publicado sin reseñas (**Q**) | *One Piece, Vol. 2* (`…0039`) | `rating` con `count` 0 y sin `average` |
+| Recibido sin reseñar (**R**) | `cliente@mangateca.com` y *Berserk, Vol. 1* (`…0003`) | Aparece en `GET /users/me/reviewable-products`; crear su reseña (201) |
+| Pagado o enviado sin entregar (**S**) | `otaku@example.com` y *Fullmetal Alchemist, Vol. 1* (`…0022`, orden `SHIPPED` `…000003`) | No aparece en «por reseñar» y `POST` responde 409 `review-product-not-received` |
+
+`seed.assert_invariants()` comprueba además `review-author` (autor `CUSTOMER` con una orden `DELIVERED` propia que
+contiene el producto), `review-hidden` (ocultación coherente y `hidden_by` ADMIN) y `review-rating` (1..5 y una
+reseña por autor y producto). `SeedDataIT` verifica los escenarios y que los resúmenes coinciden con un cálculo SQL
+independiente (SC-003).
+
 ### Catálogo
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
@@ -160,6 +188,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0006` | user | `000e` | cart |
 | `0007` | shipping_address | `000f` | cart_item |
 | `0008` | order | `0010` | admin_audit_entry |
+| `0011` | review | | |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 

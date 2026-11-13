@@ -72,6 +72,9 @@ class SeedDataIT {
 		assertThat(baseline).isEqualTo(1);
 		assertThat(failed).isZero();
 		assertThat(versions).isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '7' AND success = true"))
+			.as("versión semilla V7 (reseñas, feature 023)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -779,6 +782,95 @@ class SeedDataIT {
 				SELECT count(*) FROM stock_levels s JOIN products p ON p.id = s.product_id
 				WHERE p.status = 'PUBLISHED' AND s.quantity <= 5""");
 		assertThat(report.get("lowStockCount").asLong()).isEqualTo(lowPublished);
+	}
+
+	private static final String REVIEWED_P = "5eed0000-0005-4000-8000-000000000010";
+
+	private static final String REVIEW_Q = "5eed0000-0005-4000-8000-000000000039";
+
+	private static final String REVIEW_R = "5eed0000-0005-4000-8000-000000000003";
+
+	private static final String REVIEW_S = "5eed0000-0005-4000-8000-000000000022";
+
+	@Test
+	@Order(5)
+	@DisplayName("023: cada escenario de reseñas existe (P con 3 visibles y 3 calificaciones, editada, oculta, Q, R y S)")
+	void shouldHaveEveryReviewScenario() {
+		assertThat(count("SELECT count(*) FROM reviews WHERE product_id = '" + REVIEWED_P + "' AND status = 'VISIBLE'"))
+			.isGreaterThanOrEqualTo(3);
+		assertThat(count("SELECT count(DISTINCT rating) FROM reviews WHERE product_id = '" + REVIEWED_P
+				+ "' AND status = 'VISIBLE'")).isGreaterThanOrEqualTo(3);
+		assertThat(count("SELECT count(*) FROM reviews WHERE product_id = '" + REVIEWED_P
+				+ "' AND edited_at IS NOT NULL AND edited_at > created_at")).isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM reviews r JOIN users a ON a.id = r.hidden_by WHERE r.product_id = '"
+				+ REVIEWED_P + "' AND r.status = 'HIDDEN' AND r.hidden_reason IS NOT NULL"
+				+ " AND r.hidden_at > r.created_at AND lower(a.email) = 'admin@mangateca.com'"))
+			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM reviews WHERE product_id = '" + REVIEW_Q + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED' AND id = '" + REVIEW_Q + "'"))
+			.isEqualTo(1);
+
+		JsonNode reviewable = get("/api/v1/users/me/reviewable-products?size=100", "cliente@mangateca.com");
+		List<String> reviewableIds = new ArrayList<>();
+		reviewable.get("content").forEach(item -> reviewableIds.add(item.get("productId").asString()));
+		assertThat(reviewableIds).contains(REVIEW_R);
+		assertThat(reviewableIds).doesNotContain(REVIEWED_P);
+
+		int before = count("SELECT count(*) FROM reviews");
+		EntityExchangeResult<String> notReceived = call(HttpMethod.POST, "/api/v1/users/me/reviews",
+				"otaku@example.com", "{\"productId\":\"" + REVIEW_S + "\",\"rating\":4}");
+		assertThat(notReceived.getStatus().value()).as(notReceived.getResponseBody()).isEqualTo(409);
+		assertThat(json(notReceived).get("type").asString())
+			.isEqualTo("urn:mangateca:problem:review-product-not-received");
+		assertThat(count("SELECT count(*) FROM reviews")).isEqualTo(before);
+	}
+
+	@Test
+	@Order(6)
+	@DisplayName("023 SC-003: el resumen de calificaciones de P, Q y R coincide con un cálculo SQL independiente")
+	void shouldMatchRatingSummariesWithIndependentSql() {
+		for (String productId : List.of(REVIEWED_P, REVIEW_Q, REVIEW_R)) {
+			long visible = count("SELECT count(*) FROM reviews WHERE status = 'VISIBLE' AND product_id = '" + productId
+					+ "'");
+			String average = this.jdbc.queryForObject("SELECT round(avg(rating)::numeric, 1)::text FROM reviews"
+					+ " WHERE status = 'VISIBLE' AND product_id = '" + productId + "'", String.class);
+
+			JsonNode detail = get("/api/v1/products/" + productId, null).get("rating");
+
+			assertThat(detail.get("count").asLong()).as(productId).isEqualTo(visible);
+			if (average == null) {
+				assertThat(detail.has("average")).as(productId).isFalse();
+			}
+			else {
+				assertThat(detail.get("average").decimalValue()).as(productId)
+					.isEqualByComparingTo(new java.math.BigDecimal(average));
+			}
+			for (JsonNode star : detail.get("distribution")) {
+				assertThat(star.get("count").asLong()).as(productId + " " + star.get("stars"))
+					.isEqualTo(count("SELECT count(*) FROM reviews WHERE status = 'VISIBLE' AND product_id = '"
+							+ productId + "' AND rating = " + star.get("stars").asInt()));
+			}
+			JsonNode listed = null;
+			for (JsonNode card : get("/api/v1/products?size=100", null).get("content")) {
+				if (productId.equals(card.get("id").asString())) {
+					listed = card.get("rating");
+				}
+			}
+			assertThat(listed).as("tarjeta de " + productId).isNotNull();
+			assertThat(listed.get("count").asLong()).isEqualTo(visible);
+		}
+	}
+
+	@Test
+	@Order(7)
+	@DisplayName("023: la lista pública de P no contiene la reseña oculta")
+	void shouldNotListTheHiddenReview() {
+		JsonNode page = get("/api/v1/products/" + REVIEWED_P + "/reviews?size=100", null);
+
+		assertThat(page.get("content")).hasSize(count("SELECT count(*) FROM reviews WHERE status = 'VISIBLE'"
+				+ " AND product_id = '" + REVIEWED_P + "'"));
+		page.get("content").forEach(review -> assertThat(review.get("comment").asString())
+			.doesNotContain("Pésimo"));
 	}
 
 	private static String checkoutBody(long expectedTotal) {

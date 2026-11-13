@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +22,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.application.ClassificationQueryService;
 import com.mangateca.api.catalog.application.ProductQueryService;
@@ -119,6 +121,28 @@ class SeriesControllerTests {
 		assertThat(body.path("content").path(1).path("title").asString()).isEqualTo("Dragon Ball 3");
 		assertThat(body.path("page").path("size").asInt()).isEqualTo(20);
 		assertThat(body.path("page").path("totalElements").asLong()).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("023 FR-015: los volúmenes publican el resumen de calificaciones de cada tarjeta")
+	void shouldPublishRatingOverviewInVolumes() {
+		Series series = CatalogFixtures.series("Dragon Ball", "Historia de Goku");
+		Product first = CatalogFixtures.productInSeries("Dragon Ball 1", series, 1);
+		Product second = CatalogFixtures.productInSeries("Dragon Ball 2", series, 2);
+		when(this.productService.volumes(any(UUID.class), any(Pageable.class))).thenAnswer(invocation -> {
+			Pageable pageable = invocation.getArgument(1);
+			return new PageImpl<>(List.of(first, second), pageable, 2);
+		});
+		when(this.productService.ratingsOf(any()))
+			.thenReturn(Map.of(first.getId(), ProductRating.of(Map.of(5, 1L, 4, 1L))));
+
+		JsonNode content = json(this.mvc.get().uri(SERIES + "/" + series.getId() + "/volumes").exchange())
+			.path("content");
+
+		assertThat(content.path(0).path("rating").path("average").decimalValue()).isEqualByComparingTo("4.5");
+		assertThat(content.path(0).path("rating").path("count").asInt()).isEqualTo(2);
+		assertThat(content.path(1).path("rating").path("count").asInt()).isZero();
+		assertThat(content.path(1).path("rating").has("average")).isFalse();
 	}
 
 	@Test
