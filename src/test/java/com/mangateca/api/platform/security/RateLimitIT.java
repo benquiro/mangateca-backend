@@ -415,7 +415,7 @@ class RateLimitIT {
 		}
 
 		@Test
-		@DisplayName("FR-003 rutas anónimas: catálogo e inventario cuentan por dirección aunque lleven token")
+		@DisplayName("FR-003 rutas anónimas: catálogo, inventario y reseñas cuentan por dirección aunque lleven token")
 		void shouldCountAnonymousRoutesByAddressEvenWithTokens() throws Exception {
 			String tokenX = newToken();
 			String tokenY = newToken();
@@ -426,6 +426,8 @@ class RateLimitIT {
 
 			assertThat(getAs("/api/v1/products", l, tokenY).getStatus()).isEqualTo(429);
 			assertThat(getAs("/api/v1/stock-availabilities", l, null).getStatus()).isEqualTo(429);
+			assertThat(getAs("/api/v1/products/" + UUID.randomUUID() + "/reviews", l, tokenX).getStatus())
+				.isEqualTo(429);
 		}
 
 	}

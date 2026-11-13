@@ -15,7 +15,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * Cabeceras de seguridad comunes a toda respuesta (FR-009, FR-010; contracts/http-hardening.md seccion 2). El
  * {@code HeaderWriterFilter} va antes que CORS, el limite y los puntos de entrada, asi que cubre tambien los
  * errores 401, 403, 404, 405 y 429. HSTS solo lo escribe Spring Security en peticiones seguras (FR-012). Se aplica
- * a las cinco cadenas con el bean {@code httpSecurityHardening}.
+ * a las seis cadenas con el bean {@code httpSecurityHardening}.
  */
 final class SecurityHeaders implements Customizer<HeadersConfigurer<HttpSecurity>> {
 

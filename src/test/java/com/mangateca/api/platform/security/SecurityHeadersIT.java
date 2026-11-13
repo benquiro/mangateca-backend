@@ -28,7 +28,7 @@ import com.mangateca.api.TestcontainersConfiguration;
 
 /**
  * US3 / SC-003 / FR-009..FR-012 (contracts/http-hardening.md seccion 2): las cabeceras de seguridad llegan a las
- * cinco cadenas y a toda clase de respuesta, incluidos los errores 401, 403, 404, 405 y 429.
+ * seis cadenas y a toda clase de respuesta, incluidos los errores 401, 403, 404, 405 y 429.
  */
 @Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class })
 @SpringBootTest
@@ -117,6 +117,26 @@ class SecurityHeadersIT {
 	@DisplayName("US3-1 disponibilidad de stock (@Order 3): lleva las cabeceras")
 	void shouldHardenTheStockChain() throws Exception {
 		assertApi(get("/api/v1/stock-availabilities"), null);
+	}
+
+	@Test
+	@DisplayName("US3-1 reseñas públicas (@Order 4): el 404 de un producto inexistente y el 429 llevan las cabeceras")
+	void shouldHardenTheReviewChain() throws Exception {
+		String path = "/api/v1/products/" + UUID.randomUUID() + "/reviews";
+		String address = newAddress();
+		MockHttpServletResponse last = null;
+		for (int i = 0; i < 3; i++) {
+			last = this.mvc.perform(get(path).with(request -> {
+				request.setRemoteAddr(address);
+				return request;
+			})).andReturn().getResponse();
+			if (i < 2) {
+				assertThat(last.getStatus()).isEqualTo(404);
+				assertHeaders(last, API_CSP);
+			}
+		}
+		assertThat(last.getStatus()).isEqualTo(429);
+		assertHeaders(last, API_CSP);
 	}
 
 	@Test
