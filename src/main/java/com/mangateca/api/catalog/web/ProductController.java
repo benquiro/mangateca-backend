@@ -1,6 +1,8 @@
 package com.mangateca.api.catalog.web;
 
+import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.ProductQueryService;
+import com.mangateca.api.catalog.domain.Product;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -8,7 +10,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,8 +46,10 @@ public class ProductController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<ProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request) {
-		return PageResponse
-			.from(this.service.search(request.toCriteria(), request.toPageable()).map(this.mapper::toSummary));
+		Page<Product> page = this.service.search(request.toCriteria(), request.toPageable());
+		Map<UUID, ProductRating> ratings = this.service.ratingsOf(page.map(Product::getId).getContent());
+		return PageResponse.from(page.map(product -> this.mapper.toSummary(product,
+				ratings.getOrDefault(product.getId(), ProductRating.empty()))));
 	}
 
 	@GetMapping("/{id}")
@@ -59,7 +66,9 @@ public class ProductController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public ProductDetailResponse get(@PathVariable UUID id) {
-		return this.mapper.toDetail(this.service.detail(id));
+		Product product = this.service.detail(id);
+		ProductRating rating = this.service.ratingsOf(Set.of(id)).getOrDefault(id, ProductRating.empty());
+		return this.mapper.toDetail(product, rating);
 	}
 
 }

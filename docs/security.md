@@ -14,7 +14,7 @@ al controlador ni cuenta como inicio de sesión fallido.
 | `auth` | `POST /api/v1/auth/register`, `/login`, `/refresh` y `/logout` (una cuota compartida) | siempre la dirección de red | 10/min |
 | `general` | cualquier otra petición | `sub` del JWT válido; si no hay token válido, la dirección | 120/min |
 
-- Las rutas anónimas de identity, catálogo e inventario cuentan **siempre por dirección**, aunque la petición
+- Las rutas anónimas de identity, catálogo, inventario y reseñas (`GET /api/v1/products/{id}/reviews`) cuentan **siempre por dirección**, aunque la petición
   lleve token (esas cadenas no validan tokens).
 - Un token inválido o caducado se cuenta contra la dirección.
 - **Exentas**: `/actuator/**` (`health`, `info` y `prometheus`) y las comprobaciones previas CORS (`OPTIONS` con
@@ -62,7 +62,7 @@ SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES='10\.0\.0\.5'   # regex con las direccio
 
 ## 4. Cabeceras de seguridad
 
-En toda respuesta de las cinco cadenas de seguridad, errores incluidos:
+En toda respuesta de las seis cadenas de seguridad, errores incluidos:
 
 | Cabecera | Valor |
 |---|---|

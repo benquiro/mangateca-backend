@@ -81,8 +81,8 @@ public class SecurityConfiguration {
 
 	/**
 	 * Spring Security aplica todo bean {@code Customizer<HttpSecurity>} a cada cadena (principal, metricas,
-	 * identity, catalog e inventory) sin que ningun modulo importe {@code platform.security} (research R3, R6):
-	 * el filtro del limite y las cabeceras de seguridad llegan asi a las cinco. El tipo de retorno debe ser
+	 * identity, catalog, inventory y review) sin que ningun modulo importe {@code platform.security} (research R3, R6):
+	 * el filtro del limite y las cabeceras de seguridad llegan asi a las seis. El tipo de retorno debe ser
 	 * exactamente {@code Customizer<HttpSecurity>}.
 	 */
 	@Bean

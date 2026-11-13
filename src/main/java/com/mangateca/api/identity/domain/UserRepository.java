@@ -2,6 +2,7 @@ package com.mangateca.api.identity.domain;
 
 import com.mangateca.api.identity.Role;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,4 +43,10 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
       "select new com.mangateca.api.identity.domain.TokenState(u.enabled, u.tokenVersion)"
           + " from User u where u.id = :id")
   Optional<TokenState> findTokenStateById(@Param("id") UUID id);
+
+  /** Nombre visible actual de los usuarios existentes entre {@code ids}, en una sola consulta. */
+  @Query(
+      "select new com.mangateca.api.identity.domain.UserDisplayName(u.id, u.displayName)"
+          + " from User u where u.id in :ids")
+  List<UserDisplayName> findDisplayNamesByIdIn(@Param("ids") Collection<UUID> ids);
 }

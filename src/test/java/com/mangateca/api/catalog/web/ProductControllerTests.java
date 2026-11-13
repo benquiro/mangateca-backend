@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -29,6 +30,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.application.ProductQueryService;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
@@ -266,8 +268,32 @@ class ProductControllerTests {
 		body.propertyNames().forEach(fields::add);
 		assertThat(fields).containsExactlyInAnyOrder("id", "title", "type", "synopsis", "authors", "publisher",
 				"genres", "isbn", "language", "pageCount", "publicationDate", "price", "coverUrl", "series",
-				"volumeNumber");
+				"volumeNumber", "rating");
 		assertThat(fields).doesNotContain("status", "createdAt", "updatedAt");
+	}
+
+	@Test
+	@DisplayName("023 FR-014 / FR-015: listado y detalle publican el resumen de calificaciones del puerto")
+	void shouldPublishRatingSummaryInListAndDetail() {
+		Product rated = CatalogFixtures.product("Con reseñas");
+		Product unrated = CatalogFixtures.product("Sin reseñas");
+		stub(List.of(rated, unrated), 2);
+		when(this.service.detail(rated.getId())).thenReturn(rated);
+		ProductRating rating = ProductRating.of(Map.of(5, 1L, 4, 2L));
+		when(this.service.ratingsOf(any())).thenReturn(Map.of(rated.getId(), rating));
+
+		JsonNode cards = json(this.mvc.get().uri(PRODUCTS).exchange()).path("content");
+		JsonNode detail = json(this.mvc.get().uri(PRODUCTS + "/" + rated.getId()).exchange());
+
+		assertThat(cards.path(0).path("rating").path("average").decimalValue()).isEqualByComparingTo("4.3");
+		assertThat(cards.path(0).path("rating").path("count").asInt()).isEqualTo(3);
+		assertThat(cards.path(0).path("rating").has("distribution")).isFalse();
+		assertThat(cards.path(1).path("rating").path("count").asInt()).isZero();
+		assertThat(cards.path(1).path("rating").has("average")).isFalse();
+		assertThat(detail.path("rating").path("count").asInt()).isEqualTo(3);
+		assertThat(detail.path("rating").path("distribution")).hasSize(5);
+		assertThat(detail.path("rating").path("distribution").path(0).path("stars").asInt()).isEqualTo(5);
+		assertThat(detail.path("rating").path("distribution").path(1).path("count").asInt()).isEqualTo(2);
 	}
 
 	@Test
