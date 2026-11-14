@@ -2,6 +2,7 @@ package com.mangateca.api.order.web;
 
 import com.mangateca.api.order.application.AdminOrderService;
 import com.mangateca.api.order.application.AdminStatusChangeCommand;
+import com.mangateca.api.order.application.CorrectShipmentCommand;
 import com.mangateca.api.order.application.ShipmentData;
 import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.Carrier;
@@ -107,6 +108,30 @@ public class AdminOrderController {
 			command = new AdminStatusChangeCommand.Advance(orderId, target, request.note(), shipment, by);
 		}
 		return mapper.toAdminResponse(adminOrderService.changeStatus(command));
+	}
+
+	@PutMapping("/{orderId}/shipment")
+	@Operation(operationId = "adminCorrectOrderShipment",
+			summary = "Corregir transportista y guía de una orden enviada (US5, FR-022–FR-025)",
+			description = "Solo rol ADMIN. Orden de comprobación: cuerpo (400) -> orden (404) -> la orden no está SHIPPED (409 `order-status-conflict`, sin cambios) -> efecto. Valores iguales a los vigentes: 200 sin registro ni correo. Con cambio: guarda los datos, conserva shippedAt, registra la corrección y la auditoría, y envía un correo ORDER_SHIPPED con los datos nuevos tras confirmar.")
+	@ApiResponse(responseCode = "200", description = "Despacho vigente (corregido o sin cambios).")
+	@ApiResponse(responseCode = "400", description = "Cuerpo u orderId inválidos",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "403", description = "El usuario no es administrador",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "404", description = "La orden no existe",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "409", description = "order-status-conflict.",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public AdminOrderDetailResponse correctShipment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
+			@Valid @RequestBody ShipmentCorrectionRequest request) {
+		AdminActor by = new AdminActor(TokenClaims.subject(jwt), TokenClaims.email(jwt));
+		CorrectShipmentCommand command = new CorrectShipmentCommand(orderId,
+				Carrier.valueOf(Objects.requireNonNull(request.carrier())),
+				new TrackingNumber(Objects.requireNonNull(request.trackingNumber())), by);
+		return mapper.toAdminResponse(adminOrderService.correctShipment(command));
 	}
 
 }

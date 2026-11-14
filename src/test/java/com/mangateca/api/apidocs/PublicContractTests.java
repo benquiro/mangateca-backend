@@ -41,7 +41,7 @@ class PublicContractTests {
 	/** Operaciones anonimas (15) y de cliente (37) del contrato publico. */
 	private static final int PUBLIC_OPERATIONS = 52;
 
-	private static final int ADMIN_OPERATIONS = 44;
+	private static final int ADMIN_OPERATIONS = 45;
 
 	private static final Set<String> BARE_VERBS = Set.of("get", "list", "create", "update", "delete");
 

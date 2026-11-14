@@ -1,6 +1,7 @@
 package com.mangateca.api.order.application;
 
 import com.mangateca.api.inventory.InventoryReservations;
+import com.mangateca.api.mail.EmailSender;
 import com.mangateca.api.order.OrderShipmentRecorded;
 import com.mangateca.api.order.OrderStatusChangedByAdmin;
 import com.mangateca.api.order.domain.CancellationReason;
@@ -53,15 +54,21 @@ public class AdminOrderService {
 
 	private final ApplicationEventPublisher events;
 
+	private final EmailSender emailSender;
+
+	private final ShipmentEmails shipmentEmails;
+
 	public AdminOrderService(OrderRepository orderRepository, PaymentGateway paymentGateway,
 			InventoryReservations inventoryReservations, Clock clock, OrderMetrics metrics,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, EmailSender emailSender, ShipmentEmails shipmentEmails) {
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
 		this.inventoryReservations = inventoryReservations;
 		this.clock = clock;
 		this.metrics = metrics;
 		this.events = events;
+		this.emailSender = emailSender;
+		this.shipmentEmails = shipmentEmails;
 	}
 
 	/**
@@ -82,7 +89,9 @@ public class AdminOrderService {
 	 */
 	@Transactional(readOnly = true)
 	public OrderDetail get(UUID orderId) {
-		return orderRepository.findById(orderId).map(OrderDetail::of).orElseThrow(OrderNotFoundException::new);
+		return orderRepository.findById(orderId)
+			.map(OrderDetail::ofWithCorrections)
+			.orElseThrow(OrderNotFoundException::new);
 	}
 
 	/**
@@ -151,6 +160,7 @@ public class AdminOrderService {
 				case SHIPPED -> {
 					ShipmentData data = Objects.requireNonNull(shipmentData);
 					order.ship(command.by(), Shipment.of(data.carrier(), data.trackingNumber(), now), note, now);
+					orderRepository.save(order);
 				}
 				case DELIVERED -> order.deliver(command.by(), note, now);
 				default -> throw new IllegalArgumentException("Estado destino no admitido: " + command.target());
@@ -165,8 +175,41 @@ public class AdminOrderService {
 			ShipmentData data = Objects.requireNonNull(shipmentData);
 			events.publishEvent(new OrderShipmentRecorded(order.getId(), null, data.auditValue(), command.by().id(),
 					command.by().email(), now));
+			emailSender.send(shipmentEmails.shipped(order));
 		}
-		return OrderDetail.of(order);
+		return command.target() == OrderStatus.DELIVERED ? OrderDetail.ofWithCorrections(order)
+				: OrderDetail.of(order);
+	}
+
+	/**
+	 * Corrige transportista o número de guía de una orden {@code SHIPPED} (FR-022..FR-025). Si coinciden con los
+	 * valores vigentes responde sin cambios ni correo; si cambian guarda, audita {@code ORDER_SHIPMENT} y envía correo
+	 * {@code ORDER_SHIPPED} tras confirmar.
+	 * @throws OrderNotFoundException si la orden no existe
+	 * @throws OrderStatusConflictException si la orden no está en estado {@code SHIPPED}
+	 */
+	@Transactional(noRollbackFor = OrderStatusConflictException.class)
+	public OrderDetail correctShipment(CorrectShipmentCommand command) {
+		Order order = orderRepository.findForUpdate(command.orderId()).orElseThrow(OrderNotFoundException::new);
+		Instant now = clock.instant();
+		@Nullable Shipment current = order.getShipment();
+		@Nullable String previousAudit = current == null ? null
+				: current.getCarrier().name() + " " + current.getTrackingNumber();
+		boolean changed;
+		try {
+			changed = order.correctShipment(command.by(), command.carrier(), command.trackingNumber(), now);
+		}
+		catch (OrderTransitionException ex) {
+			throw new OrderStatusConflictException();
+		}
+		if (changed) {
+			orderRepository.save(order);
+			String currentAudit = command.carrier().name() + " " + command.trackingNumber().value();
+			events.publishEvent(new OrderShipmentRecorded(order.getId(), previousAudit, currentAudit,
+					command.by().id(), command.by().email(), now));
+			emailSender.send(shipmentEmails.shipped(order));
+		}
+		return OrderDetail.ofWithCorrections(order);
 	}
 
 }

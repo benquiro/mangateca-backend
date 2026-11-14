@@ -112,7 +112,7 @@ public class Order implements Persistable<UUID> {
 	@Getter(AccessLevel.NONE)
 	private List<Refund> refunds = new ArrayList<>();
 
-	@OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
+	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
 	@OrderBy("sequence")
 	@Getter(AccessLevel.NONE)
 	private List<ShipmentCorrection> shipmentCorrections = new ArrayList<>();

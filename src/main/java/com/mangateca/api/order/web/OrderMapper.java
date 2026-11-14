@@ -47,6 +47,8 @@ public interface OrderMapper {
 
 	ShipmentResponse toResponse(OrderDetail.ShipmentView shipment);
 
+	ShipmentCorrectionResponse toResponse(OrderDetail.CorrectionView correction);
+
 	PaymentAttemptResponse toResponse(OrderDetail.Attempt attempt);
 
 	default long amount(BigDecimal amount) {

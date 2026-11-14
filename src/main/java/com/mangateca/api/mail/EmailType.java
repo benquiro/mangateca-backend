@@ -6,9 +6,10 @@ import java.util.Locale;
 public enum EmailType {
   PASSWORD_RECOVERY,
   PASSWORD_CHANGED,
-  RESTOCK_ALERT;
+  RESTOCK_ALERT,
+  ORDER_SHIPPED;
 
-  /** Etiqueta de métrica: {@code password_recovery}, {@code password_changed}, {@code restock_alert}. */
+  /** Etiqueta de métrica: {@code password_recovery}, {@code password_changed}, {@code restock_alert}, {@code order_shipped}. */
   public String metricTag() {
     return name().toLowerCase(Locale.ROOT);
   }
