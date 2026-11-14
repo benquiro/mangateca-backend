@@ -9,9 +9,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -56,6 +56,8 @@ public class AuthController {
     this.refreshTokenService = refreshTokenService;
   }
 
+  @SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
+  @SecurityRequirement(name = "bearerAuth", scopes = "ADMIN")
   @Operation(
       summary = "Identidad actual",
       responses = {
@@ -109,12 +111,7 @@ public class AuthController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples =
-                        @ExampleObject(
-                            value =
-                                """
-                        {"type":"urn:mangateca:problem:email-already-in-use","title":"Conflict","status":409,"detail":"El correo ya está en uso.","instance":"/api/v1/auth/register"}""")))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PostMapping("/register")
   public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
@@ -161,12 +158,7 @@ public class AuthController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples =
-                        @ExampleObject(
-                            value =
-                                """
-                        {"type":"urn:mangateca:problem:invalid-credentials","title":"Unauthorized","status":401,"detail":"Credenciales inválidas.","instance":"/api/v1/auth/login"}""")))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PostMapping("/login")
   public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
@@ -208,12 +200,7 @@ public class AuthController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples =
-                        @ExampleObject(
-                            value =
-                                """
-                        {"type":"urn:mangateca:problem:invalid-refresh-token","title":"Unauthorized","status":401,"detail":"Token de renovación inválido.","instance":"/api/v1/auth/refresh"}""")))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PostMapping("/refresh")
   public ResponseEntity<TokenResponse> refresh(

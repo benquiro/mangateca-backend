@@ -3,6 +3,7 @@ package com.mangateca.api.platform.web;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 
 import io.swagger.v3.oas.models.Components;
@@ -61,7 +62,7 @@ class OpenApiConfiguration {
 	@Bean
 	@Order(1)
 	OpenApiCustomizer rateLimitCustomizer() {
-		return openApi -> {
+		return new OrderedCustomizer(1, openApi -> {
 			Components components = openApi.getComponents();
 			if (components == null) {
 				components = new Components();
@@ -79,7 +80,7 @@ class OpenApiConfiguration {
 					}
 				}
 			});
-		};
+		});
 	}
 
 	private static void addTooManyRequests(Operation operation) {
@@ -100,7 +101,7 @@ class OpenApiConfiguration {
 	@Bean
 	@Order(2)
 	OpenApiCustomizer requestIdCustomizer() {
-		return openApi -> {
+		return new OrderedCustomizer(2, openApi -> {
 			Components components = openApi.getComponents();
 			if (components == null) {
 				components = new Components();
@@ -128,7 +129,26 @@ class OpenApiConfiguration {
 					}
 				}
 			});
-		};
+		});
+	}
+
+	/**
+	 * springdoc reordena los customizers por {@link Ordered} o por la anotacion de la clase del objeto, no por el
+	 * {@code @Order} del metodo {@code @Bean}; una lambda no tiene ninguna. Este envoltorio hace explicito el orden
+	 * respecto de {@link OpenApiExamplesCustomizer}, que necesita el 429 ya declarado.
+	 */
+	private record OrderedCustomizer(int order, OpenApiCustomizer delegate) implements OpenApiCustomizer, Ordered {
+
+		@Override
+		public void customise(OpenAPI openApi) {
+			this.delegate.customise(openApi);
+		}
+
+		@Override
+		public int getOrder() {
+			return this.order;
+		}
+
 	}
 
 	private static java.util.List<Operation> operations(PathItem item) {
