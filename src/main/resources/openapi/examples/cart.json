@@ -1,0 +1,400 @@
+{
+  "getMyCart": {
+    "responses": {
+      "200": {
+        "carrito-con-tres-productos": {
+          "summary": "Carrito del cliente de la semilla: One Piece, Vol. 1 y 2 (1 unidad cada uno) y Fullmetal Alchemist, Vol. 1 (2 unidades)",
+          "value": {
+            "items": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980,
+                "status": "AVAILABLE"
+              }
+            ],
+            "total": 43960,
+            "totalQuantity": 4
+          }
+        }
+      }
+    }
+  },
+  "addCartItem": {
+    "request": {
+      "anadir-berserk-1": {
+        "summary": "Añadir 2 unidades de Berserk, Vol. 1",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000003",
+          "quantity": 2
+        }
+      },
+      "producto-inexistente": {
+        "summary": "Producto que no existe en el catálogo",
+        "value": {
+          "productId": "ea000000-0005-4000-8000-0000000000ff",
+          "quantity": 1
+        }
+      },
+      "producto-agotado": {
+        "summary": "The Walking Dead, Vol. 1, que está agotado",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000031",
+          "quantity": 1
+        }
+      },
+      "stock-insuficiente": {
+        "summary": "4 unidades de Tokyo Ghoul, Vol. 1 cuando solo hay 3 en stock",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000006",
+          "quantity": 4
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "anadir-berserk-1": {
+          "summary": "Carrito con Berserk, Vol. 1 (2 unidades) añadido al final",
+          "value": {
+            "items": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "unitPrice": 10990,
+                "quantity": 2,
+                "subtotal": 21980,
+                "status": "AVAILABLE"
+              }
+            ],
+            "total": 65940,
+            "totalQuantity": 6
+          }
+        }
+      },
+      "400": {
+        "cantidad-fuera-de-rango": {
+          "summary": "La cantidad resultante de la línea supera 10 unidades",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/carts/me/items",
+            "errors": [
+              {
+                "field": "quantity",
+                "message": "la cantidad de la línea debe estar entre 1 y 10"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "producto-inexistente": {
+          "summary": "El producto no existe, está en borrador o fue despublicado",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/carts/me/items"
+          }
+        }
+      },
+      "409": {
+        "producto-agotado": {
+          "summary": "El producto está agotado (stock 0)",
+          "value": {
+            "type": "urn:mangateca:problem:product-out-of-stock",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El producto está agotado.",
+            "instance": "/api/v1/carts/me/items"
+          }
+        },
+        "stock-insuficiente": {
+          "summary": "La cantidad resultante supera el stock disponible",
+          "value": {
+            "type": "urn:mangateca:problem:cart-insufficient-stock",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "No hay stock suficiente para la cantidad pedida.",
+            "instance": "/api/v1/carts/me/items"
+          }
+        },
+        "carrito-lleno": {
+          "summary": "El carrito ya tiene 50 productos distintos",
+          "value": {
+            "type": "urn:mangateca:problem:cart-full",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El carrito alcanzó el máximo de productos distintos.",
+            "instance": "/api/v1/carts/me/items"
+          }
+        }
+      }
+    }
+  },
+  "setCartItemQuantity": {
+    "request": {
+      "cambiar-cantidad-berserk-1": {
+        "summary": "Dejar Berserk, Vol. 1 en 1 unidad",
+        "value": {
+          "quantity": 1
+        }
+      }
+    },
+    "parameters": {
+      "productId": {
+        "cambiar-cantidad-berserk-1": {
+          "summary": "Berserk, Vol. 1",
+          "value": "5eed0000-0005-4000-8000-000000000003"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "cambiar-cantidad-berserk-1": {
+          "summary": "Carrito con Berserk, Vol. 1 reducido a 1 unidad",
+          "value": {
+            "items": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "unitPrice": 10990,
+                "quantity": 1,
+                "subtotal": 10990,
+                "status": "AVAILABLE"
+              }
+            ],
+            "total": 54950,
+            "totalQuantity": 5
+          }
+        }
+      },
+      "400": {
+        "cantidad-fuera-de-rango": {
+          "summary": "La cantidad debe estar entre 1 y 10",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/carts/me/items/5eed0000-0005-4000-8000-000000000003",
+            "errors": [
+              {
+                "field": "quantity",
+                "message": "la cantidad de la línea debe estar entre 1 y 10"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "linea-inexistente": {
+          "summary": "El producto no está en el carrito, o no está publicado",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/carts/me/items/5eed0000-0005-4000-8000-000000000006"
+          }
+        }
+      },
+      "409": {
+        "stock-insuficiente": {
+          "summary": "La cantidad pedida supera el stock disponible",
+          "value": {
+            "type": "urn:mangateca:problem:cart-insufficient-stock",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "No hay stock suficiente para la cantidad pedida.",
+            "instance": "/api/v1/carts/me/items/5eed0000-0005-4000-8000-000000000003"
+          }
+        },
+        "producto-agotado": {
+          "summary": "El producto está agotado (stock 0)",
+          "value": {
+            "type": "urn:mangateca:problem:product-out-of-stock",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El producto está agotado.",
+            "instance": "/api/v1/carts/me/items/5eed0000-0005-4000-8000-000000000003"
+          }
+        }
+      }
+    }
+  },
+  "removeCartItem": {
+    "parameters": {
+      "productId": {
+        "quitar-berserk-1": {
+          "summary": "Berserk, Vol. 1",
+          "value": "5eed0000-0005-4000-8000-000000000003"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "quitar-berserk-1": {
+          "summary": "Carrito sin Berserk, Vol. 1",
+          "value": {
+            "items": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980,
+                "status": "AVAILABLE"
+              }
+            ],
+            "total": 43960,
+            "totalQuantity": 4
+          }
+        }
+      },
+      "400": {
+        "identificador-mal-formado": {
+          "summary": "El identificador del producto no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/carts/me/items/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "productId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "producto-fuera-del-carrito": {
+          "summary": "El producto no está en el carrito",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/carts/me/items/5eed0000-0005-4000-8000-000000000006"
+          }
+        }
+      }
+    }
+  },
+  "clearCart": {
+    "responses": {
+      "200": {
+        "carrito-vaciado": {
+          "summary": "Carrito sin ninguna línea",
+          "value": {
+            "items": [],
+            "total": 0,
+            "totalQuantity": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+package com.mangateca.api.catalog.application;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
+
+import com.mangateca.api.catalog.domain.ProductType;
+
+/**
+ * Vista inmutable del detalle de un producto, con los campos de {@code ProductDetailResponse} salvo el resumen de
+ * calificaciones.
+ */
+public record ProductDetails(UUID id, String title, ProductType type, String synopsis, List<NamedView> authors,
+		NamedView publisher, List<NamedView> genres, @Nullable String isbn, String language, int pageCount,
+		LocalDate publicationDate, long price, String coverUrl, @Nullable NamedView series,
+		@Nullable Integer volumeNumber) {
+
+	public ProductDetails {
+		authors = List.copyOf(authors);
+		genres = List.copyOf(genres);
+	}
+
+}

@@ -21,6 +21,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class OrderTestData {
 
+	private static final UUID REPORT_ADMIN_ID = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+
 	private final JdbcClient jdbc;
 
 	public OrderTestData(JdbcClient jdbc) {
@@ -39,10 +41,43 @@ public class OrderTestData {
 	/**
 	 * Inserta una orden en {@code status} con una línea por producto (en el orden del mapa), su historial coherente
 	 * ({@code CANCELLED} con motivo {@code CUSTOMER}; {@code PAID}, {@code SHIPPED} y {@code DELIVERED} con un intento
-	 * {@code APPROVED}) y devuelve su ID.
+	 * {@code APPROVED}) y devuelve su ID. Todos los cambios de estado quedan en {@code createdAt}.
 	 */
 	public UUID order(UUID customerId, String email, OrderStatus status, Instant createdAt,
 			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices) {
+		return insert(customerId, email, status, false, createdAt, createdAt, Duration.ZERO, quantities, unitPrices,
+				null);
+	}
+
+	/**
+	 * Como {@link #order(UUID, String, OrderStatus, Instant, Map, Map)} pero con instante de pago propio y títulos
+	 * congelados por producto: la fila {@code PAID} del historial y el intento {@code APPROVED} quedan en {@code paidAt};
+	 * {@code SHIPPED} en {@code paidAt + 1 día} y {@code DELIVERED} en {@code paidAt + 2 días}. Un producto sin título
+	 * en {@code titles} usa {@code "Producto " + posición}.
+	 */
+	public UUID order(UUID customerId, String email, OrderStatus status, Instant createdAt, Instant paidAt,
+			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices, Map<UUID, String> titles) {
+		return insert(customerId, email, status, false, createdAt, paidAt, Duration.ofDays(1), quantities, unitPrices,
+				titles);
+	}
+
+	/**
+	 * Orden pagada y luego cancelada por un administrador con reembolso, coherente con {@code Order.cancelByAdmin}:
+	 * {@code CANCELLED} con motivo {@code ADMIN}, historial {@code PENDING_PAYMENT → PAID (paidAt) → CANCELLED (paidAt
+	 * + 1 día)}, intento {@code APPROVED} y su fila en {@code refunds} por el total.
+	 */
+	public UUID refundedOrder(UUID customerId, String email, Instant createdAt, Instant paidAt,
+			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices) {
+		return insert(customerId, email, OrderStatus.CANCELLED, true, createdAt, paidAt, Duration.ofDays(1), quantities,
+				unitPrices, null);
+	}
+
+	private record Step(OrderStatus status, Instant at, @Nullable String reason) {
+	}
+
+	private UUID insert(UUID customerId, String email, OrderStatus status, boolean refunded, Instant createdAt,
+			Instant paidAt, Duration step, Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices,
+			@Nullable Map<UUID, String> titles) {
 		UUID id = UUID.randomUUID();
 		long total = 0;
 		int totalQuantity = 0;
@@ -50,7 +85,7 @@ public class OrderTestData {
 			total += unitPrices.get(entry.getKey()) * entry.getValue();
 			totalQuantity += entry.getValue();
 		}
-		String reason = status == OrderStatus.CANCELLED ? "CUSTOMER" : null;
+		String reason = status == OrderStatus.CANCELLED ? (refunded ? "ADMIN" : "CUSTOMER") : null;
 		jdbc.sql("""
 				INSERT INTO orders (id, customer_id, customer_email, status, cancellation_reason, total, total_quantity,
 				  ship_recipient, ship_street, ship_additional_info, ship_commune, ship_region, ship_phone, created_at,
@@ -72,6 +107,8 @@ public class OrderTestData {
 		int position = 1;
 		for (Map.Entry<UUID, Integer> entry : quantities.entrySet()) {
 			long unitPrice = unitPrices.get(entry.getKey());
+			String title = titles != null && titles.containsKey(entry.getKey()) ? titles.get(entry.getKey())
+					: "Producto " + position;
 			jdbc.sql("""
 					INSERT INTO order_lines (id, order_id, position, product_id, title, unit_price, quantity, subtotal)
 					VALUES (:id, :orderId, :position, :productId, :title, :unitPrice, :quantity, :subtotal)
@@ -80,48 +117,89 @@ public class OrderTestData {
 				.param("orderId", id)
 				.param("position", position)
 				.param("productId", entry.getKey())
-				.param("title", "Producto " + position)
+				.param("title", title)
 				.param("unitPrice", unitPrice)
 				.param("quantity", entry.getValue())
 				.param("subtotal", unitPrice * entry.getValue())
 				.update();
 			position++;
 		}
-		List<OrderStatus> path = switch (status) {
-			case PENDING_PAYMENT -> List.of(OrderStatus.PENDING_PAYMENT);
-			case PAID -> List.of(OrderStatus.PENDING_PAYMENT, OrderStatus.PAID);
-			case SHIPPED -> List.of(OrderStatus.PENDING_PAYMENT, OrderStatus.PAID, OrderStatus.SHIPPED);
-			case DELIVERED ->
-				List.of(OrderStatus.PENDING_PAYMENT, OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
-			case CANCELLED -> List.of(OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELLED);
-		};
+		Step pending = new Step(OrderStatus.PENDING_PAYMENT, createdAt, null);
+		Step paid = new Step(OrderStatus.PAID, paidAt, null);
+		List<Step> path;
+		if (refunded) {
+			path = List.of(pending, paid, new Step(OrderStatus.CANCELLED, paidAt.plus(step), "ADMIN"));
+		}
+		else {
+			path = switch (status) {
+				case PENDING_PAYMENT -> List.of(pending);
+				case PAID -> List.of(pending, paid);
+				case SHIPPED -> List.of(pending, paid, new Step(OrderStatus.SHIPPED, paidAt.plus(step), null));
+				case DELIVERED -> List.of(pending, paid, new Step(OrderStatus.SHIPPED, paidAt.plus(step), null),
+						new Step(OrderStatus.DELIVERED, paidAt.plus(step).plus(step), null));
+				case CANCELLED -> List.of(pending, new Step(OrderStatus.CANCELLED, createdAt, "CUSTOMER"));
+			};
+		}
 		for (int sequence = 1; sequence <= path.size(); sequence++) {
-			OrderStatus step = path.get(sequence - 1);
+			Step entry = path.get(sequence - 1);
+			boolean byAdmin = refunded && entry.status() == OrderStatus.CANCELLED;
 			jdbc.sql("""
-					INSERT INTO order_status_changes (id, order_id, sequence, status, cancellation_reason, changed_at)
-					VALUES (:id, :orderId, :sequence, :status, :reason, :changedAt)
+					INSERT INTO order_status_changes (id, order_id, sequence, status, cancellation_reason, changed_at,
+					  admin_id, admin_email)
+					VALUES (:id, :orderId, :sequence, :status, :reason, :changedAt, :adminId, :adminEmail)
 					""")
 				.param("id", UUID.randomUUID())
 				.param("orderId", id)
 				.param("sequence", sequence)
-				.param("status", step.name())
-				.param("reason", step == OrderStatus.CANCELLED ? "CUSTOMER" : null, Types.VARCHAR)
-				.param("changedAt", Timestamp.from(createdAt))
+				.param("status", entry.status().name())
+				.param("reason", entry.reason(), Types.VARCHAR)
+				.param("changedAt", Timestamp.from(entry.at()))
+				.param("adminId", byAdmin ? REPORT_ADMIN_ID : null, Types.OTHER)
+				.param("adminEmail", byAdmin ? "admin@example.com" : null, Types.VARCHAR)
 				.update();
 		}
-		if (path.contains(OrderStatus.PAID)) {
+		if (path.stream().anyMatch(s -> s.status() == OrderStatus.PAID)) {
+			UUID attemptId = UUID.randomUUID();
 			jdbc.sql("""
 					INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, attempted_at)
 					VALUES (:id, :orderId, 'APPROVED', :amount, :reference, :attemptedAt)
 					""")
-				.param("id", UUID.randomUUID())
+				.param("id", attemptId)
 				.param("orderId", id)
 				.param("amount", total)
 				.param("reference", "test-" + id)
-				.param("attemptedAt", Timestamp.from(createdAt))
+				.param("attemptedAt", Timestamp.from(paidAt))
 				.update();
+			if (refunded) {
+				jdbc.sql("""
+						INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, refunded_at)
+						VALUES (:id, :orderId, :attemptId, :amount, :reference, :refundedAt)
+						""")
+					.param("id", UUID.randomUUID())
+					.param("orderId", id)
+					.param("attemptId", attemptId)
+					.param("amount", total)
+					.param("reference", "refund-" + id)
+					.param("refundedAt", Timestamp.from(paidAt.plus(step)))
+					.update();
+			}
 		}
 		return id;
+	}
+
+	/**
+	 * Huella ({@code md5}) del contenido de órdenes, líneas, historial, intentos de pago y reembolsos, ordenado por
+	 * {@code id}: dos huellas iguales indican que una consulta de solo lectura no cambió nada (SC-005).
+	 */
+	public String snapshotHash() {
+		return jdbc.sql("""
+				SELECT md5(concat_ws('|',
+				  (SELECT coalesce(string_agg(t::text, ',' ORDER BY t.id), '') FROM orders t),
+				  (SELECT coalesce(string_agg(t::text, ',' ORDER BY t.id), '') FROM order_lines t),
+				  (SELECT coalesce(string_agg(t::text, ',' ORDER BY t.id), '') FROM order_status_changes t),
+				  (SELECT coalesce(string_agg(t::text, ',' ORDER BY t.id), '') FROM payment_attempts t),
+				  (SELECT coalesce(string_agg(t::text, ',' ORDER BY t.id), '') FROM refunds t)))
+				""").query(String.class).single();
 	}
 
 	public String status(UUID orderId) {

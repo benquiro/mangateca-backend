@@ -1,0 +1,42 @@
+{
+  "unauthorized": {
+    "summary": "Sin token, token expirado o inválido",
+    "value": {
+      "type": "about:blank",
+      "title": "Unauthorized",
+      "status": 401,
+      "detail": "Se requiere autenticación válida.",
+      "instance": "/api/v1/users/me"
+    }
+  },
+  "forbidden-role": {
+    "summary": "El rol de la cuenta no permite la operación",
+    "value": {
+      "type": "about:blank",
+      "title": "Forbidden",
+      "status": 403,
+      "detail": "No tiene permisos para acceder a este recurso.",
+      "instance": "/api/v1/carts/me"
+    }
+  },
+  "too-many-requests": {
+    "summary": "Se superó el límite de peticiones; reintentar tras Retry-After",
+    "value": {
+      "type": "about:blank",
+      "title": "Too Many Requests",
+      "status": 429,
+      "detail": "Demasiadas peticiones. Vuelva a intentarlo más tarde.",
+      "instance": "/api/v1/products"
+    }
+  },
+  "payment-unavailable": {
+    "summary": "La pasarela de pago no está disponible",
+    "value": {
+      "type": "urn:mangateca:problem:payment-gateway-unavailable",
+      "title": "Service Unavailable",
+      "status": 503,
+      "detail": "La pasarela de pago no está disponible.",
+      "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+    }
+  }
+}

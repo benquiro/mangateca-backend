@@ -71,6 +71,30 @@ class StockMovementTests {
 		assertThat(StockMovement.MAX_NOTE_LENGTH).isEqualTo(500);
 	}
 
+	@Test
+	@DisplayName("FR-009: replenished() es true al pasar de 0 a ≥ 1 por un ajuste o por una liberación de orden")
+	void shouldBeReplenishedWhenStockGoesFromZeroToPositive() {
+		StockLevel stock = StockLevel.initial(UUID.randomUUID(), CREATED);
+
+		assertThat(stock.adjust(AdjustmentReason.RESTOCK, 5, null, ADMIN, CLOCK).replenished()).isTrue();
+		assertThat(StockLevel.initial(UUID.randomUUID(), CREATED).release(2, UUID.randomUUID(), CLOCK).replenished())
+			.isTrue();
+	}
+
+	@Test
+	@DisplayName("FR-010: replenished() es false si el stock no estaba en 0 o el movimiento no sube")
+	void shouldNotBeReplenishedOtherwise() {
+		StockLevel stock = StockLevel.initial(UUID.randomUUID(), CREATED);
+		stock.adjust(AdjustmentReason.RESTOCK, 3, null, ADMIN, CLOCK);
+
+		assertThat(stock.adjust(AdjustmentReason.RESTOCK, 5, null, ADMIN, CLOCK).replenished()).isFalse();
+		assertThat(stock.adjust(AdjustmentReason.LOSS, -8, null, ADMIN, CLOCK).replenished()).isFalse();
+		assertThat(StockLevelFixtures.withQuantity(UUID.randomUUID(), 5).reserve(2, UUID.randomUUID(), CLOCK)
+			.replenished()).isFalse();
+		assertThat(StockLevelFixtures.withQuantity(UUID.randomUUID(), 3).release(2, UUID.randomUUID(), CLOCK)
+			.replenished()).isFalse();
+	}
+
 	private static StockMovement restock(@Nullable String note) {
 		return StockLevel.initial(UUID.randomUUID(), CREATED).adjust(AdjustmentReason.RESTOCK, 1, note, ADMIN, CLOCK);
 	}

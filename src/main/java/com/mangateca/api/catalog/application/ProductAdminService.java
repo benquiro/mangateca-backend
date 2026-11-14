@@ -1,11 +1,13 @@
 package com.mangateca.api.catalog.application;
 
 import com.mangateca.api.catalog.ProductCreated;
+import com.mangateca.api.catalog.ProductPriceChanged;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.GenreRepository;
 import com.mangateca.api.catalog.domain.Isbn;
+import com.mangateca.api.catalog.domain.Money;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductData;
 import com.mangateca.api.catalog.domain.ProductRepository;
@@ -57,9 +59,13 @@ public class ProductAdminService {
 
 	private final ApplicationEventPublisher events;
 
+	private final CatalogCache catalogCache;
+
 	public ProductAdminService(ProductRepository productRepository, AuthorRepository authorRepository,
 			GenreRepository genreRepository, PublisherRepository publisherRepository,
-			SeriesRepository seriesRepository, Clock clock, ApplicationEventPublisher events) {
+			SeriesRepository seriesRepository, Clock clock, ApplicationEventPublisher events,
+			CatalogCache catalogCache) {
+		this.catalogCache = catalogCache;
 		this.productRepository = productRepository;
 		this.authorRepository = authorRepository;
 		this.genreRepository = genreRepository;
@@ -81,7 +87,9 @@ public class ProductAdminService {
 		return productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
 	}
 
-	public Product create(ProductCommand command) {
+	public Product create(ProductCommand command, ProductAdmin by) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		ProductData data = resolve(command);
 		Product product = Product.create(data, clock);
 		checkUniqueness(product.getIsbn(), product.getSeries(), product.getVolumeNumber(), product.getId());
@@ -93,10 +101,14 @@ public class ProductAdminService {
 			throw translate(ex);
 		}
 		events.publishEvent(new ProductCreated(saved.getId(), saved.getCreatedAt()));
+		events.publishEvent(new ProductPriceChanged(saved.getId(), null, saved.getPrice().amount(), Money.CURRENCY,
+				by.id(), by.email(), saved.getCreatedAt()));
 		return saved;
 	}
 
-	public Product replace(UUID id, long version, ProductCommand command) {
+	public Product replace(UUID id, long version, ProductCommand command, ProductAdmin by) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
 		Long current = product.getVersion();
 		if (current == null || current != version) {
@@ -104,9 +116,11 @@ public class ProductAdminService {
 		}
 		ProductData data = resolve(command);
 		checkUniqueness(data.isbn(), data.series(), data.volumeNumber(), id);
+		Money previousPrice = product.getPrice();
+		Product saved;
 		try {
 			product.replace(data, clock);
-			return productRepository.saveAndFlush(product);
+			saved = productRepository.saveAndFlush(product);
 		}
 		catch (ObjectOptimisticLockingFailureException ex) {
 			throw new StaleProductVersionException();
@@ -114,9 +128,16 @@ public class ProductAdminService {
 		catch (DataIntegrityViolationException ex) {
 			throw translate(ex);
 		}
+		if (!previousPrice.equals(saved.getPrice())) {
+			events.publishEvent(new ProductPriceChanged(id, previousPrice.amount(), saved.getPrice().amount(),
+					Money.CURRENCY, by.id(), by.email(), saved.getUpdatedAt()));
+		}
+		return saved;
 	}
 
 	public Product changeStatus(UUID id, PublicationStatus target, long version) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
 		Long current = product.getVersion();
 		if (current == null || current != version) {
@@ -140,6 +161,8 @@ public class ProductAdminService {
 	}
 
 	public void delete(UUID id, long version) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
 		Long current = product.getVersion();
 		if (current == null || current != version) {

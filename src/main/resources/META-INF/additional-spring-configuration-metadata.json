@@ -1,0 +1,22 @@
+{
+  "properties": [
+    {
+      "name": "mangateca.seed.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Load the functional seed data (flyway_seed_history) at startup. Local environments only.",
+      "defaultValue": false
+    },
+    {
+      "name": "mangateca.orders.expiration.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Run the scheduled job that expires orders whose payment deadline has passed.",
+      "defaultValue": true
+    },
+    {
+      "name": "mangateca.observability.events.scheduling.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable scheduling for the observability event publication jobs.",
+      "defaultValue": true
+    }
+  ]
+}

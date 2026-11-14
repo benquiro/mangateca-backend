@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mangateca API: documentación</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body class="has-topbar">
+  <header class="topbar"><div class="wrapper">
+    <a class="brand" href="./"><span class="logo" aria-hidden="true">M</span>Mangateca API</a>
+  </div></header>
+  <main>
+    <h1>Mangateca API</h1>
+    <p class="lead">Documentación pública de la API: catálogo, cuenta, carrito, órdenes, reseñas y lista de deseos.
+      Cada versión es inmutable y trae su registro de cambios.</p>
+    <h2>Versiones</h2>
+    <div id="versions"><p class="notice">Cargando versiones…</p></div>
+    <noscript><p class="notice">Esta página necesita JavaScript para listar las versiones.
+      Los contratos están en <code>&lt;versión&gt;/openapi.json</code>.</p></noscript>
+    <footer>Documentación estática: no hay datos reales ni se llama a la API desde esta página.</footer>
+  </main>
+  <script src="site.js"></script>
+  <script>window.MangatecaSite.showVersions('versions');</script>
+</body>
+</html>

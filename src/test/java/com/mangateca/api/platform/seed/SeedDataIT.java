@@ -72,6 +72,12 @@ class SeedDataIT {
 		assertThat(baseline).isEqualTo(1);
 		assertThat(failed).isZero();
 		assertThat(versions).isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '7' AND success = true"))
+			.as("versión semilla V7 (reseñas, feature 023)")
+			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '8' AND success = true"))
+			.as("versión semilla V8 (lista de deseos, feature 024)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -100,6 +106,16 @@ class SeedDataIT {
 				"SELECT count(*) FROM flyway_seed_faulty_history WHERE success = true AND type = 'SQL'",
 				Integer.class);
 		assertThat(applied).isZero();
+	}
+
+	@Test
+	@Order(101)
+	@DisplayName("FR-026 (016): tras cargar la semilla completa no queda ninguna publicación de evento pendiente")
+	void shouldLeaveNoPendingEventPublications() {
+		org.awaitility.Awaitility.await()
+			.atMost(java.time.Duration.ofSeconds(10))
+			.untilAsserted(() -> assertThat(this.jdbc.queryForObject(
+					"SELECT count(*) FROM event_publication WHERE completion_date IS NULL", Integer.class)).isZero());
 	}
 
 	private static final String PASSWORD = "Mangateca2026!";
@@ -564,6 +580,357 @@ class SeedDataIT {
 		// Se restablece el rol para que el resto de las comprobaciones (admin-actor) sigan validas.
 		assertThat(call(HttpMethod.PUT, roleUri, "admin@mangateca.com", "{\"role\":\"ADMIN\"}").getStatus().value())
 			.isEqualTo(200);
+	}
+
+	@Test
+	@Order(104)
+	@DisplayName("FR-016 / SC-005 (019): la semilla de auditoría tiene los 5 tipos, 2 autores y 2 fechas, sin entradas futuras")
+	void shouldSeedEveryAuditChangeTypeWithSeveralAuthorsAndDays() {
+		String seeded = " FROM admin_audit_entries WHERE id::text LIKE '5eed0000-0010-%'";
+
+		Integer types = this.jdbc.queryForObject("SELECT count(DISTINCT change_type)" + seeded, Integer.class);
+		Integer actors = this.jdbc.queryForObject("SELECT count(DISTINCT actor_id)" + seeded, Integer.class);
+		Integer days = this.jdbc.queryForObject("SELECT count(DISTINCT date_trunc('day', occurred_at))" + seeded,
+				Integer.class);
+		Integer future = this.jdbc.queryForObject("SELECT count(*)" + seeded + " AND occurred_at > now()",
+				Integer.class);
+
+		assertThat(types).isEqualTo(5);
+		assertThat(actors).isGreaterThanOrEqualTo(2);
+		assertThat(days).isGreaterThanOrEqualTo(2);
+		assertThat(future).isZero();
+	}
+
+	@Test
+	@Order(104)
+	@DisplayName("FR-016 (019): cada ajuste de stock auditado coincide con un movimiento manual de la semilla (producto, cantidad, motivo, nota, instante) y viceversa")
+	void shouldMatchEveryAuditedStockAdjustmentWithAManualMovement() {
+		Integer unmatchedEntries = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries e
+				WHERE e.id::text LIKE '5eed0000-0010-%' AND e.change_type = 'STOCK_ADJUSTMENT'
+				  AND NOT EXISTS (SELECT 1 FROM stock_movements m
+				    WHERE m.product_id = e.resource_id AND m.admin_id = e.actor_id
+				      AND m.quantity_after::text = e.new_value AND (m.quantity_after - m.delta)::text = e.previous_value
+				      AND m.reason = e.reason AND m.note IS NOT DISTINCT FROM e.note AND m.created_at = e.occurred_at)
+				""", Integer.class);
+		Integer manualMovements = this.jdbc.queryForObject(
+				"SELECT count(*) FROM stock_movements WHERE admin_id IS NOT NULL AND id::text LIKE '5eed0000-000d-%'",
+				Integer.class);
+		Integer auditedAdjustments = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries
+				WHERE id::text LIKE '5eed0000-0010-%' AND change_type = 'STOCK_ADJUSTMENT'
+				""", Integer.class);
+
+		assertThat(unmatchedEntries).isZero();
+		assertThat(auditedAdjustments).isPositive().isEqualTo(manualMovements);
+	}
+
+	@Test
+	@Order(104)
+	@DisplayName("FR-016 (019): cada cambio de estado de orden auditado coincide con una fila de historial administrativo (orden, estado, nota, autor, instante) y viceversa")
+	void shouldMatchEveryAuditedOrderTransitionWithAnAdministrativeHistoryRow() {
+		Integer unmatchedEntries = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries e
+				WHERE e.id::text LIKE '5eed0000-0010-%' AND e.change_type = 'ORDER_STATUS'
+				  AND NOT EXISTS (SELECT 1 FROM order_status_changes c
+				    WHERE c.order_id = e.resource_id AND c.admin_id = e.actor_id AND c.status = e.new_value
+				      AND c.note IS NOT DISTINCT FROM e.note AND c.changed_at = e.occurred_at)
+				""", Integer.class);
+		Integer adminTransitions = this.jdbc.queryForObject(
+				"SELECT count(*) FROM order_status_changes WHERE admin_id IS NOT NULL AND id::text LIKE '5eed0000-000a-%'",
+				Integer.class);
+		Integer auditedTransitions = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries
+				WHERE id::text LIKE '5eed0000-0010-%' AND change_type = 'ORDER_STATUS'
+				""", Integer.class);
+		Integer refundedCancellations = this.jdbc.queryForObject("""
+				SELECT count(*) FROM admin_audit_entries e JOIN refunds r ON r.order_id = e.resource_id
+				WHERE e.id::text LIKE '5eed0000-0010-%' AND e.new_value = 'CANCELLED'
+				  AND e.refund_reference = r.gateway_reference
+				""", Integer.class);
+
+		assertThat(unmatchedEntries).isZero();
+		assertThat(auditedTransitions).isPositive().isEqualTo(adminTransitions);
+		assertThat(refundedCancellations).isPositive();
+	}
+
+	// ------------------------------------------------------------------ 021: informes del panel de administración
+	// Los cuatro tests van con @Order 1 a 4: leen la semilla antes de que otros tests paguen, despachen o creen órdenes.
+
+	private static final String STORE_ZONE = "America/Santiago";
+
+	private static String salesRange() {
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(STORE_ZONE));
+		return "from=" + today.minusDays(119) + "&to=" + today;
+	}
+
+	/** Totales de ventas calculados con SQL independiente: fecha de pago en la zona de la tienda, sin pasar por la API. */
+	private Map<String, Object> independentSales() {
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(STORE_ZONE));
+		return this.jdbc.queryForMap("""
+				SELECT coalesce(sum(o.total), 0) AS amount, count(*) AS orders, coalesce(sum(o.total_quantity), 0) AS units
+				FROM orders o JOIN order_status_changes c ON c.order_id = o.id AND c.status = 'PAID'
+				WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')
+				  AND CAST(c.changed_at AT TIME ZONE 'America/Santiago' AS date) BETWEEN ? AND ?
+				""", java.sql.Date.valueOf(today.minusDays(119)), java.sql.Date.valueOf(today));
+	}
+
+	@Test
+	@Order(1)
+	@DisplayName("021 SC-002: las ventas por DAY, WEEK y MONTH coinciden entre sí y con un SQL independiente; las reembolsadas no suman")
+	void shouldReportSalesThatMatchAnIndependentCalculation() {
+		Map<String, Object> expected = independentSales();
+		long expectedAmount = ((Number) expected.get("amount")).longValue();
+		long expectedOrders = ((Number) expected.get("orders")).longValue();
+		long expectedUnits = ((Number) expected.get("units")).longValue();
+
+		for (String grouping : List.of("DAY", "WEEK", "MONTH")) {
+			JsonNode totals = get("/api/v1/admin/reports/sales?" + salesRange() + "&groupBy=" + grouping,
+					"admin@mangateca.com")
+				.get("totals");
+			assertThat(totals.get("amount").asLong()).as(grouping + " amount").isEqualTo(expectedAmount);
+			assertThat(totals.get("orders").asLong()).as(grouping + " orders").isEqualTo(expectedOrders);
+			assertThat(totals.get("units").asLong()).as(grouping + " units").isEqualTo(expectedUnits);
+		}
+		assertThat(expectedOrders).isPositive();
+		JsonNode daily = get("/api/v1/admin/reports/sales?" + salesRange(), "admin@mangateca.com").get("intervals");
+		long daysWithSales = 0;
+		for (JsonNode interval : daily) {
+			if (interval.get("orders").asLong() > 0) {
+				daysWithSales++;
+			}
+		}
+		assertThat(daysWithSales).isGreaterThanOrEqualTo(3);
+		Integer refundedStatus = this.jdbc.queryForObject("""
+				SELECT count(*) FROM orders WHERE status = 'CANCELLED'
+				  AND id IN ('5eed0000-0008-4000-8000-000000001017', '5eed0000-0008-4000-8000-000000001027')
+				""", Integer.class);
+		Integer paidThenCancelled = this.jdbc.queryForObject("""
+				SELECT count(*) FROM orders o WHERE o.status = 'CANCELLED'
+				  AND EXISTS (SELECT 1 FROM order_status_changes c WHERE c.order_id = o.id AND c.status = 'PAID')
+				""", Integer.class);
+		assertThat(refundedStatus).isEqualTo(2);
+		assertThat(paidThenCancelled).isEqualTo(2);
+	}
+
+	@Test
+	@Order(2)
+	@DisplayName("021 SC-002: el ranking de más vendidos coincide en orden, unidades y montos con un SQL independiente")
+	void shouldReportBestSellersThatMatchAnIndependentCalculation() {
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(STORE_ZONE));
+		List<Map<String, Object>> expected = this.jdbc.queryForList("""
+				SELECT l.product_id AS id, sum(l.quantity) AS units, sum(l.subtotal) AS amount
+				FROM orders o
+				JOIN order_status_changes c ON c.order_id = o.id AND c.status = 'PAID'
+				JOIN order_lines l ON l.order_id = o.id
+				WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')
+				  AND CAST(c.changed_at AT TIME ZONE 'America/Santiago' AS date) BETWEEN ? AND ?
+				GROUP BY l.product_id ORDER BY units DESC, amount DESC, l.product_id ASC LIMIT 50
+				""", java.sql.Date.valueOf(today.minusDays(119)), java.sql.Date.valueOf(today));
+
+		JsonNode items = get("/api/v1/admin/reports/best-sellers?" + salesRange() + "&limit=50",
+				"admin@mangateca.com")
+			.get("items");
+
+		assertThat(expected).isNotEmpty();
+		assertThat(items).hasSize(expected.size());
+		for (int i = 0; i < expected.size(); i++) {
+			assertThat(items.get(i).get("productId").asString()).as("producto " + i)
+				.isEqualTo(expected.get(i).get("id").toString());
+			assertThat(items.get(i).get("units").asLong()).as("unidades " + i)
+				.isEqualTo(((Number) expected.get(i).get("units")).longValue());
+			assertThat(items.get(i).get("amount").asLong()).as("monto " + i)
+				.isEqualTo(((Number) expected.get(i).get("amount")).longValue());
+		}
+	}
+
+	@Test
+	@Order(3)
+	@DisplayName("021: 5 órdenes PAID pendientes de despacho y las PENDING_PAYMENT coinciden con el conteo SQL")
+	void shouldReportPendingOrders() {
+		JsonNode report = get("/api/v1/admin/reports/pending-orders", "admin@mangateca.com");
+
+		long pendingPayment = count("SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT'");
+		assertThat(report.get("paidCount").asLong()).isEqualTo(5);
+		assertThat(report.get("pendingPaymentCount").asLong()).isEqualTo(pendingPayment);
+		assertThat(report.get("totalCount").asLong()).isEqualTo(5 + pendingPayment);
+		Set<String> paidIds = new HashSet<>();
+		report.get("orders").forEach(order -> {
+			if ("PAID".equals(order.get("status").asString())) {
+				paidIds.add(order.get("id").asString());
+			}
+		});
+		assertThat(paidIds).containsExactlyInAnyOrder("5eed0000-0008-4000-8000-000000000004",
+				"5eed0000-0008-4000-8000-000000001018", "5eed0000-0008-4000-8000-000000001020",
+				"5eed0000-0008-4000-8000-000000001024", "5eed0000-0008-4000-8000-000000001028");
+	}
+
+	@Test
+	@Order(4)
+	@DisplayName("021: el stock bajo informa umbral 5, al menos 2 agotados publicados y ningún borrador ni despublicado")
+	void shouldReportLowStockOfPublishedProducts() {
+		JsonNode report = get("/api/v1/admin/reports/low-stock-products", "admin@mangateca.com");
+
+		assertThat(report.get("threshold").asInt()).isEqualTo(5);
+		assertThat(report.get("outOfStockCount").asLong()).isGreaterThanOrEqualTo(2);
+		List<String> titles = new ArrayList<>();
+		report.get("products").forEach(product -> {
+			titles.add(product.get("title").asString());
+			assertThat(product.get("quantity").asInt()).isLessThanOrEqualTo(5);
+			assertThat(count("SELECT count(*) FROM products WHERE status <> 'PUBLISHED' AND id = '"
+					+ product.get("productId").asString() + "'")).isZero();
+		});
+		assertThat(titles).contains("The Walking Dead, Vol. 1", "Saga, Vol. 2", "Tokyo Ghoul, Vol. 1");
+		long lowPublished = count("""
+				SELECT count(*) FROM stock_levels s JOIN products p ON p.id = s.product_id
+				WHERE p.status = 'PUBLISHED' AND s.quantity <= 5""");
+		assertThat(report.get("lowStockCount").asLong()).isEqualTo(lowPublished);
+	}
+
+	private static final String REVIEWED_P = "5eed0000-0005-4000-8000-000000000010";
+
+	private static final String REVIEW_Q = "5eed0000-0005-4000-8000-000000000039";
+
+	private static final String REVIEW_R = "5eed0000-0005-4000-8000-000000000003";
+
+	private static final String REVIEW_S = "5eed0000-0005-4000-8000-000000000022";
+
+	@Test
+	@Order(5)
+	@DisplayName("023: cada escenario de reseñas existe (P con 3 visibles y 3 calificaciones, editada, oculta, Q, R y S)")
+	void shouldHaveEveryReviewScenario() {
+		assertThat(count("SELECT count(*) FROM reviews WHERE product_id = '" + REVIEWED_P + "' AND status = 'VISIBLE'"))
+			.isGreaterThanOrEqualTo(3);
+		assertThat(count("SELECT count(DISTINCT rating) FROM reviews WHERE product_id = '" + REVIEWED_P
+				+ "' AND status = 'VISIBLE'")).isGreaterThanOrEqualTo(3);
+		assertThat(count("SELECT count(*) FROM reviews WHERE product_id = '" + REVIEWED_P
+				+ "' AND edited_at IS NOT NULL AND edited_at > created_at")).isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM reviews r JOIN users a ON a.id = r.hidden_by WHERE r.product_id = '"
+				+ REVIEWED_P + "' AND r.status = 'HIDDEN' AND r.hidden_reason IS NOT NULL"
+				+ " AND r.hidden_at > r.created_at AND lower(a.email) = 'admin@mangateca.com'"))
+			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM reviews WHERE product_id = '" + REVIEW_Q + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED' AND id = '" + REVIEW_Q + "'"))
+			.isEqualTo(1);
+
+		JsonNode reviewable = get("/api/v1/users/me/reviewable-products?size=100", "cliente@mangateca.com");
+		List<String> reviewableIds = new ArrayList<>();
+		reviewable.get("content").forEach(item -> reviewableIds.add(item.get("productId").asString()));
+		assertThat(reviewableIds).contains(REVIEW_R);
+		assertThat(reviewableIds).doesNotContain(REVIEWED_P);
+
+		int before = count("SELECT count(*) FROM reviews");
+		EntityExchangeResult<String> notReceived = call(HttpMethod.POST, "/api/v1/users/me/reviews",
+				"otaku@example.com", "{\"productId\":\"" + REVIEW_S + "\",\"rating\":4}");
+		assertThat(notReceived.getStatus().value()).as(notReceived.getResponseBody()).isEqualTo(409);
+		assertThat(json(notReceived).get("type").asString())
+			.isEqualTo("urn:mangateca:problem:review-product-not-received");
+		assertThat(count("SELECT count(*) FROM reviews")).isEqualTo(before);
+	}
+
+	@Test
+	@Order(6)
+	@DisplayName("023 SC-003: el resumen de calificaciones de P, Q y R coincide con un cálculo SQL independiente")
+	void shouldMatchRatingSummariesWithIndependentSql() {
+		for (String productId : List.of(REVIEWED_P, REVIEW_Q, REVIEW_R)) {
+			long visible = count("SELECT count(*) FROM reviews WHERE status = 'VISIBLE' AND product_id = '" + productId
+					+ "'");
+			String average = this.jdbc.queryForObject("SELECT round(avg(rating)::numeric, 1)::text FROM reviews"
+					+ " WHERE status = 'VISIBLE' AND product_id = '" + productId + "'", String.class);
+
+			JsonNode detail = get("/api/v1/products/" + productId, null).get("rating");
+
+			assertThat(detail.get("count").asLong()).as(productId).isEqualTo(visible);
+			if (average == null) {
+				assertThat(detail.has("average")).as(productId).isFalse();
+			}
+			else {
+				assertThat(detail.get("average").decimalValue()).as(productId)
+					.isEqualByComparingTo(new java.math.BigDecimal(average));
+			}
+			for (JsonNode star : detail.get("distribution")) {
+				assertThat(star.get("count").asLong()).as(productId + " " + star.get("stars"))
+					.isEqualTo(count("SELECT count(*) FROM reviews WHERE status = 'VISIBLE' AND product_id = '"
+							+ productId + "' AND rating = " + star.get("stars").asInt()));
+			}
+			JsonNode listed = null;
+			for (JsonNode card : get("/api/v1/products?size=100", null).get("content")) {
+				if (productId.equals(card.get("id").asString())) {
+					listed = card.get("rating");
+				}
+			}
+			assertThat(listed).as("tarjeta de " + productId).isNotNull();
+			assertThat(listed.get("count").asLong()).isEqualTo(visible);
+		}
+	}
+
+	@Test
+	@Order(7)
+	@DisplayName("023: la lista pública de P no contiene la reseña oculta")
+	void shouldNotListTheHiddenReview() {
+		JsonNode page = get("/api/v1/products/" + REVIEWED_P + "/reviews?size=100", null);
+
+		assertThat(page.get("content")).hasSize(count("SELECT count(*) FROM reviews WHERE status = 'VISIBLE'"
+				+ " AND product_id = '" + REVIEWED_P + "'"));
+		page.get("content").forEach(review -> assertThat(review.get("comment").asString())
+			.doesNotContain("Pésimo"));
+	}
+
+	private static final String WISH_D = "5eed0000-0005-4000-8000-000000000003";
+
+	private static final String WISH_Q = "5eed0000-0005-4000-8000-000000000010";
+
+	private static final String WISH_WALKING_DEAD = "5eed0000-0005-4000-8000-000000000031";
+
+	private static final String WISH_ALCHEMIST = "5eed0000-0005-4000-8000-000000000012";
+
+	private static final String WISH_X = "5eed0000-0005-4000-8000-000000000043";
+
+	private static final String LECTORA_ID = "5eed0000-0006-4000-8000-000000000003";
+
+	private static final String CLIENTE01_ID = "5eed0000-0006-4000-8000-000000001003";
+
+	private static final String CLIENTE02_ID = "5eed0000-0006-4000-8000-000000001004";
+
+	private static final String OTAKU_ID = "5eed0000-0006-4000-8000-000000000004";
+
+	@Test
+	@Order(8)
+	@DisplayName("024: cada escenario de lista de deseos y avisos existe (D, agotado, despublicado, X, avisos de cliente01, otaku vacío, Q fuera)")
+	void shouldHaveEveryWishlistScenario() {
+		for (String product : List.of(WISH_D, WISH_Q)) {
+			assertThat(count("SELECT count(*) FROM products p JOIN stock_levels s ON s.product_id = p.id WHERE p.id = '"
+					+ product + "' AND p.status = 'PUBLISHED' AND s.quantity >= 1")).as(product).isEqualTo(1);
+		}
+		assertThat(count("SELECT count(DISTINCT added_at) FROM wishlist_items WHERE customer_id = '" + LECTORA_ID
+				+ "' AND product_id IN ('" + WISH_D + "', '" + WISH_WALKING_DEAD + "', '" + WISH_ALCHEMIST + "')"))
+			.isEqualTo(3);
+		assertThat(count("SELECT count(*) FROM wishlist_items WHERE product_id = '" + WISH_X + "' AND customer_id IN ('"
+				+ CLIENTE01_ID + "', '" + CLIENTE02_ID + "')")).isEqualTo(2);
+		assertThat(count("SELECT quantity FROM stock_levels WHERE product_id = '" + WISH_X + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE customer_id = '" + CLIENTE01_ID
+				+ "' AND NOT read")).isGreaterThanOrEqualTo(2);
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE customer_id = '" + CLIENTE01_ID + "' AND read"))
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE id::text LIKE '5eed0000-0012-4000-8000-%'"))
+			.isEqualTo(count("SELECT count(*) FROM restock_alerts"));
+		assertThat(count("SELECT count(*) FROM wishlist_items WHERE customer_id = '" + OTAKU_ID + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM restock_alerts WHERE customer_id = '" + OTAKU_ID + "'")).isZero();
+		assertThat(count("SELECT count(*) FROM wishlist_items WHERE product_id = '" + WISH_Q + "'")).isZero();
+
+		JsonNode items = get("/api/v1/users/me/wishlist-items", "lectora@example.com").get("content");
+		assertThat(items).hasSize(3);
+		Map<String, JsonNode> byProduct = new HashMap<>();
+		items.forEach(item -> byProduct.put(item.get("productId").asString(), item));
+		assertThat(byProduct.get(WISH_D).get("available").asBoolean()).isTrue();
+		assertThat(byProduct.get(WISH_D).has("price")).isTrue();
+		assertThat(byProduct.get(WISH_WALKING_DEAD).get("available").asBoolean()).isFalse();
+		assertThat(byProduct.get(WISH_WALKING_DEAD).has("price")).isTrue();
+		assertThat(byProduct.get(WISH_ALCHEMIST).get("available").asBoolean()).isFalse();
+		assertThat(byProduct.get(WISH_ALCHEMIST).has("price")).isFalse();
+		assertThat(get("/api/v1/users/me/restock-alerts/unread-count", "cliente01@example.com").get("unreadCount")
+			.asLong()).isGreaterThanOrEqualTo(2);
+		assertThat(get("/api/v1/users/me/wishlist-items", "otaku@example.com").get("content")).isEmpty();
 	}
 
 	private static String checkoutBody(long expectedTotal) {

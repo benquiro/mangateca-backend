@@ -9,5 +9,5 @@ import com.mangateca.api.catalog.domain.ProductType;
 
 /** Tarjeta de producto del listado. */
 public record ProductSummaryResponse(UUID id, String title, ProductType type, List<NamedResponse> authors, long price,
-		String coverUrl, @Nullable NamedResponse series, @Nullable Integer volumeNumber) {
+		String coverUrl, @Nullable NamedResponse series, @Nullable Integer volumeNumber, RatingOverviewResponse rating) {
 }

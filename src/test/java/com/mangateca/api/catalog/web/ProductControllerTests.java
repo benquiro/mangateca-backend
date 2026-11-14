@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -20,7 +21,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
@@ -29,8 +29,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
-import com.mangateca.api.catalog.application.ProductQueryService;
+import com.mangateca.api.catalog.application.CatalogReads;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
@@ -39,6 +40,7 @@ import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.catalog.domain.Series;
 import com.mangateca.api.catalog.support.CatalogFixtures;
+import com.mangateca.api.catalog.support.CatalogViews;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.platform.security.ProblemDetailsAccessDeniedHandler;
@@ -64,7 +66,7 @@ class ProductControllerTests {
 	private MockMvcTester mvc;
 
 	@MockitoBean
-	private ProductQueryService service;
+	private CatalogReads service;
 
 	@Test
 	@DisplayName("US1 Escenario 1 / FR-001: GET anónimo responde 200 con forma PageResponse")
@@ -237,7 +239,7 @@ class ProductControllerTests {
 				CatalogFixtures.series("Dragon Ball", "Descripcion"), 3,
 				List.<Author>of(CatalogFixtures.author("Akira Toriyama"), CatalogFixtures.author("Otro")),
 				List.<Genre>of(CatalogFixtures.genre("Accion"), CatalogFixtures.genre("Aventura")));
-		when(this.service.detail(product.getId())).thenReturn(product);
+		when(this.service.product(product.getId())).thenReturn(CatalogViews.details(product));
 
 		MvcTestResult result = this.mvc.get().uri(PRODUCTS + "/" + product.getId()).exchange();
 
@@ -266,8 +268,32 @@ class ProductControllerTests {
 		body.propertyNames().forEach(fields::add);
 		assertThat(fields).containsExactlyInAnyOrder("id", "title", "type", "synopsis", "authors", "publisher",
 				"genres", "isbn", "language", "pageCount", "publicationDate", "price", "coverUrl", "series",
-				"volumeNumber");
+				"volumeNumber", "rating");
 		assertThat(fields).doesNotContain("status", "createdAt", "updatedAt");
+	}
+
+	@Test
+	@DisplayName("023 FR-014 / FR-015: listado y detalle publican el resumen de calificaciones del puerto")
+	void shouldPublishRatingSummaryInListAndDetail() {
+		Product rated = CatalogFixtures.product("Con reseñas");
+		Product unrated = CatalogFixtures.product("Sin reseñas");
+		stub(List.of(rated, unrated), 2);
+		when(this.service.product(rated.getId())).thenReturn(CatalogViews.details(rated));
+		ProductRating rating = ProductRating.of(Map.of(5, 1L, 4, 2L));
+		when(this.service.ratingsOf(any())).thenReturn(Map.of(rated.getId(), rating));
+
+		JsonNode cards = json(this.mvc.get().uri(PRODUCTS).exchange()).path("content");
+		JsonNode detail = json(this.mvc.get().uri(PRODUCTS + "/" + rated.getId()).exchange());
+
+		assertThat(cards.path(0).path("rating").path("average").decimalValue()).isEqualByComparingTo("4.3");
+		assertThat(cards.path(0).path("rating").path("count").asInt()).isEqualTo(3);
+		assertThat(cards.path(0).path("rating").has("distribution")).isFalse();
+		assertThat(cards.path(1).path("rating").path("count").asInt()).isZero();
+		assertThat(cards.path(1).path("rating").has("average")).isFalse();
+		assertThat(detail.path("rating").path("count").asInt()).isEqualTo(3);
+		assertThat(detail.path("rating").path("distribution")).hasSize(5);
+		assertThat(detail.path("rating").path("distribution").path(0).path("stars").asInt()).isEqualTo(5);
+		assertThat(detail.path("rating").path("distribution").path(1).path("count").asInt()).isEqualTo(2);
 	}
 
 	@Test
@@ -275,13 +301,13 @@ class ProductControllerTests {
 	void shouldReturnIdenticalProblemJson404ForDifferentMissingProducts() {
 		UUID first = UUID.randomUUID();
 		UUID second = UUID.randomUUID();
-		when(this.service.detail(any(UUID.class))).thenThrow(new CatalogNotFoundException());
+		when(this.service.product(any(UUID.class))).thenThrow(new CatalogNotFoundException());
 
 		MvcTestResult a = this.mvc.get().uri(PRODUCTS + "/" + first).exchange();
 		MvcTestResult b = this.mvc.get().uri(PRODUCTS + "/" + second).exchange();
 
-		verify(this.service).detail(first);
-		verify(this.service).detail(second);
+		verify(this.service).product(first);
+		verify(this.service).product(second);
 		for (MvcTestResult result : List.of(a, b)) {
 			assertThat(result).hasStatus(404);
 			assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
@@ -309,7 +335,7 @@ class ProductControllerTests {
 		Series series = CatalogFixtures.series("Dragon Ball", "Descripcion");
 		Product product = CatalogFixtures.product("Dragon Ball 3", new Isbn(CatalogFixtures.VALID_ISBN13), series, 3,
 				List.<Author>of(CatalogFixtures.author("Akira Toriyama")), List.<Genre>of(CatalogFixtures.genre("Accion")));
-		when(this.service.detail(product.getId())).thenReturn(product);
+		when(this.service.product(product.getId())).thenReturn(CatalogViews.details(product));
 
 		MvcTestResult result = this.mvc.get().uri(PRODUCTS + "/" + product.getId()).exchange();
 
@@ -324,7 +350,7 @@ class ProductControllerTests {
 	@DisplayName("US3 Escenario 1 / FR-009: el detalle de un producto sin ISBN responde 200 con isbn nulo")
 	void shouldReturn200WithNullIsbnWhenProductHasNoIsbn() {
 		Product product = CatalogFixtures.productWithoutIsbn("Sin ISBN");
-		when(this.service.detail(product.getId())).thenReturn(product);
+		when(this.service.product(product.getId())).thenReturn(CatalogViews.details(product));
 
 		MvcTestResult result = this.mvc.get().uri(PRODUCTS + "/" + product.getId()).exchange();
 
@@ -336,16 +362,16 @@ class ProductControllerTests {
 	}
 
 	private void stub(List<Product> products, long total) {
-		when(this.service.search(any(ProductSearchCriteria.class), any(Pageable.class)))
+		when(this.service.searchProducts(any(ProductSearchCriteria.class), any(Pageable.class)))
 			.thenAnswer(invocation -> {
 				Pageable pageable = invocation.getArgument(1);
-				return new PageImpl<>(products, pageable, total);
+				return CatalogViews.cards(products, pageable, total);
 			});
 	}
 
 	private Pageable capturePageable() {
 		ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-		verify(this.service).search(eq(ProductSearchCriteria.NONE), captor.capture());
+		verify(this.service).searchProducts(eq(ProductSearchCriteria.NONE), captor.capture());
 		return captor.getValue();
 	}
 

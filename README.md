@@ -44,13 +44,20 @@ Fuera de dev, la configuración llega por variables de entorno:
 | `SPRING_DATASOURCE_URL` | Sí | `jdbc:postgresql://db:5432/mangateca` | El arranque falla |
 | `SPRING_DATASOURCE_USERNAME` | Sí | `mangateca` | El arranque falla |
 | `SPRING_DATASOURCE_PASSWORD` | Sí | *(secreto)* | El arranque falla |
-| `MANGATECA_CORS_ALLOWED_ORIGINS` | No | `https://app.example.com,https://admin.example.com` | Vacía: ningún origen cruzado permitido. Con `*` o un valor que no sea `scheme://host[:port]`, la aplicación no arranca |
+| `MANGATECA_CORS_ALLOWED_ORIGINS` | Sí (fuera de dev/test) | `https://app.example.com,https://admin.example.com` | Vacía o con un origen `http`: la aplicación no arranca. Con `*` o un valor que no sea `scheme://host[:port]`, tampoco |
+| `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | No | `10` | Cuota por dirección de los endpoints de autenticación. Menor que 1: no arranca |
+| `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | No | `120` | Cuota por cuenta o dirección del resto de la API. Menor que 1: no arranca |
+| `SERVER_FORWARD_HEADERS_STRATEGY` / `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` | No | `native` / `10\.0\.0\.5` | Solo detrás de un proxy de confianza; por defecto `X-Forwarded-*` se ignora (ver [`docs/security.md`](docs/security.md)) |
 
 ## Datos semilla, contrato OpenAPI y CORS del frontend
 
 - **Semilla local**: en `dev` se cargan al arrancar datos de demostración (catálogo, cuentas, órdenes,
   inventario y carritos). Cuentas, escenarios y cómo restablecerlos: [`docs/seed-data.md`](docs/seed-data.md)
   (contraseña común `Mangateca2026!`; reiniciar desde cero con `docker compose down -v`).
+- **Observabilidad**: trazado por `X-Request-Id`, sondas de salud, métricas y eventos: [`docs/observability.md`](docs/observability.md).
+- **Rendimiento**: caché del catálogo, prueba de carga repetible, informes y revisión de índices: [`docs/performance.md`](docs/performance.md).
+- **Seguridad**: límite de peticiones, proxy de confianza, cabeceras, producción por defecto y escaneo de dependencias: [`docs/security.md`](docs/security.md).
+- **Documentación pública de la API**: sitio <https://benquiro.github.io/mangateca-backend/>; publicación y mantenimiento en [`docs/api-docs.md`](docs/api-docs.md).
 - **Contrato**: [`docs/api/openapi.json`](docs/api/openapi.json) es la copia versionada de `/v3/api-docs`.
   `OpenApiContractIT` falla si el documento publicado se desvía. Tras cambiar la API, regenerar con:
 

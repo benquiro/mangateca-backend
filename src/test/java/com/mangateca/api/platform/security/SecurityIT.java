@@ -3,6 +3,7 @@ package com.mangateca.api.platform.security;
 import static com.mangateca.api.ProblemDetailsAssertions.assertProblemDetails;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mangateca.api.ProblemDetailsAssertions;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -91,8 +92,10 @@ class SecurityIT {
 			String authenticate = result.getResponseHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE);
 			assertThat(authenticate).startsWith("Bearer").doesNotContain("error_description");
 		}
-		assertThat(foreignKey.getResponseBody()).isEqualTo(malformed.getResponseBody());
-		assertThat(expired.getResponseBody()).isEqualTo(malformed.getResponseBody());
+		assertThat(ProblemDetailsAssertions.withoutRequestId(foreignKey.getResponseBody()))
+			.isEqualTo(ProblemDetailsAssertions.withoutRequestId(malformed.getResponseBody()));
+		assertThat(ProblemDetailsAssertions.withoutRequestId(expired.getResponseBody()))
+			.isEqualTo(ProblemDetailsAssertions.withoutRequestId(malformed.getResponseBody()));
 		assertThat(foreignKey.getResponseHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE))
 			.isEqualTo(malformed.getResponseHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE));
 		assertThat(expired.getResponseHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE))

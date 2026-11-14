@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,11 +32,14 @@ public class InventoryReservations {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public InventoryReservations(StockLevelRepository stockLevelRepository,
-			StockMovementRepository stockMovementRepository, Clock clock) {
+			StockMovementRepository stockMovementRepository, Clock clock, ApplicationEventPublisher events) {
 		this.stockLevelRepository = stockLevelRepository;
 		this.stockMovementRepository = stockMovementRepository;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/**
@@ -92,6 +96,12 @@ public class InventoryReservations {
 			movements.add(level.release(quantities.get(level.getProductId()), orderId, clock));
 		}
 		stockMovementRepository.saveAll(movements);
+		for (StockMovement movement : movements) {
+			if (movement.replenished()) {
+				events.publishEvent(new StockReplenished(movement.getProductId(), movement.getStockVersion(),
+						movement.getCreatedAt()));
+			}
+		}
 	}
 
 }

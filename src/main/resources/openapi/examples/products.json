@@ -1,0 +1,1377 @@
+{
+  "listProducts": {
+    "parameters": {
+      "type": {
+        "primera-pagina": {
+          "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
+          "value": "MANGA"
+        },
+        "segunda-pagina": {
+          "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
+          "value": "MANGA"
+        },
+        "filtro-por-tipo": {
+          "summary": "Solo cómics (valores posibles: MANGA, LIBRO, COMIC)",
+          "value": "COMIC"
+        },
+        "rango-de-precio": {
+          "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
+          "value": "MANGA"
+        },
+        "busqueda-combinada": {
+          "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
+          "value": "MANGA"
+        }
+      },
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        },
+        "segunda-pagina": {
+          "summary": "Página 1 (se numera desde 0)",
+          "value": 1
+        }
+      },
+      "size": {
+        "primera-pagina": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "segunda-pagina": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "filtro-por-tipo": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "filtro-por-editorial": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "orden-por-fecha-de-publicacion": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "busqueda-combinada": {
+          "summary": "3 elementos por página",
+          "value": 3
+        }
+      },
+      "sort": {
+        "primera-pagina": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "segunda-pagina": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "busqueda-por-texto": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "filtro-por-tipo": {
+          "summary": "Orden por precio, de menor a mayor",
+          "value": "price,asc"
+        },
+        "filtro-por-genero": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "filtro-por-autor": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "filtro-por-editorial": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "filtro-por-serie": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "rango-de-precio": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "precio-descendente": {
+          "summary": "Orden por precio, de mayor a menor",
+          "value": "price,desc"
+        },
+        "orden-por-fecha-de-publicacion": {
+          "summary": "Orden por fecha de publicación, de más reciente a más antigua",
+          "value": "publicationDate,desc"
+        },
+        "busqueda-combinada": {
+          "summary": "Orden por precio, de menor a mayor",
+          "value": "price,asc"
+        }
+      },
+      "q": {
+        "busqueda-por-texto": {
+          "summary": "Palabras a buscar en el título o el autor, sin distinguir mayúsculas ni tildes (o un ISBN exacto)",
+          "value": "berserk"
+        }
+      },
+      "genreId": {
+        "filtro-por-genero": {
+          "summary": "Identificador del género Shonen (se obtiene con listGenres)",
+          "value": "5eed0000-0003-4000-8000-000000000012"
+        },
+        "busqueda-combinada": {
+          "summary": "Identificador del género Seinen (se obtiene con listGenres)",
+          "value": "5eed0000-0003-4000-8000-000000000009"
+        }
+      },
+      "authorId": {
+        "filtro-por-autor": {
+          "summary": "Identificador del autor Kentaro Miura (se obtiene con listAuthors)",
+          "value": "5eed0000-0002-4000-8000-000000000003"
+        }
+      },
+      "publisherId": {
+        "filtro-por-editorial": {
+          "summary": "Identificador de la editorial Dark Horse Comics (se obtiene con listPublishers)",
+          "value": "5eed0000-0001-4000-8000-000000000003"
+        }
+      },
+      "seriesId": {
+        "filtro-por-serie": {
+          "summary": "Identificador de la serie Harry Potter (se obtiene con listSeries)",
+          "value": "5eed0000-0004-4000-8000-000000000016"
+        }
+      },
+      "minPrice": {
+        "rango-de-precio": {
+          "summary": "Precio mínimo en pesos chilenos (CLP), entero mayor que 0",
+          "value": 10000
+        }
+      },
+      "maxPrice": {
+        "rango-de-precio": {
+          "summary": "Precio máximo en pesos chilenos (CLP), entero mayor que 0",
+          "value": 10990
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "primera-pagina": {
+          "summary": "Primera página de 3 mangas ordenados por título",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000025",
+                "title": "Akira, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000027",
+                    "name": "Katsuhiro Otomo"
+                  }
+                ],
+                "price": 14990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/271629l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000009",
+                  "name": "Akira"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 15,
+              "totalPages": 5
+            }
+          }
+        },
+        "segunda-pagina": {
+          "summary": "Segunda página de 3 mangas ordenados por título",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000038",
+                "title": "Berserk, Vol. 3",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 3,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000024",
+                "title": "Death Note, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000026",
+                    "name": "Takeshi Obata"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000025",
+                    "name": "Tsugumi Ohba"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/258245l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000008",
+                  "name": "Death Note"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000042",
+                "title": "Death Note, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000026",
+                    "name": "Takeshi Obata"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000025",
+                    "name": "Tsugumi Ohba"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/258245l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000008",
+                  "name": "Death Note"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 1,
+              "totalElements": 15,
+              "totalPages": 5
+            }
+          }
+        },
+        "busqueda-por-texto": {
+          "summary": "Productos cuyo título o autor contiene «berserk»",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000038",
+                "title": "Berserk, Vol. 3",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 3,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        },
+        "filtro-por-tipo": {
+          "summary": "Los 3 cómics más baratos",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000030",
+                "title": "Saga, Vol. 1",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000032",
+                    "name": "Brian K. Vaughan"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000033",
+                    "name": "Fiona Staples"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000011",
+                  "name": "Saga"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000043",
+                "title": "Saga, Vol. 2",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000032",
+                    "name": "Brian K. Vaughan"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000033",
+                    "name": "Fiona Staples"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000011",
+                  "name": "Saga"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000036",
+                "title": "Astérix el Galo",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000041",
+                    "name": "Albert Uderzo"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000040",
+                    "name": "René Goscinny"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780752866055-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000015",
+                  "name": "Astérix"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 13,
+              "totalPages": 5
+            }
+          }
+        },
+        "filtro-por-genero": {
+          "summary": "Productos del género Shonen",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000024",
+                "title": "Death Note, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000026",
+                    "name": "Takeshi Obata"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000025",
+                    "name": "Tsugumi Ohba"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/258245l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000008",
+                  "name": "Death Note"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000042",
+                "title": "Death Note, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000026",
+                    "name": "Takeshi Obata"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000025",
+                    "name": "Tsugumi Ohba"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/258245l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000008",
+                  "name": "Death Note"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000023",
+                    "name": "Hiromu Arakawa"
+                  }
+                ],
+                "price": 11990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000006",
+                  "name": "Fullmetal Alchemist"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000023",
+                "title": "Hunter x Hunter, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000024",
+                    "name": "Yoshihiro Togashi"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253119l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000007",
+                  "name": "Hunter x Hunter"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000020",
+                "title": "JoJo no Kimyou na Bouken Part 7: Steel Ball Run, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000021",
+                    "name": "Hirohiko Araki"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/179882l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000004",
+                  "name": "JoJo's Bizarre Adventure Part 7: Steel Ball Run"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 5,
+              "totalPages": 1
+            }
+          }
+        },
+        "filtro-por-autor": {
+          "summary": "Obras del autor Kentaro Miura",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000038",
+                "title": "Berserk, Vol. 3",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 3,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        },
+        "filtro-por-editorial": {
+          "summary": "Primera página de 3 productos de la editorial Dark Horse Comics",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000025",
+                "title": "Akira, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000027",
+                    "name": "Katsuhiro Otomo"
+                  }
+                ],
+                "price": 14990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/271629l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000009",
+                  "name": "Akira"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 6,
+              "totalPages": 2
+            }
+          }
+        },
+        "filtro-por-serie": {
+          "summary": "Volúmenes publicados de la serie Harry Potter",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000044",
+                "title": "Harry Potter y la cámara secreta",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000011",
+                    "name": "J.K. Rowling"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000016",
+                  "name": "Harry Potter"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000010",
+                "title": "Harry Potter y la piedra filosofal",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000011",
+                    "name": "J.K. Rowling"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000016",
+                  "name": "Harry Potter"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 3.7,
+                  "count": 3
+                }
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 2,
+              "totalPages": 1
+            }
+          }
+        },
+        "rango-de-precio": {
+          "summary": "Mangas de entre 10.000 y 10.990 CLP",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000038",
+                "title": "Berserk, Vol. 3",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 3,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000023",
+                "title": "Hunter x Hunter, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000024",
+                    "name": "Yoshihiro Togashi"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253119l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000007",
+                  "name": "Hunter x Hunter"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 4,
+              "totalPages": 1
+            }
+          }
+        },
+        "orden-por-fecha-de-publicacion": {
+          "summary": "Los 3 productos de publicación más reciente",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000043",
+                "title": "Saga, Vol. 2",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000032",
+                    "name": "Brian K. Vaughan"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000033",
+                    "name": "Fiona Staples"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000011",
+                  "name": "Saga"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000030",
+                "title": "Saga, Vol. 1",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000032",
+                    "name": "Brian K. Vaughan"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000033",
+                    "name": "Fiona Staples"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000011",
+                  "name": "Saga"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000041",
+                "title": "Tokyo Ghoul, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000007",
+                    "name": "Sui Ishida"
+                  }
+                ],
+                "price": 13990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/114037l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000003",
+                  "name": "Tokyo Ghoul"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 44,
+              "totalPages": 15
+            }
+          }
+        },
+        "busqueda-combinada": {
+          "summary": "Mangas del género Seinen, de menor a mayor precio",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000038",
+                "title": "Berserk, Vol. 3",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 3,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 7,
+              "totalPages": 3
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-fuera-de-rango": {
+          "summary": "El tamaño de página supera el máximo de 100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/products",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser menor o igual que 100"
+              }
+            ]
+          }
+        },
+        "orden-no-permitido": {
+          "summary": "Clave de orden que no está en la lista permitida",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/products",
+            "errors": [
+              {
+                "field": "sort",
+                "message": "sort debe ser title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc"
+              }
+            ]
+          }
+        },
+        "rango-de-precio-invertido": {
+          "summary": "El precio mínimo es mayor que el máximo",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/products",
+            "errors": [
+              {
+                "field": "minPrice",
+                "message": "minPrice no puede ser mayor que maxPrice"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getProduct": {
+    "parameters": {
+      "id": {
+        "berserk-vol-1": {
+          "summary": "Identificador de Berserk, Vol. 1",
+          "value": "5eed0000-0005-4000-8000-000000000003"
+        },
+        "harry-potter-piedra-filosofal": {
+          "summary": "Identificador de Harry Potter y la piedra filosofal",
+          "value": "5eed0000-0005-4000-8000-000000000010"
+        },
+        "akira-vol-1": {
+          "summary": "Identificador de Akira, Vol. 1",
+          "value": "5eed0000-0005-4000-8000-000000000025"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "berserk-vol-1": {
+          "summary": "Detalle de Berserk, Vol. 1 (manga de una serie)",
+          "value": {
+            "id": "5eed0000-0005-4000-8000-000000000003",
+            "title": "Berserk, Vol. 1",
+            "type": "MANGA",
+            "synopsis": "Berserk es un manga oscuro y violento que sigue la historia de Guts, un guerrero solitario que lucha contra fuerzas sobrenaturales en un mundo medieval lleno de demonios y corrupción.",
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000003",
+                "name": "Kentaro Miura"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000003",
+              "name": "Dark Horse Comics"
+            },
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000000004",
+                "name": "Fantasía"
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000009",
+                "name": "Seinen"
+              }
+            ],
+            "isbn": "9781593070205",
+            "language": "es",
+            "pageCount": 215,
+            "publicationDate": "1989-08-25",
+            "price": 10990,
+            "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+            "series": {
+              "id": "5eed0000-0004-4000-8000-000000000001",
+              "name": "Berserk"
+            },
+            "volumeNumber": 1,
+            "rating": {
+              "count": 0,
+              "distribution": [
+                {
+                  "stars": 5,
+                  "count": 0
+                },
+                {
+                  "stars": 4,
+                  "count": 0
+                },
+                {
+                  "stars": 3,
+                  "count": 0
+                },
+                {
+                  "stars": 2,
+                  "count": 0
+                },
+                {
+                  "stars": 1,
+                  "count": 0
+                }
+              ]
+            }
+          }
+        },
+        "harry-potter-piedra-filosofal": {
+          "summary": "Detalle de un libro de una serie, con valoraciones de lectores",
+          "value": {
+            "id": "5eed0000-0005-4000-8000-000000000010",
+            "title": "Harry Potter y la piedra filosofal",
+            "type": "LIBRO",
+            "synopsis": "El primer libro de la famosa saga donde un niño huérfano descubre que es mago y viaja al colegio Hogwarts.",
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000011",
+                "name": "J.K. Rowling"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000010",
+              "name": "Scholastic"
+            },
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000000005",
+                "name": "Aventura"
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000004",
+                "name": "Fantasía"
+              }
+            ],
+            "isbn": "9780590353403",
+            "language": "es",
+            "pageCount": 550,
+            "publicationDate": "1997-06-26",
+            "price": 16990,
+            "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+            "series": {
+              "id": "5eed0000-0004-4000-8000-000000000016",
+              "name": "Harry Potter"
+            },
+            "volumeNumber": 1,
+            "rating": {
+              "average": 3.7,
+              "count": 3,
+              "distribution": [
+                {
+                  "stars": 5,
+                  "count": 1
+                },
+                {
+                  "stars": 4,
+                  "count": 1
+                },
+                {
+                  "stars": 3,
+                  "count": 0
+                },
+                {
+                  "stars": 2,
+                  "count": 1
+                },
+                {
+                  "stars": 1,
+                  "count": 0
+                }
+              ]
+            }
+          }
+        },
+        "akira-vol-1": {
+          "summary": "Detalle de Akira, Vol. 1 (manga de una serie)",
+          "value": {
+            "id": "5eed0000-0005-4000-8000-000000000025",
+            "title": "Akira, Vol. 1",
+            "type": "MANGA",
+            "synopsis": "Akira es un manga de ciencia ficción y acción que se desarrolla en un futuro post-apocalíptico en Neo-Tokio, donde un joven llamado Kaneda se ve envuelto en una conspiración gubernamental y descubre los secretos de un niño con poderes psíquicos llamados Akira.",
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000027",
+                "name": "Katsuhiro Otomo"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000003",
+              "name": "Dark Horse Comics"
+            },
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000000006",
+                "name": "Ciencia ficción"
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000009",
+                "name": "Seinen"
+              }
+            ],
+            "isbn": "9781569714980",
+            "language": "es",
+            "pageCount": 201,
+            "publicationDate": "1982-12-20",
+            "price": 14990,
+            "coverUrl": "https://cdn.myanimelist.net/images/manga/3/271629l.jpg",
+            "series": {
+              "id": "5eed0000-0004-4000-8000-000000000009",
+              "name": "Akira"
+            },
+            "volumeNumber": 1,
+            "rating": {
+              "count": 0,
+              "distribution": [
+                {
+                  "stars": 5,
+                  "count": 0
+                },
+                {
+                  "stars": 4,
+                  "count": 0
+                },
+                {
+                  "stars": 3,
+                  "count": 0
+                },
+                {
+                  "stars": 2,
+                  "count": 0
+                },
+                {
+                  "stars": 1,
+                  "count": 0
+                }
+              ]
+            }
+          }
+        }
+      },
+      "404": {
+        "producto-inexistente": {
+          "summary": "No existe un producto publicado con ese identificador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/products/ea000000-0005-4000-8000-0000000000ff"
+          }
+        }
+      },
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/products/abc",
+            "errors": [
+              {
+                "field": "id",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
