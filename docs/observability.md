@@ -62,10 +62,12 @@ para decidir si enviar tráfico. Las publicaciones de eventos pendientes **no** 
 
 ## 4. Métricas (`/actuator/prometheus`)
 
-El endpoint exige HTTP Basic con la credencial del recolector (Constitución V, v6.0.0). La contraseña se
-aporta con la variable de entorno `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` y **nunca se versiona**; el
-usuario por defecto es `metrics` (`mangateca.observability.metrics.username`). Sin contraseña el endpoint
-se niega a todos y el arranque deja un WARN que lo dice. Un JWT no autentica aquí y esta credencial no
+El endpoint exige HTTP Basic con la credencial del recolector (Constitución V, v6.0.0). Fuera de `dev`,
+la contraseña se aporta con la variable de entorno `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` y
+**nunca se versiona**; el usuario por defecto es `metrics` (`mangateca.observability.metrics.username`).
+En el perfil exclusivo `dev`, `application-dev.yaml` fija por defecto `mangateca-local` (listo para
+Prometheus local sin pasos previos en la terminal de la app). Sin contraseña el endpoint se niega a
+todos y el arranque deja un WARN que lo dice. Un JWT no autentica aquí y esta credencial no
 autentica en `/api/v1/**`.
 
 La contraseña **MUST** ser un secreto aleatorio de alta entropía (p. ej. `openssl rand -base64 32`): se
@@ -91,6 +93,8 @@ curl -u "metrics:$MANGATECA_OBSERVABILITY_METRICS_PASSWORD" http://localhost:808
 | `mangateca_events_completed_total` | `type` | Publicaciones completadas desde el arranque |
 | `mangateca_events_pending` | — | Publicaciones sin completar |
 | `mangateca_events_pending_oldest_age_seconds` | — | Antigüedad de la más vieja pendiente |
+| `mangateca_identity_refresh_tokens_cleaned_total` | — | Tokens de renovación expirados eliminados por limpieza programada |
+| `mangateca_cart_abandoned_carts_cleaned_total` | — | Carritos inactivos eliminados por limpieza programada |
 
 Los tags salen solo de enumeraciones y plantillas de ruta: nunca correos, ids ni datos personales.
 
@@ -143,6 +147,9 @@ acierto medida: [`performance.md`](performance.md).
   todas se reprocesarán al arrancar, así que su oyente debe ser idempotente o la fila debe borrarse a mano.
 - **Limpieza**: cada día a las 03:15 se borran las publicaciones **completadas** con más de 7 días
   (`mangateca.observability.events.retention`, `P7D` por defecto). Las pendientes nunca se borran.
+- **Limpieza de tokens y carritos**: `RefreshTokenCleanupJob` (`0 30 3 * * *`) y `AbandonedCartCleanupJob`
+  (`0 45 3 * * *`) emiten una línea `INFO` estructurada con `requestId`, conteo de registros
+  eliminados y retención aplicada, sin `userId`, `customerId`, correos ni tokens.
 
 ### Regla para oyentes futuros
 
@@ -155,9 +162,15 @@ excepciones.
 | Propiedad | Por defecto | Uso |
 |---|---|---|
 | `mangateca.observability.metrics.username` | `metrics` | Usuario del recolector |
-| `mangateca.observability.metrics.password` | (sin valor) | Contraseña del recolector (`MANGATECA_OBSERVABILITY_METRICS_PASSWORD`) |
+| `mangateca.observability.metrics.password` | (sin valor; `mangateca-local` en `dev`) | Contraseña del recolector (`MANGATECA_OBSERVABILITY_METRICS_PASSWORD`) |
 | `mangateca.observability.events.retention` | `P7D` | Retención de publicaciones completadas |
 | `mangateca.observability.events.scheduling.enabled` | `true` | Activa las tareas programadas de observabilidad (los tests la desactivan) |
+| `mangateca.identity.refresh-tokens.cleanup-enabled` | `true` (`false` en `test`) | Activa la limpieza diaria de `refresh_tokens` |
+| `mangateca.identity.refresh-tokens.retention` | `P7D` | Retención tras `expires_at` de `refresh_tokens` (estrictamente positiva) |
+| `mangateca.identity.refresh-tokens.cleanup-cron` | `0 30 3 * * *` | Expresión cron de limpieza de `refresh_tokens` |
+| `mangateca.cart.cleanup.enabled` | `true` (`false` en `test`) | Activa la limpieza diaria de carritos inactivos |
+| `mangateca.cart.cleanup.retention` | `P30D` | Retención tras `updated_at` de `carts` (estrictamente positiva) |
+| `mangateca.cart.cleanup.cron` | `0 45 3 * * *` | Expresión cron de limpieza de `carts` |
 
 ## 7. Paneles locales (Prometheus y Grafana, solo desarrollo)
 

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.core.io.Resource;
 
@@ -14,15 +15,27 @@ public record IdentityProperties(
         @DefaultValue("PT15M") Duration accessTokenTtl,
         @DefaultValue("P7D") Duration refreshTokenTtl,
         @DefaultValue RefreshCookie refreshCookie,
-        @DefaultValue BootstrapAdmin bootstrapAdmin) {
+        @DefaultValue BootstrapAdmin bootstrapAdmin,
+        @DefaultValue RefreshTokens refreshTokens) {
 
+    @ConstructorBinding
     public IdentityProperties {
         requirePositive(accessTokenTtl, "access-token-ttl");
         requirePositive(refreshTokenTtl, "refresh-token-ttl");
     }
 
-    private static void requirePositive(Duration value, String name) {
-        if (value.isZero() || value.isNegative()) {
+    public IdentityProperties(
+            Jwt jwt,
+            Duration accessTokenTtl,
+            Duration refreshTokenTtl,
+            RefreshCookie refreshCookie,
+            BootstrapAdmin bootstrapAdmin) {
+        this(jwt, accessTokenTtl, refreshTokenTtl, refreshCookie, bootstrapAdmin,
+                new RefreshTokens(true, Duration.ofDays(7), "0 30 3 * * *"));
+    }
+
+    private static void requirePositive(@Nullable Duration value, String name) {
+        if (value == null || value.isZero() || value.isNegative()) {
             throw new IllegalArgumentException("mangateca.identity." + name + " debe ser positivo");
         }
     }
@@ -58,6 +71,21 @@ public record IdentityProperties(
         public String toString() {
             return "BootstrapAdmin[email=" + (email == null ? "null" : "****")
                     + ", password=" + (password == null ? "null" : "****") + "]";
+        }
+    }
+
+    /** Parámetros de limpieza automática de tokens de renovación expirados (FR-008, FR-011). */
+    public record RefreshTokens(
+            @DefaultValue("true") boolean cleanupEnabled,
+            @DefaultValue("P7D") Duration retention,
+            @DefaultValue("0 30 3 * * *") String cleanupCron) {
+
+        public RefreshTokens {
+            requirePositive(retention, "refresh-tokens.retention");
+            if (cleanupCron == null || cleanupCron.isBlank()) {
+                throw new IllegalArgumentException(
+                        "mangateca.identity.refresh-tokens.cleanup-cron no debe estar vacío");
+            }
         }
     }
 }

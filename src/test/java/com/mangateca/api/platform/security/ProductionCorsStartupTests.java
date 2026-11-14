@@ -76,6 +76,15 @@ class ProductionCorsStartupTests {
 		assertThatIllegalStateException().isThrownBy(() -> filter(List.of(), "staging")).withMessage(EMPTY_MESSAGE);
 	}
 
+	@Test
+	@DisplayName("US2-4 / FR-006: combinar dev con otro perfil (prod o staging) falla con IllegalStateException")
+	void shouldFailWhenDevIsCombinedWithAnotherProfile() {
+		assertThatIllegalStateException().isThrownBy(() -> filter(List.of("http://localhost:5173"), "dev", "prod"))
+			.withMessageContaining("dev");
+		assertThatIllegalStateException().isThrownBy(() -> filter(List.of("http://localhost:5173"), "dev", "staging"))
+			.withMessageContaining("dev");
+	}
+
 	private static MockHttpServletResponse run(CorsFilter filter, String origin) throws ServletException, IOException {
 		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/products");
 		request.setServletPath("/api/v1/products");

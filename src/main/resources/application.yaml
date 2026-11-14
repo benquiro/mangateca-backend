@@ -54,6 +54,15 @@ mangateca:
     refresh-token-ttl: P7D
     refresh-cookie:
       same-site: Strict
+    refresh-tokens:
+      cleanup-enabled: true
+      retention: P7D
+      cleanup-cron: "0 30 3 * * *"
+  cart:
+    cleanup:
+      enabled: true
+      retention: P30D
+      cron: "0 45 3 * * *"
   inventory:
     low-stock-threshold: 5
   orders:
