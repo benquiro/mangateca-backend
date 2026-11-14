@@ -1825,6 +1825,160 @@
         "tags" : [ "Admin Orders" ]
       }
     },
+    "/api/v1/admin/orders/{orderId}/shipment" : {
+      "put" : {
+        "description" : "Solo rol ADMIN. Orden de comprobación: cuerpo (400) -> orden (404) -> la orden no está SHIPPED (409 `order-status-conflict`, sin cambios) -> efecto. Valores iguales a los vigentes: 200 sin registro ni correo. Con cambio: guarda los datos, conserva shippedAt, registra la corrección y la auditoría, y envía un correo ORDER_SHIPPED con los datos nuevos tras confirmar.",
+        "operationId" : "adminCorrectOrderShipment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShipmentCorrectionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminOrderDetailResponse"
+                }
+              }
+            },
+            "description" : "Despacho vigente (corregido o sin cambios).",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo u orderId inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La orden no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "order-status-conflict.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Corregir transportista y guía de una orden enviada (US5, FR-022–FR-025)",
+        "tags" : [ "Admin Orders" ]
+      }
+    },
     "/api/v1/admin/orders/{orderId}/status" : {
       "put" : {
         "description" : "Orden de comprobación: cuerpo (400) -> orden (404) -> plazo de pago vencido de una orden PENDING_PAYMENT (la orden expira con motivo EXPIRED y su stock vuelve; 409 `order-status-conflict`) -> transición no permitida desde el estado vigente o, al cancelar, `expectedStatus` distinto del vigente (409 `order-status-conflict`, sin cambios) -> efecto. SHIPPED (desde PAID) y DELIVERED (desde SHIPPED): `note` opcional. CANCELLED (desde PENDING_PAYMENT o PAID): `note` y `expectedStatus` obligatorios, motivo ADMIN; desde PAID reembolsa el total y, si la pasarela falla, 503 `payment-gateway-unavailable` sin cambios.",
@@ -16960,6 +17114,13 @@
             "$ref" : "#/components/schemas/ShipmentResponse",
             "description" : "Solo en órdenes SHIPPED o DELIVERED despachadas desde 1.1.0; null en otro caso."
           },
+          "shipmentCorrections" : {
+            "type" : "array",
+            "description" : "De la más antigua a la más reciente; vacía si no hubo correcciones.",
+            "items" : {
+              "$ref" : "#/components/schemas/ShipmentCorrectionResponse"
+            }
+          },
           "shippingAddress" : {
             "$ref" : "#/components/schemas/ShippingAddress"
           },
@@ -18872,6 +19033,66 @@
           }
         },
         "required" : [ "quantity" ]
+      },
+      "ShipmentCorrectionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "carrier" : {
+            "type" : "string",
+            "description" : "Transportista corregido.",
+            "enum" : [ "CHILEXPRESS", "STARKEN", "CORREOS_CHILE", "BLUE_EXPRESS" ],
+            "pattern" : "CHILEXPRESS|STARKEN|CORREOS_CHILE|BLUE_EXPRESS"
+          },
+          "trackingNumber" : {
+            "type" : "string",
+            "description" : "Número de guía corregido. Se recorta antes de validar.",
+            "maxLength" : 40,
+            "minLength" : 4,
+            "pattern" : "^[A-Za-z0-9-]{4,40}$"
+          }
+        },
+        "required" : [ "carrier", "trackingNumber" ]
+      },
+      "ShipmentCorrectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "adminEmail" : {
+            "type" : "string",
+            "format" : "email",
+            "description" : "Correo del administrador que registró la corrección."
+          },
+          "adminId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Identificador del administrador que registró la corrección."
+          },
+          "carrier" : {
+            "type" : "string",
+            "description" : "Transportista corregido.",
+            "enum" : [ "CHILEXPRESS", "STARKEN", "CORREOS_CHILE", "BLUE_EXPRESS" ]
+          },
+          "correctedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Instante en que se registró la corrección."
+          },
+          "previousCarrier" : {
+            "type" : "string",
+            "description" : "Transportista anterior; null si la orden no tenía despacho previo.",
+            "enum" : [ "CHILEXPRESS", "STARKEN", "CORREOS_CHILE", "BLUE_EXPRESS" ]
+          },
+          "previousTrackingNumber" : {
+            "type" : "string",
+            "description" : "Número de guía anterior; null si la orden no tenía despacho previo."
+          },
+          "trackingNumber" : {
+            "type" : "string",
+            "description" : "Número de guía corregido.",
+            "maxLength" : 40,
+            "minLength" : 4,
+            "pattern" : "^[A-Za-z0-9-]{4,40}$"
+          }
+        }
       },
       "ShipmentResponse" : {
         "type" : "object",

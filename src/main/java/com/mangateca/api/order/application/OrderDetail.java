@@ -11,6 +11,7 @@ import com.mangateca.api.order.domain.PaymentAttemptResult;
 import com.mangateca.api.order.domain.Refund;
 import com.mangateca.api.order.domain.RefundReason;
 import com.mangateca.api.order.domain.Shipment;
+import com.mangateca.api.order.domain.ShipmentCorrection;
 import com.mangateca.api.order.domain.ShippingAddress;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -24,26 +25,40 @@ import org.jspecify.annotations.Nullable;
  */
 public record OrderDetail(OrderSummary summary, @Nullable CancellationReason cancellationReason,
 		Instant paymentDeadline, ShippingAddress shippingAddress, List<Line> lines, List<StatusChange> statusHistory,
-		List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment) {
+		List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment,
+		List<CorrectionView> shipmentCorrections) {
 
 	public OrderDetail {
 		lines = List.copyOf(lines);
 		statusHistory = List.copyOf(statusHistory);
 		paymentAttempts = List.copyOf(paymentAttempts);
+		shipmentCorrections = List.copyOf(shipmentCorrections);
 	}
 
 	/**
-	 * Detalle del agregado. Recorre sus colecciones perezosas: debe llamarse dentro de una transacción (4 consultas fijas
-	 * por {@code order_id}, research R12 de la 007 y R5 de la 008; el intento reembolsado ya está entre los intentos).
+	 * Detalle del agregado para cliente o mutaciones sin cargar correcciones. Recorre sus colecciones perezosas dentro
+	 * de una transacción (4 consultas fijas por {@code order_id}, sin tocar {@code shipment_corrections}).
 	 */
 	public static OrderDetail of(Order order) {
+		return build(order, List.of());
+	}
+
+	/**
+	 * Detalle administrativo incluyendo el historial de correcciones de despacho (1 consulta extra por
+	 * {@code shipment_corrections}, FR-023, R13).
+	 */
+	public static OrderDetail ofWithCorrections(Order order) {
+		return build(order, order.getShipmentCorrections().stream().map(CorrectionView::of).toList());
+	}
+
+	private static OrderDetail build(Order order, List<CorrectionView> corrections) {
 		@Nullable Shipment shipment = order.getShipment();
 		return new OrderDetail(OrderSummary.of(order), order.getCancellationReason(), order.getPaymentDeadline(),
 				order.getShippingAddress(), order.getLines().stream().map(Line::of).toList(),
 				order.getStatusHistory().stream().map(StatusChange::of).toList(),
 				order.getPaymentAttempts().stream().map(Attempt::of).toList(),
 				order.getRefund().map(RefundView::of).orElse(null),
-				shipment == null ? null : ShipmentView.of(shipment));
+				shipment == null ? null : ShipmentView.of(shipment), corrections);
 	}
 
 	public record Line(UUID productId, String title, BigDecimal unitPrice, int quantity, BigDecimal subtotal) {
@@ -94,6 +109,19 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 		static ShipmentView of(Shipment shipment) {
 			return new ShipmentView(shipment.getCarrier(), shipment.getCarrier().displayName(),
 					shipment.getTrackingNumber(), shipment.getShippedAt(), shipment.trackingUrl());
+		}
+
+	}
+
+	/** Corrección del despacho (solo administración, feature 029). */
+	public record CorrectionView(UUID adminId, String adminEmail, Instant correctedAt,
+			@Nullable Carrier previousCarrier, @Nullable String previousTrackingNumber, Carrier carrier,
+			String trackingNumber) {
+
+		static CorrectionView of(ShipmentCorrection correction) {
+			return new CorrectionView(correction.getAdminId(), correction.getAdminEmail(), correction.getCorrectedAt(),
+					correction.getPreviousCarrier(), correction.getPreviousTrackingNumber(), correction.getCarrier(),
+					correction.getTrackingNumber());
 		}
 
 	}

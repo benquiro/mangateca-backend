@@ -40,6 +40,7 @@ import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.order.application.AdminOrderService;
 import com.mangateca.api.order.application.AdminStatusChangeCommand;
+import com.mangateca.api.order.application.CorrectShipmentCommand;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderSearchCriteria;
@@ -47,6 +48,7 @@ import com.mangateca.api.order.application.OrderStatusConflictException;
 import com.mangateca.api.order.application.OrderSummary;
 import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
 import com.mangateca.api.order.domain.AdminActor;
+import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.OrderStatus;
 import com.mangateca.api.order.domain.ShippingAddress;
 import com.mangateca.api.platform.security.ProblemDetailsAccessDeniedHandler;
@@ -389,6 +391,49 @@ class AdminOrderControllerTests {
 		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
 	}
 
+	@Test
+	@DisplayName("FR-022: corregir despacho recorta trackingNumber y construye CorrectShipmentCommand")
+	void shouldBindValidShipmentCorrection() {
+		given(this.adminOrderService.correctShipment(any(CorrectShipmentCommand.class)))
+			.willReturn(detail(OrderStatus.SHIPPED));
+
+		MvcTestResult result = this.mvc.put()
+			.uri(ADMIN_ORDERS_URI + "/" + ORDER_ID + "/shipment")
+			.with(admin())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"carrier\":\"STARKEN\",\"trackingNumber\":\" STK-123456 \"}")
+			.exchange();
+
+		assertThat(result).hasStatus(200);
+		ArgumentCaptor<CorrectShipmentCommand> captor = ArgumentCaptor.forClass(CorrectShipmentCommand.class);
+		Mockito.verify(this.adminOrderService).correctShipment(captor.capture());
+		CorrectShipmentCommand cmd = captor.getValue();
+		assertThat(cmd.orderId()).isEqualTo(ORDER_ID);
+		assertThat(cmd.carrier()).isEqualTo(Carrier.STARKEN);
+		assertThat(cmd.trackingNumber().value()).isEqualTo("STK-123456");
+	}
+
+	@Test
+	@DisplayName("FR-022: corregir despacho con cuerpo inválido responde 400 sin llamar al servicio")
+	void shouldRejectInvalidShipmentCorrectionBody() {
+		MvcTestResult missingCarrier = this.mvc.put()
+			.uri(ADMIN_ORDERS_URI + "/" + ORDER_ID + "/shipment")
+			.with(admin())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"trackingNumber\":\"STK-123456\"}")
+			.exchange();
+		assertValidationError(missingCarrier, "carrier");
+
+		MvcTestResult badTracking = this.mvc.put()
+			.uri(ADMIN_ORDERS_URI + "/" + ORDER_ID + "/shipment")
+			.with(admin())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"carrier\":\"STARKEN\",\"trackingNumber\":\"ab\"}")
+			.exchange();
+		assertValidationError(badTracking, "trackingNumber");
+		Mockito.verifyNoInteractions(this.adminOrderService);
+	}
+
 	// --- helpers ---
 
 	private MvcTestResult changeStatus(String orderId, String body) {
@@ -416,7 +461,7 @@ class AdminOrderControllerTests {
 				List.of(new OrderDetail.Line(UUID.randomUUID(), "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
 				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null),
 						new OrderDetail.StatusChange(status, null, NOW, null, null)),
-				List.of(), null, null);
+				List.of(), null, null, List.of());
 	}
 
 	private static void assertValidationError(MvcTestResult result, String field) {

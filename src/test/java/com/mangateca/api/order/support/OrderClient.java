@@ -113,6 +113,18 @@ public final class OrderClient {
 				token);
 	}
 
+	/** Corrección del despacho: {@code PUT /api/v1/admin/orders/{orderId}/shipment}. */
+	public EntityExchangeResult<String> adminCorrectShipment(UUID orderId, String carrier, String trackingNumber,
+			@Nullable String token) {
+		return adminUpdateShipment(orderId,
+				"{\"carrier\":\"" + carrier + "\",\"trackingNumber\":\"" + trackingNumber + "\"}", token);
+	}
+
+	/** Petición cruda de corrección de despacho (útil para validar 400). */
+	public EntityExchangeResult<String> adminUpdateShipment(UUID orderId, String body, @Nullable String token) {
+		return exchange(HttpMethod.PUT, ADMIN_ORDERS_URI + "/" + orderId + "/shipment", body, token);
+	}
+
 	/** Informe del panel de administración: {@code GET /api/v1/admin/reports/{name}?{query}} ({@code query} sin {@code ?}). */
 	public EntityExchangeResult<String> report(String name, String query, @Nullable String token) {
 		return exchange(HttpMethod.GET, withQuery(ADMIN_REPORTS_URI + "/" + name, query), null, token);
