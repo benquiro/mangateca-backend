@@ -244,6 +244,30 @@ Tokens de prueba admitidos en `POST /api/v1/orders/{id}/payments` (requiere `Ide
 reembolso `LATE_APPROVAL`), `order-refund` (motivos `ADMIN_CANCELLATION` y `LATE_APPROVAL`) y `payment-notification`
 (cada recepción apunta a un intento coherente o es `UNKNOWN`). `SeedDataIT` verifica los escenarios.
 
+### Envío y seguimiento
+
+Versión semilla `V11` (feature 029) sobre la migración `V19`. Las correcciones de despacho usan ids
+`5eed0000-0015-4000-8000-<n>` (código `0015`, `shipment_correction`). Configuración por defecto en local: tarifa plana
+`mangateca.shipping.flat-rate=3990` CLP y envío gratis desde `mangateca.shipping.free-threshold=50000` CLP
+(`MANGATECA_SHIPPING_FLAT_RATE` / `MANGATECA_SHIPPING_FREE_THRESHOLD`).
+
+| Orden (id `…0008-…`) | Cuenta | Estado e historial | Qué permite probar |
+|----------------------|--------|--------------------|--------------------|
+| `…000000003001` | `cliente14@example.com` | `PENDING_PAYMENT`, envío `3990`, total `13980` | Orden pendiente con costo de envío congelado |
+| `…000000003002` | `cliente14@example.com` | `PAID`, envío `3990`, total `13980` | Orden lista para despachar con transportista y guía |
+| `…000000003003` | `cliente14@example.com` | `SHIPPED` (`CHILEXPRESS` `CHX-3003001`), envío `3990` | Despacho vigente con Chilexpress y `trackingUrl` |
+| `…000000003004` | `cliente15@example.com` | `SHIPPED` (`STARKEN` `STK-3004001`), envío `3990` | Despacho vigente con Starken |
+| `…000000003005` | `cliente15@example.com` | `SHIPPED` (`CORREOS_CHILE` `CC-3005001`), envío `3990` | Despacho vigente con Correos de Chile |
+| `…000000003006` | `cliente15@example.com` | `SHIPPED` (`BLUE_EXPRESS` `BX-3006001`, corregida desde `CHILEXPRESS` `CHX-3006000`), envío `3990` | Despacho con Blue Express, 1 fila en `shipment_corrections` y 2 entradas `ORDER_SHIPMENT` en auditoría |
+| `…000000003007` | `cliente14@example.com` | `DELIVERED` (`CHILEXPRESS` `CHX-3007001`), envío `3990` | Orden entregada con despacho conservado |
+| `…000000003008` | `cliente15@example.com` | `DELIVERED` (`STARKEN` `STK-3008001`), subtotal `59940 ≥ 50000`, envío `0` | Envío gratis automático sobre el umbral de `50000` CLP |
+| `…000000003009` | `cliente14@example.com` | `CANCELLED` (`ADMIN` desde `PAID`), envío `3990`, reembolso `13980` | Cancelación administrativa con reembolso del total incluyendo envío |
+
+Las órdenes de `V4`, `V7` y `V10` conservan `shipping_cost = 0` y sin despacho previo. `seed.assert_invariants()` valida
+además `order-total` (`total = products_subtotal + shipping_cost`), `order-shipment` (despacho coherente con `SHIPPED` y
+`DELIVERED`) y `shipment-correction` (correcciones solo sobre órdenes con despacho, cadena contigua y última igual al
+despacho vigente). `SeedDataIT` verifica los escenarios.
+
 ### Catálogo
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
@@ -269,6 +293,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0008` | order | `0010` | admin_audit_entry |
 | `0011` | review | `0012` | restock_alert |
 | `0013` | password_recovery_token | `0014` | payment_notification |
+| `0015` | shipment_correction | | |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 

@@ -34,7 +34,10 @@
                 "status": "AVAILABLE"
               }
             ],
-            "total": 43960,
+            "productsSubtotal": 43960,
+            "shippingCost": 3990,
+            "total": 47950,
+            "missingForFreeShipping": 6040,
             "totalQuantity": 4
           }
         }
@@ -115,7 +118,10 @@
                 "status": "AVAILABLE"
               }
             ],
+            "productsSubtotal": 65940,
+            "shippingCost": 0,
             "total": 65940,
+            "missingForFreeShipping": 0,
             "totalQuantity": 6
           }
         }
@@ -244,7 +250,10 @@
                 "status": "AVAILABLE"
               }
             ],
+            "productsSubtotal": 54950,
+            "shippingCost": 0,
             "total": 54950,
+            "missingForFreeShipping": 0,
             "totalQuantity": 5
           }
         }
@@ -346,7 +355,10 @@
                 "status": "AVAILABLE"
               }
             ],
-            "total": 43960,
+            "productsSubtotal": 43960,
+            "shippingCost": 3990,
+            "total": 47950,
+            "missingForFreeShipping": 6040,
             "totalQuantity": 4
           }
         }
@@ -390,7 +402,10 @@
           "summary": "Carrito sin ninguna línea",
           "value": {
             "items": [],
+            "productsSubtotal": 0,
+            "shippingCost": 0,
             "total": 0,
+            "missingForFreeShipping": 50000,
             "totalQuantity": 0
           }
         }

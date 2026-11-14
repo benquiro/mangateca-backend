@@ -84,6 +84,9 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '10' AND success = true"))
 			.as("versión semilla V10 (pagos asíncronos, feature 028)")
 			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '11' AND success = true"))
+			.as("versión semilla V11 (envío y seguimiento, feature 029)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -465,7 +468,7 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM stock_levels s WHERE s.quantity <> COALESCE((SELECT sum(delta) "
 				+ "FROM stock_movements m WHERE m.product_id = s.product_id), 0)")).isZero();
 		assertThat(count("SELECT count(*) FROM orders o WHERE o.total <> (SELECT sum(subtotal) FROM order_lines l "
-				+ "WHERE l.order_id = o.id)")).isZero();
+				+ "WHERE l.order_id = o.id) + o.shipping_cost")).isZero();
 	}
 
 	@Test
@@ -571,7 +574,10 @@ class SeedDataIT {
 	void shouldAdvanceAPaidOrder() {
 		String uri = "/api/v1/admin/orders/5eed0000-0008-4000-8000-000000000004/status";
 
-		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.com", "{\"status\":\"SHIPPED\"}").getStatus().value())
+		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.com",
+				"{\"status\":\"SHIPPED\",\"carrier\":\"CHILEXPRESS\",\"trackingNumber\":\"CHX-SEED-0004\"}")
+			.getStatus()
+			.value())
 			.isEqualTo(200);
 		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.com", "{\"status\":\"DELIVERED\"}").getStatus().value())
 			.isEqualTo(200);
@@ -634,7 +640,7 @@ class SeedDataIT {
 		Integer future = this.jdbc.queryForObject("SELECT count(*)" + seeded + " AND occurred_at > now()",
 				Integer.class);
 
-		assertThat(types).isEqualTo(5);
+		assertThat(types).isEqualTo(6);
 		assertThat(actors).isGreaterThanOrEqualTo(2);
 		assertThat(days).isGreaterThanOrEqualTo(2);
 		assertThat(future).isZero();
@@ -707,7 +713,7 @@ class SeedDataIT {
 	private Map<String, Object> independentSales() {
 		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of(STORE_ZONE));
 		return this.jdbc.queryForMap("""
-				SELECT coalesce(sum(o.total), 0) AS amount, count(*) AS orders, coalesce(sum(o.total_quantity), 0) AS units
+				SELECT coalesce(sum(o.products_subtotal), 0) AS amount, count(*) AS orders, coalesce(sum(o.total_quantity), 0) AS units
 				FROM orders o JOIN order_status_changes c ON c.order_id = o.id AND c.status = 'PAID'
 				WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')
 				  AND CAST(c.changed_at AT TIME ZONE 'America/Santiago' AS date) BETWEEN ? AND ?
@@ -742,14 +748,15 @@ class SeedDataIT {
 		assertThat(daysWithSales).isGreaterThanOrEqualTo(3);
 		Integer refundedStatus = this.jdbc.queryForObject("""
 				SELECT count(*) FROM orders WHERE status = 'CANCELLED'
-				  AND id IN ('5eed0000-0008-4000-8000-000000001017', '5eed0000-0008-4000-8000-000000001027')
+				  AND id IN ('5eed0000-0008-4000-8000-000000001017', '5eed0000-0008-4000-8000-000000001027',
+				             '5eed0000-0008-4000-8000-000000003009')
 				""", Integer.class);
 		Integer paidThenCancelled = this.jdbc.queryForObject("""
 				SELECT count(*) FROM orders o WHERE o.status = 'CANCELLED'
 				  AND EXISTS (SELECT 1 FROM order_status_changes c WHERE c.order_id = o.id AND c.status = 'PAID')
 				""", Integer.class);
-		assertThat(refundedStatus).isEqualTo(2);
-		assertThat(paidThenCancelled).isEqualTo(2);
+		assertThat(refundedStatus).isEqualTo(3);
+		assertThat(paidThenCancelled).isEqualTo(3);
 	}
 
 	@Test
@@ -785,14 +792,14 @@ class SeedDataIT {
 
 	@Test
 	@Order(3)
-	@DisplayName("021: 6 órdenes PAID pendientes de despacho y las PENDING_PAYMENT coinciden con el conteo SQL")
+	@DisplayName("021: 7 órdenes PAID pendientes de despacho y las PENDING_PAYMENT coinciden con el conteo SQL")
 	void shouldReportPendingOrders() {
 		JsonNode report = get("/api/v1/admin/reports/pending-orders", "admin@mangateca.com");
 
 		long pendingPayment = count("SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT'");
-		assertThat(report.get("paidCount").asLong()).isEqualTo(6);
+		assertThat(report.get("paidCount").asLong()).isEqualTo(7);
 		assertThat(report.get("pendingPaymentCount").asLong()).isEqualTo(pendingPayment);
-		assertThat(report.get("totalCount").asLong()).isEqualTo(6 + pendingPayment);
+		assertThat(report.get("totalCount").asLong()).isEqualTo(7 + pendingPayment);
 		Set<String> paidIds = new HashSet<>();
 		report.get("orders").forEach(order -> {
 			if ("PAID".equals(order.get("status").asString())) {
@@ -802,7 +809,7 @@ class SeedDataIT {
 		assertThat(paidIds).containsExactlyInAnyOrder("5eed0000-0008-4000-8000-000000000004",
 				"5eed0000-0008-4000-8000-000000001018", "5eed0000-0008-4000-8000-000000001020",
 				"5eed0000-0008-4000-8000-000000001024", "5eed0000-0008-4000-8000-000000001028",
-				"5eed0000-0008-4000-8000-000000001030");
+				"5eed0000-0008-4000-8000-000000001030", "5eed0000-0008-4000-8000-000000003002");
 	}
 
 	@Test
@@ -1046,6 +1053,69 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM payment_notifications WHERE id::text LIKE '5eed0000-0014-4000-8000-%'"))
 			.isEqualTo(count("SELECT count(*) FROM payment_notifications"))
 			.isEqualTo(3);
+	}
+
+	@Test
+	@Order(10)
+	@DisplayName("029: V11 cubre estados con envío, envío gratis, 4 transportistas, entregada con despacho, corrección con auditoría, reembolso con envío y orden V4 previa")
+	void shouldHaveEveryOrderShippingScenario() {
+		for (String id : List.of("3001", "3002", "3003", "3004", "3005", "3006", "3007", "3009")) {
+			JsonNode order = get("/api/v1/admin/orders/5eed0000-0008-4000-8000-00000000" + id, "admin@mangateca.com");
+			assertThat(order.get("shippingCost").asLong()).as("envío orden " + id).isEqualTo(3990L);
+			assertThat(order.get("total").asLong())
+				.isEqualTo(order.get("productsSubtotal").asLong() + 3990L);
+		}
+		assertThat(get("/api/v1/admin/orders/5eed0000-0008-4000-8000-000000003001", "admin@mangateca.com")
+			.get("status").asString()).isEqualTo("PENDING_PAYMENT");
+		assertThat(get("/api/v1/admin/orders/5eed0000-0008-4000-8000-000000003002", "admin@mangateca.com")
+			.get("status").asString()).isEqualTo("PAID");
+
+		Set<String> carriers = new HashSet<>();
+		for (String id : List.of("3003", "3004", "3005", "3006")) {
+			JsonNode shipped = get("/api/v1/orders/5eed0000-0008-4000-8000-00000000" + id,
+					"3003".equals(id) ? "cliente14@example.com" : "cliente15@example.com");
+			assertThat(shipped.get("status").asString()).isEqualTo("SHIPPED");
+			assertThat(shipped.at("/shipment/carrier").asString()).isNotBlank();
+			assertThat(shipped.at("/shipment/trackingNumber").asString()).isNotBlank();
+			assertThat(shipped.at("/shipment/trackingUrl").asString()).contains(
+					shipped.at("/shipment/trackingNumber").asString());
+			carriers.add(shipped.at("/shipment/carrier").asString());
+		}
+		assertThat(carriers).containsExactlyInAnyOrder("CHILEXPRESS", "STARKEN", "CORREOS_CHILE", "BLUE_EXPRESS");
+
+		JsonNode delivered = get("/api/v1/orders/5eed0000-0008-4000-8000-000000003007", "cliente14@example.com");
+		assertThat(delivered.get("status").asString()).isEqualTo("DELIVERED");
+		assertThat(delivered.at("/shipment/carrier").asString()).isEqualTo("CHILEXPRESS");
+
+		JsonNode freeShipping = get("/api/v1/orders/5eed0000-0008-4000-8000-000000003008", "cliente15@example.com");
+		assertThat(freeShipping.get("productsSubtotal").asLong()).isGreaterThanOrEqualTo(50_000L);
+		assertThat(freeShipping.get("shippingCost").asLong()).isZero();
+		assertThat(freeShipping.get("total").asLong()).isEqualTo(freeShipping.get("productsSubtotal").asLong());
+		assertThat(freeShipping.at("/shipment/carrier").asString()).isEqualTo("STARKEN");
+
+		String correctedId = "5eed0000-0008-4000-8000-000000003006";
+		JsonNode corrected = get("/api/v1/admin/orders/" + correctedId, "admin@mangateca.com");
+		assertThat(corrected.get("shipmentCorrections")).singleElement().satisfies(entry -> {
+			assertThat(entry.get("previousCarrier").asString()).isEqualTo("CHILEXPRESS");
+			assertThat(entry.get("previousTrackingNumber").asString()).isEqualTo("CHX-3006000");
+			assertThat(entry.get("carrier").asString()).isEqualTo("BLUE_EXPRESS");
+			assertThat(entry.get("trackingNumber").asString()).isEqualTo("BX-3006001");
+		});
+		assertThat(count("SELECT count(*) FROM admin_audit_entries WHERE resource_id = '" + correctedId
+				+ "' AND change_type = 'ORDER_SHIPMENT' AND previous_value IS NULL")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM admin_audit_entries WHERE resource_id = '" + correctedId
+				+ "' AND change_type = 'ORDER_SHIPMENT' AND previous_value = 'CHILEXPRESS CHX-3006000' "
+				+ "AND new_value = 'BLUE_EXPRESS BX-3006001'")).isEqualTo(1);
+
+		JsonNode refunded = get("/api/v1/orders/5eed0000-0008-4000-8000-000000003009", "cliente14@example.com");
+		assertThat(refunded.get("status").asString()).isEqualTo("CANCELLED");
+		assertThat(refunded.get("cancellationReason").asString()).isEqualTo("ADMIN");
+		assertThat(refunded.at("/refund/amount").asLong()).isEqualTo(refunded.get("total").asLong()).isEqualTo(13_980L);
+
+		JsonNode legacyV4 = get("/api/v1/orders/5eed0000-0008-4000-8000-000000000003", "otaku@example.com");
+		assertThat(legacyV4.get("shippingCost").asLong()).isZero();
+		assertThat(legacyV4.get("total").asLong()).isEqualTo(legacyV4.get("productsSubtotal").asLong());
+		assertThat(legacyV4.path("shipment").isNull() || legacyV4.path("shipment").isMissingNode()).isTrue();
 	}
 
 	private static String checkoutBody(long expectedTotal) {
@@ -1360,6 +1430,41 @@ class SeedDataIT {
 				product(db, null);
 				stock(db, 10, 1);
 				restock(db, 10, CUSTOMER);
+			});
+		}
+
+		@Test
+		@DisplayName("order-shipment")
+		void orderShipment() {
+			expectViolation("order-shipment", "orders", ORDER, db -> {
+				validOrder(db);
+				markPaid(db, true);
+				db.update("UPDATE orders SET status = 'SHIPPED', shipment_carrier = 'CHILEXPRESS', "
+						+ "shipment_tracking_number = 'CHX-1234', shipped_at = now() - interval '30 minutes' "
+						+ "WHERE id = ?::uuid", ORDER);
+				db.update("INSERT INTO order_status_changes (id, order_id, sequence, status, changed_at, "
+						+ "admin_id, admin_email) VALUES ('f0000000-000a-4000-8000-000000000003', ?::uuid, 3, "
+						+ "'SHIPPED', now() - interval '40 minutes', ?::uuid, 'admin-test@test.com')", ORDER, ADMIN);
+			});
+		}
+
+		@Test
+		@DisplayName("shipment-correction")
+		void shipmentCorrection() {
+			expectViolation("shipment-correction", "orders", ORDER, db -> {
+				validOrder(db);
+				markPaid(db, true);
+				db.update("UPDATE orders SET status = 'SHIPPED', shipment_carrier = 'CHILEXPRESS', "
+						+ "shipment_tracking_number = 'CHX-1234', shipped_at = now() - interval '40 minutes' "
+						+ "WHERE id = ?::uuid", ORDER);
+				db.update("INSERT INTO order_status_changes (id, order_id, sequence, status, changed_at, "
+						+ "admin_id, admin_email) VALUES ('f0000000-000a-4000-8000-000000000003', ?::uuid, 3, "
+						+ "'SHIPPED', now() - interval '40 minutes', ?::uuid, 'admin-test@test.com')", ORDER, ADMIN);
+				db.update("INSERT INTO shipment_corrections (id, order_id, sequence, admin_id, admin_email, "
+						+ "previous_carrier, previous_tracking_number, carrier, tracking_number, corrected_at) "
+						+ "VALUES ('f0000000-0015-4000-8000-000000000001', ?::uuid, 1, ?::uuid, "
+						+ "'admin-test@test.com', 'CHILEXPRESS', 'CHX-1234', 'STARKEN', 'STK-OTHER', "
+						+ "now() - interval '20 minutes')", ORDER, ADMIN);
 			});
 		}
 

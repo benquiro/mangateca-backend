@@ -1,0 +1,198 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API — envío y seguimiento (feature 029)
+  version: 1.1.0
+  description: >
+    Fragmento de diseño. Solo muestra lo que cambia o se añade; los esquemas existentes conservan
+    sus demás campos. El contrato real lo genera springdoc desde el código. `total` del carrito y de
+    la orden pasa a incluir el costo de envío (cambio de significado reconocido en 1.1.0, FR-029).
+paths:
+  /api/v1/carts/me:
+    get:
+      operationId: getMyCart
+      summary: Carrito con costo de envío (US1, FR-002)
+      responses:
+        '200':
+          description: Carrito del cliente.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartResponse' }
+  /api/v1/orders:
+    post:
+      operationId: placeOrder
+      summary: Crear la orden (US1, FR-003)
+      description: >
+        `expectedTotal` es el total a pagar que el cliente vio en el carrito (productos + envío). Si
+        el total vigente (precios, tarifa y umbral al confirmar) difiere → 409 `order-total-changed`.
+      responses:
+        '201':
+          description: Orden creada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderDetailResponse' }
+  /api/v1/orders/{orderId}:
+    get:
+      operationId: getMyOrder
+      summary: Detalle propio con costo de envío y despacho (US3, FR-007, FR-015)
+      responses:
+        '200':
+          description: Detalle; `shipment` solo si la orden tiene datos de despacho.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderDetailResponse' }
+        '404':
+          description: La orden no existe o es de otro cliente (FR-017).
+  /api/v1/admin/orders/{orderId}/status:
+    put:
+      operationId: adminChangeOrderStatus
+      summary: Despachar con transportista y guía (US2, FR-009–FR-014)
+      description: >
+        Orden de comprobación: cuerpo (400) → orden (404) → transición no permitida (409
+        `order-status-conflict`, sin cambios ni correo) → efecto. `SHIPPED` exige `carrier` y
+        `trackingNumber`; con `DELIVERED` o `CANCELLED` enviarlos es 400. Un despacho exitoso envía un
+        correo `ORDER_SHIPPED` tras confirmar (FR-018); un fallo de correo no cambia la respuesta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminOrderStatusRequest' }
+            examples:
+              ship:
+                value: { status: SHIPPED, carrier: CHILEXPRESS, trackingNumber: '99123456789', note: 'Caja 2 de 2' }
+              shipWithoutTracking:
+                summary: 400 en trackingNumber
+                value: { status: SHIPPED, carrier: STARKEN }
+      responses:
+        '200':
+          description: Estado actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOrderDetailResponse' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/admin/orders/{orderId}/shipment:
+    put:
+      operationId: adminCorrectOrderShipment
+      summary: Corregir transportista y guía de una orden enviada (US5, FR-022–FR-025)
+      description: >
+        Solo rol `ADMIN`. Orden de comprobación: cuerpo (400) → orden (404) → la orden no está
+        `SHIPPED` (409 `order-status-conflict`, sin cambios) → efecto. Valores iguales a los vigentes:
+        200 sin registro ni correo. Con cambio: guarda los datos, conserva `shippedAt`, registra la
+        corrección y la auditoría, y envía un correo `ORDER_SHIPPED` con los datos nuevos tras confirmar.
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShipmentCorrectionRequest' }
+      responses:
+        '200':
+          description: Despacho vigente (corregido o sin cambios).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOrderDetailResponse' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  responses:
+    Problem:
+      description: Error RFC 9457.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+  schemas:
+    ProblemDetail:
+      type: object
+      description: Esquema existente.
+    Carrier:
+      type: string
+      enum: [CHILEXPRESS, STARKEN, CORREOS_CHILE, BLUE_EXPRESS]
+    TrackingNumber:
+      type: string
+      minLength: 4
+      maxLength: 40
+      pattern: '^[A-Za-z0-9-]{4,40}$'
+      description: Se recorta antes de validar.
+    CartResponse:
+      type: object
+      required: [items, productsSubtotal, shippingCost, total, missingForFreeShipping, totalQuantity]
+      properties:
+        productsSubtotal: { type: integer, format: int64, minimum: 0, description: Suma de subtotales de las líneas AVAILABLE. }
+        shippingCost: { type: integer, format: int64, minimum: 0, description: 'Tarifa plana, o 0 si productsSubtotal ≥ umbral o no hay líneas disponibles.' }
+        total: { type: integer, format: int64, minimum: 0, description: 'Total a pagar: productsSubtotal + shippingCost. Desde 1.1.0 incluye el envío.' }
+        missingForFreeShipping: { type: integer, format: int64, minimum: 0, description: Cuánto falta para el envío gratis; 0 si ya se alcanzó. }
+    OrderMoney:
+      type: object
+      description: Campos que se añaden a OrderSummaryResponse, AdminOrderSummaryResponse, OrderDetailResponse y AdminOrderDetailResponse.
+      required: [productsSubtotal, shippingCost, total]
+      properties:
+        productsSubtotal: { type: integer, format: int64, minimum: 1 }
+        shippingCost: { type: integer, format: int64, minimum: 0, description: 'Fijado al crear la orden; 0 en órdenes anteriores a 1.1.0.' }
+        total: { type: integer, format: int64, minimum: 1, description: 'productsSubtotal + shippingCost; monto cobrado y reembolsado. Desde 1.1.0 incluye el envío.' }
+    ShipmentResponse:
+      type: object
+      required: [carrier, carrierName, trackingNumber, shippedAt, trackingUrl]
+      properties:
+        carrier: { $ref: '#/components/schemas/Carrier' }
+        carrierName: { type: string, examples: [Chilexpress] }
+        trackingNumber: { $ref: '#/components/schemas/TrackingNumber' }
+        shippedAt: { type: string, format: date-time }
+        trackingUrl: { type: string, format: uri }
+    ShipmentCorrectionResponse:
+      type: object
+      required: [adminId, adminEmail, correctedAt, carrier, trackingNumber]
+      properties:
+        adminId: { type: string, format: uuid }
+        adminEmail: { type: string, format: email }
+        correctedAt: { type: string, format: date-time }
+        previousCarrier: { oneOf: [{ $ref: '#/components/schemas/Carrier' }, { type: 'null' }] }
+        previousTrackingNumber: { type: [string, 'null'] }
+        carrier: { $ref: '#/components/schemas/Carrier' }
+        trackingNumber: { $ref: '#/components/schemas/TrackingNumber' }
+    OrderDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/OrderMoney'
+        - type: object
+          properties:
+            shipment:
+              oneOf: [{ $ref: '#/components/schemas/ShipmentResponse' }, { type: 'null' }]
+              description: Solo en órdenes SHIPPED o DELIVERED despachadas desde 1.1.0.
+    AdminOrderDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/OrderDetailResponse'
+        - type: object
+          required: [shipmentCorrections]
+          properties:
+            shipmentCorrections:
+              type: array
+              items: { $ref: '#/components/schemas/ShipmentCorrectionResponse' }
+              description: De la más antigua a la más reciente; vacía si no hubo correcciones.
+    AdminOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [SHIPPED, DELIVERED, CANCELLED] }
+        expectedStatus: { type: string, enum: [PENDING_PAYMENT, PAID] }
+        note: { type: string, minLength: 1, maxLength: 500 }
+        carrier:
+          type: string
+          enum: [CHILEXPRESS, STARKEN, CORREOS_CHILE, BLUE_EXPRESS]
+          description: Obligatorio con SHIPPED; con DELIVERED o CANCELLED → 400.
+        trackingNumber:
+          type: string
+          pattern: '^[A-Za-z0-9-]{4,40}$'
+          description: Se recorta antes de validar. Obligatorio con SHIPPED; con DELIVERED o CANCELLED → 400.
+    ShipmentCorrectionRequest:
+      type: object
+      required: [carrier, trackingNumber]
+      properties:
+        carrier: { $ref: '#/components/schemas/Carrier' }
+        trackingNumber: { $ref: '#/components/schemas/TrackingNumber' }
