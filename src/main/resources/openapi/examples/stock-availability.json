@@ -1,0 +1,75 @@
+{
+  "listStockAvailabilities": {
+    "parameters": {
+      "productIds": {
+        "dos-productos": {
+          "summary": "Berserk, Vol. 1 y Akira, Vol. 1",
+          "value": [
+            "5eed0000-0005-4000-8000-000000000003",
+            "5eed0000-0005-4000-8000-000000000025"
+          ]
+        },
+        "con-producto-agotado": {
+          "summary": "Berserk, Vol. 1, Saga, Vol. 2 y The Walking Dead, Vol. 1",
+          "value": [
+            "5eed0000-0005-4000-8000-000000000003",
+            "5eed0000-0005-4000-8000-000000000043",
+            "5eed0000-0005-4000-8000-000000000031"
+          ]
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "dos-productos": {
+          "summary": "Ambos productos tienen existencias",
+          "value": [
+            {
+              "productId": "5eed0000-0005-4000-8000-000000000003",
+              "available": true
+            },
+            {
+              "productId": "5eed0000-0005-4000-8000-000000000025",
+              "available": true
+            }
+          ]
+        },
+        "con-producto-agotado": {
+          "summary": "Un producto disponible y dos agotados (available es false)",
+          "value": [
+            {
+              "productId": "5eed0000-0005-4000-8000-000000000003",
+              "available": true
+            },
+            {
+              "productId": "5eed0000-0005-4000-8000-000000000043",
+              "available": false
+            },
+            {
+              "productId": "5eed0000-0005-4000-8000-000000000031",
+              "available": false
+            }
+          ]
+        }
+      },
+      "400": {
+        "sin-identificadores": {
+          "summary": "No se envió productIds",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/stock-availabilities",
+            "errors": [
+              {
+                "field": "productIds",
+                "message": "debe contener entre 1 y 100 identificadores"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

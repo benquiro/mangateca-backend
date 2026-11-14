@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Reseñas del cliente autenticado: crear, editar, borrar y consultar las propias (US1, US3, US5). */
 @RestController
 @RequestMapping("/api/v1/users/me")
-@Tag(name = "My Reviews")
+@Tag(name = "My Reviews", description = "Gestión de las reseñas del cliente autenticado (rol CUSTOMER): reseñar un producto recibido, consultar las propias en cualquier estado, editarlas, borrarlas y ver qué productos recibidos aún no ha reseñado. Un cliente solo puede reseñar un producto que recibió en una orden entregada y solo una vez por producto.")
 @SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
 public class MyReviewController {
 
@@ -49,7 +49,7 @@ public class MyReviewController {
 	@PostMapping("/reviews")
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(operationId = "createReview", summary = "Reseñar un producto recibido (US1)",
-			description = "Orden de comprobación: cuerpo (400) -> producto publicado (409 `review-product-unavailable`, también si no existe) -> producto recibido en una orden DELIVERED (409 `review-product-not-received`) -> sin reseña previa del cliente (409 `review-already-exists`). La reseña nace VISIBLE; el autor sale del token.")
+			description = "Crea la reseña del cliente autenticado (rol CUSTOMER) sobre un producto que ya recibió: el producto debe estar publicado y figurar en una orden en estado DELIVERED del cliente, y el cliente no debe haberlo reseñado antes. La reseña nace VISIBLE y aparece de inmediato en la lista pública del producto; el autor sale del token, nunca del cuerpo. Orden de comprobación: cuerpo (400) -> producto publicado (409 `review-product-unavailable`, también si no existe) -> producto recibido (409 `review-product-not-received`) -> sin reseña previa (409 `review-already-exists`).")
 	@ApiResponse(responseCode = "201", description = "Reseña creada.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -67,7 +67,7 @@ public class MyReviewController {
 
 	@GetMapping("/reviews")
 	@Operation(operationId = "listMyReviews", summary = "Mis reseñas en cualquier estado (US3)",
-			description = "Solo las reseñas del cliente autenticado, de la más reciente a la más antigua. Las ocultas traen `hiddenReason`; nunca quién las ocultó ni cuándo.")
+			description = "Lista, paginadas y de la más reciente a la más antigua, las reseñas del cliente autenticado (rol CUSTOMER) en cualquier estado: `VISIBLE` u `HIDDEN`. Las que un administrador ocultó por moderación traen `hiddenReason` con el motivo; nunca se informa quién las ocultó ni cuándo. No modifica datos.")
 	@ApiResponse(responseCode = "200", description = "Página de reseñas propias.")
 	@ApiResponse(responseCode = "400", description = "Paginación inválida",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -83,7 +83,7 @@ public class MyReviewController {
 
 	@PutMapping("/reviews/{reviewId}")
 	@Operation(operationId = "updateMyReview", summary = "Editar mi reseña (US3)",
-			description = "Reemplaza calificación y comentario. Orden de comprobación: cuerpo (400) -> reseña propia (404, también la ajena) -> reseña no oculta (409 `review-status-conflict`) -> producto publicado (409 `review-product-unavailable`) -> efecto.")
+			description = "Reemplaza la calificación y el comentario de una reseña propia (rol CUSTOMER); un comentario ausente o en blanco borra el anterior. Al editar se registra `editedAt`. Una reseña oculta por moderación no se puede editar. Orden de comprobación: cuerpo (400) -> reseña propia (404, también si es ajena o no existe) -> reseña no oculta (409 `review-status-conflict`) -> producto publicado (409 `review-product-unavailable`) -> edición.")
 	@ApiResponse(responseCode = "200", description = "Reseña editada.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo o reviewId inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -104,7 +104,7 @@ public class MyReviewController {
 	@DeleteMapping("/reviews/{reviewId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(operationId = "deleteMyReview", summary = "Borrar mi reseña (US3)",
-			description = "Borrado definitivo, en cualquier estado de la reseña y del producto. El cliente puede volver a reseñar el producto.")
+			description = "Borra de forma definitiva una reseña propia (rol CUSTOMER), sea cual sea su estado y el del producto; deja de aparecer en la lista pública y no se puede recuperar. Después, el cliente puede volver a reseñar ese producto. Si la reseña no existe o es de otro cliente, responde 404 sin distinguir ambos casos.")
 	@ApiResponse(responseCode = "204", description = "Reseña borrada.")
 	@ApiResponse(responseCode = "400", description = "reviewId inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -120,7 +120,7 @@ public class MyReviewController {
 
 	@GetMapping("/reviewable-products")
 	@Operation(operationId = "listReviewableProducts", summary = "Productos que puedo reseñar (US5)",
-			description = "Productos publicados que el cliente recibió (orden DELIVERED) y aún no reseñó, con una entrada por producto. Orden: entrega más reciente primero. `lastDeliveredAt` es el instante del cambio a DELIVERED más reciente de ese producto.")
+			description = "Lista, paginados, los productos publicados que el cliente autenticado (rol CUSTOMER) ya recibió en una orden DELIVERED y todavía no reseñó: los candidatos para `createReview`. Hay una entrada por producto, aunque lo haya recibido varias veces, ordenadas con la entrega más reciente primero; `lastDeliveredAt` es el instante del último cambio a DELIVERED de ese producto. No modifica datos.")
 	@ApiResponse(responseCode = "200", description = "Página de productos por reseñar.")
 	@ApiResponse(responseCode = "400", description = "Paginación inválida",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

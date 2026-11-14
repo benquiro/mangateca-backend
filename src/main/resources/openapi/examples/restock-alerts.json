@@ -1,0 +1,172 @@
+{
+  "listRestockAlerts": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (el índice empieza en 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "pagina-de-dos": {
+          "summary": "Dos avisos por página",
+          "value": 2
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "avisos-de-cliente01": {
+          "summary": "Avisos de cliente01@example.com: uno leído y dos sin leer, del más reciente al más antiguo",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0012-4000-8000-000000000003",
+                "productId": "5eed0000-0005-4000-8000-000000000001",
+                "title": "Cien años de soledad",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780060883287-L.jpg",
+                "available": true,
+                "createdAt": "2026-07-17T01:54:01Z",
+                "read": true
+              },
+              {
+                "id": "5eed0000-0012-4000-8000-000000000002",
+                "productId": "5eed0000-0005-4000-8000-000000000010",
+                "title": "Harry Potter y la piedra filosofal",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "available": true,
+                "createdAt": "2026-07-17T01:54:01Z",
+                "read": false
+              },
+              {
+                "id": "5eed0000-0012-4000-8000-000000000001",
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "available": true,
+                "createdAt": "2026-07-17T01:54:01Z",
+                "read": false
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-invalido": {
+          "summary": "El tamaño de página debe ser al menos 1",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/restock-alerts",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser mayor o igual que 1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "countUnreadRestockAlerts": {
+    "responses": {
+      "200": {
+        "dos-sin-leer": {
+          "summary": "cliente01@example.com tiene 2 avisos sin leer",
+          "value": {
+            "unreadCount": 2
+          }
+        }
+      }
+    }
+  },
+  "markRestockAlertRead": {
+    "parameters": {
+      "alertId": {
+        "aviso-sin-leer": {
+          "summary": "Aviso sin leer sobre Harry Potter y la piedra filosofal",
+          "value": "5eed0000-0012-4000-8000-000000000002"
+        }
+      }
+    },
+    "request": {
+      "marcar-leido": {
+        "summary": "Marcar el aviso como leído",
+        "value": {
+          "read": true
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "read-debe-ser-true": {
+          "summary": "Marcar como no leído no está permitido: read debe ser true",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/restock-alerts/5eed0000-0012-4000-8000-000000000002/read-status",
+            "errors": [
+              {
+                "field": "read",
+                "message": "read debe ser true"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "aviso-inexistente": {
+          "summary": "El aviso no existe o no es del cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/users/me/restock-alerts/ea000000-0012-4000-8000-0000000000ff/read-status"
+          }
+        }
+      }
+    }
+  },
+  "markAllRestockAlertsRead": {
+    "request": {
+      "marcar-todos-leidos": {
+        "summary": "Marcar como leídos todos los avisos del cliente",
+        "value": {
+          "read": true
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "read-debe-ser-true": {
+          "summary": "Marcar como no leído no está permitido: read debe ser true",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/restock-alerts/read-status",
+            "errors": [
+              {
+                "field": "read",
+                "message": "read debe ser true"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

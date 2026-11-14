@@ -34,7 +34,14 @@ import org.springframework.web.bind.annotation.RestController;
 /** Endpoints públicos de autenticación. */
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Auth", description = "Registro, sesión, renovación e identidad actual")
+@Tag(
+    name = "Auth",
+    description =
+        "Registro de cuentas, inicio y cierre de sesión, renovación del token de acceso e identidad"
+            + " de la cuenta autenticada. Casi todas las operaciones son públicas; solo `me`"
+            + " exige un token de acceso. El token de acceso (`access_token`, tipo Bearer, 15"
+            + " minutos) viaja en el cuerpo de la respuesta y el token de renovación llega solo en"
+            + " la cookie `refresh_token` (HttpOnly, 7 días).")
 public class AuthController {
 
   private static final String REFRESH_COOKIE_DESCRIPTION =
@@ -60,6 +67,10 @@ public class AuthController {
   @SecurityRequirement(name = "bearerAuth", scopes = "ADMIN")
   @Operation(
       summary = "Identidad actual",
+      description =
+          "Devuelve la cuenta a la que pertenece el token de acceso (id, correo, nombre y rol). La"
+              + " usan los roles `CUSTOMER` y `ADMIN`, por ejemplo para comprobar que la sesión"
+              + " sigue vigente. Solo lectura: no renueva ni extiende el token.",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -89,6 +100,10 @@ public class AuthController {
   @SecurityRequirements
   @Operation(
       summary = "Registrar un cliente (rol CUSTOMER)",
+      description =
+          "Operación pública que crea una cuenta nueva con rol `CUSTOMER`; no es posible elegir el"
+              + " rol. El correo se compara sin distinguir mayúsculas y debe ser único. Crear la"
+              + " cuenta no inicia sesión: después hay que llamar a `login`.",
       responses = {
         @ApiResponse(
             responseCode = "201",
@@ -127,9 +142,10 @@ public class AuthController {
   @Operation(
       summary = "Iniciar sesión",
       description =
-          "Credenciales incorrectas, correo inexistente, cuenta bloqueada o deshabilitada "
-              + "producen la misma respuesta. El token de renovación llega solo en la cookie "
-              + "refresh_token.",
+          "Operación pública para cuentas `CUSTOMER` y `ADMIN`. Devuelve un token de acceso Bearer "
+              + "de corta duración y entrega el token de renovación solo en la cookie "
+              + "refresh_token. Credenciales incorrectas, correo inexistente, cuenta bloqueada o "
+              + "deshabilitada producen la misma respuesta, para no revelar qué cuentas existen.",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -175,8 +191,10 @@ public class AuthController {
   @Operation(
       summary = "Renovar la sesión (rotación del token de renovación)",
       description =
-          "Lee el token de la cookie refresh_token. Cada uso lo invalida y entrega uno nuevo en "
-              + "la misma familia. Reutilizar un token ya rotado revoca toda la familia.",
+          "Operación pública que obtiene un nuevo token de acceso a partir de la cookie "
+              + "refresh_token, sin volver a enviar la contraseña. Cada uso invalida el token "
+              + "recibido y entrega uno nuevo en la misma familia. Reutilizar un token ya rotado "
+              + "revoca toda la familia y obliga a iniciar sesión de nuevo.",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -221,8 +239,10 @@ public class AuthController {
   @Operation(
       summary = "Cerrar sesión",
       description =
-          "Público e idempotente: responde 204 con cookie ausente, desconocida o expirada. "
-              + "Revoca toda la familia del token recibido y borra la cookie (Max-Age=0).",
+          "Operación pública e idempotente: responde 204 aunque la cookie esté ausente, sea "
+              + "desconocida o haya expirado. Revoca toda la familia del token de renovación "
+              + "recibido y borra la cookie (Max-Age=0). El token de acceso ya emitido sigue "
+              + "siendo válido hasta que expire.",
       responses = {
         @ApiResponse(
             responseCode = "204",

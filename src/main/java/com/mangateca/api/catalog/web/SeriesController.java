@@ -24,7 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 /** Lectura pública de series y de sus volúmenes publicados. */
 @RestController
 @RequestMapping("/api/v1/series")
-@Tag(name = "Series")
+@Tag(name = "Series",
+		description = "Consulta pública de las series (sagas de varios volúmenes) y de sus volúmenes publicados. Son operaciones anónimas de solo lectura.")
 public class SeriesController {
 
 	private final CatalogReads reads;
@@ -39,6 +40,7 @@ public class SeriesController {
 	@GetMapping
 	@SecurityRequirements
 	@Operation(operationId = "listSeries", summary = "Series con al menos un volumen publicado, en orden alfabético",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve las series que tienen al menos un volumen publicado, ordenadas alfabéticamente por nombre, con su `id`, nombre y descripción; el `id` sirve como filtro `seriesId` en `listProducts`. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Página de series"),
 					@ApiResponse(responseCode = "400", description = "Parámetros inválidos",
@@ -51,6 +53,7 @@ public class SeriesController {
 	@GetMapping("/{id}")
 	@SecurityRequirements
 	@Operation(operationId = "getSeries", summary = "Detalle de una serie con volúmenes publicados",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve el `id`, el nombre y la descripción de una serie que tiene al menos un volumen publicado. Responde 404 si la serie no existe o no tiene volúmenes publicados, y 400 si el identificador no es un UUID.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Detalle de la serie",
 							content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -68,6 +71,7 @@ public class SeriesController {
 	@GetMapping("/{id}/volumes")
 	@SecurityRequirements
 	@Operation(operationId = "listSeriesVolumes", summary = "Volúmenes publicados de una serie, por número de volumen",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve los productos publicados que pertenecen a la serie, ordenados por número de volumen (`volumeNumber`, de menor a mayor), con el mismo resumen que `listProducts`. Responde 404 si la serie no existe o no tiene volúmenes publicados. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Página de volúmenes"),
 					@ApiResponse(responseCode = "400", description = "Parámetros inválidos",
