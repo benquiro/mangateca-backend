@@ -40,7 +40,7 @@ Validation), Spring Modulith 2.1.2, MapStruct, springdoc-openapi. **Nueva**:
 `spring-boot-starter-mail` (ADR-013). **Imagen de desarrollo nueva**: `axllent/mailpit` en
 `compose.yaml` (ADR-004 ampliado).
 
-**Storage**: PostgreSQL 18; migración `V16__account_recovery.sql` (tablas
+**Storage**: PostgreSQL 18; migración `V17__account_recovery.sql` (tablas
 `password_recovery_tokens`, `restock_email_preferences`, `restock_email_log`). Semilla
 `db/seed/V9__account_recovery.sql`. V1–V15 y semilla V1–V8 intactas.
 
@@ -81,7 +81,7 @@ resto.
 | III | APIs estables; dependencias justificadas | `spring-boot-starter-mail` con ADR-013 (R7); Mailpit solo en dev, ADR-004 | ✅ |
 | III | DTO, VO y eventos como `record` | `OutgoingEmail`, peticiones y respuestas | ✅ |
 | III | Lombok solo en entidades, sin `@Data` | Entidades nuevas sin `@Data` | ✅ |
-| IV | Flyway versionado | `V16` nueva; ninguna aplicada se modifica | ✅ |
+| IV | Flyway versionado | `V17` nueva; ninguna aplicada se modifica | ✅ |
 | IV | Sin N+1 | Correos y preferencias por lote; upsert de 24 h en una sentencia | ✅ |
 | IV | `@Transactional` en aplicación | `PasswordRecoveryService` (escritura), `RestockEmailPreferenceService` (consulta `readOnly`) | ✅ |
 | IV | Rutas plurales; sub-recursos singulares | `password-recovery-requests`, `password-resets`, `users/me/restock-email-preference` (R2, R14) | ✅ |
@@ -147,7 +147,7 @@ compose.yaml                                         # + servicio mailpit
 pom.xml                                              # + spring-boot-starter-mail
 src/main/resources/application.yaml                  # + mangateca.mail, frontend, cuota por hora
 src/main/resources/application-dev.yaml              # + spring.mail localhost:1025, from, frontend
-src/main/resources/db/migration/V16__account_recovery.sql
+src/main/resources/db/migration/V17__account_recovery.sql
 src/main/resources/db/seed/V9__account_recovery.sql
 
 src/main/java/com/mangateca/api/
