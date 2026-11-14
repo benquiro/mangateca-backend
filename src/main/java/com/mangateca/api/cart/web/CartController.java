@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Objects;
@@ -28,7 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/carts/me")
-@Tag(name = "Cart")
+@Tag(name = "Cart",
+		description = "Carrito de compras del cliente autenticado (rol `CUSTOMER`): consultarlo, agregar productos, cambiar cantidades, quitar líneas y vaciarlo. Cada cliente tiene un único carrito, con hasta 50 productos distintos y de 1 a 10 unidades por producto. El carrito no reserva stock: la reserva ocurre al crear la orden (área Orders).")
+@SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
 public class CartController {
 
 	private final CartQueryService queryService;
@@ -45,7 +48,7 @@ public class CartController {
 
 	@GetMapping
 	@Operation(operationId = "getMyCart", summary = "Consultar el carrito (US2)",
-			description = "Precio, disponibilidad, subtotales y total vigentes. Sin carrito => carrito vacío, sin crearlo. Ninguna respuesta revela cantidades de stock.")
+			description = "Devuelve el carrito del cliente autenticado (rol `CUSTOMER`) con el precio, la disponibilidad, el subtotal de cada línea y el total vigentes. El total y `totalQuantity` suman solo las líneas `AVAILABLE`. Si el cliente aún no tiene carrito responde un carrito vacío, sin crearlo. Ninguna respuesta revela cantidades de stock.")
 	@ApiResponse(responseCode = "200", description = "Carrito completo del cliente",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = CartResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
@@ -58,7 +61,7 @@ public class CartController {
 
 	@PostMapping("/items")
 	@Operation(operationId = "addCartItem", summary = "Agregar un producto (US1)",
-			description = "Si el producto ya está en el carrito, suma la cantidad a su línea; si no, crea una línea al final. Orden de comprobación: cuerpo (400) -> producto inexistente, en borrador o despublicado (404) -> cantidad resultante > 10 (400, campo `quantity`) -> stock 0 (409 `product-out-of-stock`) -> cantidad resultante > stock (409 `cart-insufficient-stock`) -> línea nueva con 50 líneas (409 `cart-full`). Un rechazo no cambia el carrito.")
+			description = "Agrega un producto publicado al carrito del cliente autenticado (rol `CUSTOMER`); crea el carrito si aún no existe. Si el producto ya está en el carrito, suma la cantidad a su línea; si no, crea una línea al final. Orden de comprobación: cuerpo (400) -> producto inexistente, en borrador o despublicado (404) -> cantidad resultante > 10 (400, campo `quantity`) -> stock 0 (409 `product-out-of-stock`) -> cantidad resultante > stock (409 `cart-insufficient-stock`) -> línea nueva con 50 líneas (409 `cart-full`). Un rechazo no cambia el carrito. No reserva stock.")
 	@ApiResponse(responseCode = "200", description = "Carrito completo del cliente",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = CartResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Cuerpo inválido o cantidad resultante fuera de 1..10",
@@ -77,7 +80,7 @@ public class CartController {
 
 	@PutMapping("/items/{productId}")
 	@Operation(operationId = "setCartItemQuantity", summary = "Fijar la cantidad de una línea (US3)",
-			description = "Valor absoluto 1..10. Línea inexistente o producto no publicado (línea UNAVAILABLE) => 404. Reducir la cantidad siempre se acepta. Si la cantidad nueva es mayor o igual que la actual y mayor que el stock: 409 `product-out-of-stock` con stock 0, si no 409 `cart-insufficient-stock`.")
+			description = "Fija la cantidad de una línea del carrito del cliente autenticado (rol `CUSTOMER`) a un valor absoluto entre 1 y 10, sin sumarla a la actual. Línea inexistente o producto no publicado (línea `UNAVAILABLE`) => 404. Reducir la cantidad siempre se acepta. Si la cantidad nueva es mayor o igual que la actual y mayor que el stock: 409 `product-out-of-stock` con stock 0, si no 409 `cart-insufficient-stock`. Un rechazo no cambia el carrito.")
 	@ApiResponse(responseCode = "200", description = "Carrito completo del cliente",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = CartResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Cuerpo o identificador no válido",
@@ -98,7 +101,7 @@ public class CartController {
 
 	@DeleteMapping("/items/{productId}")
 	@Operation(operationId = "removeCartItem", summary = "Quitar una línea (US3)",
-			description = "En cualquier estado de la línea. Producto que no está en el carrito => 404.")
+			description = "Quita del carrito del cliente autenticado (rol `CUSTOMER`) la línea de un producto, sea cual sea el estado de la línea (disponible, agotada o no publicada), y devuelve el carrito resultante. Un producto que no está en el carrito responde 404.")
 	@ApiResponse(responseCode = "200", description = "Carrito completo del cliente",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = CartResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Identificador mal formado",
@@ -115,7 +118,7 @@ public class CartController {
 
 	@DeleteMapping("/items")
 	@Operation(operationId = "clearCart", summary = "Vaciar el carrito (US3)",
-			description = "Quita todas las líneas. Vaciar un carrito vacío o inexistente responde 200 vacío.")
+			description = "Quita todas las líneas del carrito del cliente autenticado (rol `CUSTOMER`). Vaciar un carrito que ya está vacío o que no existe también responde 200, con un carrito vacío.")
 	@ApiResponse(responseCode = "200", description = "Carrito completo del cliente",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = CartResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",

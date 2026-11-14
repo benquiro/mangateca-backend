@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Lista pública de reseñas visibles de un producto publicado (US2). Lectura anónima. */
 @RestController
 @RequestMapping("/api/v1/products/{productId}/reviews")
-@Tag(name = "Reviews")
+@Tag(name = "Reviews", description = "Consulta pública de las reseñas de un producto del catálogo. No requiere autenticación. Solo se listan las reseñas visibles: las ocultas por moderación nunca aparecen. Para escribir o gestionar reseñas propias, véase el área My Reviews.")
 public class ProductReviewController {
 
 	private final ReviewQueryService queryService;
@@ -34,7 +34,7 @@ public class ProductReviewController {
 	@GetMapping
 	@SecurityRequirements
 	@Operation(operationId = "listProductReviews", summary = "Reseñas visibles de un producto publicado (US2)",
-			description = "Público: no requiere token y no depende del rol. Solo reseñas VISIBLE, con el nombre visible actual del autor y sin su ID ni su correo. Orden: `createdAt,desc` (por defecto), `rating,desc` o `rating,asc`; todos desempatan por la más reciente.")
+			description = "Devuelve, paginadas, las reseñas visibles de un producto publicado. Es una operación pública: no requiere token ni depende del rol. Cada reseña trae la calificación (1 a 5), el comentario opcional, el nombre visible actual del autor y si proviene de una compra verificada; nunca expone el ID ni el correo del autor. Las reseñas ocultas por moderación no aparecen. El orden por defecto es `createdAt,desc` (las más recientes primero); también admite `rating,desc` y `rating,asc`, y en todos los casos desempata por la más reciente. Si el producto no existe o no está publicado, responde 404.")
 	@ApiResponse(responseCode = "200", description = "Página de reseñas visibles.")
 	@ApiResponse(responseCode = "400", description = "Paginación u orden inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

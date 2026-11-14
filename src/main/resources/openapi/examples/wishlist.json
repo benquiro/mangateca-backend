@@ -1,0 +1,193 @@
+{
+  "listWishlistItems": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (el índice empieza en 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "tres-por-pagina": {
+          "summary": "Tres productos por página",
+          "value": 3
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "lista-de-lectora": {
+          "summary": "Lista de lectora@example.com: un producto despublicado, uno agotado y uno con stock",
+          "value": {
+            "content": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000012",
+                "title": "El alquimista",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780061122415-L.jpg",
+                "available": false,
+                "addedAt": "2026-11-12T00:54:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000031",
+                "title": "The Walking Dead, Vol. 1",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781582406725-L.jpg",
+                "price": 14990,
+                "available": false,
+                "addedAt": "2026-11-10T00:54:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "price": 10990,
+                "available": true,
+                "addedAt": "2026-11-08T00:54:01Z"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-invalido": {
+          "summary": "El tamaño de página debe ser al menos 1",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/wishlist-items",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser mayor o igual que 1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "findWishlistedProductIds": {
+    "responses": {
+      "200": {
+        "tres-productos": {
+          "summary": "Solo Berserk, Vol. 1 y El alquimista están en la lista de lectora@example.com",
+          "value": {
+            "productIds": [
+              "5eed0000-0005-4000-8000-000000000003",
+              "5eed0000-0005-4000-8000-000000000012"
+            ]
+          }
+        }
+      },
+      "400": {
+        "productid-ausente": {
+          "summary": "Falta el parámetro productId",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/wishlist-product-ids",
+            "errors": [
+              {
+                "field": "productId",
+                "message": "no debe ser nulo"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "addWishlistItem": {
+    "parameters": {
+      "productId": {
+        "harry-potter-piedra-filosofal": {
+          "summary": "Harry Potter y la piedra filosofal, publicado y con stock",
+          "value": "5eed0000-0005-4000-8000-000000000010"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador del producto no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/wishlist-items/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "productId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "producto-inexistente": {
+          "summary": "El producto no existe o no está publicado",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/users/me/wishlist-items/ea000000-0005-4000-8000-0000000000ff"
+          }
+        }
+      },
+      "409": {
+        "lista-llena": {
+          "summary": "La lista ya tiene el máximo de 100 productos",
+          "value": {
+            "type": "urn:mangateca:problem:wishlist-full",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Tu lista de deseos está llena (máximo 100 productos).",
+            "instance": "/api/v1/users/me/wishlist-items/5eed0000-0005-4000-8000-000000000010"
+          }
+        }
+      }
+    }
+  },
+  "removeWishlistItem": {
+    "parameters": {
+      "productId": {
+        "berserk-vol-1": {
+          "summary": "Berserk, Vol. 1, que está en la lista de lectora@example.com",
+          "value": "5eed0000-0005-4000-8000-000000000003"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador del producto no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/wishlist-items/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "productId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

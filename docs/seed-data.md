@@ -224,3 +224,9 @@ Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publ
 3. Si hay invariantes nuevas, reemplazar `seed.assert_invariants()` con `CREATE OR REPLACE`.
 4. Terminar con `SELECT seed.assert_invariants();`.
 5. Añadir los escenarios nuevos a este documento y a las aserciones de cobertura de `SeedDataIT`.
+
+## Semilla y documentación de la API
+
+Cambiar la semilla exige alinear `src/main/resources/openapi/examples/` y `src/main/resources/openapi/walkthroughs.json`
+(los ejemplos y recorridos de la documentación pública usan IDs, cuentas y totales de la semilla).
+`ApiExamplesSeedIT` y `WalkthroughsIT` fallan si no están alineados; `SeedDataIT` debe seguir pasando.

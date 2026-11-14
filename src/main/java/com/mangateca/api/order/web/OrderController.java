@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
@@ -39,7 +40,9 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/orders")
-@Tag(name = "Orders")
+@Tag(name = "Orders",
+		description = "Compra del cliente autenticado (rol `CUSTOMER`): crear la orden a partir del carrito, pagarla con la pasarela, consultar sus órdenes y cancelar una orden pendiente. Una orden nace en `PENDING_PAYMENT` con el stock reservado y 30 minutos para pagarla; vencido el plazo expira (`CANCELLED` con motivo `EXPIRED`) y el stock vuelve. Los precios y títulos quedan fijados al crear la orden.")
+@SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
 public class OrderController {
 
 	private final OrderCheckoutService checkoutService;
@@ -63,7 +66,7 @@ public class OrderController {
 
 	@GetMapping
 	@Operation(operationId = "listMyOrders", summary = "Listar mis órdenes (US3)",
-			description = "Órdenes del cliente, de la más reciente a la más antigua, con filtro opcional por estado.")
+			description = "Lista, de forma paginada, las órdenes del cliente autenticado (rol `CUSTOMER`), de la más reciente a la más antigua, con un filtro opcional por estado (`PENDING_PAYMENT`, `PAID`, `SHIPPED`, `DELIVERED`, `CANCELLED`). Cada elemento es un resumen; el detalle de una orden se obtiene con `getMyOrder`. Solo lectura.")
 	@ApiResponse(responseCode = "200", description = "Órdenes del cliente, de la más reciente a la más antigua.")
 	@ApiResponse(responseCode = "400", description = "Estado o paginación inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -79,7 +82,8 @@ public class OrderController {
 	}
 
 	@GetMapping("/{orderId}")
-	@Operation(operationId = "getMyOrder", summary = "Detalle de una orden propia (US3)")
+	@Operation(operationId = "getMyOrder", summary = "Detalle de una orden propia (US3)",
+			description = "Devuelve el detalle de una orden del cliente autenticado (rol `CUSTOMER`): líneas con el título y el precio fijados al crearla, dirección de envío, historial de estados, intentos de pago (sin datos del medio de pago) y, si un administrador la canceló tras el pago, el reembolso. Una orden inexistente o de otro cliente responde 404. Solo lectura.")
 	@ApiResponse(responseCode = "200", description = "Detalle.")
 	@ApiResponse(responseCode = "400", description = "orderId mal formado",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -95,7 +99,7 @@ public class OrderController {
 
 	@PostMapping("/{orderId}/payments")
 	@Operation(operationId = "payOrder", summary = "Pagar la orden (US2)",
-			description = "Orden de comprobación: cuerpo (400) -> orden propia (404) -> plazo vencido (expira la orden, 409 `order-status-conflict`) -> estado distinto de PENDING_PAYMENT (409 `order-status-conflict`, sin invocar a la pasarela) -> cobro por el total de la orden. Rechazado => 409 `payment-declined`, el intento queda registrado y la orden sigue PENDING_PAYMENT. Pasarela caída => 503, sin intento registrado.")
+			description = "Cobra el total de una orden propia pendiente de pago con la pasarela de pagos (rol `CUSTOMER`). Aprobado, la orden pasa a `PAID`; el token del medio de pago no se almacena ni se devuelve (la pasarela simulada rechaza siempre `tok_declined`). Orden de comprobación: cuerpo (400) -> orden propia (404) -> plazo vencido (expira la orden, 409 `order-status-conflict`) -> estado distinto de `PENDING_PAYMENT` (409 `order-status-conflict`, sin invocar a la pasarela) -> cobro por el total de la orden. Rechazado => 409 `payment-declined`, el intento queda registrado y la orden sigue en `PENDING_PAYMENT` (se puede reintentar mientras no venza el plazo). Pasarela caída => 503, sin intento registrado.")
 	@ApiResponse(responseCode = "200", description = "Pago aprobado; la orden queda PAID.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo u orderId inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -117,7 +121,7 @@ public class OrderController {
 
 	@PutMapping("/{orderId}/status")
 	@Operation(operationId = "cancelMyOrder", summary = "Cancelar una orden propia pendiente (US4)",
-			description = "Orden de comprobación: cuerpo (400; solo se admite `CANCELLED`) -> orden propia (404) -> plazo vencido (expira la orden, 409 `order-status-conflict`) -> estado distinto de PENDING_PAYMENT (409 `order-status-conflict`). Cancelada => CANCELLED con motivo CUSTOMER y el stock vuelve.")
+			description = "Cancela una orden propia que sigue pendiente de pago (rol `CUSTOMER`); el único estado admitido en el cuerpo es `CANCELLED`. La orden pasa a `CANCELLED` con motivo `CUSTOMER` y el stock reservado vuelve al inventario. Orden de comprobación: cuerpo (400) -> orden propia (404) -> plazo vencido (expira la orden, 409 `order-status-conflict`) -> estado distinto de `PENDING_PAYMENT` (409 `order-status-conflict`): una orden pagada, enviada o ya cancelada no se puede cancelar por esta vía.")
 	@ApiResponse(responseCode = "200", description = "Orden cancelada; el stock vuelve.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo u orderId inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -136,7 +140,7 @@ public class OrderController {
 
 	@PostMapping
 	@Operation(operationId = "placeOrder", summary = "Crear la orden desde el carrito (US1)",
-			description = "Orden de comprobación: cuerpo (400) -> carrito vacío (409 `cart-empty`) -> alguna línea no comprable (409 `cart-not-purchasable`, con todas las líneas afectadas) -> `expectedTotal` distinto del total con precios vigentes (409 `order-total-changed`). Un rechazo no crea la orden ni cambia el carrito ni el stock.")
+			description = "Crea una orden en `PENDING_PAYMENT` a partir del carrito del cliente autenticado (rol `CUSTOMER`), con los títulos y precios vigentes y la dirección de envío indicada. Al crearla se reserva el stock de todas las líneas, se vacía el carrito y comienza un plazo de 30 minutos para pagar (`paymentDeadline`); si vence, la orden expira y el stock vuelve. Orden de comprobación: cuerpo (400) -> carrito vacío (409 `cart-empty`) -> alguna línea no comprable (409 `cart-not-purchasable`, con todas las líneas afectadas) -> `expectedTotal` distinto del total con precios vigentes (409 `order-total-changed`). Un rechazo no crea la orden ni cambia el carrito ni el stock.")
 	@ApiResponse(responseCode = "201", description = "Orden creada en PENDING_PAYMENT.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderDetailResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Cuerpo inválido",

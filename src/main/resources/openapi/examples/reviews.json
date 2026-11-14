@@ -1,0 +1,253 @@
+{
+  "listProductReviews": {
+    "parameters": {
+      "productId": {
+        "harry-potter-piedra-filosofal": {
+          "summary": "Harry Potter y la piedra filosofal, con reseñas en la semilla",
+          "value": "5eed0000-0005-4000-8000-000000000010"
+        }
+      },
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (el índice empieza en 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "pagina-de-dos": {
+          "summary": "Dos reseñas por página",
+          "value": 2
+        }
+      },
+      "sort": {
+        "mas-recientes": {
+          "summary": "Las más recientes primero (orden por defecto)",
+          "value": "createdAt,desc"
+        },
+        "mejor-valoradas": {
+          "summary": "Las mejor calificadas primero",
+          "value": "rating,desc"
+        },
+        "peor-valoradas": {
+          "summary": "Las peor calificadas primero",
+          "value": "rating,asc"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "mas-recientes": {
+          "summary": "Reseñas visibles de Harry Potter y la piedra filosofal, de la más reciente a la más antigua (la reseña oculta por moderación no aparece)",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0011-4000-8000-000000000003",
+                "rating": 2,
+                "comment": "No era lo que esperaba.",
+                "authorDisplayName": "Sofía Cliente",
+                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000001",
+                "rating": 5,
+                "comment": "Una edición preciosa y muy bien traducida.",
+                "authorDisplayName": "Valentina Rojas",
+                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000002",
+                "rating": 4,
+                "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
+                "authorDisplayName": "Mateo Cliente",
+                "createdAt": "2026-10-15T00:54:01.918078Z",
+                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "verifiedPurchase": true
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        },
+        "mejor-valoradas": {
+          "summary": "Las mismas reseñas ordenadas de mayor a menor calificación",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0011-4000-8000-000000000001",
+                "rating": 5,
+                "comment": "Una edición preciosa y muy bien traducida.",
+                "authorDisplayName": "Valentina Rojas",
+                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000002",
+                "rating": 4,
+                "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
+                "authorDisplayName": "Mateo Cliente",
+                "createdAt": "2026-10-15T00:54:01.918078Z",
+                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000003",
+                "rating": 2,
+                "comment": "No era lo que esperaba.",
+                "authorDisplayName": "Sofía Cliente",
+                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "verifiedPurchase": true
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        },
+        "peor-valoradas": {
+          "summary": "Las mismas reseñas ordenadas de menor a mayor calificación",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0011-4000-8000-000000000003",
+                "rating": 2,
+                "comment": "No era lo que esperaba.",
+                "authorDisplayName": "Sofía Cliente",
+                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000002",
+                "rating": 4,
+                "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
+                "authorDisplayName": "Mateo Cliente",
+                "createdAt": "2026-10-15T00:54:01.918078Z",
+                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000001",
+                "rating": 5,
+                "comment": "Una edición preciosa y muy bien traducida.",
+                "authorDisplayName": "Valentina Rojas",
+                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "verifiedPurchase": true
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        },
+        "primera-pagina": {
+          "summary": "Primera página con el tamaño por defecto",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0011-4000-8000-000000000003",
+                "rating": 2,
+                "comment": "No era lo que esperaba.",
+                "authorDisplayName": "Sofía Cliente",
+                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000001",
+                "rating": 5,
+                "comment": "Una edición preciosa y muy bien traducida.",
+                "authorDisplayName": "Valentina Rojas",
+                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000002",
+                "rating": 4,
+                "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
+                "authorDisplayName": "Mateo Cliente",
+                "createdAt": "2026-10-15T00:54:01.918078Z",
+                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "verifiedPurchase": true
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        },
+        "pagina-de-dos": {
+          "summary": "Primera página de dos reseñas: hay 3 en total, así que quedan 2 páginas",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0011-4000-8000-000000000003",
+                "rating": 2,
+                "comment": "No era lo que esperaba.",
+                "authorDisplayName": "Sofía Cliente",
+                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "verifiedPurchase": true
+              },
+              {
+                "id": "5eed0000-0011-4000-8000-000000000001",
+                "rating": 5,
+                "comment": "Una edición preciosa y muy bien traducida.",
+                "authorDisplayName": "Valentina Rojas",
+                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "verifiedPurchase": true
+              }
+            ],
+            "page": {
+              "size": 2,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 2
+            }
+          }
+        }
+      },
+      "400": {
+        "orden-invalido": {
+          "summary": "El parámetro sort no es uno de los órdenes admitidos",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/products/5eed0000-0005-4000-8000-000000000010/reviews",
+            "errors": [
+              {
+                "field": "sort",
+                "message": "sort debe ser createdAt,desc, rating,desc o rating,asc"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "producto-inexistente": {
+          "summary": "El producto no existe o no está publicado",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/products/ea000000-0005-4000-8000-0000000000ff/reviews"
+          }
+        }
+      }
+    }
+  }
+}

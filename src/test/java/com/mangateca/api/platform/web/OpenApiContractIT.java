@@ -53,6 +53,8 @@ class OpenApiContractIT {
 			"GET /api/v1/publishers", "GET /api/v1/stock-availabilities",
 			"GET /api/v1/products/{productId}/reviews");
 
+	private static final Set<String> ROLES = Set.of("CUSTOMER", "ADMIN");
+
 	private static final ObjectMapper MAPPER = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
 	@Autowired
@@ -72,8 +74,9 @@ class OpenApiContractIT {
 
 		String difference = firstDifference("", versioned, published);
 		assertThat(difference)
-			.as("El documento publicado difiere de docs/api/openapi.json en %s. Regenerar con: "
-					+ "./mvnw test -Dtest=OpenApiContractIT -D%s=true", difference, UPDATE_PROPERTY)
+			.as("El documento publicado difiere de docs/api/openapi.json en %s%s. Regenerar con: "
+					+ "./mvnw test -Dtest=OpenApiContractIT -D%s=true", difference, affectedOperation(difference),
+					UPDATE_PROPERTY)
 			.isNull();
 	}
 
@@ -141,12 +144,37 @@ class OpenApiContractIT {
 		if (anonymous && !(security != null && security.isArray() && security.isEmpty())) {
 			problems.add("deberia declarar security: []");
 		}
-		if (!anonymous && security != null) {
-			problems.add("no deberia declarar security propio (hereda bearerAuth)");
+		if (!anonymous && security != null && !onlyBearerAuthWithRoles(security)) {
+			problems.add("security propio solo con bearerAuth y roles CUSTOMER/ADMIN");
 		}
 		if (!problems.isEmpty()) {
 			violations.add(operationName + ": " + String.join("; ", problems));
 		}
+	}
+
+	/**
+	 * Feature 026 (R15): una operacion no anonima hereda {@code bearerAuth} o lo declara con el rol que exige; cada
+	 * elemento del requisito es una alternativa con solo {@code bearerAuth} y roles conocidos.
+	 */
+	private static boolean onlyBearerAuthWithRoles(JsonNode security) {
+		if (!security.isArray() || security.isEmpty()) {
+			return false;
+		}
+		for (JsonNode requirement : security) {
+			if (!requirement.isObject() || requirement.size() != 1 || !requirement.has("bearerAuth")) {
+				return false;
+			}
+			JsonNode roles = requirement.get("bearerAuth");
+			if (!roles.isArray() || roles.isEmpty()) {
+				return false;
+			}
+			for (JsonNode role : roles) {
+				if (!ROLES.contains(role.asString())) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	private ObjectNode published() {
@@ -155,6 +183,19 @@ class OpenApiContractIT {
 		ObjectNode document = (ObjectNode) MAPPER.readTree(result.getResponseBody());
 		document.remove("servers");
 		return document;
+	}
+
+	/**
+	 * Feature 026 (FR-025): la operacion afectada ({@code (operación GET /api/v1/products)}) cuando el puntero cae
+	 * bajo {@code /paths/<ruta>/<metodo>}; vacio si el cambio esta en otra parte del documento.
+	 */
+	private static String affectedOperation(String pointer) {
+		String[] parts = (pointer == null) ? new String[0] : pointer.split("/");
+		if (parts.length >= 4 && "paths".equals(parts[1]) && HTTP_METHODS.contains(parts[3])) {
+			String path = parts[2].replace("~1", "/").replace("~0", "~");
+			return " (operación " + parts[3].toUpperCase(java.util.Locale.ROOT) + " " + path + ")";
+		}
+		return "";
 	}
 
 	/** Primer puntero JSON en el que difieren los dos arboles, o {@code null} si son iguales. */

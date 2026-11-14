@@ -1,0 +1,307 @@
+{
+  "listSeries": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "primera-pagina": {
+          "summary": "3 elementos por página",
+          "value": 3
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "primera-pagina": {
+          "summary": "Primeras 3 series por orden alfabético, con el total de la lista",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0004-4000-8000-000000000009",
+                "name": "Akira",
+                "description": "Neo-Tokio, motociclistas y un poder psíquico fuera de control."
+              },
+              {
+                "id": "5eed0000-0004-4000-8000-000000000015",
+                "name": "Astérix",
+                "description": "Una aldea gala resiste al Imperio romano."
+              },
+              {
+                "id": "5eed0000-0004-4000-8000-000000000001",
+                "name": "Berserk",
+                "description": "Saga de fantasía oscura que sigue a Guts, un mercenario marcado por el destino."
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 17,
+              "totalPages": 6
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-fuera-de-rango": {
+          "summary": "El tamaño de página supera el máximo de 100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/series",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser menor o igual que 100"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getSeries": {
+    "parameters": {
+      "id": {
+        "berserk": {
+          "summary": "Identificador de la serie Berserk",
+          "value": "5eed0000-0004-4000-8000-000000000001"
+        },
+        "harry-potter": {
+          "summary": "Identificador de la serie Harry Potter",
+          "value": "5eed0000-0004-4000-8000-000000000016"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "berserk": {
+          "summary": "Detalle de la serie Berserk",
+          "value": {
+            "id": "5eed0000-0004-4000-8000-000000000001",
+            "name": "Berserk",
+            "description": "Saga de fantasía oscura que sigue a Guts, un mercenario marcado por el destino."
+          }
+        },
+        "harry-potter": {
+          "summary": "Detalle de la serie Harry Potter",
+          "value": {
+            "id": "5eed0000-0004-4000-8000-000000000016",
+            "name": "Harry Potter",
+            "description": "Un joven mago estudia en el Colegio Hogwarts."
+          }
+        }
+      },
+      "404": {
+        "serie-inexistente": {
+          "summary": "No existe una serie con ese identificador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/series/ea000000-0004-4000-8000-0000000000ff"
+          }
+        }
+      },
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/series/xyz",
+            "errors": [
+              {
+                "field": "id",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listSeriesVolumes": {
+    "parameters": {
+      "id": {
+        "berserk": {
+          "summary": "Identificador de la serie Berserk",
+          "value": "5eed0000-0004-4000-8000-000000000001"
+        },
+        "harry-potter": {
+          "summary": "Identificador de la serie Harry Potter",
+          "value": "5eed0000-0004-4000-8000-000000000016"
+        }
+      },
+      "page": {
+        "berserk": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        },
+        "harry-potter": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "berserk": {
+          "summary": "2 volúmenes por página",
+          "value": 2
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "berserk": {
+          "summary": "Primera página de 2 volúmenes de Berserk, por número de volumen",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "price": 10990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000001",
+                  "name": "Berserk"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 2,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 2
+            }
+          }
+        },
+        "harry-potter": {
+          "summary": "Volúmenes de Harry Potter, por número de volumen",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000010",
+                "title": "Harry Potter y la piedra filosofal",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000011",
+                    "name": "J.K. Rowling"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000016",
+                  "name": "Harry Potter"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 3.7,
+                  "count": 3
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000044",
+                "title": "Harry Potter y la cámara secreta",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000011",
+                    "name": "J.K. Rowling"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000016",
+                  "name": "Harry Potter"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 2,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "404": {
+        "serie-inexistente": {
+          "summary": "No existe una serie con ese identificador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/series/ea000000-0004-4000-8000-0000000000ff/volumes"
+          }
+        }
+      },
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/series/xyz/volumes",
+            "errors": [
+              {
+                "field": "id",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
