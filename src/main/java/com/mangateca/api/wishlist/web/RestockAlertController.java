@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Avisos de vuelta de stock del cliente autenticado: consultar, contar y marcar como leídos (US4). */
 @RestController
 @RequestMapping("/api/v1/users/me/restock-alerts")
-@Tag(name = "Restock Alerts")
+@Tag(name = "Restock Alerts", description = "Avisos de vuelta de stock del cliente autenticado (rol CUSTOMER). Se genera un aviso por cliente cuando un producto agotado de su lista de deseos vuelve a tener stock y está publicado. Permite consultarlos, contar los no leídos y marcarlos como leídos (uno o todos); los avisos no se pueden desmarcar ni borrar.")
 @SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
 public class RestockAlertController {
 
@@ -40,7 +40,7 @@ public class RestockAlertController {
 
 	@GetMapping
 	@Operation(operationId = "listRestockAlerts", summary = "Mis avisos de vuelta de stock (US4)",
-			description = "Del más reciente al más antiguo (empate por id descendente), con título, portada y disponibilidad actuales del producto, también despublicado.")
+			description = "Lista, paginados y del más reciente al más antiguo (empate por id descendente), los avisos de vuelta de stock del cliente autenticado (rol CUSTOMER), leídos y sin leer. Cada aviso trae el título, la portada y la disponibilidad actuales del producto, aunque haya sido despublicado, y el indicador `read`. No modifica datos.")
 	@ApiResponse(responseCode = "200", description = "Página de avisos.")
 	@ApiResponse(responseCode = "400", description = "Paginación inválida",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -55,7 +55,8 @@ public class RestockAlertController {
 	}
 
 	@GetMapping("/unread-count")
-	@Operation(operationId = "countUnreadRestockAlerts", summary = "Recuento de mis avisos sin leer (US4)")
+	@Operation(operationId = "countUnreadRestockAlerts", summary = "Recuento de mis avisos sin leer (US4)",
+			description = "Devuelve cuántos avisos de vuelta de stock del cliente autenticado (rol CUSTOMER) siguen sin leer; es 0 si no tiene ninguno. Pensado para mostrar un indicador numérico sin descargar la lista. No modifica datos.")
 	@ApiResponse(responseCode = "200", description = "Recuento.")
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -68,7 +69,7 @@ public class RestockAlertController {
 	@PutMapping("/read-status")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(operationId = "markAllRestockAlertsRead", summary = "Marcar todos mis avisos como leídos (US4)",
-			description = "Sin avisos sin leer, éxito sin cambios.")
+			description = "Marca como leídos todos los avisos del cliente autenticado (rol CUSTOMER) en una sola operación; el cuerpo debe ser `{\"read\": true}`, porque marcar como no leído no está permitido. Es idempotente: si no hay avisos sin leer, responde 204 sin cambios. No afecta a los avisos de otros clientes.")
 	@ApiResponse(responseCode = "204", description = "Ningún aviso propio queda sin leer.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo inválido: read debe ser true",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -83,7 +84,7 @@ public class RestockAlertController {
 	@PutMapping("/{alertId}/read-status")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(operationId = "markRestockAlertRead", summary = "Marcar un aviso propio como leído (US4)",
-			description = "Ya leído: éxito sin cambios. Ajeno o inexistente: 404 sin distinguirlos.")
+			description = "Marca como leído un aviso del cliente autenticado (rol CUSTOMER); el cuerpo debe ser `{\"read\": true}`, porque marcar como no leído no está permitido. Es idempotente: si el aviso ya estaba leído, responde 204 sin cambios. Si el aviso no existe o es de otro cliente, responde 404 sin distinguir ambos casos.")
 	@ApiResponse(responseCode = "204", description = "El aviso está leído.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo o alertId inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

@@ -29,7 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
 /** Perfil propio del usuario autenticado; la identidad sale solo del {@code sub} del token. */
 @RestController
 @RequestMapping("/api/v1/users/me")
-@Tag(name = "Profile", description = "Datos personales, direcciones y contraseña del usuario")
+@Tag(
+    name = "Profile",
+    description =
+        "Perfil propio del usuario autenticado: consulta y edición parcial de sus datos"
+            + " personales y cambio de contraseña. Las usan los roles `CUSTOMER` y `ADMIN`; la"
+            + " cuenta siempre se identifica por el token de acceso, nunca por un identificador"
+            + " en la ruta.")
 @SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
 @SecurityRequirement(name = "bearerAuth", scopes = "ADMIN")
 public class ProfileController {
@@ -50,6 +56,10 @@ public class ProfileController {
   @Operation(
       operationId = "getMyProfile",
       summary = "Consultar el perfil propio",
+      description =
+          "Devuelve los datos personales de la cuenta autenticada: id, correo, nombre, teléfono"
+              + " (`null` si no tiene) y rol. La usan los roles `CUSTOMER` y `ADMIN`. Solo lectura;"
+              + " nunca incluye la contraseña ni otros datos sensibles.",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -79,8 +89,10 @@ public class ProfileController {
       operationId = "updateMyProfile",
       summary = "Actualizar datos personales (parcial)",
       description =
-          "Campo ausente o null se conserva. `phone` vacío elimina el teléfono. Enviar `email`,"
-              + " `role` o `enabled` con cualquier valor no nulo produce 400 sin aplicar cambios.",
+          "Actualiza el nombre y el teléfono de la cuenta autenticada (roles `CUSTOMER` y"
+              + " `ADMIN`). Campo ausente o null se conserva. `phone` vacío elimina el teléfono."
+              + " Enviar `email`, `role` o `enabled` con cualquier valor no nulo produce 400 sin"
+              + " aplicar cambios. Devuelve el perfil resultante.",
       requestBody =
           @io.swagger.v3.oas.annotations.parameters.RequestBody(
               required = true,
@@ -126,8 +138,11 @@ public class ProfileController {
   @Operation(
       summary = "Cambiar la contraseña",
       description =
-          "Revoca todas las sesiones de renovación del usuario, incluida la actual. El token de"
-              + " acceso vigente sigue siendo válido hasta expirar (máx. 15 min).",
+          "Cambia la contraseña de la cuenta autenticada (roles `CUSTOMER` y `ADMIN`); exige la"
+              + " contraseña actual y que la nueva sea distinta. Revoca todas las sesiones de"
+              + " renovación del usuario, incluida la actual, por lo que habrá que volver a iniciar"
+              + " sesión. El token de acceso vigente sigue siendo válido hasta expirar (máx. 15"
+              + " min). Una contraseña actual incorrecta suma al contador de bloqueo de la cuenta.",
       requestBody =
           @io.swagger.v3.oas.annotations.parameters.RequestBody(
               required = true,

@@ -1,0 +1,224 @@
+{
+  "listGenres": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "primera-pagina": {
+          "summary": "3 elementos por página",
+          "value": 3
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "primera-pagina": {
+          "summary": "Primeros 3 géneros por orden alfabético, con el total de la lista",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000000005",
+                "name": "Aventura"
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000006",
+                "name": "Ciencia ficción"
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000002",
+                "name": "Clásico"
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 17,
+              "totalPages": 6
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-fuera-de-rango": {
+          "summary": "El tamaño de página supera el máximo de 100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/genres",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser menor o igual que 100"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listPublishers": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "primera-pagina": {
+          "summary": "3 elementos por página",
+          "value": 3
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "primera-pagina": {
+          "summary": "Primeros 3 editoriales por orden alfabético, con el total de la lista",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0001-4000-8000-000000000003",
+                "name": "Dark Horse Comics"
+              },
+              {
+                "id": "5eed0000-0001-4000-8000-000000000005",
+                "name": "DC Comics"
+              },
+              {
+                "id": "5eed0000-0001-4000-8000-000000000011",
+                "name": "Dover Publications"
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 12,
+              "totalPages": 4
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-fuera-de-rango": {
+          "summary": "El tamaño de página supera el máximo de 100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/publishers",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser menor o igual que 100"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listAuthors": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        },
+        "segunda-pagina": {
+          "summary": "Página 1 (se numera desde 0)",
+          "value": 1
+        }
+      },
+      "size": {
+        "primera-pagina": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "segunda-pagina": {
+          "summary": "3 elementos por página",
+          "value": 3
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "primera-pagina": {
+          "summary": "Primeros 3 autores por orden alfabético, con el total de la lista",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000005",
+                "name": "Alan Moore"
+              },
+              {
+                "id": "5eed0000-0002-4000-8000-000000000041",
+                "name": "Albert Uderzo"
+              },
+              {
+                "id": "5eed0000-0002-4000-8000-000000000019",
+                "name": "Aldous Huxley"
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 40,
+              "totalPages": 14
+            }
+          }
+        },
+        "segunda-pagina": {
+          "summary": "Siguientes 3 autores por orden alfabético",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000015",
+                "name": "Ana Frank"
+              },
+              {
+                "id": "5eed0000-0002-4000-8000-000000000009",
+                "name": "Antoine de Saint-Exupéry"
+              },
+              {
+                "id": "5eed0000-0002-4000-8000-000000000017",
+                "name": "Bram Stoker"
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 1,
+              "totalElements": 40,
+              "totalPages": 14
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-fuera-de-rango": {
+          "summary": "El tamaño de página supera el máximo de 100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/authors",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser menor o igual que 100"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

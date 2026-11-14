@@ -1,0 +1,52 @@
+API REST de Mangateca: catálogo de manga, cómics y libros, cuenta de cliente, carrito, órdenes con pago simulado, reseñas y lista de deseos. Todas las rutas cuelgan de `/api/v1`, hablan JSON (`application/json`) y devuelven los errores como Problem Details (`application/problem+json`).
+
+Este documento describe solo lo que usa un cliente: las operaciones anónimas y las de un cliente autenticado. Cada operación indica su descripción, su rol, ejemplos de petición y de respuesta, y los errores que puede devolver. Más abajo hay cinco recorridos completos, paso a paso, con las mismas peticiones y respuestas de los ejemplos.
+
+## Autenticación
+
+1. **Registro**: `POST /api/v1/auth/register` crea una cuenta con el rol `CUSTOMER`. No inicia sesión.
+2. **Inicio de sesión**: `POST /api/v1/auth/login` con `email` y `password` devuelve un token de acceso (`access_token`, `token_type: "Bearer"`, `expires_in` en segundos).
+3. **Uso del token**: envíelo en cada petición que lo requiera con la cabecera `Authorization: Bearer <token-de-acceso>`.
+4. **Duración**: el token de acceso dura **15 minutos** (`expires_in: 900`). Un token vencido, ausente o inválido responde `401`.
+5. **Renovación**: el inicio de sesión también entrega un token de renovación, **solo** en la cookie `refresh_token` (`HttpOnly`, `Secure`, `SameSite=Strict`, válida 7 días y limitada a `/api/v1/auth`). `POST /api/v1/auth/refresh` la lee, devuelve un token de acceso nuevo y rota la cookie. Reutilizar una cookie ya rotada revoca toda la sesión.
+6. **Cierre de sesión**: `POST /api/v1/auth/logout` revoca la sesión y borra la cookie. Es idempotente: responde `204` aunque no haya sesión.
+
+Los marcadores `<token-de-acceso>` y `<token-de-renovación>` de los ejemplos nunca son tokens válidos: use los que devuelve el inicio de sesión.
+
+## Roles
+
+Hay dos roles: `CUSTOMER` (cliente) y `ADMIN` (administración). Cada operación declara en su requisito de seguridad (`bearerAuth`) el rol o los roles que la usan; las operaciones sin requisito de seguridad son anónimas y no necesitan token. Una cuenta sin el rol de la operación recibe `403`. Las operaciones de administración no forman parte de este documento.
+
+## Paginación
+
+Los listados aceptan `page` (desde 0) y `size` (entre 1 y 100; 20 por defecto) y responden `{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }`. Un valor fuera de rango responde `400`.
+
+## Errores
+
+Todo error es un Problem Details (`application/problem+json`) con `type`, `title`, `status`, `detail` e `instance`:
+
+- Un `type` `urn:mangateca:problem:<tipo>` identifica un error de negocio estable (por ejemplo `email-already-in-use`): úselo para decidir qué hacer; el `detail` es solo para personas.
+- `type: "about:blank"` es un error genérico del protocolo (`400`, `401`, `403`, `404`, `429`…); la causa está en `status`.
+- Un `400` de validación trae además `errors`, con un elemento `{ "field", "message" }` por campo inválido.
+- Un `401` lleva la cabecera `WWW-Authenticate: Bearer`.
+
+## Límites de peticiones
+
+Cada cliente tiene un límite por ventana deslizante de 60 segundos: **10 peticiones por minuto** en las rutas de autenticación (`/api/v1/auth/**`) y **120 por minuto** en el resto. Al superarlo, la API responde `429` y la cabecera `Retry-After` indica cuántos segundos esperar. Cambiar de contraseña con una cuenta bloqueada temporalmente también responde `429`.
+
+## Trazabilidad
+
+Cada respuesta lleva la cabecera `X-Request-Id`. Puede enviar la suya en la petición (de 1 a 64 caracteres: letras, números, `.`, `_` y `-`); si falta o no es válida, la API genera una. Cítela al pedir soporte.
+
+## CORS
+
+Un navegador solo puede llamar a la API desde los orígenes autorizados por el servicio. Se aceptan `GET`, `POST`, `PUT`, `PATCH` y `DELETE` con las cabeceras `Authorization`, `Content-Type` y `X-Request-Id`, y la API expone `Location`, `Retry-After` y `X-Request-Id`. Para que el navegador envíe y reciba la cookie de renovación, haga las peticiones con `credentials: "include"` (`fetch`) o `withCredentials: true` (XHR).
+
+## Datos de demostración
+
+Los ejemplos de esta documentación usan los **datos semilla** del entorno local, que se carga con el perfil de desarrollo: son datos ficticios y estables, y cada ejemplo se verifica contra ellos.
+
+- Cuentas de cliente: `cliente@mangateca.com` (cliente principal, con carrito, direcciones y 22 órdenes), `lectora@example.com`, `otaku@example.com`, `comiquero@example.com` y `cliente01@example.com` a `cliente15@example.com`. Todas usan la contraseña `Mangateca2026!`. Esa contraseña solo abre cuentas de la base local de demostración.
+- Identificadores: los registros de la semilla tienen la forma `5eed0000-EEEE-4000-8000-NNNNNNNNNNNN` (`EEEE` identifica el tipo de registro). Los registros que crea un ejemplo (una dirección, una orden, una reseña) usan el prefijo reservado `ea000000-` para distinguirlos: en su entorno la API genera identificadores distintos.
+- Pago simulado: no hay tarjetas. `POST /api/v1/orders/{orderId}/payments` acepta cualquier `paymentToken` como aprobado, salvo `tok_declined`, que la pasarela rechaza siempre. Los ejemplos usan `tok_demo_aprobado` para un pago aprobado.
+- Registro de cuentas nuevas: use un correo que usted controle. Los ejemplos usan correos que terminan en `.example`, un dominio reservado que nunca existe.
