@@ -60,8 +60,8 @@
   },
   {
     "id": "carrito-y-compra",
-    "title": "Del carrito a una orden pagada",
-    "description": "Con la cuenta de cliente de la semilla: revise el carrito, añada y ajuste un producto, cree la orden, págela con el pago simulado y consúltela.",
+    "title": "Del carrito al inicio del pago asíncrono",
+    "description": "Con la cuenta de cliente de la semilla: revise el carrito, añada y ajuste un producto, cree la orden, inicie el pago asíncrono con Idempotency-Key (`202` y un intento `PENDING`) y consúltela.",
     "steps": [
       {
         "operationId": "login",
@@ -108,12 +108,12 @@
       {
         "operationId": "payOrder",
         "example": "pago-aprobado",
-        "status": 200,
+        "status": 202,
         "as": "accessToken"
       },
       {
         "operationId": "getMyOrder",
-        "example": "orden-pagada",
+        "example": "orden-pago-pendiente",
         "status": 200,
         "as": "accessToken"
       }
