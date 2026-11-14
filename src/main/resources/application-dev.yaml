@@ -8,6 +8,12 @@ mangateca:
     enabled: true
   cors:
     allowed-origins: http://localhost:5173
+  observability:
+    metrics:
+      password: mangateca-local
+  rate-limit:
+    auth-requests-per-minute: 60
+    general-requests-per-minute: 600
   identity:
     jwt:
       issuer: http://localhost:8080
