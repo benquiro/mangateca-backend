@@ -114,7 +114,7 @@ class AdminOrderRefundIT {
 		UUID cart = this.carts.cart(customer);
 		this.carts.line(cart, productP, 2, 1);
 		this.carts.line(cart, productQ, 1, 2);
-		EntityExchangeResult<String> placed = this.client.place(3000, validAddress(), customerToken);
+		EntityExchangeResult<String> placed = this.client.place(6990, validAddress(), customerToken);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
 		assertThat(this.client.pay(orderId, "tok_visa", customerToken).getStatus().value()).isEqualTo(202);
 		assertThat(this.webhooks.postSigned("pay-ref-1", "req-refund-1").getStatus().value()).isEqualTo(200);

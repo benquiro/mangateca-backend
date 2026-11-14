@@ -2,8 +2,11 @@ package com.mangateca.api.order.web;
 
 import com.mangateca.api.order.application.AdminOrderService;
 import com.mangateca.api.order.application.AdminStatusChangeCommand;
+import com.mangateca.api.order.application.ShipmentData;
 import com.mangateca.api.order.domain.AdminActor;
+import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.OrderStatus;
+import com.mangateca.api.order.domain.TrackingNumber;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -89,11 +93,19 @@ public class AdminOrderController {
 			@Valid @RequestBody AdminOrderStatusRequest request) {
 		AdminActor by = new AdminActor(TokenClaims.subject(jwt), TokenClaims.email(jwt));
 		OrderStatus target = OrderStatus.valueOf(Objects.requireNonNull(request.status()));
-		AdminStatusChangeCommand command = target == OrderStatus.CANCELLED
-				? new AdminStatusChangeCommand.Cancel(orderId,
-						OrderStatus.valueOf(Objects.requireNonNull(request.expectedStatus())),
-						Objects.requireNonNull(request.note()), by)
-				: new AdminStatusChangeCommand.Advance(orderId, target, request.note(), by);
+		AdminStatusChangeCommand command;
+		if (target == OrderStatus.CANCELLED) {
+			command = new AdminStatusChangeCommand.Cancel(orderId,
+					OrderStatus.valueOf(Objects.requireNonNull(request.expectedStatus())),
+					Objects.requireNonNull(request.note()), by);
+		}
+		else {
+			@Nullable ShipmentData shipment = target == OrderStatus.SHIPPED
+					? new ShipmentData(Carrier.valueOf(Objects.requireNonNull(request.carrier())),
+							new TrackingNumber(Objects.requireNonNull(request.trackingNumber())))
+					: null;
+			command = new AdminStatusChangeCommand.Advance(orderId, target, request.note(), shipment, by);
+		}
 		return mapper.toAdminResponse(adminOrderService.changeStatus(command));
 	}
 

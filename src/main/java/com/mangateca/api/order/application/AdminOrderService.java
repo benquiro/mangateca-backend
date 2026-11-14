@@ -1,6 +1,7 @@
 package com.mangateca.api.order.application;
 
 import com.mangateca.api.inventory.InventoryReservations;
+import com.mangateca.api.order.OrderShipmentRecorded;
 import com.mangateca.api.order.OrderStatusChangedByAdmin;
 import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.Order;
@@ -9,9 +10,11 @@ import com.mangateca.api.order.domain.OrderSpecifications;
 import com.mangateca.api.order.domain.OrderStatus;
 import com.mangateca.api.order.domain.OrderTransitionException;
 import com.mangateca.api.order.domain.PaymentAttempt;
+import com.mangateca.api.order.domain.Shipment;
 import com.mangateca.api.order.domain.StatusNote;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -142,9 +145,13 @@ public class AdminOrderService {
 		Instant now = clock.instant();
 		@Nullable StatusNote note = command.note() == null ? null : new StatusNote(command.note());
 		OrderStatus previous = order.getStatus();
+		@Nullable ShipmentData shipmentData = command.shipment();
 		try {
 			switch (command.target()) {
-				case SHIPPED -> order.ship(command.by(), note, now);
+				case SHIPPED -> {
+					ShipmentData data = Objects.requireNonNull(shipmentData);
+					order.ship(command.by(), Shipment.of(data.carrier(), data.trackingNumber(), now), note, now);
+				}
 				case DELIVERED -> order.deliver(command.by(), note, now);
 				default -> throw new IllegalArgumentException("Estado destino no admitido: " + command.target());
 			}
@@ -154,6 +161,11 @@ public class AdminOrderService {
 		}
 		events.publishEvent(new OrderStatusChangedByAdmin(order.getId(), previous.name(), order.getStatus().name(),
 				note == null ? null : note.value(), null, command.by().id(), command.by().email(), now));
+		if (command.target() == OrderStatus.SHIPPED) {
+			ShipmentData data = Objects.requireNonNull(shipmentData);
+			events.publishEvent(new OrderShipmentRecorded(order.getId(), null, data.auditValue(), command.by().id(),
+					command.by().email(), now));
+		}
 		return OrderDetail.of(order);
 	}
 

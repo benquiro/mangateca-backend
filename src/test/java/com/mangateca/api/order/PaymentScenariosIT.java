@@ -190,7 +190,8 @@ class PaymentScenariosIT {
 			.param("id", productId)
 			.query(Long.class)
 			.single();
-		EntityExchangeResult<String> placed = this.orders.place(unitPrice * quantity, validAddress(), this.token);
+		EntityExchangeResult<String> placed = this.orders.place(unitPrice * quantity + 3990L, validAddress(),
+				this.token);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		return UUID.fromString(json(placed).path("id").asString());
 	}

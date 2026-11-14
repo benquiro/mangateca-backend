@@ -157,7 +157,7 @@ class BusinessMetricsIT {
 		double placedBefore = count("mangateca.orders.placed");
 		double approved = count("mangateca.payments", "outcome", "approved");
 
-		EntityExchangeResult<String> placed = this.client.place(2000, OrderClient.validAddress(), this.token);
+		EntityExchangeResult<String> placed = this.client.place(5990, OrderClient.validAddress(), this.token);
 		UUID orderId = UUID.fromString(OrderClient.json(placed).path("id").asString());
 		EntityExchangeResult<String> paid = this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.token);
 

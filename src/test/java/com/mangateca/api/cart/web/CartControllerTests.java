@@ -40,7 +40,9 @@ import com.mangateca.api.cart.application.CartLineQuantityException;
 import com.mangateca.api.cart.application.CartNotFoundException;
 import com.mangateca.api.cart.application.CartQueryService;
 import com.mangateca.api.cart.application.CartService;
+import com.mangateca.api.cart.ShippingPolicy;
 import com.mangateca.api.cart.application.CartSummary;
+import com.mangateca.api.cart.config.ShippingProperties;
 import com.mangateca.api.cart.application.ProductOutOfStockException;
 import com.mangateca.api.cart.domain.CartLineStatus;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
@@ -128,7 +130,7 @@ class CartControllerTests {
 	void shouldOmitPriceForUnavailableLine() {
 		CartLine unavailable = new CartLine(PRODUCT_ID, "Berserk Vol. 3", "https://cdn.example.com/b.jpg", null, 1,
 				null, CartLineStatus.UNAVAILABLE);
-		given(this.cartService.add(eq(CUSTOMER_ID), any())).willReturn(CartSummary.of(List.of(unavailable)));
+		given(this.cartService.add(eq(CUSTOMER_ID), any())).willReturn(CartSummary.of(List.of(unavailable), POLICY));
 
 		MvcTestResult result = send(post(ITEMS_URI), "{\"productId\":\"" + PRODUCT_ID + "\",\"quantity\":1}");
 
@@ -262,18 +264,24 @@ class CartControllerTests {
 	@Test
 	@DisplayName("VI.4 / FR-014: vaciar responde 200 con el carrito vacío")
 	void shouldClearCart() {
-		given(this.cartService.clear(CUSTOMER_ID)).willReturn(CartSummary.EMPTY);
+		given(this.cartService.clear(CUSTOMER_ID)).willReturn(CartSummary.of(List.of(), POLICY));
 
 		MvcTestResult result = this.mvc.delete().uri(ITEMS_URI).with(customer()).exchange();
 
 		assertThat(result).hasStatus(200);
 		JsonNode cart = json(result);
 		assertThat(cart.path("items")).isEmpty();
+		assertThat(cart.path("productsSubtotal").asLong()).isZero();
+		assertThat(cart.path("shippingCost").asLong()).isZero();
 		assertThat(cart.path("total").asLong()).isZero();
+		assertThat(cart.path("missingForFreeShipping").asLong()).isEqualTo(50_000L);
 		assertThat(cart.path("totalQuantity").asInt()).isZero();
 	}
 
 	// --- helpers ---
+
+	private static final ShippingPolicy POLICY = new ShippingPolicy(
+			new ShippingProperties(new BigDecimal("3990"), new BigDecimal("50000")));
 
 	private MockMvcTester.MockMvcRequestBuilder post(String uri) {
 		return this.mvc.post().uri(uri);
@@ -288,11 +296,11 @@ class CartControllerTests {
 			.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
 	}
 
-	/** P1 1050 × 2 disponible: subtotal 2100, total 2100, 2 unidades. */
+	/** P1 1050 × 2 disponible: subtotal 2100, envío 3990, total 6090, 2 unidades. */
 	private static CartSummary summary() {
 		CartLine line = new CartLine(PRODUCT_ID, "One Piece Vol. 1", "https://cdn.example.com/op-1.jpg",
 				new BigDecimal("1050"), 2, new BigDecimal("2100"), CartLineStatus.AVAILABLE);
-		return CartSummary.of(List.of(line));
+		return CartSummary.of(List.of(line), POLICY);
 	}
 
 	private static void assertCart(JsonNode json) {
@@ -304,7 +312,10 @@ class CartControllerTests {
 		assertThat(item.path("quantity").asInt()).isEqualTo(2);
 		assertThat(item.path("subtotal").asLong()).isEqualTo(2100);
 		assertThat(item.path("status").asString()).isEqualTo("AVAILABLE");
-		assertThat(json.path("total").asLong()).isEqualTo(2100);
+		assertThat(json.path("productsSubtotal").asLong()).isEqualTo(2100);
+		assertThat(json.path("shippingCost").asLong()).isEqualTo(3990);
+		assertThat(json.path("total").asLong()).isEqualTo(6090);
+		assertThat(json.path("missingForFreeShipping").asLong()).isEqualTo(47900);
 		assertThat(json.path("totalQuantity").asInt()).isEqualTo(2);
 	}
 

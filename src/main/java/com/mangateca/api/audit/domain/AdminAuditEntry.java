@@ -137,8 +137,11 @@ public class AdminAuditEntry implements Persistable<UUID> {
     if (current.equals(previous)) {
       throw new IllegalArgumentException("el valor anterior y el nuevo no pueden ser iguales");
     }
-    if (previous == null && type != AuditChangeType.PRODUCT_PRICE) {
-      throw new IllegalArgumentException("solo un precio inicial puede no tener valor anterior");
+    if (previous == null
+        && type != AuditChangeType.PRODUCT_PRICE
+        && type != AuditChangeType.ORDER_SHIPMENT) {
+      throw new IllegalArgumentException(
+          "solo un precio inicial o el primer despacho pueden no tener valor anterior");
     }
     validateContext(type, context);
     return new AdminAuditEntry(type, actor, resourceId, previous, current, context, occurredAt);

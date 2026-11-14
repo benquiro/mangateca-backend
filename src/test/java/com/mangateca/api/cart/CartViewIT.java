@@ -104,7 +104,9 @@ class CartViewIT {
 		assertThat(line1.path("subtotal").asLong()).isEqualTo(2100);
 		assertThat(line1.path("status").asString()).isEqualTo("AVAILABLE");
 		assertThat(item(cart, p2).path("subtotal").asLong()).isEqualTo(900);
-		assertThat(cart.path("total").asLong()).isEqualTo(3000);
+		assertThat(cart.path("productsSubtotal").asLong()).isEqualTo(3000);
+		assertThat(cart.path("shippingCost").asLong()).isEqualTo(3990);
+		assertThat(cart.path("total").asLong()).isEqualTo(6990);
 		assertThat(cart.path("totalQuantity").asInt()).isEqualTo(5);
 		assertNoStockRevealed(cart);
 	}
@@ -163,7 +165,9 @@ class CartViewIT {
 		JsonNode line = item(cart, other);
 		assertThat(line.path("status").asString()).isEqualTo(status);
 		assertThat(line.path("quantity").asInt()).isEqualTo(2);
-		assertThat(cart.path("total").asLong()).isEqualTo(500);
+		assertThat(cart.path("productsSubtotal").asLong()).isEqualTo(500);
+		assertThat(cart.path("shippingCost").asLong()).isEqualTo(3990);
+		assertThat(cart.path("total").asLong()).isEqualTo(4490);
 		assertThat(cart.path("totalQuantity").asInt()).isEqualTo(1);
 		assertNoStockRevealed(cart);
 	}
@@ -198,7 +202,9 @@ class CartViewIT {
 		JsonNode cart = json(this.client.get(this.token));
 
 		assertThat(item(cart, product).path("status").asString()).isEqualTo("AVAILABLE");
-		assertThat(cart.path("total").asLong()).isEqualTo(1400);
+		assertThat(cart.path("productsSubtotal").asLong()).isEqualTo(1400);
+		assertThat(cart.path("shippingCost").asLong()).isEqualTo(3990);
+		assertThat(cart.path("total").asLong()).isEqualTo(5390);
 		assertThat(cart.path("totalQuantity").asInt()).isEqualTo(2);
 	}
 
@@ -208,7 +214,8 @@ class CartViewIT {
 			assertThat(line.propertyNames()).isSubsetOf("productId", "title", "coverUrl", "unitPrice", "quantity",
 					"subtotal", "status");
 		}
-		assertThat(cart.propertyNames()).containsExactlyInAnyOrder("items", "total", "totalQuantity");
+		assertThat(cart.propertyNames()).containsExactlyInAnyOrder("items", "productsSubtotal", "shippingCost", "total",
+				"missingForFreeShipping", "totalQuantity");
 	}
 
 	private UUID published(String title, long price, int stock) {

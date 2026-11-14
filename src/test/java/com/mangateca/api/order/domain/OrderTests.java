@@ -34,11 +34,13 @@ class OrderTests {
 	private static final ShippingAddress ADDRESS = new ShippingAddress("Ana", "Calle 1", null, "Providencia",
 			"Metropolitana", "+56911111111");
 
+	private static final Shipment SHIPMENT = Shipment.of(Carrier.CHILEXPRESS, new TrackingNumber("99123456789"), NOW);
+
 	private static Order placed() {
 		return Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
 				List.of(OrderLine.of(P1, "Uno", BigDecimal.valueOf(1050), 2),
 						OrderLine.of(P2, "Dos", BigDecimal.valueOf(300), 3)),
-				NOW);
+				BigDecimal.ZERO, NOW);
 	}
 
 	private static Order inStatus(OrderStatus status) {
@@ -49,11 +51,11 @@ class OrderTests {
 			case PAID -> order.markPaid(NOW);
 			case SHIPPED -> {
 				order.markPaid(NOW);
-				order.ship(ACTOR, null, NOW);
+				order.ship(ACTOR, SHIPMENT, null, NOW);
 			}
 			case DELIVERED -> {
 				order.markPaid(NOW);
-				order.ship(ACTOR, null, NOW);
+				order.ship(ACTOR, SHIPMENT, null, NOW);
 				order.deliver(ACTOR, null, NOW);
 			}
 			case CANCELLED -> order.cancel(CancellationReason.CUSTOMER, NOW);
@@ -85,7 +87,7 @@ class OrderTests {
 			Order order = Order.place(id, customer, "c@example.com", ADDRESS,
 					List.of(OrderLine.of(P1, "Uno", BigDecimal.valueOf(1050), 2),
 							OrderLine.of(P2, "Dos", BigDecimal.valueOf(300), 3)),
-					NOW);
+					BigDecimal.ZERO, NOW);
 
 			assertThat(order.getId()).isEqualTo(id);
 			assertThat(order.getCustomerId()).isEqualTo(customer);
@@ -114,11 +116,12 @@ class OrderTests {
 		@DisplayName("data-model §1: sin líneas o con un producto repetido se rechaza")
 		void shouldRejectEmptyOrDuplicatedLines() {
 			assertThatThrownBy(
-					() -> Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS, List.of(), NOW))
+					() -> Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS, List.of(),
+							BigDecimal.ZERO, NOW))
 				.isInstanceOf(IllegalArgumentException.class);
 			assertThatThrownBy(() -> Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
 					List.of(OrderLine.of(P1, "Uno", BigDecimal.ONE, 1), OrderLine.of(P1, "Uno", BigDecimal.ONE, 2)),
-					NOW))
+					BigDecimal.ZERO, NOW))
 				.isInstanceOf(IllegalArgumentException.class);
 		}
 
@@ -164,7 +167,7 @@ class OrderTests {
 			Order order = placed();
 
 			order.markPaid(NOW.plusSeconds(1));
-			order.ship(ACTOR, null, NOW.plusSeconds(2));
+			order.ship(ACTOR, SHIPMENT, null, NOW.plusSeconds(2));
 			order.deliver(ACTOR, null, NOW.plusSeconds(3));
 
 			assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
@@ -217,7 +220,7 @@ class OrderTests {
 			int history = order.getStatusHistory().size();
 			Consumer<Order> transition = switch (to) {
 				case PAID -> o -> o.markPaid(LATER);
-				case SHIPPED -> o -> o.ship(ACTOR, null, LATER);
+				case SHIPPED -> o -> o.ship(ACTOR, SHIPMENT, null, LATER);
 				case DELIVERED -> o -> o.deliver(ACTOR, null, LATER);
 				case CANCELLED -> o -> o.cancel(CancellationReason.CUSTOMER, LATER);
 				case PENDING_PAYMENT -> throw new IllegalStateException();
@@ -311,7 +314,7 @@ class OrderTests {
 			Order order = paidWithAttempt();
 			AdminActor other = new AdminActor(UUID.randomUUID(), "y-admin@example.com");
 
-			order.ship(ACTOR, new StatusNote("  Despachado por Chilexpress 123 "), LATER);
+			order.ship(ACTOR, SHIPMENT, new StatusNote("  Despachado por Chilexpress 123 "), LATER);
 			order.deliver(other, null, LATER.plusSeconds(1));
 
 			List<OrderStatusChange> history = order.getStatusHistory();

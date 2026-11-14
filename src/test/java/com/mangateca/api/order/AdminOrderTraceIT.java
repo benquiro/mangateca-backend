@@ -197,7 +197,7 @@ class AdminOrderTraceIT {
 	/** Orden 2 × P creada y pagada por HTTP como CUSTOMER. */
 	private UUID paidOrder() {
 		this.carts.line(this.carts.cart(this.customer), this.product, 2, 1);
-		EntityExchangeResult<String> placed = this.client.place(2000, validAddress(), this.customerToken);
+		EntityExchangeResult<String> placed = this.client.place(5990, validAddress(), this.customerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
 		this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.customerToken);
@@ -205,6 +205,9 @@ class AdminOrderTraceIT {
 	}
 
 	private EntityExchangeResult<String> advance(UUID orderId, String status, @Nullable String note, String token) {
+		if ("SHIPPED".equals(status)) {
+			return this.client.adminShip(orderId, "CHILEXPRESS", "CHX-123456", note, token);
+		}
 		String body = note == null ? "{\"status\":\"" + status + "\"}"
 				: "{\"status\":\"" + status + "\",\"note\":\"" + note + "\"}";
 		return this.client.adminUpdateStatus(orderId, body, token);

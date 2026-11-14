@@ -277,7 +277,7 @@ class PaymentWebhookIT {
 
 		this.notificationQueue.drain();
 		assertThat(this.webhooks.postSigned(expiredPaymentId, "req-late-expired").getStatus().value()).isEqualTo(200);
-		assertLateApprovalRefund(expiredOrder, expiredPaymentId, 3000L, "EXPIRED");
+		assertLateApprovalRefund(expiredOrder, expiredPaymentId, 6990L, "EXPIRED");
 
 		// 2) Cancelación del cliente
 		UUID customerCancelled = placedOrder(publishedProduct(1800, 5), 1);
@@ -285,7 +285,7 @@ class PaymentWebhookIT {
 		assertThat(this.orders.cancel(customerCancelled, this.token).getStatus().value()).isEqualTo(200);
 		assertThat(this.webhooks.deliverAll()).singleElement()
 			.satisfies(r -> assertThat(r.getStatus().value()).isEqualTo(200));
-		assertLateApprovalRefund(customerCancelled, customerPaymentId, 1800L, "CUSTOMER");
+		assertLateApprovalRefund(customerCancelled, customerPaymentId, 5790L, "CUSTOMER");
 
 		// 3) Cancelación de administrador mientras estaba PENDING_PAYMENT
 		UUID adminCancelled = placedOrder(publishedProduct(2200, 5), 1);
@@ -296,7 +296,7 @@ class PaymentWebhookIT {
 			.value()).isEqualTo(200);
 		assertThat(this.webhooks.deliverAll()).singleElement()
 			.satisfies(r -> assertThat(r.getStatus().value()).isEqualTo(200));
-		assertLateApprovalRefund(adminCancelled, adminPaymentId, 2200L, "ADMIN");
+		assertLateApprovalRefund(adminCancelled, adminPaymentId, 6190L, "ADMIN");
 	}
 
 	@Test
@@ -323,7 +323,7 @@ class PaymentWebhookIT {
 		assertThat(this.orderData.notifications(paymentId)).isEmpty();
 
 		assertThat(this.webhooks.deliver(notification).getStatus().value()).isEqualTo(200);
-		assertLateApprovalRefund(orderId, paymentId, 1500L, "CUSTOMER");
+		assertLateApprovalRefund(orderId, paymentId, 5490L, "CUSTOMER");
 	}
 
 	@Test
@@ -368,7 +368,7 @@ class PaymentWebhookIT {
 		}
 		else {
 			assertThat(stock(productId)).isEqualTo(3);
-			assertLateApprovalRefund(orderId, paymentId, 3000L, "EXPIRED");
+			assertLateApprovalRefund(orderId, paymentId, 6990L, "EXPIRED");
 		}
 	}
 
@@ -452,7 +452,8 @@ class PaymentWebhookIT {
 			.param("id", productId)
 			.query(Long.class)
 			.single();
-		EntityExchangeResult<String> placed = this.orders.place(unitPrice * quantity, validAddress(), this.token);
+		EntityExchangeResult<String> placed = this.orders.place(unitPrice * quantity + 3990L, validAddress(),
+				this.token);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		return UUID.fromString(json(placed).path("id").asString());
 	}

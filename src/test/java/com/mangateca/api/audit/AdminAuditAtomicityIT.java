@@ -170,13 +170,14 @@ class AdminAuditAtomicityIT {
 		UUID customer = UUID.randomUUID();
 		String customerToken = this.tokens.token(customer.toString(), List.of("CUSTOMER"), "c@example.com");
 		carts.line(carts.cart(customer), product, 1, 1);
-		UUID order = UUID.fromString(json(orderClient.place(1000, validAddress(), customerToken)).path("id")
+		UUID order = UUID.fromString(json(orderClient.place(4990, validAddress(), customerToken)).path("id")
 			.asString());
 		webhooks.payAndConfirm(orderClient, order, "tok_visa", customerToken);
 		int history = orders.statusChanges(order).size();
 		blockTheAuditTable();
 
-		EntityExchangeResult<String> result = orderClient.adminChangeStatus(order, "SHIPPED", this.adminToken);
+		EntityExchangeResult<String> result = orderClient.adminShip(order, "CHILEXPRESS", "CHX-123456",
+				this.adminToken);
 
 		assertServerErrorProblem(result);
 		unblock();
