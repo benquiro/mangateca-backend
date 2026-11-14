@@ -10,6 +10,6 @@ import org.jspecify.annotations.Nullable;
 @Schema(name = "PlaceOrderRequest")
 public record PlaceOrderRequest(
 		@NotNull @PositiveOrZero @Schema(requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", format = "int64",
-				description = "Total que el cliente vio en el carrito (CLP).") @Nullable Long expectedTotal,
+				description = "Total a pagar que el cliente vio en el carrito (productos + envío, CLP).") @Nullable Long expectedTotal,
 		@NotNull @Valid @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @Nullable ShippingAddressRequest shippingAddress) {
 }

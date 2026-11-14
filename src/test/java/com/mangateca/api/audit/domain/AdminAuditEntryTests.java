@@ -101,11 +101,28 @@ class AdminAuditEntryTests {
 
   @ParameterizedTest
   @CsvSource({"STOCK_ADJUSTMENT", "ORDER_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS"})
-  @DisplayName("Sin valor anterior solo se acepta en PRODUCT_PRICE")
-  void rejectsMissingPreviousValueOutsidePrice(AuditChangeType type) {
+  @DisplayName("Sin valor anterior solo se acepta en PRODUCT_PRICE y ORDER_SHIPMENT")
+  void rejectsMissingPreviousValueOutsidePriceAndFirstShipment(AuditChangeType type) {
     assertThatThrownBy(
             () -> AdminAuditEntry.record(type, ACTOR, RESOURCE, null, "X", AuditContext.NONE, AT))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  @DisplayName("ORDER_SHIPMENT acepta valor anterior nulo al despachar por primera vez")
+  void acceptsMissingPreviousValueOnFirstShipment() {
+    AdminAuditEntry entry =
+        AdminAuditEntry.record(
+            AuditChangeType.ORDER_SHIPMENT,
+            ACTOR,
+            RESOURCE,
+            null,
+            "CHILEXPRESS 99123456789",
+            AuditContext.NONE,
+            AT);
+
+    assertThat(entry.getPreviousValue()).isNull();
+    assertThat(entry.getNewValue()).isEqualTo("CHILEXPRESS 99123456789");
   }
 
   @Test

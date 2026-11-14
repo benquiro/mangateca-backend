@@ -147,16 +147,21 @@ class AdminAuditActivityIT {
 	void orderAdvancesAreRecorded() {
 		UUID order = placedOrder(true);
 
-		assertThat(this.orderClient.adminUpdateStatus(order, "{\"status\":\"SHIPPED\",\"note\":\"Retira Starken\"}",
-				this.adminToken).getStatus().value()).isEqualTo(200);
+		assertThat(this.orderClient.adminShip(order, "STARKEN", "STK-001", "Retira Starken", this.adminToken)
+			.getStatus()
+			.value()).isEqualTo(200);
 		this.mutableClock.advance(Duration.ofSeconds(5));
 		assertThat(this.orderClient.adminChangeStatus(order, "DELIVERED", this.adminToken).getStatus().value())
 			.isEqualTo(200);
 
 		JsonNode entries = entriesOf("ORDER", order);
-		assertThat(entries.path("content")).hasSize(2);
+		assertThat(entries.path("content")).hasSize(3);
 		JsonNode delivered = entries.path("content").get(0);
-		JsonNode shipped = entries.path("content").get(1);
+		JsonNode shipped = entries.path("content").valueStream()
+			.filter(e -> "ORDER_STATUS".equals(e.path("changeType").asString())
+					&& "SHIPPED".equals(e.path("newValue").asString()))
+			.findFirst()
+			.orElseThrow();
 		assertThat(shipped.path("changeType").asString()).isEqualTo("ORDER_STATUS");
 		assertThat(shipped.path("resource").path("type").asString()).isEqualTo("ORDER");
 		assertThat(shipped.path("previousValue").asString()).isEqualTo("PAID");
@@ -230,7 +235,8 @@ class AdminAuditActivityIT {
 	void rejectedTransitionRecordsNothing() {
 		UUID order = placedOrder(false);
 
-		EntityExchangeResult<String> result = this.orderClient.adminChangeStatus(order, "SHIPPED", this.adminToken);
+		EntityExchangeResult<String> result = this.orderClient.adminShip(order, "CHILEXPRESS", "CHX-123456",
+				this.adminToken);
 
 		assertThat(result.getStatus().value()).isEqualTo(409);
 		assertThat(entriesOf("ORDER", order).path("content")).isEmpty();
@@ -277,7 +283,7 @@ class AdminAuditActivityIT {
 		UUID cart = this.carts.cart(customer);
 		this.carts.line(cart, this.productP, 2, 1);
 		this.carts.line(cart, this.productQ, 1, 2);
-		EntityExchangeResult<String> placed = this.orderClient.place(3000, validAddress(), customerToken);
+		EntityExchangeResult<String> placed = this.orderClient.place(6990, validAddress(), customerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
 		if (pay) {

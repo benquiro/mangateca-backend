@@ -14,6 +14,8 @@ public interface OrderMapper {
 	@Mapping(target = "id", source = "summary.id")
 	@Mapping(target = "createdAt", source = "summary.createdAt")
 	@Mapping(target = "status", source = "summary.status")
+	@Mapping(target = "productsSubtotal", source = "summary.productsSubtotal")
+	@Mapping(target = "shippingCost", source = "summary.shippingCost")
 	@Mapping(target = "total", source = "summary.total")
 	@Mapping(target = "totalQuantity", source = "summary.totalQuantity")
 	OrderDetailResponse toResponse(OrderDetail detail);
@@ -23,6 +25,8 @@ public interface OrderMapper {
 	@Mapping(target = "id", source = "summary.id")
 	@Mapping(target = "createdAt", source = "summary.createdAt")
 	@Mapping(target = "status", source = "summary.status")
+	@Mapping(target = "productsSubtotal", source = "summary.productsSubtotal")
+	@Mapping(target = "shippingCost", source = "summary.shippingCost")
 	@Mapping(target = "total", source = "summary.total")
 	@Mapping(target = "totalQuantity", source = "summary.totalQuantity")
 	@Mapping(target = "customerId", source = "summary.customerId")
@@ -40,6 +44,8 @@ public interface OrderMapper {
 	AdminStatusChangeResponse toAdminResponse(OrderDetail.StatusChange change);
 
 	RefundResponse toResponse(OrderDetail.RefundView refund);
+
+	ShipmentResponse toResponse(OrderDetail.ShipmentView shipment);
 
 	PaymentAttemptResponse toResponse(OrderDetail.Attempt attempt);
 

@@ -91,6 +91,20 @@ public final class OrderClient {
 		return exchange(HttpMethod.PUT, ADMIN_ORDERS_URI + "/" + orderId + "/status", body, token);
 	}
 
+	/** Despacha la orden ({@code PAID -> SHIPPED}) con transportista y guía obligatorios. */
+	public EntityExchangeResult<String> adminShip(UUID orderId, String carrier, String trackingNumber,
+			@Nullable String token) {
+		return adminShip(orderId, carrier, trackingNumber, null, token);
+	}
+
+	/** Despacha la orden ({@code PAID -> SHIPPED}) con transportista, guía y nota opcional. */
+	public EntityExchangeResult<String> adminShip(UUID orderId, String carrier, String trackingNumber,
+			@Nullable String note, @Nullable String token) {
+		String noteJson = note == null ? "" : ",\"note\":\"" + note + "\"";
+		return adminUpdateStatus(orderId, "{\"status\":\"SHIPPED\",\"carrier\":\"" + carrier
+				+ "\",\"trackingNumber\":\"" + trackingNumber + "\"" + noteJson + "}", token);
+	}
+
 	/** Cancelación administrativa con {@code expectedStatus} y nota. */
 	public EntityExchangeResult<String> adminCancel(UUID orderId, String expectedStatus, String note,
 			@Nullable String token) {

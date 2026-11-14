@@ -144,7 +144,7 @@ class OrderHistoryIT {
 	@DisplayName("US3 escenario: Detalle de una orden pagada → líneas, dirección, historial e intentos sin el token")
 	void shouldShowOrderDetail() {
 		UUID product = published(1000, 5);
-		UUID orderId = placed(product, 2, 2000);
+		UUID orderId = placed(product, 2, 5990);
 		this.mutableClock.advance(Duration.ofMinutes(1));
 		this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.token);
 
@@ -154,7 +154,9 @@ class OrderHistoryIT {
 		JsonNode order = json(result);
 		assertThat(order.path("id").asString()).isEqualTo(orderId.toString());
 		assertThat(order.path("status").asString()).isEqualTo("PAID");
-		assertThat(order.path("total").asLong()).isEqualTo(2000);
+		assertThat(order.path("productsSubtotal").asLong()).isEqualTo(2000);
+		assertThat(order.path("shippingCost").asLong()).isEqualTo(3990);
+		assertThat(order.path("total").asLong()).isEqualTo(5990);
 		assertThat(order.has("paymentDeadline")).isTrue();
 		assertThat(order.path("shippingAddress").path("recipient").asString()).isEqualTo("Ana Pérez");
 		assertThat(order.path("shippingAddress").path("commune").asString()).isEqualTo("Providencia");
@@ -172,7 +174,7 @@ class OrderHistoryIT {
 		JsonNode attempt = order.path("paymentAttempts").get(0);
 		assertThat(order.path("paymentAttempts")).hasSize(1);
 		assertThat(attempt.path("result").asString()).isEqualTo("APPROVED");
-		assertThat(attempt.path("amount").asLong()).isEqualTo(2000);
+		assertThat(attempt.path("amount").asLong()).isEqualTo(5990);
 		assertThat(attempt.path("gatewayReference").asString()).startsWith("sim_");
 		assertThat(attempt.has("attemptedAt")).isTrue();
 		assertThat(attempt.has("paymentToken")).isFalse();
@@ -198,14 +200,14 @@ class OrderHistoryIT {
 	@DisplayName("US1 escenario: Los precios de la orden no cambian después de crearla")
 	void shouldKeepFrozenPricesAfterPriceChange() {
 		UUID product = published(1000, 5);
-		UUID orderId = placed(product, 2, 2000);
+		UUID orderId = placed(product, 2, 5990);
 		this.jdbc.sql("UPDATE products SET price = 1200 WHERE id = :id").param("id", product).update();
 
 		JsonNode order = json(this.client.get(orderId, this.token));
 
 		assertThat(order.path("lines").get(0).path("unitPrice").asLong()).isEqualTo(1000);
 		assertThat(order.path("lines").get(0).path("subtotal").asLong()).isEqualTo(2000);
-		assertThat(order.path("total").asLong()).isEqualTo(2000);
+		assertThat(order.path("total").asLong()).isEqualTo(5990);
 	}
 
 	@Test

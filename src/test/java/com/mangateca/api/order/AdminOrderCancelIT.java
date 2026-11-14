@@ -158,12 +158,12 @@ class AdminOrderCancelIT {
 
 		assertThat(result.getStatus().value()).isEqualTo(200);
 		JsonNode refund = json(result).path("refund");
-		assertThat(refund.path("amount").asLong()).isEqualTo(3000);
+		assertThat(refund.path("amount").asLong()).isEqualTo(6990);
 		assertThat(refund.path("paymentGatewayReference").asString()).isEqualTo(paymentReference);
 		assertThat(refund.path("gatewayReference").asString()).isNotBlank();
 		assertThat(refund.path("refundedAt").asString()).isNotBlank();
 		assertThat(this.orders.refunds(orderId)).singleElement().satisfies(row -> {
-			assertThat(((Number) row.get("amount")).longValue()).isEqualTo(3000);
+			assertThat(((Number) row.get("amount")).longValue()).isEqualTo(6990);
 			assertThat(row.get("gateway_reference")).isEqualTo(refund.path("gatewayReference").asString());
 		});
 		assertThat(stock(this.productP)).isEqualTo(7);
@@ -218,7 +218,7 @@ class AdminOrderCancelIT {
 		assertThat(order.path("cancellationReason").asString()).isEqualTo("ADMIN");
 		JsonNode history = order.path("statusHistory");
 		assertThat(history.get(history.size() - 1).path("note").asString()).isEqualTo(NOTE);
-		assertThat(order.path("refund").path("amount").asLong()).isEqualTo(3000);
+		assertThat(order.path("refund").path("amount").asLong()).isEqualTo(6990);
 		assertThat(order.path("refund").path("refundedAt").asString()).isNotBlank();
 		assertThat(result.getResponseBody()).doesNotContain("adminEmail").doesNotContain(ADMIN_EMAIL);
 	}
@@ -301,7 +301,7 @@ class AdminOrderCancelIT {
 		UUID cart = this.carts.cart(this.customer);
 		this.carts.line(cart, this.productP, 2, 1);
 		this.carts.line(cart, this.productQ, 1, 2);
-		EntityExchangeResult<String> placed = this.client.place(3000, validAddress(), this.customerToken);
+		EntityExchangeResult<String> placed = this.client.place(6990, validAddress(), this.customerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
 		if (status == OrderStatus.PAID) {

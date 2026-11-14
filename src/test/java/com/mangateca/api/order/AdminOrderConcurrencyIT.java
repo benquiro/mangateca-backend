@@ -182,7 +182,7 @@ class AdminOrderConcurrencyIT {
 
 		List<EntityExchangeResult<String>> results = concurrently(
 				() -> this.client.adminCancel(orderId, "PAID", NOTE, this.adminX),
-				() -> this.client.adminChangeStatus(orderId, "SHIPPED", this.adminY));
+				() -> this.client.adminShip(orderId, "CHILEXPRESS", "CHX-123456", this.adminY));
 
 		EntityExchangeResult<String> cancellation = results.get(0);
 		assertThat(statuses(results)).containsExactlyInAnyOrder(200, 409);
@@ -246,7 +246,7 @@ class AdminOrderConcurrencyIT {
 	/** Orden 2 × P creada por HTTP como CUSTOMER (stock de P: 7 → 5). */
 	private UUID placedOrder() {
 		this.carts.line(this.carts.cart(this.customer), this.product, 2, 1);
-		EntityExchangeResult<String> placed = this.client.place(2000, validAddress(), this.customerToken);
+		EntityExchangeResult<String> placed = this.client.place(5990, validAddress(), this.customerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		return UUID.fromString(json(placed).path("id").asString());
 	}

@@ -87,7 +87,9 @@ class CartAddIT {
 		assertThat(item.path("productId").asString()).isEqualTo(product.toString());
 		assertThat(item.path("quantity").asInt()).isEqualTo(2);
 		assertThat(item.path("status").asString()).isEqualTo("AVAILABLE");
-		assertThat(cart.path("total").asLong()).isEqualTo(2100);
+		assertThat(cart.path("productsSubtotal").asLong()).isEqualTo(2100);
+		assertThat(cart.path("shippingCost").asLong()).isEqualTo(3990);
+		assertThat(cart.path("total").asLong()).isEqualTo(6090);
 		assertThat(cart.path("totalQuantity").asInt()).isEqualTo(2);
 		assertThat(this.carts.lines(this.customerId)).singleElement()
 			.satisfies(line -> assertThat(line.get("quantity")).isEqualTo(2));

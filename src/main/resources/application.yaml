@@ -63,6 +63,9 @@ mangateca:
       enabled: true
       retention: P30D
       cron: "0 45 3 * * *"
+  shipping:
+    flat-rate: ${MANGATECA_SHIPPING_FLAT_RATE:3990}
+    free-threshold: ${MANGATECA_SHIPPING_FREE_THRESHOLD:50000}
   inventory:
     low-stock-threshold: 5
   orders:

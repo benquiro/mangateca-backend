@@ -1,6 +1,7 @@
 package com.mangateca.api.order.application;
 
 import com.mangateca.api.order.domain.CancellationReason;
+import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.Order;
 import com.mangateca.api.order.domain.OrderLine;
 import com.mangateca.api.order.domain.OrderStatus;
@@ -9,6 +10,7 @@ import com.mangateca.api.order.domain.PaymentAttempt;
 import com.mangateca.api.order.domain.PaymentAttemptResult;
 import com.mangateca.api.order.domain.Refund;
 import com.mangateca.api.order.domain.RefundReason;
+import com.mangateca.api.order.domain.Shipment;
 import com.mangateca.api.order.domain.ShippingAddress;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record OrderDetail(OrderSummary summary, @Nullable CancellationReason cancellationReason,
 		Instant paymentDeadline, ShippingAddress shippingAddress, List<Line> lines, List<StatusChange> statusHistory,
-		List<Attempt> paymentAttempts, @Nullable RefundView refund) {
+		List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment) {
 
 	public OrderDetail {
 		lines = List.copyOf(lines);
@@ -35,11 +37,13 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 	 * por {@code order_id}, research R12 de la 007 y R5 de la 008; el intento reembolsado ya está entre los intentos).
 	 */
 	public static OrderDetail of(Order order) {
+		@Nullable Shipment shipment = order.getShipment();
 		return new OrderDetail(OrderSummary.of(order), order.getCancellationReason(), order.getPaymentDeadline(),
 				order.getShippingAddress(), order.getLines().stream().map(Line::of).toList(),
 				order.getStatusHistory().stream().map(StatusChange::of).toList(),
 				order.getPaymentAttempts().stream().map(Attempt::of).toList(),
-				order.getRefund().map(RefundView::of).orElse(null));
+				order.getRefund().map(RefundView::of).orElse(null),
+				shipment == null ? null : ShipmentView.of(shipment));
 	}
 
 	public record Line(UUID productId, String title, BigDecimal unitPrice, int quantity, BigDecimal subtotal) {
@@ -79,6 +83,17 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 		static Attempt of(PaymentAttempt attempt) {
 			return new Attempt(attempt.getResult(), attempt.getAmount(), attempt.getGatewayReference(),
 					attempt.getAttemptedAt());
+		}
+
+	}
+
+	/** Datos de despacho cuando la orden fue enviada con transportista y guía (feature 029). */
+	public record ShipmentView(Carrier carrier, String carrierName, String trackingNumber, Instant shippedAt,
+			String trackingUrl) {
+
+		static ShipmentView of(Shipment shipment) {
+			return new ShipmentView(shipment.getCarrier(), shipment.getCarrier().displayName(),
+					shipment.getTrackingNumber(), shipment.getShippedAt(), shipment.trackingUrl());
 		}
 
 	}

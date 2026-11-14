@@ -104,6 +104,27 @@ class SalesReportIT {
 	}
 
 	@Test
+	@DisplayName("029 FR-008: el reporte de ventas y ticket promedio suman solo productos y excluyen el envío")
+	void shouldExcludeShippingCostFromSalesTotalsAndAverageTicket() {
+		UUID p1 = UUID.randomUUID();
+		UUID p2 = UUID.randomUUID();
+		Instant day = noon(2026, 11, 3);
+		this.orders.order(UUID.randomUUID(), "ana@example.com", OrderStatus.PAID, day.minusSeconds(300), day,
+				Map.of(p1, 2), Map.of(p1, 5000L), Map.of(), 3990L);
+		this.orders.order(UUID.randomUUID(), "ana@example.com", OrderStatus.DELIVERED, day.minusSeconds(300), day,
+				Map.of(p2, 1), Map.of(p2, 10000L), Map.of(), 3990L);
+
+		JsonNode report = sales("from=2026-11-01&to=2026-11-07&groupBy=DAY");
+
+		assertInterval(report.path("intervals").get(2), "2026-11-03", "2026-11-03", 20000, 2, 3);
+		JsonNode totals = report.path("totals");
+		assertThat(totals.path("amount").asLong()).isEqualTo(20000);
+		assertThat(totals.path("orders").asLong()).isEqualTo(2);
+		assertThat(totals.path("units").asLong()).isEqualTo(3);
+		assertThat(totals.path("averageTicket").asLong()).isEqualTo(10000);
+	}
+
+	@Test
 	@DisplayName("US1-2: la orden creada el 31/10 y pagada a las 00:30 del 01/11 (Santiago) cuenta en noviembre y no en octubre")
 	void shouldDateTheSaleByThePaymentInstant() {
 		UUID product = UUID.randomUUID();

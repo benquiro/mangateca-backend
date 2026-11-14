@@ -96,7 +96,7 @@ class PaymentAutoDeliveryIT {
 	void shouldAutoDeliverWebhookToLocalServerPort() throws Exception {
 		UUID productId = CartTestData.publishedProduct(this.catalog, this.inventory, "Manga Auto", 1500, 5);
 		this.carts.line(this.carts.cart(this.customerId), productId, 2, 1);
-		EntityExchangeResult<String> placed = this.orders.place(3000L, validAddress(), this.token);
+		EntityExchangeResult<String> placed = this.orders.place(6990L, validAddress(), this.token);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
 

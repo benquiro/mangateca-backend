@@ -276,12 +276,13 @@ class AdminOrderControllerTests {
 	}
 
 	@Test
-	@DisplayName("VI.4 / FR-021: PUT status SHIPPED responde 200 con el detalle; el servicio recibe orderId, SHIPPED y el autor del token")
+	@DisplayName("VI.4 / FR-021: PUT status SHIPPED responde 200 con el detalle; el servicio recibe orderId, SHIPPED, ShipmentData y el autor")
 	void shouldChangeStatus() {
 		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class)))
 			.willReturn(detail(OrderStatus.SHIPPED));
 
-		MvcTestResult result = changeStatus(ORDER_ID.toString(), "{\"status\":\"SHIPPED\"}");
+		MvcTestResult result = changeStatus(ORDER_ID.toString(),
+				"{\"status\":\"SHIPPED\",\"carrier\":\"CHILEXPRESS\",\"trackingNumber\":\"99123456789\"}");
 
 		assertThat(result).hasStatus(200);
 		JsonNode order = json(result);
@@ -290,7 +291,28 @@ class AdminOrderControllerTests {
 		ArgumentCaptor<AdminStatusChangeCommand> command = ArgumentCaptor.forClass(AdminStatusChangeCommand.class);
 		Mockito.verify(this.adminOrderService).changeStatus(command.capture());
 		assertThat(command.getValue()).isEqualTo(new AdminStatusChangeCommand.Advance(ORDER_ID, OrderStatus.SHIPPED,
-				null, new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
+				null, new com.mangateca.api.order.application.ShipmentData(
+						com.mangateca.api.order.domain.Carrier.CHILEXPRESS,
+						new com.mangateca.api.order.domain.TrackingNumber("99123456789")),
+				new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
+	}
+
+	@Test
+	@DisplayName("029 FR-009 / FR-013: SHIPPED sin carrier o trackingNumber y DELIVERED con carrier responden 400")
+	void shouldRejectInvalidShipmentFieldsOnStatusChange() {
+		MvcTestResult withoutCarrier = changeStatus(ORDER_ID.toString(),
+				"{\"status\":\"SHIPPED\",\"trackingNumber\":\"99123456789\"}");
+		assertValidationError(withoutCarrier, "carrier");
+
+		MvcTestResult withoutTracking = changeStatus(ORDER_ID.toString(),
+				"{\"status\":\"SHIPPED\",\"carrier\":\"CHILEXPRESS\"}");
+		assertValidationError(withoutTracking, "trackingNumber");
+
+		MvcTestResult deliveredWithCarrier = changeStatus(ORDER_ID.toString(),
+				"{\"status\":\"DELIVERED\",\"carrier\":\"STARKEN\"}");
+		assertValidationError(deliveredWithCarrier, "carrier");
+
+		Mockito.verifyNoInteractions(this.adminOrderService);
 	}
 
 	// --- 008 US3: nota del despacho ---
@@ -304,7 +326,8 @@ class AdminOrderControllerTests {
 	@DisplayName("008 US3 «Nota demasiado larga» y nota en blanco: SHIPPED responde 400 con errors[].field = note sin invocar el servicio")
 	void shouldRejectInvalidShippingNote(String label, String note) {
 		MvcTestResult result = changeStatus(ORDER_ID.toString(),
-				"{\"status\":\"SHIPPED\",\"note\":\"" + note + "\"}");
+				"{\"status\":\"SHIPPED\",\"carrier\":\"STARKEN\",\"trackingNumber\":\"ST-1234\",\"note\":\"" + note
+						+ "\"}");
 
 		assertValidationError(result, "note");
 		Mockito.verifyNoInteractions(this.adminOrderService);
@@ -316,13 +339,17 @@ class AdminOrderControllerTests {
 		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class)))
 			.willReturn(detail(OrderStatus.SHIPPED));
 
-		MvcTestResult result = changeStatus(ORDER_ID.toString(), "{\"status\":\"SHIPPED\",\"note\":\"  nota  \"}");
+		MvcTestResult result = changeStatus(ORDER_ID.toString(),
+				"{\"status\":\"SHIPPED\",\"carrier\":\"STARKEN\",\"trackingNumber\":\" ST-1234 \",\"note\":\"  nota  \"}");
 
 		assertThat(result).hasStatus(200);
 		ArgumentCaptor<AdminStatusChangeCommand> command = ArgumentCaptor.forClass(AdminStatusChangeCommand.class);
 		Mockito.verify(this.adminOrderService).changeStatus(command.capture());
 		assertThat(command.getValue()).isEqualTo(new AdminStatusChangeCommand.Advance(ORDER_ID, OrderStatus.SHIPPED,
-				"nota", new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
+				"nota", new com.mangateca.api.order.application.ShipmentData(
+						com.mangateca.api.order.domain.Carrier.STARKEN,
+						new com.mangateca.api.order.domain.TrackingNumber("ST-1234")),
+				new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
 	}
 
 	// --- rechazos ---
@@ -355,7 +382,8 @@ class AdminOrderControllerTests {
 	void shouldReturnNotFoundOnChangeStatusOfMissingOrder() {
 		given(this.adminOrderService.changeStatus(any(AdminStatusChangeCommand.class))).willThrow(new OrderNotFoundException());
 
-		MvcTestResult result = changeStatus(ORDER_ID.toString(), "{\"status\":\"SHIPPED\"}");
+		MvcTestResult result = changeStatus(ORDER_ID.toString(),
+				"{\"status\":\"SHIPPED\",\"carrier\":\"CHILEXPRESS\",\"trackingNumber\":\"99123456789\"}");
 
 		assertThat(result).hasStatus(404);
 		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
@@ -377,17 +405,18 @@ class AdminOrderControllerTests {
 			.authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 	}
 
-	/** Orden de P 1050 × 2 (total 2100) en {@code status}, con historial PENDING_PAYMENT → status. */
+	/** Orden de P 1050 × 2 (subtotal 2100, envío 0, total 2100) en {@code status}, con historial PENDING_PAYMENT → status. */
 	private static OrderDetail detail(OrderStatus status) {
 		BigDecimal total = new BigDecimal("2100");
-		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, status, total, 2, CUSTOMER_ID, CUSTOMER_EMAIL);
+		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, status, total, BigDecimal.ZERO, total, 2, CUSTOMER_ID,
+				CUSTOMER_EMAIL);
 		return new OrderDetail(summary, null, NOW.plusSeconds(1800),
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
 				List.of(new OrderDetail.Line(UUID.randomUUID(), "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
 				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null),
 						new OrderDetail.StatusChange(status, null, NOW, null, null)),
-				List.of(), null);
+				List.of(), null, null);
 	}
 
 	private static void assertValidationError(MvcTestResult result, String field) {

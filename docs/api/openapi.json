@@ -60,7 +60,7 @@
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
+            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ORDER_SHIPMENT", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
           }
         }, {
           "description" : "Administrador autor.",
@@ -16851,7 +16851,7 @@
           },
           "changeType" : {
             "type" : "string",
-            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
+            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ORDER_SHIPMENT", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
           },
           "id" : {
             "type" : "string",
@@ -16947,12 +16947,27 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "productsSubtotal" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
           "refund" : {
             "$ref" : "#/components/schemas/RefundResponse",
             "description" : "Siempre presente; null si la orden no tiene reembolso."
           },
+          "shipment" : {
+            "$ref" : "#/components/schemas/ShipmentResponse",
+            "description" : "Solo en órdenes SHIPPED o DELIVERED despachadas desde 1.1.0; null en otro caso."
+          },
           "shippingAddress" : {
             "$ref" : "#/components/schemas/ShippingAddress"
+          },
+          "shippingCost" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Fijado al crear la orden; 0 en órdenes anteriores a 1.1.0.",
+            "minimum" : 0
           },
           "status" : {
             "type" : "string",
@@ -16967,7 +16982,9 @@
           },
           "total" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "productsSubtotal + shippingCost; monto cobrado y reembolsado. Desde 1.1.0 incluye el envío.",
+            "minimum" : 1
           },
           "totalQuantity" : {
             "type" : "integer",
@@ -16978,6 +16995,12 @@
       "AdminOrderStatusRequest" : {
         "type" : "object",
         "properties" : {
+          "carrier" : {
+            "type" : "string",
+            "description" : "Obligatorio con SHIPPED; con DELIVERED o CANCELLED => 400.",
+            "enum" : [ "CHILEXPRESS", "STARKEN", "CORREOS_CHILE", "BLUE_EXPRESS" ],
+            "pattern" : "CHILEXPRESS|STARKEN|CORREOS_CHILE|BLUE_EXPRESS"
+          },
           "expectedStatus" : {
             "type" : "string",
             "description" : "Obligatorio con CANCELLED: el estado que el administrador vio. Si no es el vigente => 409 `order-status-conflict`.",
@@ -16995,6 +17018,11 @@
             "description" : "SHIPPED (desde PAID), DELIVERED (desde SHIPPED) o CANCELLED (desde PENDING_PAYMENT o PAID).",
             "enum" : [ "SHIPPED", "DELIVERED", "CANCELLED" ],
             "pattern" : "SHIPPED|DELIVERED|CANCELLED"
+          },
+          "trackingNumber" : {
+            "type" : "string",
+            "description" : "Se recorta antes de validar. Obligatorio con SHIPPED; con DELIVERED o CANCELLED => 400.",
+            "pattern" : "^[A-Za-z0-9-]{4,40}$"
           }
         },
         "required" : [ "status" ]
@@ -17019,13 +17047,26 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "productsSubtotal" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "shippingCost" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Fijado al crear la orden; 0 en órdenes anteriores a 1.1.0.",
+            "minimum" : 0
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "PENDING_PAYMENT", "PAID", "SHIPPED", "DELIVERED", "CANCELLED" ]
           },
           "total" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "productsSubtotal + shippingCost; monto cobrado y reembolsado. Desde 1.1.0 incluye el envío.",
+            "minimum" : 1
           },
           "totalQuantity" : {
             "type" : "integer",
@@ -17571,10 +17612,29 @@
             },
             "maxItems" : 50
           },
+          "missingForFreeShipping" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Cuánto falta para el envío gratis; 0 si ya se alcanzó.",
+            "minimum" : 0
+          },
+          "productsSubtotal" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Suma de subtotales de las líneas AVAILABLE.",
+            "minimum" : 0
+          },
+          "shippingCost" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Tarifa plana, o 0 si productsSubtotal >= umbral o no hay líneas disponibles.",
+            "minimum" : 0
+          },
           "total" : {
             "type" : "integer",
             "format" : "int64",
-            "description" : "Suma de subtotales de las líneas AVAILABLE."
+            "description" : "Total a pagar: productsSubtotal + shippingCost. Desde 1.1.0 incluye el envío.",
+            "minimum" : 0
           },
           "totalQuantity" : {
             "type" : "integer",
@@ -17790,12 +17850,27 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "productsSubtotal" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
           "refund" : {
             "$ref" : "#/components/schemas/RefundResponse",
             "description" : "Siempre presente; null si la orden no tiene reembolso."
           },
+          "shipment" : {
+            "$ref" : "#/components/schemas/ShipmentResponse",
+            "description" : "Solo en órdenes SHIPPED o DELIVERED despachadas desde 1.1.0; null en otro caso."
+          },
           "shippingAddress" : {
             "$ref" : "#/components/schemas/ShippingAddress"
+          },
+          "shippingCost" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Fijado al crear la orden; 0 en órdenes anteriores a 1.1.0.",
+            "minimum" : 0
           },
           "status" : {
             "type" : "string",
@@ -17810,7 +17885,9 @@
           },
           "total" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "productsSubtotal + shippingCost; monto cobrado y reembolsado. Desde 1.1.0 incluye el envío.",
+            "minimum" : 1
           },
           "totalQuantity" : {
             "type" : "integer",
@@ -17857,13 +17934,26 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "productsSubtotal" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "shippingCost" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Fijado al crear la orden; 0 en órdenes anteriores a 1.1.0.",
+            "minimum" : 0
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "PENDING_PAYMENT", "PAID", "SHIPPED", "DELIVERED", "CANCELLED" ]
           },
           "total" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "productsSubtotal + shippingCost; monto cobrado y reembolsado. Desde 1.1.0 incluye el envío.",
+            "minimum" : 1
           },
           "totalQuantity" : {
             "type" : "integer",
@@ -18281,7 +18371,7 @@
           "expectedTotal" : {
             "type" : "integer",
             "format" : "int64",
-            "description" : "Total que el cliente vio en el carrito (CLP).",
+            "description" : "Total a pagar que el cliente vio en el carrito (productos + envío, CLP).",
             "minimum" : 0
           },
           "shippingAddress" : {
@@ -18782,6 +18872,38 @@
           }
         },
         "required" : [ "quantity" ]
+      },
+      "ShipmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "carrier" : {
+            "type" : "string",
+            "description" : "Código del transportista.",
+            "enum" : [ "CHILEXPRESS", "STARKEN", "CORREOS_CHILE", "BLUE_EXPRESS" ]
+          },
+          "carrierName" : {
+            "type" : "string",
+            "description" : "Nombre legible del transportista.",
+            "example" : "Chilexpress"
+          },
+          "shippedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Instante en que se despachó la orden."
+          },
+          "trackingNumber" : {
+            "type" : "string",
+            "description" : "Número de guía del envío.",
+            "maxLength" : 40,
+            "minLength" : 4,
+            "pattern" : "^[A-Za-z0-9-]{4,40}$"
+          },
+          "trackingUrl" : {
+            "type" : "string",
+            "format" : "uri",
+            "description" : "URL pública de seguimiento en el portal del transportista."
+          }
+        }
       },
       "ShippingAddress" : {
         "type" : "object",

@@ -2,6 +2,7 @@ package com.mangateca.api.order.application;
 
 import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.OrderStatus;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -13,9 +14,22 @@ public sealed interface AdminStatusChangeCommand
 
 	AdminActor by();
 
-	/** Avance del despacho a {@code SHIPPED} o {@code DELIVERED}, con nota opcional (sin recortar aún). */
-	record Advance(UUID orderId, OrderStatus target, @Nullable String note, AdminActor by)
-			implements AdminStatusChangeCommand {
+	/** Avance del despacho a {@code SHIPPED} (con {@code shipment} obligatorio) o {@code DELIVERED} (sin {@code shipment}). */
+	record Advance(UUID orderId, OrderStatus target, @Nullable String note, @Nullable ShipmentData shipment,
+			AdminActor by) implements AdminStatusChangeCommand {
+
+		public Advance {
+			Objects.requireNonNull(orderId, "orderId");
+			Objects.requireNonNull(target, "target");
+			Objects.requireNonNull(by, "by");
+			if (target == OrderStatus.SHIPPED && shipment == null) {
+				throw new IllegalArgumentException("shipment es obligatorio para SHIPPED");
+			}
+			if (target != OrderStatus.SHIPPED && shipment != null) {
+				throw new IllegalArgumentException("shipment solo se admite para SHIPPED");
+			}
+		}
+
 	}
 
 	/**

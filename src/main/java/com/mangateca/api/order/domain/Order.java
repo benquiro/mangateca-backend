@@ -67,11 +67,21 @@ public class Order implements Persistable<UUID> {
 	@Column(nullable = false, precision = 12, scale = 0)
 	private BigDecimal total;
 
+	@Column(name = "shipping_cost", nullable = false, precision = 12, scale = 0)
+	private BigDecimal shippingCost;
+
+	@Column(name = "products_subtotal", nullable = false, insertable = false, updatable = false,
+			precision = 12, scale = 0)
+	private BigDecimal productsSubtotal;
+
 	@Column(name = "total_quantity", nullable = false)
 	private int totalQuantity;
 
 	@Embedded
 	private ShippingAddress shippingAddress;
+
+	@Embedded
+	private @Nullable Shipment shipment;
 
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
@@ -102,6 +112,11 @@ public class Order implements Persistable<UUID> {
 	@Getter(AccessLevel.NONE)
 	private List<Refund> refunds = new ArrayList<>();
 
+	@OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
+	@OrderBy("sequence")
+	@Getter(AccessLevel.NONE)
+	private List<ShipmentCorrection> shipmentCorrections = new ArrayList<>();
+
 	/** Verdadero hasta que se inserta o se carga: evita el {@code SELECT} previo de {@code merge} con id asignado. */
 	@Transient
 	@Getter(AccessLevel.NONE)
@@ -123,14 +138,17 @@ public class Order implements Persistable<UUID> {
 	}
 
 	/**
-	 * Orden nueva en {@code PENDING_PAYMENT} con las líneas en el orden recibido (posición 1, 2…), totales calculados,
-	 * plazo de pago {@link #PAYMENT_WINDOW} y el primer cambio de estado. Sin líneas o con un producto repetido →
-	 * {@link IllegalArgumentException}.
+	 * Orden nueva en {@code PENDING_PAYMENT} con las líneas en el orden recibido (posición 1, 2…), totales calculados
+	 * incluyendo el costo de envío, plazo de pago {@link #PAYMENT_WINDOW} y el primer cambio de estado. Sin líneas, con
+	 * un producto repetido o con envío negativo/con decimales → {@link IllegalArgumentException}.
 	 */
 	public static Order place(UUID id, UUID customerId, String customerEmail, ShippingAddress shippingAddress,
-			List<OrderLine> lines, Instant now) {
+			List<OrderLine> lines, BigDecimal shippingCost, Instant now) {
 		if (lines.isEmpty()) {
 			throw new IllegalArgumentException("la orden necesita al menos una línea");
+		}
+		if (shippingCost == null || shippingCost.signum() < 0 || shippingCost.stripTrailingZeros().scale() > 0) {
+			throw new IllegalArgumentException("el costo de envío debe ser un entero CLP mayor o igual a 0");
 		}
 		Set<UUID> products = new HashSet<>();
 		for (OrderLine line : lines) {
@@ -139,16 +157,19 @@ public class Order implements Persistable<UUID> {
 			}
 		}
 		Order order = new Order(id, customerId, customerEmail, shippingAddress, now);
-		BigDecimal total = BigDecimal.ZERO;
+		BigDecimal subtotal = BigDecimal.ZERO;
 		int totalQuantity = 0;
 		int position = 1;
 		for (OrderLine line : lines) {
 			line.attach(order, position++);
 			order.lines.add(line);
-			total = total.add(line.getSubtotal());
+			subtotal = subtotal.add(line.getSubtotal());
 			totalQuantity += line.getQuantity();
 		}
-		order.total = total;
+		BigDecimal normalizedShipping = shippingCost.setScale(0);
+		order.productsSubtotal = subtotal;
+		order.shippingCost = normalizedShipping;
+		order.total = subtotal.add(normalizedShipping);
 		order.totalQuantity = totalQuantity;
 		order.statusHistory.add(OrderStatusChange.of(order, 1, OrderStatus.PENDING_PAYMENT, null, now));
 		return order;
@@ -164,6 +185,10 @@ public class Order implements Persistable<UUID> {
 
 	public List<PaymentAttempt> getPaymentAttempts() {
 		return Collections.unmodifiableList(paymentAttempts);
+	}
+
+	public List<ShipmentCorrection> getShipmentCorrections() {
+		return Collections.unmodifiableList(shipmentCorrections);
 	}
 
 	/** Reembolso de la orden, si un administrador la canceló estando pagada. */
@@ -194,9 +219,46 @@ public class Order implements Persistable<UUID> {
 		transition(OrderStatus.CANCELLED, reason, now);
 	}
 
-	/** {@code PAID → SHIPPED} por un administrador, con nota opcional (FR-011). */
-	public void ship(AdminActor by, @Nullable StatusNote note, Instant now) {
+	/** {@code PAID → SHIPPED} por un administrador, con transportista y guía obligatorios y nota opcional (FR-009, FR-012). */
+	public void ship(AdminActor by, Shipment shipment, @Nullable StatusNote note, Instant now) {
+		if (shipment == null) {
+			throw new IllegalArgumentException("el despacho es obligatorio");
+		}
 		transition(OrderStatus.SHIPPED, null, now, by, note);
+		this.shipment = shipment;
+	}
+
+	/**
+	 * Corrige transportista o número de guía de una orden {@code SHIPPED} (FR-022..FR-025). Devuelve {@code false} sin
+	 * registrar cambios si coinciden con los vigentes. Si la orden fue despachada antes de la feature 029 (sin despacho),
+	 * registra valores anteriores nulos y toma {@code shippedAt} del cambio a {@code SHIPPED} en el historial.
+	 */
+	public boolean correctShipment(AdminActor by, Carrier carrier, TrackingNumber tracking, Instant now) {
+		if (status != OrderStatus.SHIPPED) {
+			throw new OrderTransitionException();
+		}
+		if (this.shipment != null
+				&& this.shipment.getCarrier() == carrier
+				&& this.shipment.getTrackingNumber().equals(tracking.value())) {
+			return false;
+		}
+		@Nullable Carrier previousCarrier = this.shipment == null ? null : this.shipment.getCarrier();
+		@Nullable String previousTracking = this.shipment == null ? null : this.shipment.getTrackingNumber();
+		Instant shippedAt = this.shipment != null ? this.shipment.getShippedAt() : shippedAtFromHistory(now);
+		this.shipment = Shipment.of(carrier, tracking, shippedAt);
+		this.updatedAt = now;
+		int sequence = shipmentCorrections.size() + 1;
+		shipmentCorrections.add(ShipmentCorrection.of(this, sequence, by, previousCarrier, previousTracking, carrier,
+				tracking, now));
+		return true;
+	}
+
+	private Instant shippedAtFromHistory(Instant fallback) {
+		return statusHistory.stream()
+			.filter(change -> change.getStatus() == OrderStatus.SHIPPED)
+			.map(OrderStatusChange::getChangedAt)
+			.findFirst()
+			.orElse(fallback);
 	}
 
 	/** {@code SHIPPED → DELIVERED} por un administrador, con nota opcional (FR-011). */
