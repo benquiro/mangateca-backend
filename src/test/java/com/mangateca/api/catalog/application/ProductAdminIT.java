@@ -395,6 +395,57 @@ class ProductAdminIT {
 	}
 
 	@Test
+	@DisplayName("031 FR-010 / US2: admin encuentra por sinopsis y serie incluidos no publicados, manteniendo orden por defecto createdAt,desc")
+	void shouldSearchSynopsisAndSeriesInAdminKeepingDefaultCreatedAtDescOrder() {
+		UUID publisher = this.data.publisher("Editorial");
+		UUID serie = this.data.series("Dragon Ball", "Serie");
+		this.data.product("Antiguo en sinopsis", publisher)
+			.synopsis("Aventura de piratas en alta mar")
+			.status(PublicationStatus.PUBLISHED)
+			.createdAt(Instant.parse("2025-01-01T00:00:00Z"))
+			.insert();
+		this.data.product("Reciente en borrador", publisher)
+			.synopsis("Otro libro de piratas")
+			.status(PublicationStatus.DRAFT)
+			.createdAt(Instant.parse("2025-03-01T00:00:00Z"))
+			.insert();
+		this.data.product("Volumen despublicado", publisher)
+			.series(serie, 1)
+			.status(PublicationStatus.UNPUBLISHED)
+			.createdAt(Instant.parse("2025-02-01T00:00:00Z"))
+			.insert();
+
+		EntityExchangeResult<String> synopsisResult = adminGet(PRODUCTS + "?q=piratas");
+		assertThat(synopsisResult.getStatus().value()).isEqualTo(200);
+		List<String> synopsisTitles = new ArrayList<>();
+		for (JsonNode item : json(synopsisResult).path("content")) {
+			synopsisTitles.add(item.path("title").asString());
+		}
+		assertThat(synopsisTitles).containsExactly("Reciente en borrador", "Antiguo en sinopsis");
+
+		EntityExchangeResult<String> seriesResult = adminGet(PRODUCTS + "?q=dragon");
+		assertThat(seriesResult.getStatus().value()).isEqualTo(200);
+		List<String> seriesTitles = new ArrayList<>();
+		for (JsonNode item : json(seriesResult).path("content")) {
+			seriesTitles.add(item.path("title").asString());
+		}
+		assertThat(seriesTitles).containsExactly("Volumen despublicado");
+	}
+
+	@Test
+	@DisplayName("031 FR-010: admin no aplica tolerancia a errores de escritura (berserc devuelve vacío aunque exista Berserk)")
+	void shouldNotApplyTypoToleranceInAdminListing() {
+		UUID publisher = this.data.publisher("Editorial");
+		this.data.product("Berserk, Vol. 1", publisher).insert();
+
+		EntityExchangeResult<String> result = adminGet(PRODUCTS + "?q=berserc");
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		assertThat(json(result).path("content")).isEmpty();
+		assertThat(json(result).path("page").path("totalElements").asLong()).isZero();
+	}
+
+	@Test
 	@DisplayName("US5 / FR-019: detalle admin de un UUID inexistente responde 404")
 	void shouldReturn404WhenAdminProductDoesNotExist() {
 		EntityExchangeResult<String> result = adminGet(PRODUCTS + "/" + UUID.randomUUID());

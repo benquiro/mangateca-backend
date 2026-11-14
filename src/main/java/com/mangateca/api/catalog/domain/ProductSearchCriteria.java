@@ -13,4 +13,8 @@ public record ProductSearchCriteria(@Nullable String text, @Nullable ProductType
 	public static final ProductSearchCriteria NONE = new ProductSearchCriteria(null, null, null, null, null, null,
 			null, null);
 
+	public ProductSearchCriteria withoutText() {
+		return new ProductSearchCriteria(null, type, genreId, authorId, publisherId, seriesId, minPrice, maxPrice);
+	}
+
 }

@@ -2,6 +2,7 @@ package com.mangateca.api.catalog.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 
@@ -264,6 +265,102 @@ class ProductSearchIT {
 
 		assertThat(page.getContent()).isEmpty();
 		assertThat(page.getTotalElements()).isZero();
+	}
+
+	@Test
+	@DisplayName("031 US2-1 / FR-002: palabra distintiva solo en la sinopsis encuentra el producto")
+	void shouldFindProductWhenWordAppearsOnlyInSynopsis() {
+		this.data.product("Mar abierto", this.publisher)
+			.synopsis("Una historia de piratas en alta mar")
+			.insert();
+		this.data.product("Tierra firme", this.publisher)
+			.synopsis("Aventuras en la montaña")
+			.insert();
+		this.data.product("Mar oculto", this.publisher)
+			.synopsis("Piratas del otro lado")
+			.status(PublicationStatus.UNPUBLISHED)
+			.insert();
+
+		Page<Product> page = search(text("piratas"));
+
+		assertThat(page.getContent()).extracting(Product::getTitle).containsExactly("Mar abierto");
+		assertThat(page.getTotalElements()).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("031 US2-2 / FR-002: la sinopsis solo coincide por palabra completa, sin distinguir mayúsculas ni tildes")
+	void shouldMatchSynopsisOnlyByWholeWordIgnoringCaseAndAccents() {
+		this.data.product("Alborada", this.publisher)
+			.synopsis("Mañana saldrá el sol sobre el puerto")
+			.insert();
+		this.data.product("Héroes", this.publisher)
+			.synopsis("Las aventuras de los X-Men en Tokio")
+			.insert();
+		this.data.product("Crónicas", this.publisher)
+			.synopsis("Un relato épico con acentos y ñandú")
+			.insert();
+
+		assertThat(search(text("ana")).getContent()).isEmpty();
+		assertThat(search(text("manana")).getContent()).extracting(Product::getTitle).containsExactly("Alborada");
+		assertThat(search(text("x-men")).getContent()).extracting(Product::getTitle).containsExactly("Héroes");
+		assertThat(search(text("nandu")).getContent()).extracting(Product::getTitle).containsExactly("Crónicas");
+	}
+
+	@Test
+	@DisplayName("031 US2-3 / FR-002: volumen cuya serie contiene la búsqueda aparece aunque el título no la mencione")
+	void shouldFindVolumeBySeriesNameFragment() {
+		UUID dragonBall = this.data.series("Dragon Ball", "Serie clásica");
+		this.data.product("La saga de Freezer", this.publisher).series(dragonBall, 1).insert();
+		this.data.product("Volumen oculto", this.publisher)
+			.series(dragonBall, 2)
+			.status(PublicationStatus.UNPUBLISHED)
+			.insert();
+		this.data.product("Otro título", this.publisher).insert();
+
+		Page<Product> page = search(text("dragon ball"));
+
+		assertThat(page.getContent()).extracting(Product::getTitle).containsExactly("La saga de Freezer");
+		assertThat(page.getTotalElements()).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("031 FR-002: palabras en campos distintos (una en título, otra en sinopsis o serie) coinciden")
+	void shouldMatchWordsAcrossDifferentFields() {
+		UUID serie = this.data.series("Crónicas Estelares", "Desc");
+		this.data.product("Viaje", this.publisher)
+			.series(serie, 1)
+			.synopsis("Una historia de piratas")
+			.insert();
+
+		assertThat(search(text("viaje piratas")).getContent()).extracting(Product::getTitle).containsExactly("Viaje");
+		assertThat(search(text("estelar piratas")).getContent()).extracting(Product::getTitle).containsExactly("Viaje");
+	}
+
+	@Test
+	@DisplayName("031 Edge Cases / FR-001: palabras comunes de, la, a coinciden en sinopsis y título sin perder resultados")
+	void shouldKeepCommonStopWordsWorking() {
+		this.data.product("Libro uno", this.publisher).synopsis("La historia de a bordo").insert();
+
+		for (String word : List.of("de", "la", "a")) {
+			assertThat(search(text(word)).getContent()).extracting(Product::getTitle).containsExactly("Libro uno");
+		}
+	}
+
+	@Test
+	@DisplayName("031 FR-008 / SC-005: caracteres especiales y texto de 100 caracteres se tratan como literal sin error")
+	void shouldHandleSpecialCharactersAnd100CharQueryWithoutError() {
+		this.data.product("Título neutro", this.publisher)
+			.synopsis("Incluye símbolos % _ \\ \" ' & | ! : en texto")
+			.insert();
+		this.data.product("Especial %_\\\"'&|!:", this.publisher).insert();
+
+		for (String special : List.of("%", "_", "\\", "\"", "'", "&", "|", "!", ":")) {
+			Page<Product> page = search(text(special));
+			assertThat(page.getContent()).extracting(Product::getTitle).contains("Especial %_\\\"'&|!:");
+		}
+		assertThat(search(text("a & b | !c :*")).getContent()).isEmpty();
+		String hundredChars = "a".repeat(100);
+		assertThat(search(text(hundredChars)).getContent()).isEmpty();
 	}
 
 }

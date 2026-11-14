@@ -45,10 +45,20 @@ public class ProductQueryService {
 		Pageable effectivePageable = publicSort(pageable);
 		Specification<Product> spec = ProductSpecifications.from(criteria);
 		Optional<SearchText> searchText = SearchText.parse(criteria.text());
-		if (searchText.isPresent() && effectivePageable.getSort().isUnsorted()) {
+		boolean unsorted = effectivePageable.getSort().isUnsorted();
+		if (searchText.isPresent() && unsorted) {
 			spec = spec.and(ProductTextSearch.orderedByRelevance(searchText.get()));
 		}
-		return productRepository.findPage(spec, effectivePageable);
+		Page<Product> page = productRepository.findPage(spec, effectivePageable);
+		if (page.getTotalElements() == 0 && searchText.isPresent()) {
+			Specification<Product> fallback = ProductSpecifications.from(criteria.withoutText())
+				.and(ProductTextSearch.resembles(searchText.get()));
+			if (unsorted) {
+				fallback = fallback.and(ProductTextSearch.orderedBySimilarity(searchText.get()));
+			}
+			return productRepository.findPage(fallback, effectivePageable);
+		}
+		return page;
 	}
 
 	private static Pageable publicSort(Pageable pageable) {
