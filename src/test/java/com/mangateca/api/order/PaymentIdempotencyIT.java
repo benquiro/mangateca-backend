@@ -401,7 +401,7 @@ class PaymentIdempotencyIT {
 			.optional()
 			.orElseGet(() -> this.carts.cart(buyerId));
 		this.carts.line(cartId, productId, 1, 1);
-		EntityExchangeResult<String> placed = this.orders.place(1500L, validAddress(), buyerToken);
+		EntityExchangeResult<String> placed = this.orders.place(5490L, validAddress(), buyerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		JsonNode node = json(placed);
 		return UUID.fromString(node.path("id").asString());

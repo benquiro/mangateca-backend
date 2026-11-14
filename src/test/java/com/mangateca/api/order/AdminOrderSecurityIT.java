@@ -105,7 +105,7 @@ class AdminOrderSecurityIT {
 		this.customerToken = this.tokens.token(customer.toString(), List.of("CUSTOMER"), "ana@example.com");
 		this.product = CartTestData.publishedProduct(catalog, this.inventory, "P " + UUID.randomUUID(), 1000, 7);
 		carts.line(carts.cart(customer), this.product, 2, 1);
-		EntityExchangeResult<String> placed = this.client.place(2000, validAddress(), this.customerToken);
+		EntityExchangeResult<String> placed = this.client.place(5990, validAddress(), this.customerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		this.orderId = UUID.fromString(json(placed).path("id").asString());
 		this.webhooks.payAndConfirm(this.client, this.orderId, "tok_visa", this.customerToken);

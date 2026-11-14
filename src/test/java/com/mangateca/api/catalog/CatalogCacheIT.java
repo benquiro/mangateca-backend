@@ -376,7 +376,8 @@ class CatalogCacheIT {
 		EntityExchangeResult<String> add = send(HttpMethod.POST, "/api/v1/carts/me/items",
 				Map.of("productId", this.volume1, "quantity", 1), customerToken());
 		assertThat(add.getStatus().value()).isEqualTo(200);
-		assertThat(json(add).path("total").asLong()).isEqualTo(20_000);
+		assertThat(json(add).path("productsSubtotal").asLong()).isEqualTo(20_000);
+		assertThat(json(add).path("total").asLong()).isEqualTo(23_990);
 
 		changeStatus(this.volume1, "UNPUBLISHED", version + 1);
 		EntityExchangeResult<String> again = send(HttpMethod.POST, "/api/v1/carts/me/items",

@@ -598,17 +598,17 @@ class OrderControllerTests {
 			.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
 	}
 
-	/** Orden PENDING_PAYMENT de P 1050 × 2 (total 2100). */
+	/** Orden PENDING_PAYMENT de P 1050 × 2 (subtotal 2100, envío 0, total 2100). */
 	private static OrderDetail detail() {
 		BigDecimal total = new BigDecimal("2100");
-		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.PENDING_PAYMENT, total, 2, CUSTOMER_ID,
-				EMAIL);
+		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.PENDING_PAYMENT, total, BigDecimal.ZERO,
+				total, 2, CUSTOMER_ID, EMAIL);
 		return new OrderDetail(summary, null, NOW.plusSeconds(1800),
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
 				List.of(new OrderDetail.Line(PRODUCT_ID, "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
 				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null)), List.of(),
-				null);
+				null, null, List.of());
 	}
 
 	private static void assertValidationError(MvcTestResult result, String field) {

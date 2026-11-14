@@ -23,7 +23,7 @@ class RefundTests {
 	void setUp() {
 		order = Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com",
 				new ShippingAddress("Ana", "Calle 1", null, "Providencia", "Metropolitana", "+56911111111"),
-				List.of(OrderLine.of(UUID.randomUUID(), "Uno", BigDecimal.valueOf(1000), 3)), NOW);
+				List.of(OrderLine.of(UUID.randomUUID(), "Uno", BigDecimal.valueOf(1000), 3)), BigDecimal.ZERO, NOW);
 		approved = PaymentAttempt.pending(BigDecimal.valueOf(3000), "pay-1", "gk-1", NOW);
 		order.startPayment(approved);
 		order.approvePayment("pay-1", NOW);

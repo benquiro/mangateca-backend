@@ -96,14 +96,16 @@ class OrderPlaceIT {
 		this.carts.line(cartId, p1, 2, 1);
 		this.carts.line(cartId, p2, 3, 2);
 
-		EntityExchangeResult<String> result = this.client.place(3000, validAddress(), this.token);
+		EntityExchangeResult<String> result = this.client.place(6990, validAddress(), this.token);
 
 		assertThat(result.getStatus().value()).isEqualTo(201);
 		JsonNode order = json(result);
 		UUID orderId = UUID.fromString(order.path("id").asString());
 		assertThat(result.getResponseHeaders().getLocation()).hasToString("/api/v1/orders/" + orderId);
 		assertThat(order.path("status").asString()).isEqualTo("PENDING_PAYMENT");
-		assertThat(order.path("total").asLong()).isEqualTo(3000);
+		assertThat(order.path("productsSubtotal").asLong()).isEqualTo(3000);
+		assertThat(order.path("shippingCost").asLong()).isEqualTo(3990);
+		assertThat(order.path("total").asLong()).isEqualTo(6990);
 		assertThat(order.path("totalQuantity").asInt()).isEqualTo(5);
 		assertLine(order.path("lines").get(0), p1, "One Piece Vol. 1", 1050, 2, 2100);
 		assertLine(order.path("lines").get(1), p2, "Naruto Vol. 1", 300, 3, 900);
@@ -202,10 +204,10 @@ class OrderPlaceIT {
 		this.carts.line(cartId, p, 2, 1);
 		this.jdbc.sql("UPDATE products SET price = 1200 WHERE id = :id").param("id", p).update();
 
-		EntityExchangeResult<String> result = this.client.place(2000, validAddress(), this.token);
+		EntityExchangeResult<String> result = this.client.place(5990, validAddress(), this.token);
 
 		assertConflict(result, "urn:mangateca:problem:order-total-changed");
-		assertThat(json(result).path("detail").asString()).doesNotContain("2000", "2400");
+		assertThat(json(result).path("detail").asString()).doesNotContain("5990", "6390");
 		assertThat(this.orders.countOrders()).isZero();
 		assertThat(this.carts.lines(this.customerId)).singleElement()
 			.satisfies(line -> assertThat(line.get("quantity")).isEqualTo(2));

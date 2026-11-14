@@ -13,7 +13,10 @@ import org.mapstruct.Named;
 public interface CartMapper {
 
 	@Mapping(target = "items", source = "lines")
-	@Mapping(target = "total", source = "total", qualifiedByName = "amount")
+	@Mapping(target = "productsSubtotal", source = "productsSubtotal", qualifiedByName = "amount")
+	@Mapping(target = "shippingCost", source = "shippingCost", qualifiedByName = "amount")
+	@Mapping(target = "total", source = "payableTotal", qualifiedByName = "amount")
+	@Mapping(target = "missingForFreeShipping", source = "missingForFreeShipping", qualifiedByName = "amount")
 	CartResponse toResponse(CartSummary summary);
 
 	@Mapping(target = "unitPrice", source = "unitPrice", qualifiedByName = "optionalAmount")
