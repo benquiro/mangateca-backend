@@ -1,5 +1,22 @@
 <!--
 Sync Impact Report
+- Versión: 6.0.0 -> 7.0.0 (MAJOR: relaja una regla MUST; la política de Governance clasifica toda
+  relajación de una regla como MAJOR)
+- Principios modificados (sin renombrar):
+  - V. Seguridad por Defecto: la lista cerrada de endpoints anónimos de autenticación añade
+    `POST /api/v1/auth/password-recovery-requests` y `POST /api/v1/auth/password-resets`. Quien olvidó
+    su contraseña no tiene un token de acceso, así que la recuperación es imposible exigiendo sesión.
+- Secciones añadidas: ninguna. Secciones eliminadas: ninguna.
+- ADR: docs/adr/ADR-013-outgoing-mail.md (canal de correo saliente de la feature 012).
+- Plantillas: las plantillas de Spec Kit leen la constitución en tiempo de ejecución; no se
+  modifican.
+- Artefactos afectados: specs/012-account-recovery (plan y research redactados contra v6.0.0; los
+  endpoints anónimos solo se implementan tras esta enmienda). El código actual cumple v7.0.0 sin cambios.
+- TODOs diferidos: ninguno.
+-->
+
+<!--
+Sync Impact Report
 - Versión: 5.0.0 -> 6.0.0 (MAJOR: relaja dos reglas MUST; la política de Governance clasifica toda
   relajación de una regla como MAJOR)
 - Principios modificados (sin renombrar):
@@ -114,7 +131,8 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
   `@PreAuthorize` a nivel de método.
 - Roles MUST ser `CUSTOMER` y `ADMIN`. Acceso anónimo MUST limitarse a lectura de catálogo y
   reseñas públicas, y a los endpoints de entrada de la autenticación: `POST /api/v1/auth/register`,
-  `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh` y `POST /api/v1/auth/logout`, que no
+  `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`,
+  `POST /api/v1/auth/password-recovery-requests` y `POST /api/v1/auth/password-resets`, que no
   pueden exigir un token de acceso que aún no existe. Cualquier otro endpoint anónimo MUST NOT
   añadirse sin enmienda.
 - Un usuario MUST NOT leer ni modificar recursos de otro (anti IDOR/BOLA); la identidad MUST
@@ -205,4 +223,4 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - **Cumplimiento**: toda revisión de código (humana o agente `spec-reviewer`) MUST verificar esta
   Constitución; toda complejidad adicional MUST justificarse en `plan.md` según VII.
 
-**Versión**: 6.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-11
+**Versión**: 7.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-14

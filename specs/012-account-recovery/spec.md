@@ -6,20 +6,33 @@
 
 **Status**: Draft
 
-**Input**: User description: "012    Account Recovery 🆕    “Olvidé mi contraseña”: token de un solo uso, expiración, invalidar sesiones"
+**Updated**: 2026-11-14 (alcance ampliado: canal de correo común y aviso de reposición por correo)
+
+**Input**: User description: "012    Account Recovery 🆕    “Olvidé mi contraseña”: token de un solo uso, expiración, invalidar sesiones" — ampliado el 2026-11-14: "012-account-recovery (ya creada) │ 3 + 4 (Mailpit, EmailSender, recovery) │ platform, identity, wishlist"
 
 ## Contexto
 
 La feature 002 (Identity & Access) permite registrarse e iniciar sesión, y la feature 009 permite cambiar la contraseña, pero solo a quien ya conoce la actual y tiene una sesión abierta. Un usuario que olvida su contraseña no tiene hoy ninguna forma de recuperar el acceso a su cuenta, sus pedidos ni su perfil. Tampoco existe ningún canal para enviar mensajes al usuario fuera de la API.
 
-Esta feature entrega la recuperación de cuenta: el usuario pide un enlace de recuperación indicando su correo, recibe un token de un solo uso con expiración y, con él, define una contraseña nueva. Al restablecerla se cierran todas las sesiones de la cuenta. Reutiliza la política de contraseñas, el almacenamiento protegido de credenciales y las sesiones de renovación de la feature 002, y el rechazo inmediato de tokens de acceso de la feature 010.
+Esta feature entrega primero un canal de correo saliente común a toda la aplicación, con un buzón de pruebas local para desarrollo, y lo usa en dos sitios. El principal es la recuperación de cuenta: el usuario pide un enlace de recuperación indicando su correo, recibe un token de un solo uso con expiración y, con él, define una contraseña nueva. Al restablecerla se cierran todas las sesiones de la cuenta. Reutiliza la política de contraseñas, el almacenamiento protegido de credenciales y las sesiones de renovación de la feature 002, y el rechazo inmediato de tokens de acceso de la feature 010.
+
+El segundo uso es la lista de deseos (feature 024): hoy el aviso de reposición solo se ve dentro de la tienda (024, FR-013 prohíbe el correo porque el backend no tenía canal). Con el canal disponible, el aviso de reposición también se envía por correo al cliente.
 
 **Actores**:
 
 - **Usuario que olvidó su contraseña**: cliente o administrador sin sesión; pide la recuperación y restablece su contraseña.
+- **Cliente con lista de deseos** (feature 024): recibe por correo el aviso de que un producto de su lista volvió a estar disponible.
+- **Desarrollador**: levanta el entorno local y abre en el buzón de pruebas los correos que envía la aplicación.
 - **Consumidor de la API**: el frontend React, con una página "Olvidé mi contraseña" y una página de restablecimiento a la que apunta el enlace recibido.
 
 ## Clarifications
+
+### Session 2026-11-14
+
+- Q: ¿El cliente puede desactivar los correos de aviso de reposición? → A: Sí; activados por defecto y el cliente puede desactivarlos y volver a activarlos desde la página de preferencias de su cuenta (la misma que enlaza el correo, FR-030); el aviso en la tienda no cambia (FR-028).
+- Q: ¿Hay que limitar los correos de aviso de reposición de un mismo producto cuando se agota y se repone varias veces seguidas? → A: Como máximo 1 correo por cliente y producto cada 24 horas; los avisos que superen el límite solo aparecen en la tienda (FR-029).
+- Q: ¿El correo de aviso de reposición lleva una forma de dejar de recibirlos? → A: Sí, un enlace a la página del frontend donde el cliente, con su sesión, gestiona la preferencia; no hay baja anónima de un clic (FR-030).
+- Q: ¿Recibe correos de aviso de reposición una cuenta bloqueada por un administrador? → A: No; el aviso en la tienda se genera igual que en la feature 024, pero no se envía correo (FR-031).
 
 ### Session 2026-11-11
 
@@ -90,6 +103,44 @@ Quien olvida su contraseña puede estar recuperando una cuenta comprometida. Al 
 
 ---
 
+### User Story 4 - Recibir por correo el aviso de reposición (Priority: P3)
+
+Un cliente tiene en su lista de deseos un producto agotado. Cuando vuelve el stock, además del aviso dentro de la tienda (feature 024), recibe un correo con el título del producto y un enlace a su página en la tienda.
+
+**Why this priority**: El aviso ya existe dentro de la tienda; el correo lo hace llegar a quien no está navegando, pero la recuperación de cuenta es la necesidad principal de esta feature.
+
+**Independent Test**: Con dos clientes que tienen un producto agotado en su lista, reponer su stock y comprobar en el buzón de pruebas que cada uno recibe un correo, y que un cliente sin ese producto no recibe nada.
+
+**Acceptance Scenarios**:
+
+1. **Given** el producto PUBLICADO P agotado en la lista de los clientes A y B, **When** se repone stock de P, **Then** A y B reciben cada uno, además del aviso en la tienda, un correo con el título de P y un enlace a su página en el frontend.
+2. **Given** cualquier caso en que la feature 024 no genera aviso (P no estaba agotado, P no está PUBLICADO, el cliente no tiene P en su lista), **When** se repone stock de P, **Then** tampoco se envía correo.
+3. **Given** que el envío del correo a A falla, **When** se repone stock de P, **Then** la reposición y el aviso en la tienda se mantienen; el fallo queda registrado sin el correo de A.
+4. **Given** un cliente A que desactivó los correos de aviso de reposición, **When** se genera un aviso para A, **Then** A recibe el aviso en la tienda y no recibe correo.
+5. **Given** un cliente que nunca cambió la preferencia, **When** consulta su preferencia de correos de aviso, **Then** está activada.
+6. **Given** un cliente A con los correos desactivados, **When** los vuelve a activar y después se genera un aviso para A, **Then** A recibe el correo; los avisos generados mientras estaban desactivados no se envían después.
+7. **Given** que A recibió hace 3 horas un correo de aviso de P, **When** P se agota, se repone y se genera un aviso nuevo para A, **Then** A ve el aviso en la tienda y no recibe correo; **When** se genera otro aviso de P pasadas 24 horas desde el último correo, **Then** A recibe el correo.
+8. **Given** un correo de aviso de reposición, **When** A lo abre, **Then** incluye un enlace a la página del frontend donde, con su sesión, puede desactivar estos correos.
+9. **Given** un cliente A bloqueado por un administrador (feature 010) con P agotado en su lista, **When** se repone P, **Then** se genera el aviso en la tienda como en la feature 024 y no se envía correo.
+
+---
+
+### User Story 5 - Ver los correos en el entorno local (Priority: P2)
+
+Un desarrollador levanta el entorno local con los demás servicios de siempre. Los correos que envía la aplicación quedan capturados en un buzón de pruebas que puede abrir en el navegador; ninguno sale fuera de su máquina.
+
+**Why this priority**: Sin buzón local no se puede probar ni visualizar ningún flujo de correo, ni con datos semilla ni a mano.
+
+**Independent Test**: Levantar el entorno local, solicitar la recuperación de una cuenta semilla y abrir el mensaje en el buzón de pruebas, con un enlace que funciona contra el frontend local.
+
+**Acceptance Scenarios**:
+
+1. **Given** el entorno local levantado, **When** la aplicación envía cualquier correo, **Then** aparece en el buzón de pruebas con remitente, destinatario, asunto y cuerpo legibles, y no se entrega a ningún destinatario real.
+2. **Given** el buzón de pruebas detenido, **When** la aplicación intenta enviar un correo, **Then** la operación que lo provocó termina igual que si el envío hubiera fallado (confirmación neutra en la recuperación, reposición confirmada en la lista de deseos) y el fallo queda registrado.
+3. **Given** un entorno distinto del local sin servidor de correo configurado, **When** arranca la aplicación, **Then** el arranque falla con un mensaje que nombra la configuración que falta.
+
+---
+
 ### Edge Cases
 
 - Dos restablecimientos simultáneos con el mismo token: exactamente uno tiene éxito; el otro recibe el error genérico.
@@ -101,10 +152,19 @@ Quien olvida su contraseña puede estar recuperando una cuenta comprometida. Al 
 - La contraseña nueva coincide con la actual: se acepta; el usuario no la recuerda y el token prueba el control del correo.
 - Peticiones con campos adicionales no permitidos (por ejemplo rol, estado o identificador de cuenta): error de validación sin efectos.
 - Un token vacío o de longitud anómala: error genérico de enlace inválido, sin revelar el motivo.
+- Una reposición genera avisos para muchos clientes a la vez: todos los correos se envían sin retrasar la confirmación de la reposición al administrador.
+- El servidor de correo responde despacio: la respuesta de la solicitud de recuperación no se retrasa por ello (SC-003) y la reposición no espera al envío.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
+
+**Canal de correo**
+
+- **FR-022**: El sistema MUST disponer de un único canal de correo saliente, común a toda la aplicación, que cualquier funcionalidad use para enviar correos a un destinatario con asunto y cuerpo en texto plano y en HTML. Remitente y servidor de correo MUST configurarse por entorno; sus credenciales MUST NOT versionarse.
+- **FR-023**: El envío MUST realizarse fuera de la operación que lo provoca: la respuesta al usuario y la confirmación de esa operación MUST NOT esperar al servidor de correo, y un fallo de envío MUST NOT deshacerla.
+- **FR-024**: Un fallo de envío MUST registrarse con el tipo de correo y el identificador de correlación, sin destinatario, asunto, cuerpo, enlaces ni tokens. El sistema MUST contar los correos enviados y fallidos por tipo en sus métricas.
+- **FR-025**: El entorno local MUST incluir un buzón de pruebas, junto a los demás servicios locales, que capture todos los correos sin entregarlos fuera y permita leerlos en el navegador. Fuera del entorno local, la aplicación MUST negarse a arrancar sin servidor de correo configurado.
 
 **Solicitud de recuperación**
 
@@ -142,11 +202,23 @@ Quien olvida su contraseña puede estar recuperando una cuenta comprometida. Al 
 
 - **FR-020**: Tras un restablecimiento exitoso, el sistema MUST enviar al correo de la cuenta, por el mismo canal de FR-006, un aviso de que la contraseña cambió, con el instante del cambio y una indicación de qué hacer si no fue el titular. El aviso MUST NOT contener enlaces de restablecimiento ni tokens, MUST NOT contar para el límite de FR-007, y un fallo al enviarlo MUST NOT deshacer el restablecimiento. El cambio de contraseña desde el perfil (feature 009) MUST NOT enviar este aviso.
 
+**Aviso de reposición por correo**
+
+- **FR-026**: Cada vez que la feature 024 genera un aviso de reposición para un cliente (024, FR-009), el sistema MUST enviarle además un correo con el título del producto y un enlace a su página en el frontend, cuya dirección base MUST configurarse por entorno. Esta feature reemplaza la prohibición de correo de la feature 024 (FR-013); el aviso dentro de la tienda MUST seguir igual.
+- **FR-027**: El correo de aviso de reposición MUST NOT incluir precio ni unidades en stock, y un fallo al enviarlo MUST NOT afectar a la reposición ni al aviso en la tienda.
+- **FR-028**: Cada cliente MUST poder consultar, activar y desactivar su preferencia de correos de aviso de reposición; la preferencia MUST estar activada para todo cliente que nunca la cambió. Con la preferencia desactivada, MUST NOT enviarse el correo de FR-026 y el aviso en la tienda MUST generarse igual. Cambiarla a su valor actual MUST tener éxito sin cambiar nada, y cada cliente MUST leer y cambiar solo la suya.
+- **FR-029**: Un cliente MUST recibir como máximo 1 correo de aviso de reposición por producto en cualquier intervalo de 24 horas. Los avisos que superen el límite MUST generarse en la tienda sin enviar correo, y MUST NOT enviarse después.
+- **FR-030**: El correo de aviso de reposición MUST incluir un enlace a la página del frontend donde el cliente gestiona su preferencia (FR-028), con dirección base configurable por entorno. Ese enlace MUST NOT contener tokens ni permitir cambiar la preferencia sin sesión.
+- **FR-031**: MUST NOT enviarse correo de aviso de reposición a cuentas bloqueadas por un administrador (feature 010); el aviso en la tienda MUST generarse igual que en la feature 024.
+
 ### Key Entities
 
 - **Token de recuperación**: autorización de un solo uso para restablecer la contraseña de una cuenta; guarda la cuenta, el valor protegido, el instante de emisión, el de expiración y el de consumo o invalidación. Estados: vigente, usado, expirado, invalidado.
 - **Mensaje de recuperación**: comunicación enviada al correo de la cuenta con el enlace de restablecimiento; cuenta para el límite de FR-007.
 - **Aviso de contraseña cambiada**: comunicación enviada al correo de la cuenta tras un restablecimiento exitoso, sin enlace ni token; no cuenta para el límite de FR-007.
+- **Correo saliente**: mensaje con tipo (recuperación, contraseña cambiada, aviso de reposición), destinatario, asunto y cuerpo; se envía por el canal común (FR-022) y no se conserva tras el envío.
+- **Aviso de reposición** (feature 024): al generarse, provoca además un correo de aviso de reposición (FR-026) si el cliente tiene activada su preferencia.
+- **Preferencia de correos de aviso**: por cliente, activada o desactivada; activada por defecto (FR-028).
 - **Cuenta** (feature 002): su contraseña, contador de intentos fallidos y bloqueo temporal cambian al restablecer.
 - **Sesión / Token de renovación** (feature 002): se invalidan al restablecer (FR-015).
 
@@ -162,6 +234,10 @@ Quien olvida su contraseña puede estar recuperando una cuenta comprometida. Al 
 - **SC-006**: Ninguna cuenta recibe más de 3 mensajes de recuperación por hora.
 - **SC-007**: En ningún caso un token, una contraseña, su hash o el correo solicitado aparece en respuestas o registros de esta feature.
 - **SC-008**: Ningún origen consigue más de 10 solicitudes de recuperación procesadas por hora, sea cual sea el número de correos distintos que use.
+- **SC-009**: El 95% de los correos de aviso de reposición llega al buzón del cliente en menos de 1 minuto desde la reposición, incluso cuando una reposición genera avisos para 100 clientes.
+- **SC-010**: Con el servidor de correo caído, el 100% de las solicitudes de recuperación y de las reposiciones se completan con la misma respuesta que con el servidor disponible.
+- **SC-011**: En el entorno local, ningún correo enviado por la aplicación sale de la máquina del desarrollador.
+- **SC-012**: Ningún cliente recibe más de 1 correo de aviso de reposición del mismo producto en 24 horas.
 
 ## Assumptions
 
@@ -171,8 +247,11 @@ Quien olvida su contraseña puede estar recuperando una cuenta comprometida. Al 
 - No se exige que la contraseña nueva sea distinta de la actual, porque el usuario no la recuerda.
 - El restablecimiento no inicia sesión automáticamente; el usuario inicia sesión con la contraseña nueva.
 - El buzón de pruebas local forma parte del entorno de desarrollo, junto a los demás servicios locales; en otros entornos el servidor de correo saliente lo provee la infraestructura de despliegue.
+- Los correos fallidos no se reintentan automáticamente en esta feature: el usuario puede volver a pedir la recuperación y el aviso de reposición sigue visible en la tienda. Un envío con reintentos y cola persistente queda fuera de alcance.
+- El límite de FR-021 es específico de la recuperación y se suma a las cuotas generales y de autenticación por origen de la feature 020; ninguna de ellas sustituye a la otra.
+- Los administradores no tienen lista de deseos (feature 024) y no reciben correos de aviso de reposición; sí pueden recuperar su cuenta.
 - El origen de FR-021 es la dirección IP del cliente; cómo obtenerla de forma fiable detrás de un proxy se decide en el plan. El tiempo de espera viaja en una cabecera que el frontend ya puede leer (feature 011, FR-025).
 - Los mensajes se redactan en español; plantillas en otros idiomas quedan fuera de alcance.
 - **Dependencia**: la constitución (sección V) enumera de forma cerrada los endpoints anónimos; los dos endpoints de esta feature requieren una enmienda antes de implementarse.
-- Los datos semilla (feature 011) se alinean en el plan con al menos un ejemplo de token usado, expirado e invalidado; un token vigente con valor conocido no se versiona, porque los tokens no pueden versionarse en claro.
-- Quedan fuera de alcance: avisar al usuario cuando cambia la contraseña desde el perfil (feature 009), recuperación por SMS o preguntas de seguridad, autenticación multifactor, verificación del correo en el registro, CAPTCHA, límites por origen en el restablecimiento (el token es impredecible), y que un administrador restablezca contraseñas ajenas.
+- Los datos semilla (feature 011) se alinean en el plan con al menos un ejemplo de token usado, expirado e invalidado; un token vigente con valor conocido no se versiona, porque los tokens no pueden versionarse en claro. El catálogo de escenarios semilla documenta cómo provocar con cuentas semilla un correo de recuperación y uno de aviso de reposición y verlos en el buzón de pruebas, e incluye al menos un cliente con la preferencia de correos de aviso desactivada.
+- Quedan fuera de alcance: correos de pedidos (confirmación, envío, cancelación), de bienvenida o de marketing, plantillas editables por un administrador, avisar al usuario cuando cambia la contraseña desde el perfil (feature 009), recuperación por SMS o preguntas de seguridad, autenticación multifactor, verificación del correo en el registro, CAPTCHA, límites por origen en el restablecimiento (el token es impredecible), y que un administrador restablezca contraseñas ajenas.
