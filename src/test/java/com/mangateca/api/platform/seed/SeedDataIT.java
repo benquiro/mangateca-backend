@@ -81,6 +81,9 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '9' AND success = true"))
 			.as("versión semilla V9 (recuperación de cuenta, feature 012)")
 			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '10' AND success = true"))
+			.as("versión semilla V10 (pagos asíncronos, feature 028)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -204,10 +207,16 @@ class SeedDataIT {
 
 	private EntityExchangeResult<String> call(HttpMethod method, String uri, @Nullable String email,
 			@Nullable String body) {
+		return call(method, uri, email, body, Map.of());
+	}
+
+	private EntityExchangeResult<String> call(HttpMethod method, String uri, @Nullable String email,
+			@Nullable String body, Map<String, String> headers) {
 		RestTestClient.RequestBodySpec spec = this.client.method(method).uri(uri);
 		if (email != null) {
 			spec.header(HttpHeaders.AUTHORIZATION, "Bearer " + login(email));
 		}
+		headers.forEach(spec::header);
 		if (body != null) {
 			spec.contentType(MediaType.APPLICATION_JSON).body(body);
 		}
@@ -517,16 +526,43 @@ class SeedDataIT {
 
 	@Test
 	@Order(90)
-	@DisplayName("SC-007 / US3-3: el cliente paga la orden pendiente vigente")
-	void shouldPayTheCurrentPendingOrder() {
+	@DisplayName("SC-007 / US3-3: el cliente inicia el pago (202 PENDING) y la notificación de la pasarela lo deja PAID")
+	void shouldPayTheCurrentPendingOrder() throws Exception {
 		String orderId = "5eed0000-0008-4000-8000-000000000006";
 
-		EntityExchangeResult<String> paid = call(HttpMethod.POST, "/api/v1/orders/" + orderId + "/payments",
-				"otaku@example.com", "{\"paymentToken\":\"tok_visa\"}");
+		EntityExchangeResult<String> accepted = call(HttpMethod.POST, "/api/v1/orders/" + orderId + "/payments",
+				"otaku@example.com", "{\"paymentToken\":\"tok_visa\"}", Map.of("Idempotency-Key", "seed-pay-order-6"));
 
-		assertThat(paid.getStatus().is2xxSuccessful()).as(paid.getResponseBody()).isTrue();
+		assertThat(accepted.getStatus().value()).as(accepted.getResponseBody()).isEqualTo(202);
+		JsonNode pendingOrder = get("/api/v1/orders/" + orderId, "otaku@example.com");
+		assertThat(pendingOrder.get("status").asString()).isEqualTo("PENDING_PAYMENT");
+		String gatewayPaymentId = this.jdbc.queryForObject(
+				"SELECT gateway_reference FROM payment_attempts WHERE order_id = ?::uuid AND result = 'PENDING'",
+				String.class, orderId);
+		assertThat(gatewayPaymentId).isNotBlank();
+
+		String webhookBody = "{\"action\":\"payment.updated\",\"type\":\"payment\",\"data\":{\"id\":\"" + gatewayPaymentId
+				+ "\"}}";
+		String ts = String.valueOf(Instant.now().toEpochMilli());
+		String requestId = "seed-webhook-order-6";
+		String signature = signWebhook("test-webhook-secret-not-for-production-32b", ts, requestId, gatewayPaymentId);
+		EntityExchangeResult<String> webhook = call(HttpMethod.POST,
+				"/api/v1/webhooks/payments?data.id=" + gatewayPaymentId + "&type=payment", null, webhookBody,
+				Map.of("x-signature", "ts=" + ts + ",v1=" + signature, "x-request-id", requestId));
+		assertThat(webhook.getStatus().value()).as(webhook.getResponseBody()).isEqualTo(200);
+
 		JsonNode order = get("/api/v1/orders/" + orderId, "otaku@example.com");
 		assertThat(order.get("status").asString()).isEqualTo("PAID");
+	}
+
+	private static String signWebhook(String secret, String ts, String requestId, String dataId) throws Exception {
+		javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+		mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+				"HmacSHA256"));
+		byte[] digest = mac.doFinal(
+				("id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";")
+					.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		return java.util.HexFormat.of().formatHex(digest);
 	}
 
 	@Test
@@ -749,14 +785,14 @@ class SeedDataIT {
 
 	@Test
 	@Order(3)
-	@DisplayName("021: 5 órdenes PAID pendientes de despacho y las PENDING_PAYMENT coinciden con el conteo SQL")
+	@DisplayName("021: 6 órdenes PAID pendientes de despacho y las PENDING_PAYMENT coinciden con el conteo SQL")
 	void shouldReportPendingOrders() {
 		JsonNode report = get("/api/v1/admin/reports/pending-orders", "admin@mangateca.com");
 
 		long pendingPayment = count("SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT'");
-		assertThat(report.get("paidCount").asLong()).isEqualTo(5);
+		assertThat(report.get("paidCount").asLong()).isEqualTo(6);
 		assertThat(report.get("pendingPaymentCount").asLong()).isEqualTo(pendingPayment);
-		assertThat(report.get("totalCount").asLong()).isEqualTo(5 + pendingPayment);
+		assertThat(report.get("totalCount").asLong()).isEqualTo(6 + pendingPayment);
 		Set<String> paidIds = new HashSet<>();
 		report.get("orders").forEach(order -> {
 			if ("PAID".equals(order.get("status").asString())) {
@@ -765,7 +801,8 @@ class SeedDataIT {
 		});
 		assertThat(paidIds).containsExactlyInAnyOrder("5eed0000-0008-4000-8000-000000000004",
 				"5eed0000-0008-4000-8000-000000001018", "5eed0000-0008-4000-8000-000000001020",
-				"5eed0000-0008-4000-8000-000000001024", "5eed0000-0008-4000-8000-000000001028");
+				"5eed0000-0008-4000-8000-000000001024", "5eed0000-0008-4000-8000-000000001028",
+				"5eed0000-0008-4000-8000-000000001030");
 	}
 
 	@Test
@@ -972,6 +1009,45 @@ class SeedDataIT {
 			.isTrue();
 	}
 
+	@Test
+	@Order(9)
+	@DisplayName("028: V10 cubre PENDING_PAYMENT con intento PENDING, PAID con notificaciones APPLIED+DUPLICATE y EXPIRED con aprobación tardía y Refund LATE_APPROVAL")
+	void shouldHaveEveryAsyncPaymentScenario() {
+		String pendingOrderId = "5eed0000-0008-4000-8000-000000001029";
+		String paidOrderId = "5eed0000-0008-4000-8000-000000001030";
+		String lateOrderId = "5eed0000-0008-4000-8000-000000001031";
+
+		JsonNode pending = get("/api/v1/orders/" + pendingOrderId, "cliente11@example.com");
+		assertThat(pending.get("status").asString()).isEqualTo("PENDING_PAYMENT");
+		assertThat(pending.get("paymentAttempts")).singleElement()
+			.satisfies(attempt -> assertThat(attempt.get("result").asString()).isEqualTo("PENDING"));
+
+		JsonNode paid = get("/api/v1/orders/" + paidOrderId, "cliente12@example.com");
+		assertThat(paid.get("status").asString()).isEqualTo("PAID");
+		assertThat(paid.get("paymentAttempts")).singleElement()
+			.satisfies(attempt -> assertThat(attempt.get("result").asString()).isEqualTo("APPROVED"));
+		assertThat(count("SELECT count(*) FROM payment_notifications n JOIN payment_attempts p ON p.id = n.payment_attempt_id "
+				+ "WHERE p.order_id = '" + paidOrderId + "' AND n.outcome = 'APPLIED'")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM payment_notifications n JOIN payment_attempts p ON p.id = n.payment_attempt_id "
+				+ "WHERE p.order_id = '" + paidOrderId + "' AND n.outcome = 'DUPLICATE'")).isEqualTo(1);
+
+		JsonNode late = get("/api/v1/orders/" + lateOrderId, "cliente13@example.com");
+		assertThat(late.get("status").asString()).isEqualTo("CANCELLED");
+		assertThat(late.get("cancellationReason").asString()).isEqualTo("EXPIRED");
+		assertThat(late.get("paymentAttempts")).singleElement()
+			.satisfies(attempt -> assertThat(attempt.get("result").asString()).isEqualTo("APPROVED"));
+		assertThat(late.get("refund").isNull()).isFalse();
+		assertThat(late.at("/refund/reason").asString()).isEqualTo("LATE_APPROVAL");
+		assertThat(late.at("/refund/amount").asLong()).isEqualTo(late.get("total").asLong());
+		assertThat(count("SELECT count(*) FROM payment_notifications n JOIN payment_attempts p ON p.id = n.payment_attempt_id "
+				+ "WHERE p.order_id = '" + lateOrderId + "' AND n.outcome = 'APPLIED' AND p.resolved_at > "
+				+ "(SELECT c.changed_at FROM order_status_changes c WHERE c.order_id = p.order_id AND c.status = 'CANCELLED')"))
+			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM payment_notifications WHERE id::text LIKE '5eed0000-0014-4000-8000-%'"))
+			.isEqualTo(count("SELECT count(*) FROM payment_notifications"))
+			.isEqualTo(3);
+	}
+
 	private static String checkoutBody(long expectedTotal) {
 		return "{\"expectedTotal\":" + expectedTotal + ",\"shippingAddress\":{\"recipient\":\"Cliente Demo\","
 				+ "\"street\":\"Av. Providencia 1234\",\"additionalInfo\":\"Depto 56\",\"commune\":\"Providencia\","
@@ -981,8 +1057,8 @@ class SeedDataIT {
 	private java.util.List<Integer> counts() {
 		return java.util.stream.Stream
 			.of("products", "users", "shipping_addresses", "orders", "order_lines", "order_status_changes",
-					"payment_attempts", "refunds", "stock_movements", "stock_levels", "carts", "cart_items",
-					"publishers", "authors", "genres", "series")
+					"payment_attempts", "payment_notifications", "refunds", "stock_movements", "stock_levels", "carts",
+					"cart_items", "publishers", "authors", "genres", "series")
 			.map(table -> this.jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class))
 			.toList();
 	}
@@ -1080,8 +1156,8 @@ class SeedDataIT {
 					ORDER);
 			if (withPayment) {
 				db.update("INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, "
-						+ "attempted_at) VALUES (?::uuid, ?::uuid, 'APPROVED', 2000, 'sim_test', "
-						+ "now() - interval '51 minutes')", PAYMENT, ORDER);
+						+ "attempted_at, resolved_at) VALUES (?::uuid, ?::uuid, 'APPROVED', 2000, 'sim_test', "
+						+ "now() - interval '51 minutes', now() - interval '50 minutes')", PAYMENT, ORDER);
 			}
 		}
 
@@ -1184,9 +1260,77 @@ class SeedDataIT {
 				validOrder(db);
 				markPaid(db, true);
 				db.update("INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, "
-						+ "refunded_at) VALUES ('f0000000-000c-4000-8000-000000000001', ?::uuid, ?::uuid, 2000, "
-						+ "'sim_refund', now())", ORDER, PAYMENT);
+						+ "refunded_at, reason) VALUES ('f0000000-000c-4000-8000-000000000001', ?::uuid, ?::uuid, 2000, "
+						+ "'sim_refund', now(), 'ADMIN_CANCELLATION')", ORDER, PAYMENT);
 			});
+		}
+
+		@Test
+		@DisplayName("order-payment: aprobado tardío sin reembolso LATE_APPROVAL ni estado PAID")
+		void orderPaymentLateApprovalWithoutRefund() {
+			expectViolation("order-payment", "orders", ORDER, db -> {
+				validOrder(db);
+				db.update("UPDATE orders SET status = 'CANCELLED', cancellation_reason = 'EXPIRED' WHERE id = ?::uuid",
+						ORDER);
+				db.update("INSERT INTO order_status_changes (id, order_id, sequence, status, cancellation_reason, "
+						+ "changed_at) VALUES ('f0000000-000a-4000-8000-000000000002', ?::uuid, 2, 'CANCELLED', "
+						+ "'EXPIRED', now() - interval '30 minutes')", ORDER);
+				db.update("INSERT INTO stock_movements (id, product_id, delta, quantity_after, reason, stock_version, "
+						+ "created_at, order_id) VALUES ('f0000000-000d-4000-8000-000000000003', ?::uuid, 2, 10, "
+						+ "'RELEASE', 3, now() - interval '30 minutes', ?::uuid)", PRODUCT, ORDER);
+				db.update("UPDATE stock_levels SET quantity = 10, version = 3 WHERE product_id = ?::uuid", PRODUCT);
+				db.update("INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, "
+						+ "attempted_at, resolved_at) VALUES (?::uuid, ?::uuid, 'APPROVED', 2000, 'sim_late', "
+						+ "now() - interval '50 minutes', now() - interval '25 minutes')", PAYMENT, ORDER);
+			});
+		}
+
+		@Test
+		@DisplayName("order-payment: intento PENDING en orden PAID")
+		void orderPaymentPendingOnPaidOrder() {
+			expectViolation("order-payment", "orders", ORDER, db -> {
+				validOrder(db);
+				markPaid(db, true);
+				db.update("INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, "
+						+ "attempted_at, resolved_at) VALUES ('f0000000-000b-4000-8000-000000000002', ?::uuid, "
+						+ "'PENDING', 2000, 'sim_pending', now() - interval '52 minutes', NULL)", ORDER);
+			});
+		}
+
+		@Test
+		@DisplayName("order-refund: LATE_APPROVAL en orden que sí tuvo PAID")
+		void orderRefundLateApprovalAfterPaid() {
+			expectViolation("order-refund", "refunds", "f0000000-000c-4000-8000-000000000002", db -> {
+				validOrder(db);
+				markPaid(db, true);
+				db.update("UPDATE orders SET status = 'CANCELLED', cancellation_reason = 'ADMIN' WHERE id = ?::uuid",
+						ORDER);
+				db.update("INSERT INTO order_status_changes (id, order_id, sequence, status, cancellation_reason, "
+						+ "changed_at, admin_id, admin_email) VALUES ('f0000000-000a-4000-8000-000000000003', "
+						+ "?::uuid, 3, 'CANCELLED', 'ADMIN', now() - interval '40 minutes', ?::uuid, "
+						+ "'admin-test@test.com')", ORDER, ADMIN);
+				db.update("INSERT INTO stock_movements (id, product_id, delta, quantity_after, reason, stock_version, "
+						+ "created_at, order_id) VALUES ('f0000000-000d-4000-8000-000000000003', ?::uuid, 2, 10, "
+						+ "'RELEASE', 3, now() - interval '40 minutes', ?::uuid)", PRODUCT, ORDER);
+				db.update("UPDATE stock_levels SET quantity = 10, version = 3 WHERE product_id = ?::uuid", PRODUCT);
+				db.update("INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, "
+						+ "refunded_at, reason) VALUES ('f0000000-000c-4000-8000-000000000002', ?::uuid, ?::uuid, 2000, "
+						+ "'sim_refund_late', now(), 'LATE_APPROVAL')", ORDER, PAYMENT);
+			});
+		}
+
+		@Test
+		@DisplayName("payment-notification: referencia inconsistente con el intento apuntado")
+		void paymentNotification() {
+			expectViolation("payment-notification", "payment_notifications", "f0000000-0014-4000-8000-000000000001",
+					db -> {
+						validOrder(db);
+						markPaid(db, true);
+						db.update("INSERT INTO payment_notifications (id, request_id, gateway_payment_id, "
+								+ "payment_attempt_id, outcome, received_at) VALUES "
+								+ "('f0000000-0014-4000-8000-000000000001', 'req-mismatch', 'sim_other', ?::uuid, "
+								+ "'APPLIED', now())", PAYMENT);
+					});
 		}
 
 		@Test

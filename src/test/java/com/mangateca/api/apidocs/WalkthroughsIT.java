@@ -258,6 +258,7 @@ class WalkthroughsIT {
 			Step step, Map<String, String> substitutions, Map<String, String> captured, String where) {
 		Map<String, Object> pathVariables = new LinkedHashMap<>();
 		Map<String, String> query = new LinkedHashMap<>();
+		Map<String, String> headerValues = new LinkedHashMap<>();
 		for (JsonNode parameter : operation.node().path("parameters")) {
 			String name = parameter.path("name").asString();
 			if (!parameters.containsKey(name)) {
@@ -270,9 +271,13 @@ class WalkthroughsIT {
 			else if ("query".equals(parameter.path("in").asString())) {
 				query.put(name, value);
 			}
+			else if ("header".equals(parameter.path("in").asString())) {
+				headerValues.put(name, value);
+			}
 		}
 		RestTestClient.RequestBodySpec spec = this.client.method(HttpMethod.valueOf(operation.method().toUpperCase()))
 			.uri(builder -> uri(builder, operation, query, pathVariables));
+		headerValues.forEach(spec::header);
 		if (!"anonymous".equals(step.as())) {
 			String token = captured.get(step.as());
 			assertThat(token).as(where + "valor sin origen: la cuenta '" + step.as()

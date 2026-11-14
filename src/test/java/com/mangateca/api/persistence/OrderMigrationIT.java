@@ -129,16 +129,16 @@ class OrderMigrationIT {
 	private UUID insertAttempt(UUID orderId, String result) {
 		UUID id = UUID.randomUUID();
 		jdbc.update("""
-				INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, attempted_at)
-				VALUES (?, ?, ?, 2100, 'ref-1', ?)
-				""", id, orderId, result, utc(NOW));
+				INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, attempted_at, resolved_at)
+				VALUES (?, ?, ?, 2100, ?, ?, ?)
+				""", id, orderId, result, "ref-" + id, utc(NOW), "PENDING".equals(result) ? null : utc(NOW));
 		return id;
 	}
 
 	private void insertRefund(UUID orderId, UUID paymentAttemptId, long amount) {
 		jdbc.update("""
-				INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, refunded_at)
-				VALUES (?, ?, ?, ?, 'sim_ref', ?)
+				INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, refunded_at, reason)
+				VALUES (?, ?, ?, ?, 'sim_ref', ?, 'ADMIN_CANCELLATION')
 				""", UUID.randomUUID(), orderId, paymentAttemptId, amount, utc(NOW));
 	}
 

@@ -24,39 +24,46 @@ class RefundTests {
 		order = Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com",
 				new ShippingAddress("Ana", "Calle 1", null, "Providencia", "Metropolitana", "+56911111111"),
 				List.of(OrderLine.of(UUID.randomUUID(), "Uno", BigDecimal.valueOf(1000), 3)), NOW);
-		approved = PaymentAttempt.of(PaymentAttemptResult.APPROVED, BigDecimal.valueOf(3000), "pay-1", NOW);
-		order.recordPayment(approved);
+		approved = PaymentAttempt.pending(BigDecimal.valueOf(3000), "pay-1", "gk-1", NOW);
+		order.startPayment(approved);
+		order.approvePayment("pay-1", NOW);
 	}
 
 	@Test
 	@DisplayName("data-model §3: reembolso por el total con referencia de 1 a 64 caracteres")
 	void shouldCreateRefund() {
-		Refund refund = Refund.of(order, approved, BigDecimal.valueOf(3000), "r".repeat(64), NOW);
+		Refund refund = Refund.of(order, approved, BigDecimal.valueOf(3000), "r".repeat(64),
+				RefundReason.ADMIN_CANCELLATION, NOW);
 
 		assertThat(refund.getId()).isNotNull();
 		assertThat(refund.getAmount()).isEqualTo(BigDecimal.valueOf(3000));
 		assertThat(refund.getPaymentAttempt()).isSameAs(approved);
 		assertThat(refund.getGatewayReference()).hasSize(64);
+		assertThat(refund.getReason()).isEqualTo(RefundReason.ADMIN_CANCELLATION);
 		assertThat(refund.getRefundedAt()).isEqualTo(NOW);
-		assertThat(Refund.of(order, approved, BigDecimal.valueOf(3000), "r", NOW).getGatewayReference())
-			.isEqualTo("r");
+		assertThat(Refund.of(order, approved, BigDecimal.valueOf(3000), "r", RefundReason.LATE_APPROVAL, NOW)
+			.getGatewayReference()).isEqualTo("r");
 	}
 
 	@Test
 	@DisplayName("FR-005: monto no positivo o distinto del total se rechaza")
 	void shouldRejectInvalidAmount() {
-		assertThatThrownBy(() -> Refund.of(order, approved, BigDecimal.ZERO, "ref", NOW))
+		assertThatThrownBy(
+				() -> Refund.of(order, approved, BigDecimal.ZERO, "ref", RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> Refund.of(order, approved, BigDecimal.valueOf(2999), "ref", NOW))
+		assertThatThrownBy(
+				() -> Refund.of(order, approved, BigDecimal.valueOf(2999), "ref", RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
 	@DisplayName("data-model §3: referencia en blanco o de más de 64 caracteres se rechaza")
 	void shouldRejectInvalidReference() {
-		assertThatThrownBy(() -> Refund.of(order, approved, BigDecimal.valueOf(3000), " ", NOW))
+		assertThatThrownBy(
+				() -> Refund.of(order, approved, BigDecimal.valueOf(3000), " ", RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> Refund.of(order, approved, BigDecimal.valueOf(3000), "r".repeat(65), NOW))
+		assertThatThrownBy(() -> Refund.of(order, approved, BigDecimal.valueOf(3000), "r".repeat(65),
+				RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
@@ -64,15 +71,17 @@ class RefundTests {
 	@DisplayName("data-model §3: todos los campos son obligatorios")
 	void shouldRequireAllFields() {
 		BigDecimal total = BigDecimal.valueOf(3000);
-		assertThatThrownBy(() -> Refund.of(null, approved, total, "ref", NOW))
+		assertThatThrownBy(() -> Refund.of(null, approved, total, "ref", RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> Refund.of(order, null, total, "ref", NOW))
+		assertThatThrownBy(() -> Refund.of(order, null, total, "ref", RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> Refund.of(order, approved, null, "ref", NOW))
+		assertThatThrownBy(() -> Refund.of(order, approved, null, "ref", RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> Refund.of(order, approved, total, null, NOW))
+		assertThatThrownBy(() -> Refund.of(order, approved, total, null, RefundReason.ADMIN_CANCELLATION, NOW))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> Refund.of(order, approved, total, "ref", null))
+		assertThatThrownBy(() -> Refund.of(order, approved, total, "ref", null, NOW))
+			.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> Refund.of(order, approved, total, "ref", RefundReason.ADMIN_CANCELLATION, null))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 

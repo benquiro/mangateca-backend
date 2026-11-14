@@ -34,6 +34,8 @@ public class OrderTestData {
 	 * antes porque referencian intentos de pago (V8).
 	 */
 	public void clear() {
+		jdbc.sql("DELETE FROM payment_notifications").update();
+		jdbc.sql("DELETE FROM payment_idempotency_keys").update();
 		jdbc.sql("DELETE FROM refunds").update();
 		jdbc.sql("DELETE FROM orders").update();
 	}
@@ -161,19 +163,22 @@ public class OrderTestData {
 		if (path.stream().anyMatch(s -> s.status() == OrderStatus.PAID)) {
 			UUID attemptId = UUID.randomUUID();
 			jdbc.sql("""
-					INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, attempted_at)
-					VALUES (:id, :orderId, 'APPROVED', :amount, :reference, :attemptedAt)
+					INSERT INTO payment_attempts
+					  (id, order_id, result, amount, gateway_reference, attempted_at, resolved_at)
+					VALUES (:id, :orderId, 'APPROVED', :amount, :reference, :attemptedAt, :resolvedAt)
 					""")
 				.param("id", attemptId)
 				.param("orderId", id)
 				.param("amount", total)
 				.param("reference", "test-" + id)
 				.param("attemptedAt", Timestamp.from(paidAt))
+				.param("resolvedAt", Timestamp.from(paidAt))
 				.update();
 			if (refunded) {
 				jdbc.sql("""
-						INSERT INTO refunds (id, order_id, payment_attempt_id, amount, gateway_reference, refunded_at)
-						VALUES (:id, :orderId, :attemptId, :amount, :reference, :refundedAt)
+						INSERT INTO refunds
+						  (id, order_id, payment_attempt_id, amount, gateway_reference, reason, refunded_at)
+						VALUES (:id, :orderId, :attemptId, :amount, :reference, 'ADMIN_CANCELLATION', :refundedAt)
 						""")
 					.param("id", UUID.randomUUID())
 					.param("orderId", id)
@@ -225,6 +230,13 @@ public class OrderTestData {
 	/** Reembolsos de la orden (como máximo uno). */
 	public List<Map<String, Object>> refunds(UUID orderId) {
 		return jdbc.sql("SELECT * FROM refunds WHERE order_id = :id").param("id", orderId).query().listOfRows();
+	}
+
+	/** Notificaciones recibidas para un pago de pasarela, por orden de recepción. */
+	public List<Map<String, Object>> notifications(String gatewayPaymentId) {
+		return jdbc.sql("""
+				SELECT * FROM payment_notifications WHERE gateway_payment_id = :paymentId ORDER BY received_at
+				""").param("paymentId", gatewayPaymentId).query().listOfRows();
 	}
 
 	/** Historial de estados de la orden con {@code admin_id}, {@code admin_email} y {@code note}, por secuencia. */

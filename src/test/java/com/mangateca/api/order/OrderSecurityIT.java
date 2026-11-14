@@ -139,7 +139,7 @@ class OrderSecurityIT {
 		assertThat(this.orders.status(orderOfA)).isEqualTo("PENDING_PAYMENT");
 		assertThat(this.orders.cancellationReason(orderOfA)).isNull();
 		assertThat(this.orders.attempts(orderOfA)).isEmpty();
-		verify(this.gateway, never()).charge(any(), any(), any());
+		verify(this.gateway, never()).charge(any());
 	}
 
 	@Test
@@ -218,7 +218,7 @@ class OrderSecurityIT {
 		assertThat(result.getStatus().value()).isEqualTo(403);
 		assertProblem(result, 403);
 		assertThat(this.orders.countOrders()).isZero();
-		verify(this.gateway, never()).charge(any(), any(), any());
+		verify(this.gateway, never()).charge(any());
 	}
 
 	// --- helpers ---
