@@ -25,6 +25,8 @@ mangateca:
   identity:
     jwt:
       issuer: http://localhost:8080
+  payments:
+    webhook-secret: local-dev-webhook-secret-change-me-32bytes
 
 springdoc:
   api-docs:

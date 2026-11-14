@@ -176,6 +176,11 @@ public class Order implements Persistable<UUID> {
 		return paymentAttempts.stream().filter(a -> a.getResult() == PaymentAttemptResult.APPROVED).findFirst();
 	}
 
+	/** Intento de pago pendiente en curso (como máximo uno). */
+	public Optional<PaymentAttempt> pendingPayment() {
+		return paymentAttempts.stream().filter(a -> a.getResult() == PaymentAttemptResult.PENDING).findFirst();
+	}
+
 	/** Verdadero si la orden sigue pendiente de pago y {@code now} alcanzó el plazo. */
 	public boolean isPaymentOverdue(Instant now) {
 		return status == OrderStatus.PENDING_PAYMENT && !now.isBefore(paymentDeadline);
@@ -219,7 +224,7 @@ public class Order implements Persistable<UUID> {
 				}
 				PaymentAttempt approved = approvedPayment()
 					.orElseThrow(() -> new IllegalStateException("orden pagada sin pago aprobado"));
-				yield Refund.of(this, approved, total, refundReference, now);
+				yield Refund.of(this, approved, total, refundReference, RefundReason.ADMIN_CANCELLATION, now);
 			}
 			case SHIPPED, DELIVERED, CANCELLED -> throw new OrderTransitionException();
 		};
@@ -230,19 +235,68 @@ public class Order implements Persistable<UUID> {
 	}
 
 	/**
-	 * Registra un intento de pago; solo en {@code PENDING_PAYMENT} (si no, {@link OrderTransitionException} sin
-	 * registrarlo). Un intento {@code APPROVED} pasa la orden a {@code PAID} en la misma operación, por lo que nunca hay
-	 * dos aprobados.
+	 * Registra un intento de pago {@code PENDING} en {@code PENDING_PAYMENT} sin otro intento pendiente (si no,
+	 * {@link OrderTransitionException} sin registrarlo).
 	 */
-	public void recordPayment(PaymentAttempt attempt) {
+	public void startPayment(PaymentAttempt pending) {
+		if (status != OrderStatus.PENDING_PAYMENT || pendingPayment().isPresent()) {
+			throw new OrderTransitionException();
+		}
+		if (pending.getResult() != PaymentAttemptResult.PENDING) {
+			throw new IllegalArgumentException("el intento inicial debe estar PENDING");
+		}
+		pending.attach(this);
+		paymentAttempts.add(pending);
+	}
+
+	/**
+	 * Aprueba el intento pendiente {@code paymentId} y pasa la orden a {@code PAID} en la misma operación (FR-004).
+	 */
+	public void approvePayment(String paymentId, Instant now) {
+		PaymentAttempt attempt = requireAttempt(paymentId);
+		if (attempt.getResult() != PaymentAttemptResult.PENDING) {
+			throw new PaymentAttemptTransitionException();
+		}
 		if (status != OrderStatus.PENDING_PAYMENT) {
 			throw new OrderTransitionException();
 		}
-		attempt.attach(this);
-		paymentAttempts.add(attempt);
-		if (attempt.getResult() == PaymentAttemptResult.APPROVED) {
-			markPaid(attempt.getAttemptedAt());
+		attempt.approve(now);
+		markPaid(now);
+	}
+
+	/**
+	 * Rechaza el intento pendiente {@code paymentId} sin cambiar el estado de la orden (FR-003).
+	 */
+	public void declinePayment(String paymentId, Instant now) {
+		PaymentAttempt attempt = requireAttempt(paymentId);
+		if (attempt.getResult() != PaymentAttemptResult.PENDING) {
+			throw new PaymentAttemptTransitionException();
 		}
+		attempt.decline(now);
+	}
+
+	/**
+	 * Aprobación tardía sobre una orden {@code CANCELLED}: aprueba el intento pendiente, crea el reembolso
+	 * {@link RefundReason#LATE_APPROVAL} por el total y deja el estado de la orden sin cambios (FR-009).
+	 */
+	public void approveLatePayment(String paymentId, String refundReference, Instant now) {
+		PaymentAttempt attempt = requireAttempt(paymentId);
+		if (attempt.getResult() != PaymentAttemptResult.PENDING) {
+			throw new PaymentAttemptTransitionException();
+		}
+		if (status != OrderStatus.CANCELLED) {
+			throw new OrderTransitionException();
+		}
+		Refund refund = Refund.of(this, attempt, total, refundReference, RefundReason.LATE_APPROVAL, now);
+		attempt.approve(now);
+		refunds.add(refund);
+	}
+
+	private PaymentAttempt requireAttempt(String paymentId) {
+		return paymentAttempts.stream()
+			.filter(a -> a.getGatewayReference().equals(paymentId))
+			.findFirst()
+			.orElseThrow(() -> new IllegalArgumentException("intento de pago inexistente: " + paymentId));
 	}
 
 	/** Unidades por producto, en el orden de las líneas. */

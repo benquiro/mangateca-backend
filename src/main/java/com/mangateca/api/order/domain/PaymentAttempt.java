@@ -14,8 +14,12 @@ import java.time.Instant;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.jspecify.annotations.Nullable;
 
-/** Intento de pago inmutable. Sin datos del medio de pago: el token nunca se guarda (FR-010). */
+/**
+ * Intento de pago de una orden (data-model §1). Nace {@code PENDING} y pasa una sola vez a {@code APPROVED} o
+ * {@code DECLINED} vía {@link Order}. Sin datos del medio de pago: el token nunca se guarda (FR-017).
+ */
 @Entity
 @Table(name = "payment_attempts")
 @Getter
@@ -41,38 +45,75 @@ public class PaymentAttempt {
 	@Column(name = "gateway_reference", nullable = false, length = MAX_REFERENCE_LENGTH)
 	private String gatewayReference;
 
+	@Column(name = "gateway_idempotency_key", length = MAX_REFERENCE_LENGTH)
+	private @Nullable String gatewayIdempotencyKey;
+
 	@Column(name = "attempted_at", nullable = false)
 	private Instant attemptedAt;
+
+	@Column(name = "resolved_at")
+	private @Nullable Instant resolvedAt;
 
 	protected PaymentAttempt() {
 		// JPA
 	}
 
 	private PaymentAttempt(PaymentAttemptResult result, BigDecimal amount, String gatewayReference,
-			Instant attemptedAt) {
+			String gatewayIdempotencyKey, Instant attemptedAt) {
 		this.id = UUID.randomUUID();
 		this.result = result;
 		this.amount = amount;
 		this.gatewayReference = gatewayReference;
+		this.gatewayIdempotencyKey = gatewayIdempotencyKey;
 		this.attemptedAt = attemptedAt;
+		this.resolvedAt = null;
 	}
 
 	/**
-	 * Intento sin orden asignada ({@link Order#recordPayment} lo asocia). Monto no positivo o referencia en blanco o de
-	 * más de {@value #MAX_REFERENCE_LENGTH} caracteres → {@link IllegalArgumentException}.
+	 * Intento inicial {@code PENDING} sin orden asignada ({@link Order#startPayment} lo asocia). Monto no positivo o
+	 * referencia/clave en blanco o de más de {@value #MAX_REFERENCE_LENGTH} caracteres → {@link IllegalArgumentException}.
 	 */
-	public static PaymentAttempt of(PaymentAttemptResult result, BigDecimal amount, String reference, Instant at) {
-		if (amount.signum() <= 0) {
+	public static PaymentAttempt pending(BigDecimal amount, String reference, String gatewayIdempotencyKey,
+			Instant at) {
+		if (amount == null || amount.signum() <= 0) {
 			throw new IllegalArgumentException("el monto del intento debe ser positivo");
 		}
-		if (reference.isBlank() || reference.length() > MAX_REFERENCE_LENGTH) {
-			throw new IllegalArgumentException("la referencia de la pasarela es obligatoria y tiene un máximo de 64 caracteres");
+		if (reference == null || reference.isBlank() || reference.length() > MAX_REFERENCE_LENGTH) {
+			throw new IllegalArgumentException(
+					"la referencia de la pasarela es obligatoria y tiene un máximo de 64 caracteres");
 		}
-		return new PaymentAttempt(result, amount, reference, at);
+		if (gatewayIdempotencyKey == null || gatewayIdempotencyKey.isBlank()
+				|| gatewayIdempotencyKey.length() > MAX_REFERENCE_LENGTH) {
+			throw new IllegalArgumentException(
+					"la clave de cobro es obligatoria y tiene un máximo de 64 caracteres");
+		}
+		if (at == null) {
+			throw new IllegalArgumentException("el instante del intento es obligatorio");
+		}
+		return new PaymentAttempt(PaymentAttemptResult.PENDING, amount, reference, gatewayIdempotencyKey, at);
 	}
 
 	void attach(Order order) {
 		this.order = order;
+	}
+
+	void approve(Instant now) {
+		resolve(PaymentAttemptResult.APPROVED, now);
+	}
+
+	void decline(Instant now) {
+		resolve(PaymentAttemptResult.DECLINED, now);
+	}
+
+	private void resolve(PaymentAttemptResult target, Instant now) {
+		if (this.result != PaymentAttemptResult.PENDING) {
+			throw new PaymentAttemptTransitionException();
+		}
+		if (now == null) {
+			throw new IllegalArgumentException("el instante de resolución es obligatorio");
+		}
+		this.result = target;
+		this.resolvedAt = now;
 	}
 
 }
