@@ -123,6 +123,16 @@ public class User {
     this.updatedAt = now;
   }
 
+  /**
+   * Restablece la contrasena por recuperacion de cuenta (feature 012): como {@link #changePassword}, hash nuevo y
+   * sin fallos ni bloqueo temporal, y ademas incrementa {@code tokenVersion} para que los tokens de acceso ya
+   * emitidos se rechacen de inmediato (FR-016; el cambio desde el perfil conserva los suyos).
+   */
+  public void resetPassword(String newHash, Instant now) {
+    changePassword(newHash, now);
+    this.tokenVersion++;
+  }
+
   public static final int MAX_FAILED_ATTEMPTS = 5;
   public static final Duration LOCK_DURATION = Duration.ofMinutes(15);
 

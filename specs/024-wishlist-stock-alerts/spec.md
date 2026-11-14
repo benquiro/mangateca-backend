@@ -149,7 +149,7 @@ Como cliente, quiero ver mis avisos y saber cuáles no he leído, para no perder
 - **FR-010**: MUST NOT generarse aviso si el producto no estaba agotado antes del cambio, si no está PUBLICADO en el momento del cambio, o para clientes que no lo tienen en su lista.
 - **FR-011**: Cada paso de agotado a disponible MUST generar como máximo un aviso por cliente y producto, también ante reposiciones simultáneas. Un nuevo paso de agotado a disponible MUST generar un aviso nuevo.
 - **FR-012**: Generar avisos MUST NOT impedir ni retrasar visiblemente el cambio de stock que lo provoca: si la generación falla, el cambio de stock MUST mantenerse.
-- **FR-013**: Los avisos MUST entregarse al cliente solo dentro de la tienda, como una lista de avisos que el cliente consulta (FR-015) con su recuento de no leídos. MUST NOT enviarse por correo electrónico ni por ningún otro canal externo.
+- **FR-013**: Los avisos MUST entregarse al cliente solo dentro de la tienda, como una lista de avisos que el cliente consulta (FR-015) con su recuento de no leídos. MUST NOT enviarse por correo electrónico ni por ningún otro canal externo. *(Reemplazada parcialmente por la feature 012, FR-026: el aviso de reposición también se envía por correo, con preferencia por cliente y como máximo un correo por producto cada 24 h. El resto de canales externos sigue prohibido.)*
 - **FR-014**: Un aviso MUST incluir el producto (identificador, título y portada), la fecha en que se generó y si está leído. Un aviso nace sin leer.
 
 **Lectura de avisos**

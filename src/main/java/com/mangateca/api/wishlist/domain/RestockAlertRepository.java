@@ -1,6 +1,7 @@
 package com.mangateca.api.wishlist.domain;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,14 +14,14 @@ public interface RestockAlertRepository extends JpaRepository<RestockAlert, UUID
 
 	/**
 	 * Un aviso por cada cliente que desea el producto, en una sola sentencia e idempotente: la única
-	 * {@code (customer_id, product_id, stock_version)} descarta lo ya generado (FR-011, R4).
+	 * {@code (customer_id, product_id, stock_version)} descarta lo ya generado (FR-011, R4). Devuelve los clientes con
+	 * aviso nuevo (feature 012: son los candidatos al correo); en un reintento del evento devuelve vacío.
 	 */
-	@Modifying
 	@Query(value = "INSERT INTO restock_alerts (id, customer_id, product_id, stock_version, created_at, read) "
 			+ "SELECT gen_random_uuid(), w.customer_id, w.product_id, :stockVersion, :occurredAt, false "
 			+ "FROM wishlist_items w WHERE w.product_id = :productId "
-			+ "ON CONFLICT (customer_id, product_id, stock_version) DO NOTHING", nativeQuery = true)
-	int insertForWishers(@Param("productId") UUID productId, @Param("stockVersion") long stockVersion,
+			+ "ON CONFLICT (customer_id, product_id, stock_version) DO NOTHING RETURNING customer_id", nativeQuery = true)
+	List<UUID> insertForWishers(@Param("productId") UUID productId, @Param("stockVersion") long stockVersion,
 			@Param("occurredAt") Instant occurredAt);
 
 	/** Página del cliente, del más reciente al más antiguo; el orden es el de la consulta. */

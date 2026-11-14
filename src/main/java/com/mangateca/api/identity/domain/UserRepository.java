@@ -49,4 +49,11 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
       "select new com.mangateca.api.identity.domain.UserDisplayName(u.id, u.displayName)"
           + " from User u where u.id in :ids")
   List<UserDisplayName> findDisplayNamesByIdIn(@Param("ids") Collection<UUID> ids);
+
+  /** Correo de las cuentas habilitadas con rol CUSTOMER entre {@code ids}, en una sola consulta (feature 012, FR-031). */
+  @Query(
+      "select new com.mangateca.api.identity.domain.UserEmail(u.id, u.email)"
+          + " from User u where u.id in :ids and u.enabled = true"
+          + " and u.role = com.mangateca.api.identity.Role.CUSTOMER")
+  List<UserEmail> findEnabledCustomerEmailsByIdIn(@Param("ids") Collection<UUID> ids);
 }

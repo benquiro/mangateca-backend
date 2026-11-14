@@ -1,5 +1,6 @@
 package com.mangateca.api;
 
+import com.mangateca.api.mail.support.RecordingMailSender;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +17,12 @@ public class TestcontainersConfiguration {
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
 		return new PostgreSQLContainer(POSTGRES_IMAGE);
+	}
+
+	/** Frontera de I/O del correo (research R16): sustituye al {@code JavaMailSender} real en todos los IT. */
+	@Bean
+	RecordingMailSender recordingMailSender() {
+		return new RecordingMailSender();
 	}
 
 }
