@@ -168,5 +168,55 @@
         }
       }
     }
+  },
+  "getRestockEmailPreference": {
+    "responses": {
+      "200": {
+        "correo-activado": {
+          "summary": "cliente01@example.com no tiene fila: el correo de reposición está activado",
+          "value": {
+            "enabled": true
+          }
+        }
+      }
+    }
+  },
+  "updateRestockEmailPreference": {
+    "request": {
+      "desactivar-correo": {
+        "summary": "Dejar de recibir el correo de reposición (los avisos en la tienda siguen)",
+        "value": {
+          "enabled": false
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "desactivar-correo": {
+          "summary": "Estado resultante tras desactivarlo",
+          "value": {
+            "enabled": false
+          }
+        }
+      },
+      "400": {
+        "enabled-ausente": {
+          "summary": "Falta el campo enabled",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/restock-email-preference",
+            "errors": [
+              {
+                "field": "enabled",
+                "message": "no debe ser nulo"
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 }

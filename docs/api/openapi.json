@@ -6565,6 +6565,211 @@
         "tags" : [ "Auth" ]
       }
     },
+    "/api/v1/auth/password-recovery-requests" : {
+      "post" : {
+        "description" : "Operación pública. Si el correo pertenece a una cuenta habilitada se envía un enlace de restablecimiento válido 30 minutos y de un solo uso. La respuesta es siempre la misma, exista o no la cuenta, y no lleva cuerpo. Como máximo 3 enlaces por cuenta y hora; además cuenta contra el límite por origen (429).",
+        "operationId" : "requestPasswordRecovery",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "solicitud-de-lectora" : {
+                  "summary" : "Solicitar el enlace de recuperación para una cuenta registrada (la respuesta es la misma si no existe)",
+                  "value" : {
+                    "email" : "lectora@example.com"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordRecoveryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Solicitud aceptada, exista o no la cuenta. Sin cuerpo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "correo-invalido" : {
+                    "summary" : "Correo con formato incorrecto",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "email",
+                        "message" : "debe ser una dirección de correo electrónico con formato correcto"
+                      } ],
+                      "instance" : "/api/v1/auth/password-recovery-requests",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Correo ausente, vacío, con formato inválido o campos no permitidos.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas solicitudes desde el mismo origen.",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Solicitar la recuperación de contraseña",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/password-resets" : {
+      "post" : {
+        "description" : "Operación pública. Con un token vigente fija la contraseña nueva, consume el token, cierra todas las sesiones de la cuenta y envía un aviso de contraseña cambiada. No devuelve tokens ni cookies: hay que iniciar sesión después. Cualquier fallo del token (desconocido, malformado, expirado, usado, invalidado o cuenta bloqueada por un administrador) produce el mismo error `invalid-recovery-token`.",
+        "operationId" : "resetPassword",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "restablecer-con-el-token-del-enlace" : {
+                  "summary" : "Fijar una contraseña nueva con el token del enlace recibido por correo",
+                  "value" : {
+                    "newPassword" : "Mangateca2026!",
+                    "token" : "BwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSY"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Contraseña restablecida. Sin cuerpo.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "contrasena-fuera-de-politica" : {
+                    "summary" : "Contraseña demasiado corta (el token sigue vigente)",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "newPassword",
+                        "message" : "debe tener entre 8 y 64 caracteres"
+                      } ],
+                      "instance" : "/api/v1/auth/password-resets",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  },
+                  "enlace-invalido" : {
+                    "summary" : "Token desconocido, expirado, ya usado o de una cuenta bloqueada: siempre el mismo error",
+                    "value" : {
+                      "detail" : "El enlace de recuperación no es válido o ha expirado. Solicita uno nuevo.",
+                      "instance" : "/api/v1/auth/password-resets",
+                      "status" : 400,
+                      "title" : "Enlace de recuperación inválido",
+                      "type" : "urn:mangateca:problem:invalid-recovery-token"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token inválido (tipo `invalid-recovery-token`), contraseña fuera de política o campos no permitidos.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones desde el mismo origen.",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Restablecer la contraseña con el token de recuperación",
+        "tags" : [ "Auth" ]
+      }
+    },
     "/api/v1/auth/refresh" : {
       "post" : {
         "description" : "Operación pública que obtiene un nuevo token de acceso a partir de la cookie refresh_token, sin volver a enviar la contraseña. Cada uso invalida el token recibido y entrega uno nuevo en la misma familia. Reutilizar un token ya rotado revoca toda la familia y obliga a iniciar sesión de nuevo.",
@@ -14244,6 +14449,257 @@
         "tags" : [ "Restock Alerts" ]
       }
     },
+    "/api/v1/users/me/restock-email-preference" : {
+      "get" : {
+        "description" : "Devuelve si el cliente autenticado (rol CUSTOMER) recibe un correo cuando un producto agotado de su lista de deseos vuelve a tener stock. Sin preferencia guardada es `true`. No modifica datos.",
+        "operationId" : "getRestockEmailPreference",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "correo-activado" : {
+                    "summary" : "cliente01@example.com no tiene fila: el correo de reposición está activado",
+                    "value" : {
+                      "enabled" : true
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestockEmailPreferenceResponse"
+                }
+              }
+            },
+            "description" : "Estado de la preferencia.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ "CUSTOMER" ]
+        } ],
+        "summary" : "Mi preferencia del correo de reposición",
+        "tags" : [ "Restock Alerts" ]
+      },
+      "put" : {
+        "description" : "Activa o desactiva el correo de reposición del cliente autenticado (rol CUSTOMER). Es idempotente: repetir el valor actual responde 200 sin cambios. Desactivarlo no impide los avisos dentro de la tienda y reactivarlo no envía los avisos anteriores.",
+        "operationId" : "updateRestockEmailPreference",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "desactivar-correo" : {
+                  "summary" : "Dejar de recibir el correo de reposición (los avisos en la tienda siguen)",
+                  "value" : {
+                    "enabled" : false
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/RestockEmailPreferenceDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "desactivar-correo" : {
+                    "summary" : "Estado resultante tras desactivarlo",
+                    "value" : {
+                      "enabled" : false
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestockEmailPreferenceResponse"
+                }
+              }
+            },
+            "description" : "Estado resultante de la preferencia.",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "enabled-ausente" : {
+                    "summary" : "Falta el campo enabled",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "enabled",
+                        "message" : "no debe ser nulo"
+                      } ],
+                      "instance" : "/api/v1/users/me/restock-email-preference",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "`enabled` ausente o campos no permitidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ "CUSTOMER" ]
+        } ],
+        "summary" : "Cambiar mi preferencia del correo de reposición",
+        "tags" : [ "Restock Alerts" ]
+      }
+    },
     "/api/v1/users/me/reviewable-products" : {
       "get" : {
         "description" : "Lista, paginados, los productos publicados que el cliente autenticado (rol CUSTOMER) ya recibió en una orden DELIVERED y todavía no reseñó: los candidatos para `createReview`. Hay una entrada por producto, aunque lo haya recibido varias veces, ordenadas con la entrega más reciente primero; `lastDeliveredAt` es el instante del último cambio a DELIVERED de ese producto. No modifica datos.",
@@ -17404,6 +17860,38 @@
           }
         }
       },
+      "PasswordRecoveryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "description" : "Se recorta y se compara sin distinguir capitalización.",
+            "example" : "ana@example.com",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "PasswordResetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "newPassword" : {
+            "type" : "string",
+            "format" : "password",
+            "description" : "8-64 caracteres y como máximo 72 bytes en UTF-8.",
+            "maxLength" : 64,
+            "minLength" : 8,
+            "writeOnly" : true
+          },
+          "token" : {
+            "type" : "string",
+            "description" : "Token del enlace de recuperación (43 caracteres Base64 URL)."
+          }
+        },
+        "required" : [ "newPassword", "token" ]
+      },
       "PayOrderRequest" : {
         "type" : "object",
         "properties" : {
@@ -17829,6 +18317,25 @@
           },
           "title" : {
             "type" : "string"
+          }
+        }
+      },
+      "RestockEmailPreferenceDto" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean",
+            "description" : "Si el cliente recibe correo cuando un producto de su lista vuelve a tener stock."
+          }
+        },
+        "required" : [ "enabled" ]
+      },
+      "RestockEmailPreferenceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean",
+            "description" : "Si el cliente recibe correo cuando un producto de su lista vuelve a tener stock."
           }
         }
       },
