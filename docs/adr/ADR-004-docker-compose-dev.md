@@ -65,3 +65,11 @@ Verificado el 2026-11-05 en Maven Central
 - Al apagar la aplicación el contenedor se detiene pero no se elimina, así que los datos
   persisten entre reinicios.
 - `TestApiApplication` con Testcontainers queda como utilidad, no como modo de desarrollo.
+
+## Ampliación (feature 012): servicio `mailpit`
+
+Se añade al `compose.yaml` el servicio `mailpit` (`axllent/mailpit`, versión fijada) como buzón de
+pruebas local: captura todo el correo saliente y nunca lo reenvía a un destinatario real (SC-011). Es una
+imagen de desarrollo, no una dependencia del artefacto. Spring Boot 4.1 no trae conexión de servicio para
+servidores SMTP, así que los puertos son fijos y solo en loopback: `127.0.0.1:1025` (SMTP) y
+`127.0.0.1:8025` (interfaz web), y `application-dev.yaml` apunta `spring.mail` a `localhost:1025`.

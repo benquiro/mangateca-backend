@@ -1,6 +1,7 @@
 package com.mangateca.api.identity.application;
 
 import com.mangateca.api.identity.PasswordChanged;
+import com.mangateca.api.identity.domain.PasswordRecoveryTokenRepository;
 import com.mangateca.api.identity.domain.RefreshTokenRepository;
 import com.mangateca.api.identity.domain.User;
 import com.mangateca.api.identity.domain.UserRepository;
@@ -27,6 +28,7 @@ public class PasswordChangeService {
 
   private final UserRepository userRepository;
   private final RefreshTokenRepository refreshTokenRepository;
+  private final PasswordRecoveryTokenRepository recoveryTokenRepository;
   private final PasswordEncoder passwordEncoder;
   private final ApplicationEventPublisher events;
   private final Clock clock;
@@ -34,11 +36,13 @@ public class PasswordChangeService {
   public PasswordChangeService(
       UserRepository userRepository,
       RefreshTokenRepository refreshTokenRepository,
+      PasswordRecoveryTokenRepository recoveryTokenRepository,
       PasswordEncoder passwordEncoder,
       ApplicationEventPublisher events,
       Clock clock) {
     this.userRepository = userRepository;
     this.refreshTokenRepository = refreshTokenRepository;
+    this.recoveryTokenRepository = recoveryTokenRepository;
     this.passwordEncoder = passwordEncoder;
     this.events = events;
     this.clock = clock;
@@ -73,6 +77,8 @@ public class PasswordChangeService {
     }
     user.changePassword(Objects.requireNonNull(passwordEncoder.encode(newPassword)), now);
     refreshTokenRepository.revokeAllByUser(userId, now);
+    // FR-017 (feature 012): un enlace de recuperacion emitido antes del cambio deja de servir; sin aviso por correo.
+    recoveryTokenRepository.invalidateLiveByUser(userId, now);
     events.publishEvent(new PasswordChanged(userId, now));
   }
 }

@@ -67,7 +67,7 @@ class FlywayMigrationIT {
 	}
 
 	@Test
-	@DisplayName("FR-006: sin tablas de negocio ajenas a plataforma, identidad (V2), catalogo (V3), inventario (V5), carrito (V6), ordenes (V7), reembolsos (V8), direcciones (V9), auditoria (V11), resenas (V13) y lista de deseos (V14) en el esquema public")
+	@DisplayName("FR-006: sin tablas de negocio ajenas a plataforma, identidad (V2), catalogo (V3), inventario (V5), carrito (V6), ordenes (V7), reembolsos (V8), direcciones (V9), auditoria (V11), resenas (V13) y lista de deseos (V14) y recuperacion de cuenta (V16) en el esquema public")
 	void shouldNotCreateBusinessTables() {
 		List<String> tables = jdbc.queryForList(
 				"SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
@@ -75,7 +75,7 @@ class FlywayMigrationIT {
 		assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "event_publication", "users",
 				"refresh_tokens", "products", "authors", "publishers", "genres", "series", "product_authors",
 				"product_genres", "stock_levels", "stock_movements", "carts", "cart_items", "orders", "order_lines",
-				"order_status_changes", "payment_attempts", "refunds", "shipping_addresses", "admin_audit_entries", "reviews", "wishlist_items", "restock_alerts");
+				"order_status_changes", "payment_attempts", "refunds", "shipping_addresses", "admin_audit_entries", "reviews", "wishlist_items", "restock_alerts", "password_recovery_tokens", "restock_email_preferences", "restock_email_log");
 	}
 
 	@Test

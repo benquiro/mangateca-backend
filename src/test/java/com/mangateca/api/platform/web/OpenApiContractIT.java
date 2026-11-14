@@ -47,7 +47,8 @@ class OpenApiContractIT {
 
 	/** Operaciones anonimas: las que abren hoy las cadenas de seguridad de identity, catalog e inventory. */
 	private static final Set<String> ANONYMOUS = Set.of("POST /api/v1/auth/register", "POST /api/v1/auth/login",
-			"POST /api/v1/auth/refresh", "POST /api/v1/auth/logout", "GET /api/v1/products",
+			"POST /api/v1/auth/refresh", "POST /api/v1/auth/logout", "POST /api/v1/auth/password-recovery-requests",
+			"POST /api/v1/auth/password-resets", "GET /api/v1/products",
 			"GET /api/v1/products/{id}", "GET /api/v1/series", "GET /api/v1/series/{id}",
 			"GET /api/v1/series/{id}/volumes", "GET /api/v1/genres", "GET /api/v1/authors",
 			"GET /api/v1/publishers", "GET /api/v1/stock-availabilities",

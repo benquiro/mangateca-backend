@@ -14,17 +14,15 @@ import com.mangateca.api.platform.security.RateLimitDecision.Rejected;
 
 /**
  * Limite de peticiones por cliente con ventana deslizante exacta (research R1): una peticion se atiende si hay
- * menos de {@code N} atendidas en los ultimos 60 s. Solo cuentan las atendidas, asi que insistir no alarga el
+ * menos de {@code N} atendidas en la ventana de su cuota (60 s; 1 h para la recuperacion de contrasena). Solo cuentan las atendidas, asi que insistir no alarga el
  * bloqueo.
  * <p>
  * El estado es por instancia (FR-002a): con varias instancias cada una cuenta por separado. La memoria es
- * proporcional a los clientes activos (FR-002b): las ventanas inactivas 60 s se descartan en un barrido
+ * proporcional a los clientes activos (FR-002b): las ventanas inactivas durante su ventana se descartan en un barrido
  * amortizado como mucho cada 10 s. Toda lectura y escritura de una ventana ocurre dentro de
  * {@link ConcurrentHashMap#compute}, atomico por clave.
  */
 final class RateLimiter {
-
-	private static final long WINDOW_MS = 60_000;
 
 	private static final long SWEEP_INTERVAL_MS = 10_000;
 
@@ -61,7 +59,7 @@ final class RateLimiter {
 		RateLimitDecision[] decision = new RateLimitDecision[1];
 		this.windows.compute(key, (k, existing) -> {
 			ClientWindow window = (existing != null) ? existing : new ClientWindow(limit);
-			decision[0] = window.acquire(now);
+			decision[0] = window.acquire(now, key.quota().windowMs());
 			return window;
 		});
 		if (decision[0] instanceof Rejected) {
@@ -82,7 +80,7 @@ final class RateLimiter {
 		long last = this.lastSweepMs.get();
 		if (now - last >= SWEEP_INTERVAL_MS && this.lastSweepMs.compareAndSet(last, now)) {
 			for (ClientKey key : this.windows.keySet()) {
-				this.windows.computeIfPresent(key, (k, window) -> (now - window.lastSeenMs >= WINDOW_MS) ? null : window);
+				this.windows.computeIfPresent(key, (k, window) -> (now - window.lastSeenMs >= k.quota().windowMs()) ? null : window);
 			}
 		}
 	}
@@ -107,7 +105,7 @@ final class RateLimiter {
 			this.timestamps = new long[Math.min(limit, INITIAL_CAPACITY)];
 		}
 
-		RateLimitDecision acquire(long now) {
+		RateLimitDecision acquire(long now, long windowMs) {
 			this.lastSeenMs = now;
 			if (this.size < this.limit) {
 				append(now);
@@ -115,13 +113,13 @@ final class RateLimiter {
 				return RateLimitDecision.ALLOWED;
 			}
 			long oldest = this.timestamps[this.head];
-			if (now - oldest >= WINDOW_MS) {
+			if (now - oldest >= windowMs) {
 				this.timestamps[this.head] = now;
 				this.head = (this.head + 1) % this.timestamps.length;
 				this.rejecting = false;
 				return RateLimitDecision.ALLOWED;
 			}
-			long remaining = oldest + WINDOW_MS - now;
+			long remaining = oldest + windowMs - now;
 			long retryAfter = Math.max(1, (remaining + 999) / 1000);
 			boolean first = !this.rejecting;
 			this.rejecting = true;

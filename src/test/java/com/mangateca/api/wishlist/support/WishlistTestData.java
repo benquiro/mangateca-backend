@@ -30,8 +30,10 @@ public class WishlistTestData {
 		this.jdbc = jdbc;
 	}
 
-	/** Borra los avisos, los elementos y las cuentas creadas por este soporte. */
+	/** Borra los avisos, sus preferencias y registros de correo, los elementos y las cuentas creadas por este soporte. */
 	public void clear() {
+		jdbc.sql("DELETE FROM restock_email_log").update();
+		jdbc.sql("DELETE FROM restock_email_preferences").update();
 		jdbc.sql("DELETE FROM restock_alerts").update();
 		jdbc.sql("DELETE FROM wishlist_items").update();
 		for (UUID userId : createdUsers) {

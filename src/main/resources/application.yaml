@@ -44,6 +44,11 @@ server:
   forward-headers-strategy: none
 
 mangateca:
+  # FR-022 / FR-025 / research R8, R9: sin valor por defecto; fuera de local llegan por entorno.
+  mail:
+    from: ${MANGATECA_MAIL_FROM:}
+  frontend:
+    base-url: ${MANGATECA_FRONTEND_BASE_URL:}
   identity:
     access-token-ttl: PT15M
     refresh-token-ttl: P7D
@@ -70,6 +75,8 @@ mangateca:
   rate-limit:
     auth-requests-per-minute: 10
     general-requests-per-minute: 120
+    # FR-021 / research R11: solicitudes de recuperacion de contrasena por origen y hora.
+    password-recovery-requests-per-hour: 10
 
 springdoc:
   writer-with-order-by-keys: true
@@ -102,6 +109,9 @@ management:
             - readinessState
             - db
   health:
+    # 012: el correo saliente no es una dependencia de salud (FR-023); sin esto el starter de correo pondria /health en 503.
+    mail:
+      enabled: false
     livenessstate:
       enabled: true
     readinessstate:

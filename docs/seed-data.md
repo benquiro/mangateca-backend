@@ -190,6 +190,34 @@ más del producto (se consultan con un `SELECT` en la propia migración, no a ma
 `alert-movement` (cada aviso corresponde a un movimiento con la misma versión, `delta > 0`, `quantity_after - delta = 0` y
 el mismo instante). `SeedDataIT` verifica los escenarios.
 
+### Recuperación de cuenta y correos
+
+Versión semilla `V9` (feature 012) sobre la migración `V17`. Los tokens usan ids `5eed0000-0013-4000-8000-<n>` (código
+`0013`, `password_recovery_token`). Probarlos con `specs/012-account-recovery/quickstart.md`.
+
+| Escenario | Cuenta | Qué permite probar |
+|-----------|--------|--------------------|
+| Historial de tokens: usado, expirado e invalidado | `cliente@mangateca.com` y `otaku@example.com` (3 por cuenta, ninguno vigente) | Un token del historial da siempre el error `invalid-recovery-token`; solicitar la recuperación crea el primer token vigente |
+| Correo de reposición desactivado | `cliente02@example.com` (desea *Saga, Vol. 2*, agotado) | `GET /api/v1/users/me/restock-email-preference` → `{"enabled": false}`; el aviso en la tienda se genera igual |
+| Correo de reposición activado (sin fila) | `cliente01@example.com` (también desea *Saga, Vol. 2*) | Reponer *Saga, Vol. 2* envía correo solo a `cliente01@` |
+
+Los hashes son aleatorios y no existe valor en claro conocido: los tokens semilla son historial, no sirven para
+restablecer ninguna contraseña. `restock_email_log` queda vacío.
+
+**Mailpit** (buzón local): con la aplicación en `dev` (`./mvnw spring-boot:run`) y Docker, el servicio `mailpit` del
+`compose.yaml` captura todo el correo saliente en <http://localhost:8025> (SMTP en `localhost:1025`); nunca reenvía a
+destinatarios reales.
+
+- **Correo de recuperación**: `POST /api/v1/auth/password-recovery-requests` con `{"email": "cliente@mangateca.com"}`
+  (202 sin cuerpo). El mensaje aparece en Mailpit con el enlace `http://localhost:5173/reset-password#token=…`; el token
+  del enlace va en el cuerpo de `POST /api/v1/auth/password-resets`.
+- **Correo de reposición**: como administrador, reponer *Saga, Vol. 2* (`5eed0000-0005-4000-8000-000000000043`) con un
+  ajuste `RESTOCK`. Se generan 2 avisos en la tienda (`cliente01@` y `cliente02@`) pero el correo llega solo a
+  `cliente01@example.com`, porque `cliente02@` lo desactivó.
+
+`seed.assert_invariants()` comprueba además `recovery-token-live` (como máximo un token sin consumir ni invalidar por
+cuenta) y `recovery-token-owner` (ningún token de una cuenta inexistente). `SeedDataIT` verifica los escenarios.
+
 ### Catálogo
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
@@ -214,6 +242,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0007` | shipping_address | `000f` | cart_item |
 | `0008` | order | `0010` | admin_audit_entry |
 | `0011` | review | `0012` | restock_alert |
+| `0013` | password_recovery_token | | |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 
