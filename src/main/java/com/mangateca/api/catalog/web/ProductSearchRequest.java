@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.web;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -27,9 +28,9 @@ public record ProductSearchRequest(
 		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 1000000") Integer page,
 		@Min(value = 1, message = "size debe ser mayor o igual que 1")
 		@Max(value = PageParams.MAX_SIZE, message = "size debe ser menor o igual que 100") Integer size,
-		@Pattern(regexp = "^((title|price|publicationDate|createdAt)(,(asc|desc))?|relevance(,desc)?)$",
+		@Parameter(description = "`relevance` (o `relevance,desc`), `title`, `price`, `publicationDate` o `createdAt` (fecha de primera publicación); las cuatro últimas admiten `,asc` o `,desc` (ascendente por defecto). Sin `sort`, el orden por defecto en catálogo público es `relevance` cuando `q` tiene texto y `createdAt,desc` en otro caso (`relevance` sin `q` equivale a `createdAt,desc`). Relevancia de mejor a peor: ISBN exacto; título igual al texto; título que empieza por el texto; todas las palabras como palabra completa en el título; todas las palabras parcialmente en el título; autores; serie; sinopsis (empates: primera publicación descendente y luego `id`). En tolerancia a errores (ver `q`), ordena por título más parecido con el mismo desempate.") @Pattern(regexp = "^((title|price|publicationDate|createdAt)(,(asc|desc))?|relevance(,desc)?)$",
 				message = "sort debe ser relevance, title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc (relevance solo admite ,desc)") @Nullable String sort,
-		@Size(max = 100, message = "q debe tener como máximo 100 caracteres") @Nullable String q,
+		@Parameter(description = "Texto literal de búsqueda, de hasta 100 caracteres; en blanco se ignora. Todas las palabras deben aparecer, sin distinguir mayúsculas ni tildes, en al menos uno de estos campos: título o nombre de la serie (coincidencia parcial), autor (coincidencia parcial) o sinopsis (solo palabra completa: `ana` no coincide con «mañana»). Alternativamente, el texto completo puede ser el ISBN del producto (con o sin guiones). Los caracteres especiales son siempre literales. Si ningún producto coincide en el catálogo público con los filtros aplicados, se devuelven los publicados cuyo título se parezca tolerando una letra cambiada, añadida u omitida en palabras de 4 o más letras, respetando los filtros y sin alterar la forma de la respuesta.") @Size(max = 100, message = "q debe tener como máximo 100 caracteres") @Nullable String q,
 		@Nullable ProductType type, @Nullable UUID genreId, @Nullable UUID authorId, @Nullable UUID publisherId,
 		@Nullable UUID seriesId, @Positive(message = "minPrice debe ser mayor que 0") @Nullable Long minPrice,
 		@Positive(message = "maxPrice debe ser mayor que 0") @Nullable Long maxPrice) {

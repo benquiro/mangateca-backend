@@ -48,7 +48,8 @@ public class AdminProductController {
 	}
 
 	@GetMapping
-	@Operation(operationId = "adminListProducts", summary = "Listar productos de todos los estados")
+	@Operation(operationId = "adminListProducts", summary = "Listar productos de todos los estados",
+			description = "Requiere rol `ADMIN`. Lista productos en cualquier estado (`DRAFT`, `PUBLISHED`, `UNPUBLISHED`), filtrables opcionalmente por `status` y los mismos criterios de `listProducts`. `q` aplica las mismas reglas de coincidencia literal sobre título, autores, nombre de la serie (parcial) y sinopsis (palabra completa) o ISBN exacto (con o sin guiones), sin tolerancia a errores de escritura; sin `sort`, conserva el orden por defecto `createdAt,desc`.")
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
 	public PageResponse<AdminProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request,

@@ -104,6 +104,10 @@
           "summary": "Orden por fecha de publicación, de más reciente a más antigua",
           "value": "publicationDate,desc"
         },
+        "relevance": {
+          "summary": "Orden por relevancia de búsqueda (por defecto cuando q contiene texto; admite relevance o relevance,desc)",
+          "value": "relevance"
+        },
         "busqueda-combinada": {
           "summary": "Orden por precio, de menor a mayor",
           "value": "price,asc"
@@ -111,7 +115,7 @@
       },
       "q": {
         "busqueda-por-texto": {
-          "summary": "Palabras a buscar en el título o el autor, sin distinguir mayúsculas ni tildes (o un ISBN exacto)",
+          "summary": "Palabras a buscar en título, autor, serie o palabra completa en sinopsis, sin distinguir mayúsculas ni tildes (o un ISBN exacto)",
           "value": "berserk"
         }
       },
@@ -229,8 +233,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 15,
-              "totalPages": 5
+              "totalElements": 19,
+              "totalPages": 7
             }
           }
         },
@@ -313,8 +317,8 @@
             "page": {
               "size": 3,
               "number": 1,
-              "totalElements": 15,
-              "totalPages": 5
+              "totalElements": 19,
+              "totalPages": 7
             }
           }
         },
@@ -477,7 +481,7 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 13,
+              "totalElements": 14,
               "totalPages": 5
             }
           }
@@ -992,8 +996,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 44,
-              "totalPages": 15
+              "totalElements": 54,
+              "totalPages": 18
             }
           }
         },
@@ -1102,7 +1106,7 @@
             "errors": [
               {
                 "field": "sort",
-                "message": "sort debe ser title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc"
+                "message": "sort debe ser relevance, title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc (relevance solo admite ,desc)"
               }
             ]
           }
