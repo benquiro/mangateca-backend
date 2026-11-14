@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -188,6 +189,84 @@ class ProductControllerTests {
 		this.mvc.get().uri(PRODUCTS).param("sort", "price,desc").exchange();
 
 		assertThat(capturePageable().getSort()).isEqualTo(Sort.by(Sort.Order.desc("price"), Sort.Order.desc("id")));
+	}
+
+	@ParameterizedTest(name = "q=monster&sort={0}")
+	@ValueSource(strings = { "relevance", "relevance,desc" })
+	@DisplayName("031 FR-003, FR-004: sort=relevance o relevance,desc con q entrega Pageable sin orden")
+	void shouldPassUnsortedPageableWhenRelevanceRequestedWithQuery(String sort) {
+		stub(List.of(), 0);
+
+		MvcTestResult result = this.mvc.get().uri(PRODUCTS).param("q", "monster").param("sort", sort).exchange();
+
+		assertThat(result).hasStatusOk();
+		assertThat(capturePageable(new ProductSearchCriteria("monster", null, null, null, null, null, null, null))
+			.getSort()
+			.isUnsorted()).isTrue();
+	}
+
+	@Test
+	@DisplayName("031 FR-004: q presente sin sort entrega Pageable sin orden")
+	void shouldPassUnsortedPageableWhenQueryPresentWithoutSort() {
+		stub(List.of(), 0);
+
+		MvcTestResult result = this.mvc.get().uri(PRODUCTS).param("q", "monster").exchange();
+
+		assertThat(result).hasStatusOk();
+		assertThat(capturePageable(new ProductSearchCriteria("monster", null, null, null, null, null, null, null))
+			.getSort()
+			.isUnsorted()).isTrue();
+	}
+
+	@ParameterizedTest(name = "q=\"{0}\"")
+	@CsvSource({ "''", "'   '" })
+	@DisplayName("031 FR-004: q en blanco sin sort usa createdAt,desc + id")
+	void shouldUseCreatedAtDescWhenQueryIsBlankAndSortAbsent(String q) {
+		stub(List.of(), 0);
+
+		MvcTestResult result = this.mvc.get().uri(PRODUCTS).param("q", q).exchange();
+
+		assertThat(result).hasStatusOk();
+		assertThat(capturePageable().getSort()).isEqualTo(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+	}
+
+	@ParameterizedTest(name = "sort={0}")
+	@ValueSource(strings = { "relevance", "relevance,desc" })
+	@DisplayName("031 FR-007: sort=relevance sin q responde con createdAt,desc + id")
+	void shouldFallbackToCreatedAtDescWhenRelevanceRequestedWithoutQuery(String sort) {
+		stub(List.of(), 0);
+
+		MvcTestResult result = this.mvc.get().uri(PRODUCTS).param("sort", sort).exchange();
+
+		assertThat(result).hasStatusOk();
+		assertThat(capturePageable().getSort()).isEqualTo(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+	}
+
+	@Test
+	@DisplayName("031 FR-004: q con sort=title,asc respeta el orden explícito")
+	void shouldRespectExplicitSortWhenQueryPresent() {
+		stub(List.of(), 0);
+
+		MvcTestResult result = this.mvc.get().uri(PRODUCTS).param("q", "monster").param("sort", "title,asc").exchange();
+
+		assertThat(result).hasStatusOk();
+		assertThat(capturePageable(new ProductSearchCriteria("monster", null, null, null, null, null, null, null))
+			.getSort()).isEqualTo(Sort.by(Sort.Order.asc("title"), Sort.Order.asc("id")));
+	}
+
+	@ParameterizedTest(name = "sort={0} -> 400")
+	@ValueSource(strings = { "relevance,asc", "foo" })
+	@DisplayName("031 FR-003: sort=relevance,asc o clave inválida responde 400 con el mensaje de sort actualizado")
+	void shouldReturn400WithUpdatedSortMessage(String sort) {
+		MvcTestResult result = this.mvc.get().uri(PRODUCTS).param("sort", sort).exchange();
+
+		assertInvalidParameter(result, "sort", null);
+		JsonNode errors = json(result).path("errors");
+		assertThat(errors).anySatisfy(err -> {
+			assertThat(err.path("field").asString()).isEqualTo("sort");
+			assertThat(err.path("message").asString()).isEqualTo(
+					"sort debe ser relevance, title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc (relevance solo admite ,desc)");
+		});
 	}
 
 	@Test
@@ -370,8 +449,12 @@ class ProductControllerTests {
 	}
 
 	private Pageable capturePageable() {
+		return capturePageable(ProductSearchCriteria.NONE);
+	}
+
+	private Pageable capturePageable(ProductSearchCriteria expectedCriteria) {
 		ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-		verify(this.service).searchProducts(eq(ProductSearchCriteria.NONE), captor.capture());
+		verify(this.service).searchProducts(eq(expectedCriteria), captor.capture());
 		return captor.getValue();
 	}
 
