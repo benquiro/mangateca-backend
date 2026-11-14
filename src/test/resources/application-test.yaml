@@ -2,6 +2,11 @@ mangateca:
   identity:
     jwt:
       issuer: mangateca-test
+    refresh-tokens:
+      cleanup-enabled: false
+  cart:
+    cleanup:
+      enabled: false
   orders:
     expiration:
       enabled: false

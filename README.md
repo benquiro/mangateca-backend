@@ -34,8 +34,11 @@ que indica el requisito ausente.
 ## Configuración por entorno
 
 En local (perfil `dev`, activado por `./mvnw spring-boot:run`) no hace falta ninguna variable:
-la base es el contenedor de `compose.yaml`, el JWT usa un par RSA efímero en memoria y CORS
-admite `http://localhost:5173`. Ningún secreto se versiona.
+la base es el contenedor de `compose.yaml`, el JWT usa un par RSA efímero en memoria, CORS
+admite `http://localhost:5173`, `/actuator/prometheus` usa por defecto `metrics:mangateca-local`
+y las cuotas de límite de peticiones son `60/min` (`auth`) y `600/min` (`general`). El perfil
+`dev` es exclusivo: combinarlo con cualquier otro perfil (`dev,prod`, `dev,staging`, `dev,test`)
+aborta el arranque con `IllegalStateException`. Ningún secreto de producción se versiona.
 
 Fuera de dev, la configuración llega por variables de entorno:
 
@@ -163,6 +166,22 @@ Requiere Docker: la suite levanta una instancia efímera de `postgres:18` con Te
 independiente de la base de desarrollo. Solo se escriben tests vitales (arquitectura y
 arranque, seguridad crítica, errores sin fugas y esquema); no hay umbral de cobertura. El build
 falla ante cualquier advertencia de compilación.
+
+El flujo de integración continua [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta
+`./mvnw -B verify` automáticamente en cada pull request hacia `main`, cada push a `main` y bajo
+demanda (`workflow_dispatch`).
+
+## Higiene operacional y limpieza programada
+
+- **Tokens de renovación (`refresh_tokens`)**: limpieza diaria (`0 30 3 * * *`) de registros con
+  `expires_at < now - P7D` (`mangateca.identity.refresh-tokens.retention`), desvinculando
+  `replaced_by` para preservar las cadenas recientes necesarias para detectar robo de sesión.
+- **Carritos inactivos (`carts`)**: limpieza diaria (`0 45 3 * * *`) de carritos (vacíos o con
+  líneas, en cascada con `cart_items`) con `updated_at < now - P30D`
+  (`mangateca.cart.cleanup.retention`).
+
+Detalle de configuración, métricas y políticas en [`docs/observability.md`](docs/observability.md)
+y [`docs/security.md`](docs/security.md).
 
 ## Decisiones de arquitectura
 

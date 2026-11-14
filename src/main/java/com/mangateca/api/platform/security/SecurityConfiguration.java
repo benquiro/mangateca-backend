@@ -40,7 +40,14 @@ import org.springframework.web.filter.CorsFilter;
 public class SecurityConfiguration {
 
 	@Bean
+	DevProfileIsolationValidator devProfileIsolationValidator(Environment environment) {
+		DevProfileIsolationValidator.validate(environment);
+		return new DevProfileIsolationValidator();
+	}
+
+	@Bean
 	CorsFilter corsFilter(CorsProperties properties, ProblemDetailsResponseWriter writer, Environment environment) {
+		DevProfileIsolationValidator.validate(environment);
 		// FR-012a / research R8: sin dev ni test (misma convencion que JwtKeyConfiguration) CORS debe estar
 		// configurado y ser solo https; si no, la aplicacion no arranca.
 		if (!environment.matchesProfiles("dev | test")) {

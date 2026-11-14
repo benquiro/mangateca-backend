@@ -35,4 +35,23 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
       "update RefreshToken t set t.revokedAt = :now"
           + " where t.userId = :userId and t.revokedAt is null")
   int revokeAllByUser(@Param("userId") UUID userId, @Param("now") Instant now);
+
+  /** Desvincula referencias {@code replaced_by} desde tokens vigentes hacia tokens a purgar (FR-009). */
+  @Modifying
+  @Query(
+      nativeQuery = true,
+      value = """
+          UPDATE refresh_tokens
+          SET replaced_by = NULL
+          WHERE replaced_by IS NOT NULL
+            AND replaced_by IN (
+                SELECT id FROM refresh_tokens WHERE expires_at < :cutoff
+            )
+            AND expires_at >= :cutoff""")
+  int unlinkReplacedByForExpiredBefore(@Param("cutoff") Instant cutoff);
+
+  /** Elimina todos los refresh tokens cuya expiracion es anterior a {@code cutoff} (FR-008). */
+  @Modifying
+  @Query(nativeQuery = true, value = "DELETE FROM refresh_tokens WHERE expires_at < :cutoff")
+  int deleteExpiredBefore(@Param("cutoff") Instant cutoff);
 }
