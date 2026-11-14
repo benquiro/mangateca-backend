@@ -25,13 +25,13 @@ public final class CatalogTestData {
 	}
 
 	/**
-	 * Borra todo el catálogo en orden de claves foráneas.
+	 * Borra todo el catálogo y sus tablas dependientes en un solo TRUNCATE para evitar cascadas O(N) en tests masivos.
 	 */
 	public void clear() {
-		for (String table : List.of("product_authors", "product_genres", "products", "series", "authors", "genres",
-				"publishers")) {
-			this.jdbc.sql("DELETE FROM " + table).update();
-		}
+		this.jdbc.sql("""
+				TRUNCATE TABLE product_authors, product_genres, stock_movements, stock_levels, cart_items,
+				  products, series, authors, genres, publishers
+				""").update();
 	}
 
 	public UUID publisher(String name) {
