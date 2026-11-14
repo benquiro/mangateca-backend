@@ -1,4 +1,8 @@
 mangateca:
+  mail:
+    from: no-reply@mangateca.test
+  frontend:
+    base-url: http://frontend.test
   identity:
     jwt:
       issuer: mangateca-test
@@ -14,7 +18,12 @@ mangateca:
   rate-limit:
     auth-requests-per-minute: 100000
     general-requests-per-minute: 100000
+    password-recovery-requests-per-hour: 100000
 spring:
+  # FR-025: host no vacio; en los tests JavaMailSender lo sustituye RecordingMailSender.
+  mail:
+    host: localhost
+    port: 3025
   # R7: la suite inserta por SQL directo entre peticiones; los IT de cache la activan con @TestPropertySource.
   cache:
     type: none
