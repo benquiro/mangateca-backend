@@ -30,8 +30,12 @@ import com.mangateca.api.identity.domain.UserRepository;
 import com.mangateca.api.identity.support.IdentityTestClient;
 import com.mangateca.api.identity.support.IdentityTestClient.Session;
 import com.mangateca.api.inventory.support.InventoryTestData;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
+import java.time.Clock;
 import tools.jackson.databind.JsonNode;
 
 import static com.mangateca.api.order.support.OrderClient.json;
@@ -63,6 +67,15 @@ class AdminAuditAtomicityIT {
 
 	@Autowired
 	private TransactionTemplate transactionTemplate;
+
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
+	@Autowired
+	private Clock clock;
 
 	private final UUID adminId = UUID.randomUUID();
 
@@ -150,13 +163,16 @@ class AdminAuditAtomicityIT {
 		CartTestData carts = new CartTestData(this.jdbc);
 		OrderTestData orders = new OrderTestData(this.jdbc);
 		OrderClient orderClient = new OrderClient(this.restClient);
+		PaymentNotificationClient webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue,
+				this.signer, this.clock);
+		this.notificationQueue.drain();
 		UUID product = CartTestData.publishedProduct(catalog, inventory, "P " + UUID.randomUUID(), 1000, 10);
 		UUID customer = UUID.randomUUID();
 		String customerToken = this.tokens.token(customer.toString(), List.of("CUSTOMER"), "c@example.com");
 		carts.line(carts.cart(customer), product, 1, 1);
 		UUID order = UUID.fromString(json(orderClient.place(1000, validAddress(), customerToken)).path("id")
 			.asString());
-		assertThat(orderClient.pay(order, "tok_visa", customerToken).getStatus().value()).isEqualTo(200);
+		webhooks.payAndConfirm(orderClient, order, "tok_visa", customerToken);
 		int history = orders.statusChanges(order).size();
 		blockTheAuditTable();
 

@@ -28,13 +28,19 @@ import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
+import com.mangateca.api.order.application.ChargeAccepted;
+import com.mangateca.api.order.application.GatewayPayment;
+import com.mangateca.api.order.application.GatewayPaymentStatus;
 import com.mangateca.api.order.application.PaymentGateway;
 import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
-import com.mangateca.api.order.application.PaymentResult;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
+import java.util.Optional;
 
 /**
  * 008 US1 «La pasarela falla al reembolsar» (FR-005, FR-016, research R4): 503 y la orden sigue PAID, sin reembolso,
@@ -57,10 +63,18 @@ class AdminOrderRefundIT {
 	@Autowired
 	private MutableClock mutableClock;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	@MockitoBean
 	private PaymentGateway gateway;
 
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -74,6 +88,8 @@ class AdminOrderRefundIT {
 	void setUp() {
 		this.mutableClock.set(Instant.now());
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.orders = new OrderTestData(this.jdbc);
 		this.carts = new CartTestData(this.jdbc);
 		this.catalog = new CatalogTestData(this.jdbc);
@@ -86,7 +102,9 @@ class AdminOrderRefundIT {
 	@Test
 	@DisplayName("US1 escenario «La pasarela falla al reembolsar»: 503; la orden sigue PAID sin reembolso, sin cambio en el historial y con el stock apartado")
 	void shouldKeepPaidOrderWhenRefundFails() {
-		given(this.gateway.charge(any(), any(), any())).willReturn(new PaymentResult.Approved("pay-ref-1"));
+		given(this.gateway.charge(any())).willReturn(new ChargeAccepted("pay-ref-1"));
+		given(this.gateway.findPayment("pay-ref-1"))
+			.willReturn(Optional.of(new GatewayPayment("pay-ref-1", GatewayPaymentStatus.APPROVED)));
 		given(this.gateway.refund(any(), any(), any())).willThrow(new PaymentGatewayUnavailableException());
 		UUID customer = UUID.randomUUID();
 		String customerToken = this.tokens.token(customer.toString(), List.of("CUSTOMER"), "ana@example.com");
@@ -98,7 +116,8 @@ class AdminOrderRefundIT {
 		this.carts.line(cart, productQ, 1, 2);
 		EntityExchangeResult<String> placed = this.client.place(3000, validAddress(), customerToken);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
-		assertThat(this.client.pay(orderId, "tok_visa", customerToken).getStatus().value()).isEqualTo(200);
+		assertThat(this.client.pay(orderId, "tok_visa", customerToken).getStatus().value()).isEqualTo(202);
+		assertThat(this.webhooks.postSigned("pay-ref-1", "req-refund-1").getStatus().value()).isEqualTo(200);
 		int history = this.orders.statusChanges(orderId).size();
 
 		EntityExchangeResult<String> result = this.client.adminCancel(orderId, "PAID", "Pedido fraudulento",

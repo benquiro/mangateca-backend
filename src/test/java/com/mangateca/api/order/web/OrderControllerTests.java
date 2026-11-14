@@ -13,11 +13,13 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +42,7 @@ import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.order.application.CartEmptyException;
 import com.mangateca.api.order.application.CartNotPurchasableException;
+import com.mangateca.api.order.application.IdempotencyStart;
 import com.mangateca.api.order.application.OrderCancellationService;
 import com.mangateca.api.order.application.OrderCheckoutService;
 import com.mangateca.api.order.application.OrderDetail;
@@ -50,8 +53,10 @@ import com.mangateca.api.order.application.OrderStatusConflictException;
 import com.mangateca.api.order.application.OrderSummary;
 import com.mangateca.api.order.application.OrderTotalChangedException;
 import com.mangateca.api.order.application.PayOrderCommand;
-import com.mangateca.api.order.application.PaymentDeclinedException;
+import com.mangateca.api.order.application.PaymentFingerprints;
 import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.PaymentIdempotency;
+import com.mangateca.api.order.application.PaymentInProgressException;
 import com.mangateca.api.order.application.PlaceOrderCommand;
 import com.mangateca.api.order.application.UnpurchasableLine;
 import com.mangateca.api.order.application.UnpurchasableLine.LineStatus;
@@ -103,6 +108,18 @@ class OrderControllerTests {
 
 	@MockitoBean
 	private OrderCancellationService cancellationService;
+
+	@MockitoBean
+	private PaymentFingerprints fingerprints;
+
+	@MockitoBean
+	private PaymentIdempotency idempotency;
+
+	@BeforeEach
+	void setUpIdempotency() {
+		given(this.fingerprints.fingerprint(any(), any())).willReturn(new byte[32]);
+		given(this.idempotency.begin(any(), any(), any())).willReturn(new IdempotencyStart.Proceed());
+	}
 
 	// --- US1 «Datos de la orden inválidos» ---
 
@@ -267,7 +284,7 @@ class OrderControllerTests {
 
 		MvcTestResult result = pay(ORDER_ID.toString(), "{\"paymentToken\":\"tok_visa\"}");
 
-		assertThat(result).hasStatus(200);
+		assertThat(result).hasStatus(202);
 		assertThat(json(result).path("id").asString()).isEqualTo(ORDER_ID.toString());
 		assertThat(result.getResponse().getContentAsString()).doesNotContain("paymentToken").doesNotContain("tok_visa");
 		ArgumentCaptor<PayOrderCommand> command = ArgumentCaptor.forClass(PayOrderCommand.class);
@@ -275,10 +292,12 @@ class OrderControllerTests {
 		assertThat(command.getValue().customerId()).isEqualTo(CUSTOMER_ID);
 		assertThat(command.getValue().orderId()).isEqualTo(ORDER_ID);
 		assertThat(command.getValue().paymentToken()).isEqualTo("tok_visa");
+		assertThat(command.getValue().idempotencyKey()).isEqualTo("idem-test-1");
 	}
 
 	static Stream<Arguments> payFailures() {
-		return Stream.of(Arguments.of(new PaymentDeclinedException(), 409, "urn:mangateca:problem:payment-declined"),
+		return Stream.of(
+				Arguments.of(new PaymentInProgressException(), 409, "urn:mangateca:problem:payment-in-progress"),
 				Arguments.of(new OrderStatusConflictException(), 409, "urn:mangateca:problem:order-status-conflict"),
 				Arguments.of(new PaymentGatewayUnavailableException(), 503,
 						"urn:mangateca:problem:payment-gateway-unavailable"),
@@ -297,6 +316,104 @@ class OrderControllerTests {
 		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
 		assertThat(json(result).path("type").asString()).isEqualTo(type);
 		assertThat(result.getResponse().getContentAsString()).doesNotContain("tok_visa");
+		if (status == 404 || "urn:mangateca:problem:order-status-conflict".equals(type)) {
+			Mockito.verify(this.idempotency).complete(CUSTOMER_ID, "idem-test-1", status,
+					result.getResponse().getContentAsString());
+		}
+		else {
+			Mockito.verify(this.idempotency).release(CUSTOMER_ID, "idem-test-1");
+		}
+	}
+
+	@Test
+	@DisplayName("US2: pagar sin Idempotency-Key responde 400 invalid-idempotency-key sin invocar servicio ni idempotencia")
+	void shouldRejectMissingIdempotencyKey() {
+		MvcTestResult result = this.mvc.post()
+			.uri(ORDERS_URI + "/" + ORDER_ID + "/payments")
+			.with(customer())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"paymentToken\":\"tok_visa\"}")
+			.exchange();
+
+		assertThat(result).hasStatus(400);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:invalid-idempotency-key");
+		Mockito.verifyNoInteractions(this.paymentService, this.idempotency);
+	}
+
+	@ParameterizedTest(name = "[{0}]")
+	@ValueSource(strings = { "", " ", "tiene espacio", "\t", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" })
+	@DisplayName("US2: un Idempotency-Key inválido responde 400 invalid-idempotency-key sin invocar servicio ni idempotencia")
+	void shouldRejectInvalidIdempotencyKey(String key) {
+		MvcTestResult result = this.mvc.post()
+			.uri(ORDERS_URI + "/" + ORDER_ID + "/payments")
+			.with(customer())
+			.header("Idempotency-Key", key)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"paymentToken\":\"tok_visa\"}")
+			.exchange();
+
+		assertThat(result).hasStatus(400);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:invalid-idempotency-key");
+		Mockito.verifyNoInteractions(this.paymentService, this.idempotency);
+	}
+
+	@Test
+	@DisplayName("US2: Replay 202 devuelve la respuesta guardada y cabecera Idempotent-Replayed: true sin invocar paymentService")
+	void shouldReplayCachedAcceptedResponse() throws Exception {
+		String cached = "{\"id\":\"" + ORDER_ID + "\"}";
+		given(this.idempotency.begin(any(), any(), any())).willReturn(new IdempotencyStart.Replay(202, cached));
+
+		MvcTestResult result = pay(ORDER_ID.toString(), "{\"paymentToken\":\"tok_visa\"}");
+
+		assertThat(result).hasStatus(202);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+		assertThat(result).hasHeader("Idempotent-Replayed", "true");
+		assertThat(result.getResponse().getContentAsString()).isEqualTo(cached);
+		Mockito.verifyNoInteractions(this.paymentService);
+	}
+
+	@Test
+	@DisplayName("US2: Replay 409 devuelve application/problem+json guardado y cabecera Idempotent-Replayed: true")
+	void shouldReplayCachedProblemResponse() throws Exception {
+		String cached = "{\"type\":\"urn:mangateca:problem:order-status-conflict\",\"status\":409}";
+		given(this.idempotency.begin(any(), any(), any())).willReturn(new IdempotencyStart.Replay(409, cached));
+
+		MvcTestResult result = pay(ORDER_ID.toString(), "{\"paymentToken\":\"tok_visa\"}");
+
+		assertThat(result).hasStatus(409);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(result).hasHeader("Idempotent-Replayed", "true");
+		assertThat(result.getResponse().getContentAsString()).isEqualTo(cached);
+		Mockito.verifyNoInteractions(this.paymentService);
+	}
+
+	@Test
+	@DisplayName("US2: Mismatch responde 422 idempotency-key-reused sin invocar paymentService")
+	void shouldRejectMismatchedIdempotencyKey() {
+		given(this.idempotency.begin(any(), any(), any())).willReturn(new IdempotencyStart.Mismatch());
+
+		MvcTestResult result = pay(ORDER_ID.toString(), "{\"paymentToken\":\"tok_visa\"}");
+
+		assertThat(result).hasStatus(422);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(json(result).path("type").asString()).isEqualTo("urn:mangateca:problem:idempotency-key-reused");
+		Mockito.verifyNoInteractions(this.paymentService);
+	}
+
+	@Test
+	@DisplayName("US2: InProgress responde 409 idempotency-key-in-progress sin invocar paymentService")
+	void shouldRejectConcurrentInProgressIdempotencyKey() {
+		given(this.idempotency.begin(any(), any(), any())).willReturn(new IdempotencyStart.InProgress());
+
+		MvcTestResult result = pay(ORDER_ID.toString(), "{\"paymentToken\":\"tok_visa\"}");
+
+		assertThat(result).hasStatus(409);
+		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+		assertThat(json(result).path("type").asString())
+			.isEqualTo("urn:mangateca:problem:idempotency-key-in-progress");
+		Mockito.verifyNoInteractions(this.paymentService);
 	}
 
 	// --- US3: historial (T044) ---
@@ -461,6 +578,7 @@ class OrderControllerTests {
 		return this.mvc.post()
 			.uri(ORDERS_URI + "/" + orderId + "/payments")
 			.with(customer())
+			.header("Idempotency-Key", "idem-test-1")
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body)
 			.exchange();
