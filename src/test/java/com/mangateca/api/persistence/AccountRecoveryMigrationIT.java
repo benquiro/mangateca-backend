@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Verifica las tablas de V16: CHECK, unicidad parcial y claves (FR-004, FR-005, FR-007, FR-028, FR-029). */
+/** Verifica las tablas de V17: CHECK, unicidad parcial y claves (FR-004, FR-005, FR-007, FR-028, FR-029). */
 @JdbcTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(TestcontainersConfiguration.class)
@@ -56,11 +56,11 @@ class AccountRecoveryMigrationIT {
   }
 
   @Test
-  @DisplayName("V16 está aplicada con éxito en flyway_schema_history")
+  @DisplayName("V17 está aplicada con éxito en flyway_schema_history")
   void migrationIsApplied() {
     Boolean success =
         jdbc.queryForObject(
-            "SELECT success FROM flyway_schema_history WHERE version = '16'", Boolean.class);
+            "SELECT success FROM flyway_schema_history WHERE version = '17'", Boolean.class);
 
     assertThat(success).isTrue();
   }

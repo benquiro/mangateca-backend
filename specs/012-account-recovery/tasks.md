@@ -20,7 +20,7 @@ description: "Task list for 012-account-recovery"
   - Seguridad: anónimo solo en las 2 rutas nuevas; 401/403 en la preferencia; ningún token, contraseña, hash
     ni correo solicitado en logs (SC-007).
   - Un IT con PostgreSQL por historia que cubre cada escenario Given-When-Then de `spec.md`, más migración
-    `V16`, concurrencia (FR-013, edge cases), tiempos (SC-003), Mailpit real y semilla V9.
+    `V17`, concurrencia (FR-013, edge cases), tiempos (SC-003), Mailpit real y semilla V9.
   - Sin tests de DTO, mappers ni getters. Sin objetivo de cobertura.
 - `ModularityTests`, `ApiApplicationTests`, `SchemaDriftIT`, `OpenApiContractIT` y `PublicContractTests`
   **ya existen** y MUST seguir en verde en cada checkpoint. `ModularityTests` valida
@@ -75,7 +75,7 @@ description: "Task list for 012-account-recovery"
 
 ---
 
-## Phase 1: Setup (enmienda, dependencia, entorno local y migración V16)
+## Phase 1: Setup (enmienda, dependencia, entorno local y migración V17)
 
 **Purpose**: gobernanza, dependencia nueva, Mailpit, configuración y esquema.
 
@@ -104,14 +104,14 @@ description: "Task list for 012-account-recovery"
   duplicado; acepta un segundo token si el primero está usado o invalidado; `restock_email_preferences.enabled`
   NOT NULL; PK `(customer_id, product_id)` en `restock_email_log`; **Modifica (001)** `FlywayMigrationIT` con las
   3 tablas — `tpersistence/AccountRecoveryMigrationIT.java`, `tpersistence/FlywayMigrationIT.java` — data-model
-- [X] T008 [MIGRATION] `V16__account_recovery.sql` según data-model: `password_recovery_tokens` (`id` UUID PK,
+- [X] T008 [MIGRATION] `V17__account_recovery.sql` según data-model: `password_recovery_tokens` (`id` UUID PK,
   `user_id` UUID NOT NULL FK → `users(id)`, `token_hash bytea NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32)`,
   `issued_at`/`expires_at timestamptz NOT NULL CHECK (expires_at > issued_at)`, `used_at`, `invalidated_at` NULL,
   `CHECK (used_at IS NULL OR invalidated_at IS NULL)`, índice único parcial `password_recovery_tokens_live_uk (user_id)
   WHERE used_at IS NULL AND invalidated_at IS NULL`, índice `(user_id, issued_at DESC)`);
   `restock_email_preferences` (`customer_id` UUID PK, `enabled boolean NOT NULL`, `updated_at timestamptz NOT NULL`);
   `restock_email_log` (`customer_id`, `product_id` UUID, PK compuesta, `last_sent_at timestamptz NOT NULL`), sin
-  FK a tablas de otros módulos — `src/main/resources/db/migration/V16__account_recovery.sql` — FR-004, FR-005, FR-007, FR-028, FR-029
+  FK a tablas de otros módulos — `src/main/resources/db/migration/V17__account_recovery.sql` — FR-004, FR-005, FR-007, FR-028, FR-029
 
 **Checkpoint**: T007 en verde; `SchemaDriftIT` y `ApiApplicationTests` en verde.
 
@@ -462,5 +462,5 @@ T042 RestockEmailsTests | T043 RestockEmailPreferenceIT
 | Edge: concurrencia | T055 `PasswordRecoveryConcurrencyIT` |
 | FR-018, SC-003, SC-007 | T056 `PasswordRecoverySecurityIT` |
 | FR-022…FR-024 | T010 `EmailSenderIT` |
-| Migración V16 | T007 `AccountRecoveryMigrationIT` |
+| Migración V17 | T007 `AccountRecoveryMigrationIT` |
 | Semilla V9 | T053 `SeedDataIT` |

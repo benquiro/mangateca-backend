@@ -1,6 +1,6 @@
 # Data Model: Account Recovery
 
-Migración nueva `V16__account_recovery.sql`. V1–V15 intactas. Sin claves foráneas entre módulos
+Migración nueva `V17__account_recovery.sql`. V1–V15 intactas. Sin claves foráneas entre módulos
 (convención de la 024, R10): `restock_*` referencian clientes y productos solo por ID.
 
 ## identity

@@ -192,7 +192,7 @@ el mismo instante). `SeedDataIT` verifica los escenarios.
 
 ### Recuperación de cuenta y correos
 
-Versión semilla `V9` (feature 012) sobre la migración `V16`. Los tokens usan ids `5eed0000-0013-4000-8000-<n>` (código
+Versión semilla `V9` (feature 012) sobre la migración `V17`. Los tokens usan ids `5eed0000-0013-4000-8000-<n>` (código
 `0013`, `password_recovery_token`). Probarlos con `specs/012-account-recovery/quickstart.md`.
 
 | Escenario | Cuenta | Qué permite probar |
