@@ -27,9 +27,11 @@ class OrderPaymentTests {
 	private static final ShippingAddress ADDRESS = new ShippingAddress("Ana", "Calle 1", null, "Providencia",
 			"Metropolitana", "+56911111111");
 
+	private static final Shipment SHIPMENT = Shipment.of(Carrier.CHILEXPRESS, new TrackingNumber("99123456789"), NOW);
+
 	private static Order placed() {
 		return Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
-				List.of(OrderLine.of(UUID.randomUUID(), "Uno", BigDecimal.valueOf(1500), 2)), NOW);
+				List.of(OrderLine.of(UUID.randomUUID(), "Uno", BigDecimal.valueOf(1500), 2)), BigDecimal.ZERO, NOW);
 	}
 
 	private static PaymentAttempt pending(String gatewayRef, String idempotencyKey) {
@@ -68,11 +70,11 @@ class OrderPaymentTests {
 			case PAID -> order.markPaid(NOW);
 			case SHIPPED -> {
 				order.markPaid(NOW);
-				order.ship(ACTOR, null, NOW);
+				order.ship(ACTOR, SHIPMENT, null, NOW);
 			}
 			case DELIVERED -> {
 				order.markPaid(NOW);
-				order.ship(ACTOR, null, NOW);
+				order.ship(ACTOR, SHIPMENT, null, NOW);
 				order.deliver(ACTOR, null, NOW);
 			}
 			case CANCELLED -> order.cancel(CancellationReason.CUSTOMER, NOW);

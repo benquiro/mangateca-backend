@@ -2,6 +2,8 @@ package com.mangateca.api.order.application;
 
 import com.mangateca.api.cart.CartCheckout;
 import com.mangateca.api.cart.CartCheckoutItem;
+import com.mangateca.api.cart.ShippingPolicy;
+import com.mangateca.api.cart.ShippingQuote;
 import com.mangateca.api.catalog.CatalogProducts;
 import com.mangateca.api.catalog.ProductSaleInfo;
 import com.mangateca.api.catalog.ProductStatus;
@@ -47,15 +49,18 @@ public class OrderCheckoutService {
 
 	private final OrderMetrics metrics;
 
+	private final ShippingPolicy shippingPolicy;
+
 	public OrderCheckoutService(CartCheckout cartCheckout, CatalogProducts catalogProducts,
 			InventoryReservations inventoryReservations, OrderRepository orderRepository, Clock clock,
-			OrderMetrics metrics) {
+			OrderMetrics metrics, ShippingPolicy shippingPolicy) {
 		this.cartCheckout = cartCheckout;
 		this.catalogProducts = catalogProducts;
 		this.inventoryReservations = inventoryReservations;
 		this.orderRepository = orderRepository;
 		this.clock = clock;
 		this.metrics = metrics;
+		this.shippingPolicy = shippingPolicy;
 	}
 
 	/**
@@ -102,19 +107,20 @@ public class OrderCheckoutService {
 		}
 
 		List<OrderLine> lines = new ArrayList<>(items.size());
-		BigDecimal total = BigDecimal.ZERO;
+		BigDecimal productsSubtotal = BigDecimal.ZERO;
 		for (CartCheckoutItem item : items) {
 			ProductSaleInfo product = Objects.requireNonNull(products.get(item.productId()));
 			OrderLine line = OrderLine.of(item.productId(), product.title(), product.price(), item.quantity());
 			lines.add(line);
-			total = total.add(line.getSubtotal());
+			productsSubtotal = productsSubtotal.add(line.getSubtotal());
 		}
-		if (total.compareTo(command.expectedTotal()) != 0) {
+		ShippingQuote quote = shippingPolicy.quote(productsSubtotal);
+		if (quote.payableTotal().compareTo(command.expectedTotal()) != 0) {
 			throw new OrderTotalChangedException();
 		}
 
 		Order order = Order.place(orderId, command.customerId(), command.customerEmail(), command.address(), lines,
-				clock.instant());
+				quote.shippingCost(), clock.instant());
 		orderRepository.save(order);
 		metrics.orderPlaced();
 		return OrderDetail.of(order);

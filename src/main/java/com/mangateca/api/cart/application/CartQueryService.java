@@ -1,5 +1,6 @@
 package com.mangateca.api.cart.application;
 
+import com.mangateca.api.cart.ShippingPolicy;
 import com.mangateca.api.cart.domain.Cart;
 import com.mangateca.api.cart.domain.CartItem;
 import com.mangateca.api.cart.domain.CartLineStatus;
@@ -34,17 +35,25 @@ public class CartQueryService {
 
 	private final InventoryStock inventoryStock;
 
+	private final ShippingPolicy shippingPolicy;
+
 	public CartQueryService(CartRepository cartRepository, CatalogProducts catalogProducts,
-			InventoryStock inventoryStock) {
+			InventoryStock inventoryStock, ShippingPolicy shippingPolicy) {
 		this.cartRepository = cartRepository;
 		this.catalogProducts = catalogProducts;
 		this.inventoryStock = inventoryStock;
+		this.shippingPolicy = shippingPolicy;
 	}
 
-	/** Carrito del cliente; sin carrito o sin líneas devuelve {@link CartSummary#EMPTY} sin crear la fila (FR-001). */
+	/** Carrito vacío calculado con la política de envío vigente. */
+	public CartSummary empty() {
+		return CartSummary.of(List.of(), shippingPolicy);
+	}
+
+	/** Carrito del cliente; sin carrito o sin líneas devuelve un resumen vacío sin crear la fila (FR-001). */
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public CartSummary get(UUID customerId) {
-		return cartRepository.findWithItemsByCustomerId(customerId).map(this::summarize).orElse(CartSummary.EMPTY);
+		return cartRepository.findWithItemsByCustomerId(customerId).map(this::summarize).orElseGet(this::empty);
 	}
 
 	/**
@@ -54,7 +63,7 @@ public class CartQueryService {
 	public CartSummary summarize(Cart cart) {
 		List<CartItem> items = cart.getItems();
 		if (items.isEmpty()) {
-			return CartSummary.EMPTY;
+			return empty();
 		}
 		List<UUID> ids = items.stream().map(CartItem::getProductId).toList();
 		Map<UUID, ProductSaleInfo> products = catalogProducts.findSaleInfoById(ids)
@@ -68,7 +77,7 @@ public class CartQueryService {
 				lines.add(toLine(item, product, stock.getOrDefault(item.getProductId(), 0)));
 			}
 		}
-		return CartSummary.of(lines);
+		return CartSummary.of(lines, shippingPolicy);
 	}
 
 	private static CartLine toLine(CartItem item, ProductSaleInfo product, int stock) {

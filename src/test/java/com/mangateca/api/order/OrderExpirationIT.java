@@ -217,7 +217,7 @@ class OrderExpirationIT {
 	/** Orden creada por HTTP desde el carrito: descuenta el stock. */
 	private UUID placedOrder(UUID productId, int quantity) {
 		this.carts.line(this.carts.cart(this.customerId), productId, quantity, 1);
-		EntityExchangeResult<String> placed = this.client.place(1000L * quantity, validAddress(), this.token);
+		EntityExchangeResult<String> placed = this.client.place(1000L * quantity + 3990L, validAddress(), this.token);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		return UUID.fromString(json(placed).path("id").asString());
 	}

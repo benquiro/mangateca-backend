@@ -145,7 +145,9 @@ class AdminOrderIT {
 		int historyBefore = historySize(orderId);
 		Instant changedAt = this.mutableClock.instant();
 
-		EntityExchangeResult<String> result = this.client.adminChangeStatus(orderId, to.name(), this.adminToken);
+		EntityExchangeResult<String> result = to == OrderStatus.SHIPPED
+				? this.client.adminShip(orderId, "CHILEXPRESS", "CHX-123456", this.adminToken)
+				: this.client.adminChangeStatus(orderId, to.name(), this.adminToken);
 
 		assertThat(result.getStatus().value()).isEqualTo(200);
 		JsonNode order = json(result);
@@ -174,7 +176,9 @@ class AdminOrderIT {
 		UUID orderId = order(this.customerA, EMAIL_A, from, this.mutableClock.instant().minus(Duration.ofMinutes(5)));
 		int historyBefore = historySize(orderId);
 
-		EntityExchangeResult<String> result = this.client.adminChangeStatus(orderId, to.name(), this.adminToken);
+		EntityExchangeResult<String> result = to == OrderStatus.SHIPPED
+				? this.client.adminShip(orderId, "CHILEXPRESS", "CHX-123456", this.adminToken)
+				: this.client.adminChangeStatus(orderId, to.name(), this.adminToken);
 
 		assertThat(result.getStatus().value()).isEqualTo(409);
 		assertThat(json(result).path("type").asString()).isEqualTo(STATUS_CONFLICT);
@@ -204,7 +208,7 @@ class AdminOrderIT {
 		UUID missing = UUID.randomUUID();
 
 		assertThat(this.client.adminGet(missing, this.adminToken).getStatus().value()).isEqualTo(404);
-		assertThat(this.client.adminChangeStatus(missing, "SHIPPED", this.adminToken).getStatus().value())
+		assertThat(this.client.adminShip(missing, "CHILEXPRESS", "CHX-123456", this.adminToken).getStatus().value())
 			.isEqualTo(404);
 	}
 

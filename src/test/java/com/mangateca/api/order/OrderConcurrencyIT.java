@@ -141,8 +141,8 @@ class OrderConcurrencyIT {
 		String tokenB = token(customerB);
 
 		List<EntityExchangeResult<String>> results = concurrently(
-				() -> this.client.place(1000, validAddress(), tokenA),
-				() -> this.client.place(1000, validAddress(), tokenB));
+				() -> this.client.place(4990, validAddress(), tokenA),
+				() -> this.client.place(4990, validAddress(), tokenB));
 
 		assertThat(statuses(results)).containsExactlyInAnyOrder(201, 409);
 		EntityExchangeResult<String> created = byStatus(results, 201);
@@ -166,8 +166,8 @@ class OrderConcurrencyIT {
 		String token = token(customer);
 
 		List<EntityExchangeResult<String>> results = concurrently(
-				() -> this.client.place(1000, validAddress(), token),
-				() -> this.client.place(1000, validAddress(), token));
+				() -> this.client.place(4990, validAddress(), token),
+				() -> this.client.place(4990, validAddress(), token));
 
 		assertThat(statuses(results)).containsExactlyInAnyOrder(201, 409);
 		assertThat(json(byStatus(results, 409)).path("type").asString()).isEqualTo(CART_EMPTY);
@@ -188,7 +188,7 @@ class OrderConcurrencyIT {
 		String token = token(customer);
 
 		List<EntityExchangeResult<String>> results = concurrently(
-				() -> this.client.place(2000, validAddress(), token), () -> this.cartClient.clear(token));
+				() -> this.client.place(5990, validAddress(), token), () -> this.cartClient.clear(token));
 
 		EntityExchangeResult<String> placed = results.get(0);
 		assertThat(results.get(1).getStatus().value()).isEqualTo(200);
@@ -221,7 +221,7 @@ class OrderConcurrencyIT {
 		long version = ((Number) this.inventory.findStock(product).orElseThrow().get("version")).longValue();
 
 		List<EntityExchangeResult<String>> results = concurrently(
-				() -> this.client.place(2000, validAddress(), token), () -> correction(product, -1, version));
+				() -> this.client.place(5990, validAddress(), token), () -> correction(product, -1, version));
 
 		assertThat(results.get(0).getStatus().value()).isEqualTo(201);
 		EntityExchangeResult<String> adjustment = results.get(1);
@@ -266,7 +266,7 @@ class OrderConcurrencyIT {
 		UUID customer = UUID.randomUUID();
 		cartWith(customer, product, 2);
 		String token = token(customer);
-		EntityExchangeResult<String> placed = this.client.place(2000, validAddress(), token);
+		EntityExchangeResult<String> placed = this.client.place(5990, validAddress(), token);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
 		this.mutableClock.advance(Duration.ofMinutes(30));
@@ -353,7 +353,7 @@ class OrderConcurrencyIT {
 
 	private UUID placedOrder(UUID customer, UUID product, int quantity, String token) {
 		cartWith(customer, product, quantity);
-		EntityExchangeResult<String> placed = this.client.place(1000L * quantity, validAddress(), token);
+		EntityExchangeResult<String> placed = this.client.place(1000L * quantity + 3990L, validAddress(), token);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		return UUID.fromString(json(placed).path("id").asString());
 	}

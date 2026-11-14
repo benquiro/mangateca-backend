@@ -47,8 +47,8 @@ public class CartController {
 	}
 
 	@GetMapping
-	@Operation(operationId = "getMyCart", summary = "Consultar el carrito (US2)",
-			description = "Devuelve el carrito del cliente autenticado (rol `CUSTOMER`) con el precio, la disponibilidad, el subtotal de cada línea y el total vigentes. El total y `totalQuantity` suman solo las líneas `AVAILABLE`. Si el cliente aún no tiene carrito responde un carrito vacío, sin crearlo. Ninguna respuesta revela cantidades de stock.")
+	@Operation(operationId = "getMyCart", summary = "Consultar el carrito con costo de envío (US1, US2)",
+			description = "Devuelve el carrito del cliente autenticado (rol `CUSTOMER`) con el precio, la disponibilidad y el subtotal de cada línea vigentes, más `productsSubtotal` (solo líneas `AVAILABLE`), `shippingCost` (tarifa plana o `0` si alcanza el umbral de envío gratis o no hay líneas disponibles), `total` (`productsSubtotal + shippingCost`; desde `1.1.0` incluye el envío), `missingForFreeShipping` y `totalQuantity`. Si el cliente aún no tiene carrito responde un carrito vacío, sin crearlo. Ninguna respuesta revela cantidades de stock.")
 	@ApiResponse(responseCode = "200", description = "Carrito completo del cliente",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = CartResponse.class)))
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",

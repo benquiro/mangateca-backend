@@ -118,7 +118,7 @@ class PaymentFlowIT {
 		assertThat(acceptedBody.path("status").asString()).isEqualTo("PENDING_PAYMENT");
 		assertThat(acceptedBody.path("paymentAttempts")).singleElement().satisfies(attempt -> {
 			assertThat(attempt.path("result").asString()).isEqualTo("PENDING");
-			assertThat(attempt.path("amount").asLong()).isEqualTo(3000);
+			assertThat(attempt.path("amount").asLong()).isEqualTo(6990);
 			assertThat(attempt.path("gatewayReference").asString()).startsWith("sim_");
 		});
 		String paymentId = acceptedBody.path("paymentAttempts").get(0).path("gatewayReference").asString();
@@ -262,7 +262,8 @@ class PaymentFlowIT {
 			.param("id", productId)
 			.query(Long.class)
 			.single();
-		EntityExchangeResult<String> placed = this.orders.place(unitPrice * quantity, validAddress(), this.token);
+		EntityExchangeResult<String> placed = this.orders.place(unitPrice * quantity + 3990L, validAddress(),
+				this.token);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		return UUID.fromString(json(placed).path("id").asString());
 	}

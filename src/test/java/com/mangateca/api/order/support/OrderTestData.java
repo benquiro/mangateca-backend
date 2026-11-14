@@ -48,7 +48,17 @@ public class OrderTestData {
 	public UUID order(UUID customerId, String email, OrderStatus status, Instant createdAt,
 			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices) {
 		return insert(customerId, email, status, false, createdAt, createdAt, Duration.ZERO, quantities, unitPrices,
-				null);
+				null, 0L);
+	}
+
+	/**
+	 * Como {@link #order(UUID, String, OrderStatus, Instant, Map, Map)} pero congelando explícitamente {@code shippingCost}
+	 * (feature 029); {@code total = Σ productos + shippingCost}.
+	 */
+	public UUID order(UUID customerId, String email, OrderStatus status, Instant createdAt,
+			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices, long shippingCost) {
+		return insert(customerId, email, status, false, createdAt, createdAt, Duration.ZERO, quantities, unitPrices,
+				null, shippingCost);
 	}
 
 	/**
@@ -60,7 +70,14 @@ public class OrderTestData {
 	public UUID order(UUID customerId, String email, OrderStatus status, Instant createdAt, Instant paidAt,
 			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices, Map<UUID, String> titles) {
 		return insert(customerId, email, status, false, createdAt, paidAt, Duration.ofDays(1), quantities, unitPrices,
-				titles);
+				titles, 0L);
+	}
+
+	/** Igual que la sobrecarga con {@code paidAt} y {@code titles}, fijando un {@code shippingCost} explícito. */
+	public UUID order(UUID customerId, String email, OrderStatus status, Instant createdAt, Instant paidAt,
+			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices, Map<UUID, String> titles, long shippingCost) {
+		return insert(customerId, email, status, false, createdAt, paidAt, Duration.ofDays(1), quantities, unitPrices,
+				titles, shippingCost);
 	}
 
 	/**
@@ -71,7 +88,7 @@ public class OrderTestData {
 	public UUID refundedOrder(UUID customerId, String email, Instant createdAt, Instant paidAt,
 			Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices) {
 		return insert(customerId, email, OrderStatus.CANCELLED, true, createdAt, paidAt, Duration.ofDays(1), quantities,
-				unitPrices, null);
+				unitPrices, null, 0L);
 	}
 
 	private record Step(OrderStatus status, Instant at, @Nullable String reason) {
@@ -79,20 +96,21 @@ public class OrderTestData {
 
 	private UUID insert(UUID customerId, String email, OrderStatus status, boolean refunded, Instant createdAt,
 			Instant paidAt, Duration step, Map<UUID, Integer> quantities, Map<UUID, Long> unitPrices,
-			@Nullable Map<UUID, String> titles) {
+			@Nullable Map<UUID, String> titles, long shippingCost) {
 		UUID id = UUID.randomUUID();
-		long total = 0;
+		long productsSubtotal = 0;
 		int totalQuantity = 0;
 		for (Map.Entry<UUID, Integer> entry : quantities.entrySet()) {
-			total += unitPrices.get(entry.getKey()) * entry.getValue();
+			productsSubtotal += unitPrices.get(entry.getKey()) * entry.getValue();
 			totalQuantity += entry.getValue();
 		}
+		long total = productsSubtotal + shippingCost;
 		String reason = status == OrderStatus.CANCELLED ? (refunded ? "ADMIN" : "CUSTOMER") : null;
 		jdbc.sql("""
-				INSERT INTO orders (id, customer_id, customer_email, status, cancellation_reason, total, total_quantity,
-				  ship_recipient, ship_street, ship_additional_info, ship_commune, ship_region, ship_phone, created_at,
-				  payment_deadline, updated_at)
-				VALUES (:id, :customerId, :email, :status, :reason, :total, :totalQuantity, 'Ana Pérez',
+				INSERT INTO orders (id, customer_id, customer_email, status, cancellation_reason, shipping_cost, total,
+				  total_quantity, ship_recipient, ship_street, ship_additional_info, ship_commune, ship_region, ship_phone,
+				  created_at, payment_deadline, updated_at)
+				VALUES (:id, :customerId, :email, :status, :reason, :shippingCost, :total, :totalQuantity, 'Ana Pérez',
 				  'Av. Siempre Viva 742', NULL, 'Providencia', 'Metropolitana', '+56911111111', :createdAt, :deadline,
 				  :createdAt)
 				""")
@@ -101,6 +119,7 @@ public class OrderTestData {
 			.param("email", email)
 			.param("status", status.name())
 			.param("reason", reason, Types.VARCHAR)
+			.param("shippingCost", shippingCost)
 			.param("total", total)
 			.param("totalQuantity", totalQuantity)
 			.param("createdAt", Timestamp.from(createdAt))

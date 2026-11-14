@@ -113,7 +113,7 @@ public class OrderController {
 
 	@GetMapping("/{orderId}")
 	@Operation(operationId = "getMyOrder", summary = "Detalle de una orden propia (US3)",
-			description = "Devuelve el detalle de una orden del cliente autenticado (rol `CUSTOMER`): líneas con el título y el precio fijados al crearla, dirección de envío, historial de estados, intentos de pago (sin datos del medio de pago) y, si un administrador la canceló tras el pago, el reembolso. Una orden inexistente o de otro cliente responde 404. Solo lectura.")
+			description = "Devuelve el detalle de una orden del cliente autenticado (rol `CUSTOMER`): líneas con el título y el precio fijados al crearla, `productsSubtotal`, `shippingCost` (fijado al crearla; `0` en órdenes anteriores a `1.1.0`), `total` (`productsSubtotal + shippingCost`; desde `1.1.0` incluye el envío), dirección de envío, historial de estados, intentos de pago (sin datos del medio de pago), el reembolso si aplica y `shipment` (solo en órdenes `SHIPPED` o `DELIVERED` despachadas desde `1.1.0`, `null` en otro caso). Una orden inexistente o de otro cliente responde 404. Solo lectura.")
 	@ApiResponse(responseCode = "200", description = "Detalle.")
 	@ApiResponse(responseCode = "400", description = "orderId mal formado",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -239,7 +239,7 @@ public class OrderController {
 
 	@PostMapping
 	@Operation(operationId = "placeOrder", summary = "Crear la orden desde el carrito (US1)",
-			description = "Crea una orden en `PENDING_PAYMENT` a partir del carrito del cliente autenticado (rol `CUSTOMER`), con los títulos y precios vigentes y la dirección de envío indicada. Al crearla se reserva el stock de todas las líneas, se vacía el carrito y comienza un plazo de 30 minutos para pagar (`paymentDeadline`); si vence, la orden expira y el stock vuelve. Orden de comprobación: cuerpo (400) -> carrito vacío (409 `cart-empty`) -> alguna línea no comprable (409 `cart-not-purchasable`, con todas las líneas afectadas) -> `expectedTotal` distinto del total con precios vigentes (409 `order-total-changed`). Un rechazo no crea la orden ni cambia el carrito ni el stock.")
+			description = "Crea una orden en `PENDING_PAYMENT` a partir del carrito del cliente autenticado (rol `CUSTOMER`), con los títulos, precios y política de envío vigentes (`productsSubtotal`, `shippingCost` y `total`) y la dirección de envío indicada. `expectedTotal` es el total a pagar que el cliente vio en el carrito (productos + envío). Al crearla se reserva el stock de todas las líneas, se vacía el carrito y comienza un plazo de 30 minutos para pagar (`paymentDeadline`); si vence, la orden expira y el stock vuelve. Orden de comprobación: cuerpo (400) -> carrito vacío (409 `cart-empty`) -> alguna línea no comprable (409 `cart-not-purchasable`, con todas las líneas afectadas) -> `expectedTotal` distinto del total vigente con precios, tarifa y umbral al confirmar (409 `order-total-changed`). Un rechazo no crea la orden ni cambia el carrito ni el stock.")
 	@ApiResponse(responseCode = "201", description = "Orden creada en PENDING_PAYMENT.",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = OrderDetailResponse.class)))
 	@ApiResponse(responseCode = "400", description = "Cuerpo inválido",

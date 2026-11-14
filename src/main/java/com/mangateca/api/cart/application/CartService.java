@@ -111,7 +111,7 @@ public class CartService {
 		return cartRepository.findByCustomerId(customerId).map(cart -> {
 			cart.clear(clock.instant());
 			return cartQueryService.summarize(cart);
-		}).orElse(CartSummary.EMPTY);
+		}).orElseGet(cartQueryService::empty);
 	}
 
 	private Cart lockedCart(UUID customerId) {

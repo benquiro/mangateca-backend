@@ -24,7 +24,7 @@ public interface OrderReportRepository extends Repository<Order, UUID> {
 	@Query(nativeQuery = true, value = """
 			WITH b AS MATERIALIZED (SELECT CAST(:bounds AS timestamptz[]) AS bounds)
 			SELECT CAST(width_bucket(c.changed_at, b.bounds) AS integer) AS bucket,
-			       CAST(sum(o.total) AS numeric) AS amount,
+			       CAST(sum(o.products_subtotal) AS numeric) AS amount,
 			       count(*) AS orders,
 			       CAST(sum(o.total_quantity) AS bigint) AS units
 			FROM orders o

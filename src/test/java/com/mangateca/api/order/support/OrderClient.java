@@ -91,12 +91,38 @@ public final class OrderClient {
 		return exchange(HttpMethod.PUT, ADMIN_ORDERS_URI + "/" + orderId + "/status", body, token);
 	}
 
+	/** Despacha la orden ({@code PAID -> SHIPPED}) con transportista y guía obligatorios. */
+	public EntityExchangeResult<String> adminShip(UUID orderId, String carrier, String trackingNumber,
+			@Nullable String token) {
+		return adminShip(orderId, carrier, trackingNumber, null, token);
+	}
+
+	/** Despacha la orden ({@code PAID -> SHIPPED}) con transportista, guía y nota opcional. */
+	public EntityExchangeResult<String> adminShip(UUID orderId, String carrier, String trackingNumber,
+			@Nullable String note, @Nullable String token) {
+		String noteJson = note == null ? "" : ",\"note\":\"" + note + "\"";
+		return adminUpdateStatus(orderId, "{\"status\":\"SHIPPED\",\"carrier\":\"" + carrier
+				+ "\",\"trackingNumber\":\"" + trackingNumber + "\"" + noteJson + "}", token);
+	}
+
 	/** Cancelación administrativa con {@code expectedStatus} y nota. */
 	public EntityExchangeResult<String> adminCancel(UUID orderId, String expectedStatus, String note,
 			@Nullable String token) {
 		return adminUpdateStatus(orderId,
 				"{\"status\":\"CANCELLED\",\"expectedStatus\":\"" + expectedStatus + "\",\"note\":\"" + note + "\"}",
 				token);
+	}
+
+	/** Corrección del despacho: {@code PUT /api/v1/admin/orders/{orderId}/shipment}. */
+	public EntityExchangeResult<String> adminCorrectShipment(UUID orderId, String carrier, String trackingNumber,
+			@Nullable String token) {
+		return adminUpdateShipment(orderId,
+				"{\"carrier\":\"" + carrier + "\",\"trackingNumber\":\"" + trackingNumber + "\"}", token);
+	}
+
+	/** Petición cruda de corrección de despacho (útil para validar 400). */
+	public EntityExchangeResult<String> adminUpdateShipment(UUID orderId, String body, @Nullable String token) {
+		return exchange(HttpMethod.PUT, ADMIN_ORDERS_URI + "/" + orderId + "/shipment", body, token);
 	}
 
 	/** Informe del panel de administración: {@code GET /api/v1/admin/reports/{name}?{query}} ({@code query} sin {@code ?}). */
