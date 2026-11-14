@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -32,6 +34,8 @@ public class AuthenticationService {
   private final Clock clock;
   private final AccessTokenIssuer accessTokenIssuer;
   private final RefreshTokenService refreshTokenService;
+  private final Counter loginFailures;
+  private final Counter lockouts;
   /** Hash del mismo codificador (algoritmo y coste reales), calculado una vez al construir. */
   private final String dummyHash;
 
@@ -41,13 +45,22 @@ public class AuthenticationService {
       ApplicationEventPublisher eventPublisher,
       Clock clock,
       AccessTokenIssuer accessTokenIssuer,
-      RefreshTokenService refreshTokenService) {
+      RefreshTokenService refreshTokenService,
+      MeterRegistry meterRegistry) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.eventPublisher = eventPublisher;
     this.clock = clock;
     this.accessTokenIssuer = accessTokenIssuer;
     this.refreshTokenService = refreshTokenService;
+    this.loginFailures =
+        Counter.builder("mangateca.auth.login.failures")
+            .description("Inicios de sesion fallidos")
+            .register(meterRegistry);
+    this.lockouts =
+        Counter.builder("mangateca.auth.lockouts")
+            .description("Cuentas bloqueadas por intentos fallidos")
+            .register(meterRegistry);
     this.dummyHash = Objects.requireNonNull(passwordEncoder.encode(DUMMY_PASSWORD));
   }
 
@@ -67,11 +80,19 @@ public class AuthenticationService {
     Instant now = clock.instant();
     if (found.isEmpty() || !found.get().isEnabled() || found.get().isLocked(now)) {
       passwordEncoder.matches(password, dummyHash);
+      loginFailures.increment();
       throw new InvalidCredentialsException();
     }
     User user = found.get();
     if (!passwordEncoder.matches(password, user.getPasswordHash())) {
       user.registerFailedLogin(now);
+      loginFailures.increment();
+      // Una cuenta bloqueada nunca llega aqui (sale en la primera rama con el mismo `now`), asi que si
+      // ahora esta bloqueada es este fallo el que la bloqueo: se cuenta una vez por bloqueo.
+      // Lo fija AuthenticationServiceTests#shouldCountLockoutOnlyOnceWhenLockedAccountKeepsFailing.
+      if (user.isLocked(now)) {
+        lockouts.increment();
+      }
       throw new InvalidCredentialsException();
     }
     user.registerSuccessfulLogin(now);

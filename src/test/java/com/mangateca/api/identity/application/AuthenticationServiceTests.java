@@ -33,6 +33,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.sql.SQLException;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -94,7 +95,8 @@ class AuthenticationServiceTests {
                 userRepository,
                 new AccessTokenIssuer(jwtEncoder(), properties, CLOCK),
                 properties,
-                CLOCK));
+                CLOCK),
+            new SimpleMeterRegistry());
     // el constructor calcula el hash ficticio; los tests parten sin interacciones previas
     clearInvocations(passwordEncoder);
   }
@@ -159,6 +161,7 @@ class AuthenticationServiceTests {
 
     private final MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
     private final List<Object> publishedEvents = new ArrayList<>();
+    private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
     private AuthenticationService loginService;
     private User user;
 
@@ -185,7 +188,8 @@ class AuthenticationServiceTests {
                   userRepository,
                   new AccessTokenIssuer(jwtEncoder(), properties, clock),
                   properties,
-                  clock));
+                  clock),
+              meterRegistry);
     }
 
     @Test
@@ -224,6 +228,23 @@ class AuthenticationServiceTests {
       assertThat(tokens.expiresIn()).isEqualTo(900L);
       assertThat(user.getFailedLoginAttempts()).isZero();
       assertThat(user.getLockedUntil()).isNull();
+    }
+
+    @Test
+    @DisplayName("FR-018 / US3-5: el quinto fallo bloquea y cuenta un bloqueo; los fallos con la cuenta ya bloqueada no")
+    void shouldCountLockoutOnlyOnceWhenLockedAccountKeepsFailing() {
+      for (int i = 0; i < User.MAX_FAILED_ATTEMPTS; i++) {
+        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+      }
+      assertThat(user.isLocked(clock.instant())).isTrue();
+      assertThat(meterRegistry.get("mangateca.auth.lockouts").counter().count()).isEqualTo(1);
+
+      catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+      catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+
+      assertThat(meterRegistry.get("mangateca.auth.lockouts").counter().count()).isEqualTo(1);
+      assertThat(meterRegistry.get("mangateca.auth.login.failures").counter().count())
+          .isEqualTo(User.MAX_FAILED_ATTEMPTS + 2);
     }
 
     @Test

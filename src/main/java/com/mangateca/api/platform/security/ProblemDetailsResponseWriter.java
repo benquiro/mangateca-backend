@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
 
+import com.mangateca.api.platform.observability.CorrelationId;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.MediaType;
@@ -32,6 +34,10 @@ public class ProblemDetailsResponseWriter {
 		problem.setType(URI.create("about:blank"));
 		problem.setTitle(status.getReasonPhrase());
 		problem.setInstance(URI.create(request.getRequestURI()));
+		Object requestId = request.getAttribute(CorrelationId.REQUEST_ATTRIBUTE);
+		if (requestId != null) {
+			problem.setProperty(CorrelationId.MDC_KEY, requestId);
+		}
 		byte[] body = this.jsonMapper.writeValueAsBytes(problem);
 		response.setStatus(status.value());
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

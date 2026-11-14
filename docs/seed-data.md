@@ -83,6 +83,113 @@ La orden pendiente vigente (6) vence 30 minutos después de la carga: pagarla an
 - *Berserk, Vol. 1* (`5eed0000-0005-4000-8000-000000000003`) acumula 23 movimientos de todos los motivos
   (`RESTOCK`, `CORRECTION`, `LOSS`, `ORDER`, `RELEASE`).
 
+### Auditoría
+
+Versión semilla `V6` (feature 019). Las entradas de `admin_audit_entries` (ids `5eed0000-0010-4000-8000-<n>`) se
+derivan de las filas semilla de los otros módulos, de modo que cada una coincide con su origen. Consultarlas en
+`GET /api/v1/admin/audit-entries` con un token de administrador (`admin@mangateca.com` u
+`operaciones@mangateca.com`); filtrar por recurso con `resourceType` + `resourceId`.
+
+| Tipo | Recurso | Autor | Anterior → nuevo | Fecha |
+|------|---------|-------|------------------|-------|
+| `PRODUCT_PRICE` (creación) | 10 productos publicados: `5eed0000-0005-4000-8000-000000000001` … `…0010` | `admin@mangateca.com` | — → precio inicial (`16990 CLP`, `9990 CLP` y `8990 CLP` en los tres con cambio posterior; el vigente en el resto) | Alta del producto |
+| `PRODUCT_PRICE` (cambio) | *Cien años de soledad* (`…0001`) | `admin@mangateca.com` | `16990 CLP` → `18990 CLP` | Alta + 20 días |
+| `PRODUCT_PRICE` (cambio) | *Berserk, Vol. 1* (`…0003`) | `admin@mangateca.com` | `9990 CLP` → `10990 CLP` | Alta + 25 días |
+| `PRODUCT_PRICE` (cambio) | *One Piece, Vol. 1* (`…0004`) | `operaciones@mangateca.com` | `8990 CLP` → `9990 CLP` | Alta + 30 días |
+| `STOCK_ADJUSTMENT` | Un producto por cada movimiento manual de V4 (los 20 ajustes explícitos y la reposición «Stock inicial») | autor del movimiento (`operaciones@mangateca.com`) | cantidad antes → después, con motivo `RESTOCK`/`CORRECTION`/`LOSS` y nota | Instante del movimiento |
+| `ORDER_STATUS` | Una por cada transición administrativa de V4: 20 envíos, 17 entregas y 2 cancelaciones | autor de la transición | estado anterior → nuevo, con nota | Instante del historial |
+| `ORDER_STATUS` (cancelación con reembolso) | Órdenes 1017 y 1027 | autor de la cancelación | `PAID` → `CANCELLED`, con `refundReference` = referencia del reembolso | Instante del historial |
+| `ACCOUNT_ROLE` | `operaciones@mangateca.com` | `admin@mangateca.com` | `CUSTOMER` → `ADMIN` | Alta + 1 hora |
+| `ACCOUNT_STATUS` | `bloqueado@example.com` | `operaciones@mangateca.com` | `ENABLED` → `BLOCKED` | Alta + 10 días |
+| `ACCOUNT_STATUS` | `cliente10@example.com` | `admin@mangateca.com`, luego `operaciones@mangateca.com` | `ENABLED` → `BLOCKED`, y dos días después `BLOCKED` → `ENABLED` | Alta + 3 y + 5 días |
+
+Las reservas y liberaciones de stock de las órdenes, las cancelaciones del cliente y las expiraciones no tienen
+entrada: no son cambios administrativos. Los instantes nunca son futuros.
+
+### Panel de administración
+
+Feature 021. **No añade versión semilla**: los cuatro informes de `GET /api/v1/admin/reports/…` se calculan sobre las
+filas de `V4` (órdenes, historial, líneas e inventario). Consultarlos con un token de administrador
+(`admin@mangateca.com` u `operaciones@mangateca.com`).
+
+| Informe | Qué muestra sobre la semilla |
+|---------|------------------------------|
+| `sales` | Las órdenes `PAID`, `SHIPPED` y `DELIVERED`, fechadas por su pago, repartidas en los 120 días previos a la carga (rango de ejemplo: `hoy − 119` a `hoy`) |
+| `best-sellers` | El ranking de unidades y montos de esas mismas órdenes |
+| `pending-orders` | 5 órdenes `PAID` pendientes de despacho (4, 1018, 1020, 1024, 1028) y las `PENDING_PAYMENT` vigentes |
+| `low-stock-products` | Productos publicados agotados (*The Walking Dead, Vol. 1*, *Saga, Vol. 2*) y con stock bajo (≤ 5, p. ej. *Tokyo Ghoul, Vol. 1*) |
+
+Lo que **no** suma en ventas ni en más vendidos: las órdenes 1017 y 1027 (pagadas y luego canceladas con reembolso),
+las canceladas por el cliente o expiradas (nunca se pagaron) y las `PENDING_PAYMENT`. Los borradores y el producto
+despublicado no aparecen en stock bajo.
+
+Las `PENDING_PAYMENT` (6 y 1021) vencen 30 minutos después de la carga: pasado ese plazo `pendingPaymentCount` baja a 0.
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"admin@mangateca.com","password":"Mangateca2026!"}' | jq -r .access_token)
+H="Authorization: Bearer $TOKEN"
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/sales?groupBy=WEEK' | jq .totals
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/best-sellers?limit=10' | jq .
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/pending-orders' | jq .
+curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/low-stock-products' | jq .
+```
+
+`SeedDataIT` cruza las cifras con un cálculo SQL independiente (SC-002).
+
+### Reseñas
+
+Versión semilla `V7` (feature 023). Las reseñas (ids `5eed0000-0011-4000-8000-<n>`) usan compras entregadas de V4 y
+dos órdenes `DELIVERED` nuevas de esta versión (`5eed0000-0008-4000-8000-000000002001` y `…002002`, con su historial,
+pago aprobado, movimiento de stock y auditoría). Probarlas con las rutas de `quickstart.md` §3.
+
+**Producto P** = *Harry Potter y la piedra filosofal* (`5eed0000-0005-4000-8000-000000000010`), recibido por cuatro
+clientes distintos. Resumen esperado: `count` 3, `average` 3.7 (calificaciones 5, 4 y 2), distribución
+`5:1, 4:1, 3:0, 2:1, 1:0`; la oculta no cuenta.
+
+| Reseña (id `…`) | Autor | Calificación | Estado | Qué permite probar |
+|-----------------|-------|--------------|--------|--------------------|
+| `…0011-4000-8000-000000000001` | `lectora@example.com` | 5 | `VISIBLE` | Reseña reciente de una orden nueva |
+| `…0011-4000-8000-000000000002` | `cliente02@example.com` | 4 | `VISIBLE`, editada (`edited_at` > `created_at`) | `editedAt` en la lista pública |
+| `…0011-4000-8000-000000000003` | `cliente01@example.com` | 2 | `VISIBLE` | Tres calificaciones distintas |
+| `…0011-4000-8000-000000000004` | `cliente@mangateca.com` | 1 | `HIDDEN` por `admin@mangateca.com`, motivo «Lenguaje ofensivo» | Moderación: no aparece en la lista pública ni en el resumen; el autor ve el motivo en `GET /users/me/reviews`; el administrador puede volver a mostrarla |
+
+| Escenario | Producto / cuenta | Qué permite probar |
+|-----------|-------------------|--------------------|
+| Publicado sin reseñas (**Q**) | *One Piece, Vol. 2* (`…0039`) | `rating` con `count` 0 y sin `average` |
+| Recibido sin reseñar (**R**) | `cliente@mangateca.com` y *Berserk, Vol. 1* (`…0003`) | Aparece en `GET /users/me/reviewable-products`; crear su reseña (201) |
+| Pagado o enviado sin entregar (**S**) | `otaku@example.com` y *Fullmetal Alchemist, Vol. 1* (`…0022`, orden `SHIPPED` `…000003`) | No aparece en «por reseñar» y `POST` responde 409 `review-product-not-received` |
+
+`seed.assert_invariants()` comprueba además `review-author` (autor `CUSTOMER` con una orden `DELIVERED` propia que
+contiene el producto), `review-hidden` (ocultación coherente y `hidden_by` ADMIN) y `review-rating` (1..5 y una
+reseña por autor y producto). `SeedDataIT` verifica los escenarios y que los resúmenes coinciden con un cálculo SQL
+independiente (SC-003).
+
+### Lista de deseos y avisos
+
+Versión semilla `V8` (feature 024) sobre la migración `V14`. Los avisos usan ids
+`5eed0000-0012-4000-8000-<n>` (código `0012`, `restock_alert`); los elementos de lista no tienen id propio (su clave es
+cliente + producto). Probarlos con las rutas de `specs/024-wishlist-stock-alerts/quickstart.md` §3. Las letras son las
+del quickstart.
+
+| Letra | Escenario | Producto / cliente | Qué permite probar |
+|-------|-----------|--------------------|--------------------|
+| **D** | Producto con stock en una lista | *Berserk, Vol. 1* (`5eed0000-0005-4000-8000-000000000003`) en la lista de `lectora@example.com` | `price` y `available: true` |
+| — | Producto agotado en una lista | *The Walking Dead, Vol. 1* (`…0031`, stock 0) en la lista de `lectora@example.com` | `price` presente y `available: false` |
+| **U** | Producto despublicado en una lista | *El alquimista* (`…0012`) en la lista de `lectora@example.com` | Sin `price` y `available: false`; añadirlo de nuevo da 404 |
+| **X** | Agotado deseado por 2 clientes | *Saga, Vol. 2* (`…0043`, stock 0) en las listas de `cliente01@example.com` y `cliente02@example.com` | Reponer con un ajuste `RESTOCK` genera un aviso por cliente |
+| **C** | Cliente con avisos leídos y sin leer | `cliente01@example.com`: 2 sin leer y 1 leído (`5eed0000-0012-4000-8000-000000000001` y `…02` sin leer, `…03` leído) de los productos `…0004`, `…0010` y `…0001`, que hoy tienen stock | Recuento, marcar uno o todos |
+| **E** | Cliente con la lista vacía | `otaku@example.com`: sin elementos ni avisos | Página vacía y recuento 0 |
+| **Q** | Publicado con stock en ninguna lista | *Harry Potter y la piedra filosofal* (`…0010`) | Añadirlo (204) y consultar la pertenencia |
+
+Cada aviso de `cliente01@example.com` copia la `stock_version` y el instante del último movimiento real de 0 a 1 o
+más del producto (se consultan con un `SELECT` en la propia migración, no a mano), y su `created_at` es ese instante.
+
+`seed.assert_invariants()` comprueba además `wishlist-owner` (dueño `CUSTOMER` de cada elemento y aviso),
+`wishlist-product` (producto existente y no `DRAFT`), `wishlist-capacity` (máximo 100 elementos por cliente) y
+`alert-movement` (cada aviso corresponde a un movimiento con la misma versión, `delta > 0`, `quantity_after - delta = 0` y
+el mismo instante). `SeedDataIT` verifica los escenarios.
+
 ### Catálogo
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
@@ -105,7 +212,8 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0005` | product | `000d` | stock_movement |
 | `0006` | user | `000e` | cart |
 | `0007` | shipping_address | `000f` | cart_item |
-| `0008` | order | | |
+| `0008` | order | `0010` | admin_audit_entry |
+| `0011` | review | `0012` | restock_alert |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 
@@ -116,3 +224,9 @@ Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publ
 3. Si hay invariantes nuevas, reemplazar `seed.assert_invariants()` con `CREATE OR REPLACE`.
 4. Terminar con `SELECT seed.assert_invariants();`.
 5. Añadir los escenarios nuevos a este documento y a las aserciones de cobertura de `SeedDataIT`.
+
+## Semilla y documentación de la API
+
+Cambiar la semilla exige alinear `src/main/resources/openapi/examples/` y `src/main/resources/openapi/walkthroughs.json`
+(los ejemplos y recorridos de la documentación pública usan IDs, cuentas y totales de la semilla).
+`ApiExamplesSeedIT` y `WalkthroughsIT` fallan si no están alineados; `SeedDataIT` debe seguir pasando.

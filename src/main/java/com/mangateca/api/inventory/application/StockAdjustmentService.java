@@ -2,6 +2,8 @@ package com.mangateca.api.inventory.application;
 
 import com.mangateca.api.catalog.CatalogProducts;
 import com.mangateca.api.catalog.ProductSnapshot;
+import com.mangateca.api.inventory.StockAdjusted;
+import com.mangateca.api.inventory.StockReplenished;
 import com.mangateca.api.inventory.config.InventoryProperties;
 import com.mangateca.api.inventory.domain.StockLevel;
 import com.mangateca.api.inventory.domain.StockLevelRepository;
@@ -10,6 +12,7 @@ import com.mangateca.api.inventory.domain.StockMovementRepository;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,18 +40,21 @@ public class StockAdjustmentService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	/** Transacción y sesión nuevas para comprobar la existencia tras un fallo optimista (research R6). */
 	private final TransactionTemplate requiresNewReadOnly;
 
 	public StockAdjustmentService(CatalogProducts catalogProducts, StockLevelRepository stockLevels,
 			StockMovementRepository stockMovements, StockLevelCreator creator, InventoryProperties properties,
-			Clock clock, PlatformTransactionManager transactionManager) {
+			Clock clock, ApplicationEventPublisher events, PlatformTransactionManager transactionManager) {
 		this.catalogProducts = catalogProducts;
 		this.stockLevels = stockLevels;
 		this.stockMovements = stockMovements;
 		this.creator = creator;
 		this.properties = properties;
 		this.clock = clock;
+		this.events = events;
 		this.requiresNewReadOnly = new TransactionTemplate(transactionManager);
 		this.requiresNewReadOnly.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 		this.requiresNewReadOnly.setReadOnly(true);
@@ -97,6 +103,13 @@ public class StockAdjustmentService {
 		}
 		if (stock.getVersion() != movement.getStockVersion()) {
 			throw new IllegalStateException("La versión del stock no coincide con la del movimiento");
+		}
+		events.publishEvent(new StockAdjusted(productId, movement.getQuantityAfter() - movement.getDelta(),
+				movement.getQuantityAfter(), cmd.reason().name(), movement.getNote(), cmd.by().id(),
+				cmd.by().email(), movement.getCreatedAt()));
+		if (movement.replenished()) {
+			events.publishEvent(
+					new StockReplenished(productId, movement.getStockVersion(), movement.getCreatedAt()));
 		}
 		return new StockAdjustmentResult(StockView.of(stock, properties.lowStockThreshold()), movement);
 	}

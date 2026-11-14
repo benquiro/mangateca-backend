@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.web;
 
+import com.mangateca.api.catalog.application.ProductAdmin;
 import com.mangateca.api.catalog.application.ProductAdminService;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,6 +17,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -69,8 +72,9 @@ public class AdminProductController {
 	@AdminErrorResponses
 	@ApiResponse(responseCode = "409", description = "ISBN o número de volumen ya usados (isbn-already-in-use, volume-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public AdminProductDetailResponse create(@Valid @RequestBody AdminProductRequest request) {
-		return this.mapper.toAdminDetail(this.service.create(request.toCommand()));
+	public AdminProductDetailResponse create(@Valid @RequestBody AdminProductRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return this.mapper.toAdminDetail(this.service.create(request.toCommand(), adminFrom(jwt)));
 	}
 
 	@PutMapping("/{id}")
@@ -81,9 +85,11 @@ public class AdminProductController {
 	@ApiResponse(responseCode = "409", description = "Versión desactualizada, ISBN o volumen duplicados (stale-version, isbn-already-in-use, volume-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse replace(@PathVariable UUID id,
-			@Validated({ Default.class, AdminProductRequest.OnReplace.class }) @RequestBody AdminProductRequest request) {
+			@Validated({ Default.class, AdminProductRequest.OnReplace.class }) @RequestBody AdminProductRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
 		Long version = request.version();
-		return this.mapper.toAdminDetail(this.service.replace(id, Objects.requireNonNull(version), request.toCommand()));
+		return this.mapper.toAdminDetail(
+				this.service.replace(id, Objects.requireNonNull(version), request.toCommand(), adminFrom(jwt)));
 	}
 
 	@PutMapping("/{id}/status")
@@ -111,6 +117,21 @@ public class AdminProductController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public void delete(@PathVariable UUID id, @Parameter(hidden = true) @Valid @ModelAttribute AdminVersionParam params) {
 		this.service.delete(id, Objects.requireNonNull(params.version()));
+	}
+
+	/** Identidad del administrador desde el token: {@code sub} UUID y claim {@code email}. */
+	private static ProductAdmin adminFrom(Jwt jwt) {
+		String email = jwt.getClaimAsString("email");
+		String subject = jwt.getSubject();
+		if (email == null || email.isBlank() || subject == null) {
+			throw new CatalogAdminTokenException();
+		}
+		try {
+			return new ProductAdmin(UUID.fromString(subject), email);
+		}
+		catch (IllegalArgumentException ex) {
+			throw new CatalogAdminTokenException();
+		}
 	}
 
 }

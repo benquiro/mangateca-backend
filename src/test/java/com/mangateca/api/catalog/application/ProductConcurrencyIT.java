@@ -158,7 +158,7 @@ class ProductConcurrencyIT {
 	private EntityExchangeResult<String> put(UUID id, String body) {
 		return this.client.method(HttpMethod.PUT)
 			.uri("/api/v1/admin/products/" + id)
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.contentType(MediaType.APPLICATION_JSON)
 			.body(body)
 			.exchange()
@@ -218,7 +218,7 @@ class ProductConcurrencyIT {
 	private EntityExchangeResult<String> post(String body) {
 		return this.client.method(HttpMethod.POST)
 			.uri("/api/v1/admin/products")
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.contentType(MediaType.APPLICATION_JSON)
 			.body(body)
 			.exchange()

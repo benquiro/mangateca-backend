@@ -1,18 +1,23 @@
 <!--
 Sync Impact Report
-- Versión: 4.0.0 -> 5.0.0 (MAJOR: relaja de forma acotada la regla MUST de rutas en plural de IV;
-  la política de Governance clasifica toda relajación de una regla como MAJOR)
+- Versión: 5.0.0 -> 6.0.0 (MAJOR: relaja dos reglas MUST; la política de Governance clasifica toda
+  relajación de una regla como MAJOR)
 - Principios modificados (sin renombrar):
-  - IV. Persistencia y Contrato de API: la regla de sustantivos en plural aplica a los segmentos
-    que nombran colecciones; se admiten, sin verbos, el espacio de nombres /api/v1/admin/ y los
-    sub-recursos singulares que representan una propiedad única de un recurso. La excepción de
-    verbos de /api/v1/auth/ no cambia y sigue siendo la única con verbos.
+  - V. Seguridad por Defecto: se añade una excepción acotada a "autenticación MUST ser stateless con
+    JWT": el recolector de métricas se autentica en `/actuator/prometheus`, y solo ahí, con HTTP Basic
+    nativo y una credencial propia inyectada por entorno. Su autoridad no es un rol de usuario.
+  - Higiene Operacional: "Actuator MUST exponer solo `health` e `info`" pasa a admitir los grupos
+    `liveness`/`readiness` de `health` y el endpoint `prometheus` con credencial; se fijan como MUST
+    las restricciones ya vigentes en la configuración (health sin detalles, info sin entorno) y las
+    dimensiones de métricas acotadas y sin PII.
 - Secciones añadidas: ninguna. Secciones eliminadas: ninguna.
+- ADR: docs/adr/ADR-007-observability.md (micrometer-registry-prometheus, git-commit-id-maven-plugin
+  y el mecanismo Basic del recolector).
 - Plantillas: las plantillas de Spec Kit leen la constitución en tiempo de ejecución; no se
   modifican.
-- Artefactos afectados: specs/004-catalog-admin/plan.md (fila IV de rutas del Constitution Check
-  y referencias a la v4.0.0), research.md y tasks.md (referencias a la v4.0.0). Las features
-  001–003 no usan rutas singulares y no se ven afectadas.
+- Artefactos afectados: specs/016-observability (plan y research ya redactados contra v6.0.0).
+  specs/001-platform-foundation/tasks.md describe la exposición health,info vigente entonces; es
+  histórico y no requiere cambios. El código actual cumple v6.0.0 sin cambios.
 - TODOs diferidos: ninguno.
 -->
 
@@ -96,6 +101,11 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - Autenticación MUST ser stateless con JWT usando solo soporte nativo de Spring Security
   (`oauth2-resource-server`, `NimbusJwtEncoder`/`JwtDecoder`). Librerías JWT de terceros y
   filtros servlet manuales de autenticación MUST NOT usarse.
+- Excepción acotada para el recolector de métricas: `/actuator/prometheus` MUST autenticarse con
+  HTTP Basic nativo de Spring Security y una credencial propia, distinta de toda cuenta de usuario e
+  inyectada por variable de entorno. Es el único mecanismo distinto de JWT permitido: MUST aplicarse
+  solo a esa ruta, y esa credencial MUST NOT dar acceso a ningún otro recurso. Su autoridad no es un
+  rol de usuario.
 - Access tokens MUST durar ~15 min y viajar en `Authorization: Bearer`.
 - Refresh tokens MUST ser opacos, persistirse hasheados (nunca en claro, revocables) y viajar en
   cookies `HttpOnly`, `Secure` y `SameSite` explícito.
@@ -165,7 +175,13 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - Todo DTO de entrada MUST validarse con Bean Validation (`@Valid`) antes de la capa de
   aplicación.
 - CORS MUST configurarse explícitamente hacia los orígenes del cliente; `*` MUST NOT usarse.
-- Actuator MUST exponer solo `health` e `info`.
+- Actuator MUST exponer solo `health` (incluidos sus grupos `liveness` y `readiness`), `info` y
+  `prometheus`:
+  - `health` e `info` MUST ser anónimos. `health` MUST NOT mostrar detalles de componentes, e `info`
+    MUST NOT mostrar datos del entorno, del sistema operativo ni de la máquina virtual.
+  - `prometheus` MUST exigir la credencial del recolector de métricas (ver V) y, sin ella
+    configurada, MUST permanecer inaccesible.
+  - Las dimensiones de las métricas MUST tener un conjunto de valores finito y MUST NOT contener PII.
 - Logging MUST usar el formato estructurado nativo de Spring Boot; contraseñas, tokens y PII
   MUST NOT registrarse.
 
@@ -189,4 +205,4 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - **Cumplimiento**: toda revisión de código (humana o agente `spec-reviewer`) MUST verificar esta
   Constitución; toda complejidad adicional MUST justificarse en `plan.md` según VII.
 
-**Versión**: 5.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-07
+**Versión**: 6.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-11

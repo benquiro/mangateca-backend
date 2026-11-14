@@ -43,8 +43,12 @@ public class ClassificationAdminService {
 
 	private final ProductRepository productRepository;
 
+	private final CatalogCache catalogCache;
+
 	public ClassificationAdminService(AuthorRepository authorRepository, PublisherRepository publisherRepository,
-			GenreRepository genreRepository, SeriesRepository seriesRepository, ProductRepository productRepository) {
+			GenreRepository genreRepository, SeriesRepository seriesRepository, ProductRepository productRepository,
+			CatalogCache catalogCache) {
+		this.catalogCache = catalogCache;
 		this.authorRepository = authorRepository;
 		this.publisherRepository = publisherRepository;
 		this.genreRepository = genreRepository;
@@ -65,16 +69,22 @@ public class ClassificationAdminService {
 	}
 
 	public Author createAuthor(String name) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		return saveAuthor(Author.create(name));
 	}
 
 	public Author renameAuthor(UUID id, String name) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Author author = getAuthor(id);
 		author.rename(name);
 		return saveAuthor(author);
 	}
 
 	public void deleteAuthor(UUID id) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Author author = getAuthor(id);
 		if (productRepository.existsByAuthorsId(id)) {
 			throw new ClassificationInUseException();
@@ -95,12 +105,16 @@ public class ClassificationAdminService {
 	}
 
 	public Publisher createPublisher(String name) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Publisher publisher = Publisher.create(name);
 		requireFreeName(publisherRepository.existsByNormalizedName(publisher.getName(), publisher.getId()));
 		return savePublisher(publisher);
 	}
 
 	public Publisher renamePublisher(UUID id, String name) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Publisher publisher = getPublisher(id);
 		requireFreeName(publisherRepository.existsByNormalizedName(stripped(name), id));
 		publisher.rename(name);
@@ -108,6 +122,8 @@ public class ClassificationAdminService {
 	}
 
 	public void deletePublisher(UUID id) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Publisher publisher = getPublisher(id);
 		if (productRepository.existsByPublisherId(id)) {
 			throw new ClassificationInUseException();
@@ -128,12 +144,16 @@ public class ClassificationAdminService {
 	}
 
 	public Genre createGenre(String name) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Genre genre = Genre.create(name);
 		requireFreeName(genreRepository.existsByNormalizedName(genre.getName(), genre.getId()));
 		return saveGenre(genre);
 	}
 
 	public Genre renameGenre(UUID id, String name) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Genre genre = getGenre(id);
 		requireFreeName(genreRepository.existsByNormalizedName(stripped(name), id));
 		genre.rename(name);
@@ -141,6 +161,8 @@ public class ClassificationAdminService {
 	}
 
 	public void deleteGenre(UUID id) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Genre genre = getGenre(id);
 		if (productRepository.existsByGenresId(id)) {
 			throw new ClassificationInUseException();
@@ -161,12 +183,16 @@ public class ClassificationAdminService {
 	}
 
 	public Series createSeries(String name, String description) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Series series = Series.create(name, description);
 		requireFreeName(seriesRepository.existsByNormalizedName(series.getName(), series.getId()));
 		return saveSeries(series);
 	}
 
 	public Series updateSeries(UUID id, String name, String description) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Series series = getSeries(id);
 		requireFreeName(seriesRepository.existsByNormalizedName(stripped(name), id));
 		series.rename(name);
@@ -175,6 +201,8 @@ public class ClassificationAdminService {
 	}
 
 	public void deleteSeries(UUID id) {
+		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
+		catalogCache.invalidateAfterCommit();
 		Series series = getSeries(id);
 		if (productRepository.existsBySeriesId(id)) {
 			throw new ClassificationInUseException();

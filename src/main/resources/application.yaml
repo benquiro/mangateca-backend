@@ -1,6 +1,14 @@
 spring:
   application:
     name: api
+  datasource:
+    hikari:
+      # Readiness (SC-003): con la BD colgada, pedir y validar una conexion falla en segundos y no a los 30 s
+      # por defecto. Sin socketTimeout a proposito: cortaria consultas y migraciones largas legitimas.
+      connection-timeout: 5000
+      validation-timeout: 2000
+      data-source-properties:
+        cancelSignalTimeout: 2
   jpa:
     hibernate:
       ddl-auto: validate
@@ -26,6 +34,14 @@ spring:
       jdbc:
         schema-initialization:
           enabled: false
+      republish-outstanding-events-on-restart: true
+      completion-mode: update
+
+server:
+  # FR-004 / research R4: X-Forwarded-* se ignoran por defecto (Spring Boot activa NATIVE en plataformas cloud
+  # detectadas y la lista por defecto de Tomcat confia en todas las redes privadas). Solo detras de un proxy de
+  # confianza: SERVER_FORWARD_HEADERS_STRATEGY=native y SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES=<regex del proxy>.
+  forward-headers-strategy: none
 
 mangateca:
   identity:
@@ -38,20 +54,49 @@ mangateca:
   orders:
     expiration:
       enabled: true
+  cache:
+    # FR-009 / R6: caducidad maxima por entrada; la frescura la da la generacion (R3), no el tiempo.
+    time-to-live: 10m
+  # FR-002 / research R12: peticiones por minuto en cualquier intervalo de 60 s, por cliente.
+  rate-limit:
+    auth-requests-per-minute: 10
+    general-requests-per-minute: 120
 
 springdoc:
   writer-with-order-by-keys: true
   writer-with-default-pretty-printer: true
+  # FR-011a / research R7: la documentacion interactiva solo se sirve en dev y test.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+    # springdoc 3.2.0 fija 5.34.0 (con DOMPurify vulnerable, T030); misma propiedad que dependencyManagement.
+    version: '@swagger-ui.version@'
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
       show-components: always
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include:
+            - livenessState
+        readiness:
+          include:
+            - readinessState
+            - db
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
   info:
     env:
       enabled: false
@@ -59,11 +104,17 @@ management:
       enabled: false
     os:
       enabled: false
-    git:
+    process:
       enabled: false
+    git:
+      enabled: true
+      mode: simple
 
 logging:
   level:
+    # Su linea INFO de "Failure during event processing" incluye el mensaje de la excepcion del oyente,
+    # que puede llevar datos personales (FR-025). El fallo se registra sin contenido en EventListenerFailureLogger.
+    org.springframework.modulith.events.support.CompletionRegisteringAdvisor: WARN
     # Hibernate registra el "Detail: Key (lower(email::text))=(...)" de PostgreSQL al violar
     # users_email_lower_uk, exponiendo el correo en claro (FR-002, R14). Se silencia ese logger.
     org.hibernate.orm.jdbc.error: "OFF"

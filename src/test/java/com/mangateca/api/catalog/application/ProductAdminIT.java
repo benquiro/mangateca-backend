@@ -471,7 +471,7 @@ class ProductAdminIT {
 
 		EntityExchangeResult<String> result = this.client.method(HttpMethod.DELETE)
 			.uri(PRODUCTS + "/" + id)
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.exchange()
 			.returnResult(String.class);
 
@@ -496,7 +496,7 @@ class ProductAdminIT {
 	private EntityExchangeResult<String> delete(UUID id, long version) {
 		return this.client.method(HttpMethod.DELETE)
 			.uri(PRODUCTS + "/" + id + "?version=" + version)
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.exchange()
 			.returnResult(String.class);
 	}
@@ -511,7 +511,7 @@ class ProductAdminIT {
 	private EntityExchangeResult<String> adminGet(String uri) {
 		return this.client.get()
 			.uri(uri)
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.exchange()
 			.returnResult(String.class);
 	}
@@ -531,7 +531,7 @@ class ProductAdminIT {
 	private EntityExchangeResult<String> changeStatus(UUID id, String status, long version) {
 		return this.client.method(HttpMethod.PUT)
 			.uri(PRODUCTS + "/" + id + "/status")
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.contentType(MediaType.APPLICATION_JSON)
 			.body("{\"status\":\"" + status + "\",\"version\":" + version + "}")
 			.exchange()
@@ -558,7 +558,7 @@ class ProductAdminIT {
 	private EntityExchangeResult<String> put(UUID id, String body) {
 		return this.client.method(HttpMethod.PUT)
 			.uri(PRODUCTS + "/" + id)
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.contentType(MediaType.APPLICATION_JSON)
 			.body(body)
 			.exchange()
@@ -588,7 +588,7 @@ class ProductAdminIT {
 	private EntityExchangeResult<String> post(String body) {
 		return this.client.method(HttpMethod.POST)
 			.uri(PRODUCTS)
-			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("admin-1", List.of("ADMIN")))
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
 			.contentType(MediaType.APPLICATION_JSON)
 			.body(body)
 			.exchange()

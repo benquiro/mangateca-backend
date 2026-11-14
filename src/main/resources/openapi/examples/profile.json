@@ -1,0 +1,146 @@
+{
+  "getMyProfile": {
+    "responses": {
+      "200": {
+        "cliente-principal": {
+          "summary": "Perfil de la cuenta autenticada",
+          "value": {
+            "id": "5eed0000-0006-4000-8000-000000000002",
+            "email": "cliente@mangateca.com",
+            "displayName": "Cliente Demo",
+            "phone": "+56911111111",
+            "role": "CUSTOMER"
+          }
+        }
+      }
+    }
+  },
+  "updateMyProfile": {
+    "request": {
+      "nombre-y-telefono": {
+        "summary": "Cambiar nombre y teléfono",
+        "value": {
+          "displayName": "Ana Pérez",
+          "phone": "+56912345678"
+        }
+      },
+      "eliminar-telefono": {
+        "summary": "Eliminar el teléfono",
+        "value": {
+          "phone": ""
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "nombre-y-telefono": {
+          "summary": "Perfil con el nombre y el teléfono nuevos",
+          "value": {
+            "id": "5eed0000-0006-4000-8000-000000000002",
+            "email": "cliente@mangateca.com",
+            "displayName": "Ana Pérez",
+            "phone": "+56912345678",
+            "role": "CUSTOMER"
+          }
+        },
+        "eliminar-telefono": {
+          "summary": "Perfil sin teléfono (phone es null)",
+          "value": {
+            "id": "5eed0000-0006-4000-8000-000000000002",
+            "email": "cliente@mangateca.com",
+            "displayName": "Ana Pérez",
+            "phone": null,
+            "role": "CUSTOMER"
+          }
+        }
+      },
+      "400": {
+        "telefono-invalido": {
+          "summary": "Teléfono sin formato internacional",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me",
+            "errors": [
+              {
+                "field": "phone",
+                "message": "debe tener formato internacional: + seguido de 8 a 15 dígitos"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "changePassword": {
+    "request": {
+      "cambiar-contrasena": {
+        "summary": "Cambiar la contraseña por una nueva",
+        "value": {
+          "currentPassword": "Mangateca2026!",
+          "newPassword": "NuevaClave2026!"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "contrasena-nueva-invalida": {
+          "summary": "Contraseña nueva fuera de la política de 8 a 64 caracteres",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/password",
+            "errors": [
+              {
+                "field": "newPassword",
+                "message": "debe tener entre 8 y 64 caracteres"
+              }
+            ]
+          }
+        },
+        "contrasena-actual-incorrecta": {
+          "summary": "La contraseña actual no coincide",
+          "value": {
+            "type": "urn:mangateca:problem:invalid-current-password",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La contraseña actual es incorrecta.",
+            "instance": "/api/v1/users/me/password"
+          }
+        },
+        "contrasena-igual-a-la-actual": {
+          "summary": "La nueva contraseña es igual a la actual",
+          "value": {
+            "type": "urn:mangateca:problem:same-password",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La nueva contraseña debe ser distinta de la actual.",
+            "instance": "/api/v1/users/me/password",
+            "errors": [
+              {
+                "field": "newPassword",
+                "message": "debe ser distinta de la contraseña actual"
+              }
+            ]
+          }
+        }
+      },
+      "429": {
+        "cuenta-bloqueada": {
+          "summary": "Cuenta bloqueada temporalmente",
+          "value": {
+            "type": "urn:mangateca:problem:account-locked",
+            "title": "Too Many Requests",
+            "status": 429,
+            "detail": "La cuenta está bloqueada temporalmente.",
+            "instance": "/api/v1/users/me/password"
+          }
+        }
+      }
+    }
+  }
+}

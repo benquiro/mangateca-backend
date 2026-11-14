@@ -165,16 +165,42 @@ class UserAdministrationTests {
     UUID id = UUID.randomUUID();
 
     assertThatThrownBy(
-            () -> new UserStatusChanged(id, id, null, AccountStatus.BLOCKED, NOW))
+            () -> new UserStatusChanged(id, id, "admin@mangateca.com", null, AccountStatus.BLOCKED, NOW))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(
-            () -> new UserStatusChanged(id, id, AccountStatus.BLOCKED, AccountStatus.BLOCKED, NOW))
+            () ->
+                new UserStatusChanged(
+                    id, id, "admin@mangateca.com", AccountStatus.BLOCKED, AccountStatus.BLOCKED, NOW))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new UserRoleChanged(id, id, Role.ADMIN, Role.CUSTOMER, null))
+    assertThatThrownBy(
+            () -> new UserRoleChanged(id, id, "admin@mangateca.com", Role.ADMIN, Role.CUSTOMER, null))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> new UserRoleChanged(id, id, Role.ADMIN, Role.ADMIN, NOW))
+    assertThatThrownBy(
+            () -> new UserRoleChanged(id, id, "admin@mangateca.com", Role.ADMIN, Role.ADMIN, NOW))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThat(new UserRoleChanged(id, id, Role.CUSTOMER, Role.ADMIN, NOW).current())
+    assertThat(new UserRoleChanged(id, id, "admin@mangateca.com", Role.CUSTOMER, Role.ADMIN, NOW).current())
         .isEqualTo(Role.ADMIN);
+  }
+
+  @Test
+  @DisplayName("FR-003: los eventos rechazan el correo del autor nulo o en blanco")
+  void shouldRejectMissingOrBlankAuthorEmail() {
+    UUID id = UUID.randomUUID();
+
+    assertThatThrownBy(
+            () -> new UserStatusChanged(id, id, null, AccountStatus.ENABLED, AccountStatus.BLOCKED, NOW))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(
+            () -> new UserStatusChanged(id, id, " ", AccountStatus.ENABLED, AccountStatus.BLOCKED, NOW))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new UserRoleChanged(id, id, null, Role.CUSTOMER, Role.ADMIN, NOW))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> new UserRoleChanged(id, id, " ", Role.CUSTOMER, Role.ADMIN, NOW))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(
+            new UserStatusChanged(
+                    id, id, "admin@mangateca.com", AccountStatus.ENABLED, AccountStatus.BLOCKED, NOW)
+                .changedByEmail())
+        .isEqualTo("admin@mangateca.com");
   }
 }

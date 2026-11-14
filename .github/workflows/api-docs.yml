@@ -1,0 +1,93 @@
+# Sitio de documentación pública de la API (feature 026, ADR-011, FR-001).
+# Solo copia versiones ya verificadas y versionadas en docs/api/published/: no compila el proyecto ni ejecuta tests
+# (ADR-008). La verificación completa corre en scripts/publish-api-docs.sh, antes del commit de la versión.
+name: api-docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/api/published/**'
+      - 'docs/api/site/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un despliegue a la vez; no se cancela uno en curso para no dejar el sitio a medias.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # build y deploy van en jobs separados para evitar la race condition en la que deploy-pages consulta
+  # el artifact antes de que quede indexado tras upload-pages-artifact (actions/deploy-pages#451).
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # FR-008: ningún archivo publicado cambia después de publicarse. El hash de cada versión está en index.json.
+      - name: Comprobar los hashes de las versiones publicadas
+        run: |
+          set -euo pipefail
+          index=docs/api/published/index.json
+          if [ ! -f "$index" ] || [ "$(jq '.versions | length' "$index")" -eq 0 ]; then
+            echo 'Sin versiones publicadas: se despliega solo el sitio.'
+            exit 0
+          fi
+          cd docs/api/published
+          jq -r '.versions[] | "\(.openapiSha256)  \(.version)/openapi.json", "\(.changelogSha256)  \(.version)/changelog.md", "\(.changelogHtmlSha256)  \(.version)/changelog.html"' index.json | sha256sum -c -
+
+      # Swagger UI sale del webjar que gestiona el pom.xml (misma versión corregida de DOMPurify que la API en dev).
+      # Maven no sustituye propiedades del pom.xml en la línea de comandos: la versión se lee con help:evaluate.
+      - name: Obtener Swagger UI del webjar
+        run: |
+          set -euo pipefail
+          version="$(./mvnw -B -q help:evaluate -Dexpression=swagger-ui.version -DforceStdout)"
+          ./mvnw -B -q dependency:copy -Dartifact="org.webjars:swagger-ui:${version}" -DoutputDirectory=target/swagger-ui-webjar
+          mkdir -p _site/swagger-ui
+          unzip -q -j "target/swagger-ui-webjar/swagger-ui-${version}.jar" \
+            "META-INF/resources/webjars/swagger-ui/${version}/swagger-ui.css" \
+            "META-INF/resources/webjars/swagger-ui/${version}/swagger-ui-bundle.js" \
+            -d _site/swagger-ui
+
+      - name: Ensamblar el sitio
+        run: |
+          set -euo pipefail
+          cp -R docs/api/site/. _site/
+          if [ -d docs/api/published ]; then
+            cp -R docs/api/published/. _site/
+          fi
+          if [ ! -f _site/index.json ]; then
+            echo '{"current":null,"versions":[]}' > _site/index.json
+          fi
+          find _site -maxdepth 2 | sort
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
