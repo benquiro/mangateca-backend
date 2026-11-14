@@ -21,6 +21,15 @@ Hay dos roles: `CUSTOMER` (cliente) y `ADMIN` (administración). Cada operación
 
 Los listados aceptan `page` (desde 0) y `size` (entre 1 y 100; 20 por defecto) y responden `{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }`. Un valor fuera de rango responde `400`.
 
+## Búsqueda en el catálogo
+
+`GET /api/v1/products` acepta búsqueda por texto (`q`, máximo 100 caracteres literales, en blanco se ignora) y orden (`sort`):
+
+- **Campos buscados**: cada palabra de `q` debe aparecer, sin distinguir mayúsculas ni tildes, en el título, algún autor, el nombre de la serie (coincidencia parcial) o la sinopsis (solo palabra completa, p. ej. `ana` no coincide con «mañana»), o bien `q` completo puede coincidir con el ISBN (con o sin guiones).
+- **Orden y `relevance`**: cuando `q` contiene texto y no se envía `sort`, el orden por defecto es `relevance` (y `createdAt,desc` cuando no hay `q` o cuando se pide `sort=relevance` sin `q`). La relevancia prioriza: (1) ISBN exacto, (2) título igual a `q`, (3) título que empieza por `q`, (4) todas las palabras como palabra completa en el título, (5) todas las palabras como fragmento en el título, (6) autores, (7) serie y (8) sinopsis; en coincidencias repartidas entre campos prevalece el peor nivel de cada palabra. Los empates se resuelven por fecha de primera publicación descendente e `id` ascendente.
+- **Tolerancia a errores de escritura**: solo en el catálogo público, cuando la búsqueda normal (con los filtros aplicados) no devuelve resultados, se muestran los productos publicados cuyo título se parezca al texto (tolerando una letra cambiada, añadida u omitida en palabras de 4 o más letras, cumpliendo todos los filtros), ordenados de mayor a menor similitud de título con el mismo desempate (salvo orden explícito). La respuesta conserva exactamente el mismo esquema.
+- **Validación de `sort`**: admite `relevance` (o `relevance,desc`), `title`, `price`, `publicationDate` y `createdAt` (con `,asc` o `,desc`). Enviar `relevance,asc` u otra clave devuelve `400` con `errors[].message = "sort debe ser relevance, title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc (relevance solo admite ,desc)"`.
+
 ## Errores
 
 Todo error es un Problem Details (`application/problem+json`) con `type`, `title`, `status`, `detail` e `instance`:

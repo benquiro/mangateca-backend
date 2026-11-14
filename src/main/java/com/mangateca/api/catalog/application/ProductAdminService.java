@@ -31,7 +31,9 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -78,8 +80,12 @@ public class ProductAdminService {
 	@Transactional(readOnly = true)
 	public Page<Product> list(ProductSearchCriteria criteria, @Nullable PublicationStatus status,
 			Pageable pageable) {
+		Pageable effectivePageable = pageable.getSort().isSorted() ? pageable
+				: PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+						Sort.by(Sort.Direction.DESC, "createdAt", "id"));
 		return productRepository.findPage(
-				ProductSpecifications.matching(criteria).and(ProductSpecifications.hasStatus(status)), pageable);
+				ProductSpecifications.matching(criteria).and(ProductSpecifications.hasStatus(status)),
+				effectivePageable);
 	}
 
 	@Transactional(readOnly = true)

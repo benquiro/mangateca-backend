@@ -439,6 +439,38 @@ caché), el listado de administración **sin** filtro (sin filtro selectivo), `e
 detiene en la primera fila que coincide) y tablas pequeñas o vacías (`refresh_tokens` y `order_lines` en una base recién
 cargada).
 
+### 5.4 Índices y búsqueda de texto completo tras V20 (`031-catalog-fulltext-search`)
+
+`V20__catalog_fulltext_search.sql` añade `fuzzystrmatch`, `products_synopsis_fts_idx` (GIN sobre
+`to_tsvector('simple', catalog_normalize(synopsis))`) y `series_name_trgm_idx` (GIN `gin_trgm_ops`
+sobre `catalog_normalize(name)`), además de las funciones SQL `catalog_word_match` y
+`catalog_title_resembles`.
+
+Verificación sobre el conjunto de carga de 10 500 productos (10 000 publicados) tras `VACUUM ANALYZE`:
+
+- `EXPLAIN SELECT id FROM products WHERE to_tsvector('simple', catalog_normalize(synopsis)) @@ plainto_tsquery('simple', catalog_normalize('piratas'));`
+  (tanto por defecto como con `SET enable_seqscan = off`): `Bitmap Index Scan on products_synopsis_fts_idx`.
+- `EXPLAIN SELECT id FROM products WHERE catalog_word_match(synopsis, 'piratas');`
+  (tanto por defecto como con `SET enable_seqscan = off`): PostgreSQL integra la función SQL y ejecuta
+  `Bitmap Index Scan on products_synopsis_fts_idx`.
+- `EXPLAIN SELECT id FROM series WHERE catalog_normalize(name) LIKE '%piratas%';` (con
+  `SET enable_seqscan = off`): `Bitmap Index Scan on series_name_trgm_idx`.
+
+### 5.5 Rendimiento de búsqueda: SC-003 (sin caché) y SC-004 (con caché)
+
+- **SC-003 (secuencial sin caché, 10 000 productos publicados)**: con `SPRING_CACHE_TYPE=none` sobre
+  100 peticiones secuenciales de `GET /api/v1/products?q=...` (orden por relevancia por defecto, tras 5
+  llamadas de calentamiento; incluye términos frecuentes como `de`, palabras de catálogo y `berserc`
+  activando el respaldo de tolerancia a errores tipográficos):
+  - `min = 89.9 ms`, `p50 = 97.3 ms`, **`p95 = 314.2 ms`** (< 500 ms requerido), `p99 = 330.7 ms`, `max = 573.4 ms`.
+  - Todos los códigos HTTP fueron `200`; `de` promedió `347.2 ms` (20 coincidencias por página sobre miles de filas) y `berserc` (respaldo de tolerancia) promedió `103.1 ms`.
+- **SC-004 (carga concurrente con caché activa y `CatalogAndPurchaseSimulation` actualizada)**: ejecutado
+  con `./load-test/run.sh -Dusers=100 -Dduration=2m -DrampUp=30s -Dbuyers=0.2 -Dseed=42`
+  (mezcla de búsqueda con `de` y `berserc` ordenados por relevancia):
+  - `browse_p95_ms = 9 ms` (< 300 ms requerido; todas las aserciones de Gatling `browse p95 < 300`,
+    `browse p99 < 800`, `browse / repeat p95 < 50`, `purchase p95 < 1000` y `Global failed events < 0.1%` en `OK`).
+  - `hit_rate_percent = 95.5%`, `db_calls = 341509`, `stock_problem_rows = 0`, `verdict: PASS`.
+
 ## 6. Notas de implementación
 
 - La carga de datos usa 100.000 unidades de stock inicial por producto (no 1.000.000): `stock_movements`

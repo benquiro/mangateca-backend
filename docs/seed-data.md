@@ -272,9 +272,39 @@ despacho vigente). `SeedDataIT` verifica los escenarios.
 
 El producto despublicado es *El alquimista* (`5eed0000-0005-4000-8000-000000000012`) y los borradores son `…001001` (manga) y `…001002` (cómic).
 
-47 productos: 44 publicados, 1 despublicado y 2 borradores (`…0000001001`, `…0000001002`); 17 libros, 16
-mangas y 14 cómics; 26 con serie (*Berserk* con 3 volúmenes consecutivos). Los datos provienen de los
-JSON del frontend, convertidos una sola vez.
+57 productos (`V2` + `V12`): 54 publicados, 1 despublicado y 2 borradores (`…0000001001`, `…0000001002`); 22 libros, 20
+mangas y 15 cómics; 28 con serie (*Berserk* con 3 volúmenes consecutivos). Los datos iniciales provienen de los
+JSON del frontend, convertidos una sola vez, ampliados por `V12__catalog_search.sql`.
+
+#### Búsqueda (`V12__catalog_search.sql`)
+
+`V12` incorpora 1 autor (`5eed0000-0002-4000-8000-000000002001`, *Monsterini*), 2 series (`…0000002001` *Monster Rancher*,
+`…0000002002` *Dragon Ball*) y 10 productos publicados (`5eed0000-0005-4000-8000-000000002001` a `…2010`), todos con stock
+inicial de 10 unidades (`5eed0000-000d-4000-8000-000000009001` a `…9010`):
+
+| ID | Título | Tipo | Papel en las consultas |
+|---|---|---|---|
+| `…0000002001` | *Monster* | `MANGA` | Nivel 2 para `q=monster` (título exacto normalizado) |
+| `…0000002002` | *Monster Hunter Stories* | `MANGA` | Nivel 3 para `q=monster` (título empieza por) |
+| `…0000002003` | *El pequeño Monster* | `LIBRO` | Nivel 4 para `q=monster` (palabra completa no inicial en título) |
+| `…0000002004` | *Little Monsters* | `COMIC` | Nivel 5 para `q=monster` (fragmento en título) |
+| `…0000002005` | *La casa del lago* | `LIBRO` | Nivel 6 para `q=monster` (coincidencia en autor *Monsterini*) |
+| `…0000002006` | *Granja de leyendas* | `MANGA` | Nivel 7 para `q=monster` (coincidencia en serie *Monster Rancher*, vol. 1) |
+| `…0000002007` | *Noches de feria* | `LIBRO` | Nivel 8 para `q=monster` (palabra completa en sinopsis) |
+| `…0000002008` | *Mar abierto* | `LIBRO` | Coincidencia por palabra completa en sinopsis (`q=piratas`) |
+| `…0000002009` | *La saga de Freezer* | `MANGA` | Coincidencia multipalabra en serie (`q=dragon ball`, vol. 1 de *Dragon Ball*) |
+| `…0000002010` | *Alba sobre la cordillera* | `LIBRO` | Contiene «mañana» en la sinopsis: no aparece en `q=ana` (palabra completa) |
+
+Consultas de ejemplo sobre `GET /api/v1/products`:
+
+| Consulta | Comportamiento y orden esperado |
+|---|---|
+| `q=monster` | Devuelve los 7 productos en orden de relevancia 2→8: *Monster*, *Monster Hunter Stories*, *El pequeño Monster*, *Little Monsters*, *La casa del lago*, *Granja de leyendas*, *Noches de feria* |
+| `q=9781593070205` / `q=978-1593070205` | Nivel 1 (ISBN exacto con o sin guiones): *Berserk, Vol. 1* primero |
+| `q=piratas` | Coincidencia de sinopsis: incluye *Mar abierto* y *One Piece, Vol. 1* |
+| `q=dragon%20ball` | Coincidencia de serie: *La saga de Freezer* |
+| `q=ana` | Devuelve *El diario de Ana Frank*; excluye *Alba sobre la cordillera* («mañana» no es palabra completa) |
+| `q=berserc` | Tolerancia a error de escritura (`FR-009`): incluye *Berserk, Vol. 1* entre los 3 primeros resultados |
 
 ## Patrón de IDs
 
