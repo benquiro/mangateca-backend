@@ -38,6 +38,7 @@
 		<gatling-maven-plugin.version>4.21.12</gatling-maven-plugin.version>
 		<!-- ADR-012: validacion de ejemplos contra el esquema OpenAPI 3.1. Ultima estable con mas de 2 semanas. -->
 		<json-schema-validator.version>2.0.8</json-schema-validator.version>
+		<test.forkCount>3</test.forkCount>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -328,6 +329,7 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
+					<forkCount>${test.forkCount}</forkCount>
 					<includes>
 						<include>**/*Tests.java</include>
 						<include>**/*IT.java</include>

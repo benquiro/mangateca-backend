@@ -31,6 +31,9 @@ mangateca:
     general-requests-per-minute: 100000
     password-recovery-requests-per-hour: 100000
 spring:
+  datasource:
+    hikari:
+      minimum-idle: 1
   # FR-025: host no vacio; en los tests JavaMailSender lo sustituye RecordingMailSender.
   mail:
     host: localhost
@@ -46,3 +49,6 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+server:
+  shutdown: immediate

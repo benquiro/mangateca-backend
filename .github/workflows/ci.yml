@@ -17,9 +17,13 @@ concurrency:
 
 jobs:
   verify:
-    name: verify
+    name: verify-${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -30,4 +34,10 @@ jobs:
           cache: maven
 
       - name: Verify
-        run: ./mvnw -B verify
+        run: |
+          TESTS=$(find src/test/java \( -name '*Tests.java' -o -name '*IT.java' \) \
+            | LC_ALL=C sort \
+            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 4 == shard' \
+            | sed 's|^src/test/java/||; s|\.java$||; s|/|.|g' \
+            | paste -sd, -)
+          ./mvnw -B verify -Dtest="$TESTS" -Dtest.forkCount=1
