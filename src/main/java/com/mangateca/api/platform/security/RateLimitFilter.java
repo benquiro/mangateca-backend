@@ -57,6 +57,13 @@ final class RateLimitFilter extends OncePerRequestFilter {
 			reject(request, response, this.writer, quota, rejected);
 			return;
 		}
+		// FR-021: la solicitud de recuperacion cuenta ademas contra su cuota por hora, antes de llegar al controlador.
+		Quota additional = Quota.additional(request);
+		if (additional != null && this.limiter
+			.tryAcquire(ClientKey.address(additional, request.getRemoteAddr())) instanceof Rejected rejected) {
+			reject(request, response, this.writer, additional, rejected);
+			return;
+		}
 		chain.doFilter(request, response);
 	}
 

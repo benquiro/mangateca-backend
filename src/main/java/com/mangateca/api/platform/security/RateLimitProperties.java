@@ -4,19 +4,25 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Cuotas de peticiones por minuto ({@code mangateca.rate-limit}, FR-002). Un valor menor que 1 impide arrancar.
+ * Cuotas de peticiones ({@code mangateca.rate-limit}, FR-002): por minuto la general y la de autenticacion, por
+ * hora la de solicitudes de recuperacion de contrasena (feature 012). Un valor menor que 1 impide arrancar.
  */
 @ConfigurationProperties("mangateca.rate-limit")
 public record RateLimitProperties(@DefaultValue("10") int authRequestsPerMinute,
-		@DefaultValue("120") int generalRequestsPerMinute) {
+		@DefaultValue("120") int generalRequestsPerMinute, @DefaultValue("10") int passwordRecoveryRequestsPerHour) {
 
 	public RateLimitProperties {
 		require("mangateca.rate-limit.auth-requests-per-minute", authRequestsPerMinute);
 		require("mangateca.rate-limit.general-requests-per-minute", generalRequestsPerMinute);
+		require("mangateca.rate-limit.password-recovery-requests-per-hour", passwordRecoveryRequestsPerHour);
 	}
 
 	int limitFor(Quota quota) {
-		return (quota == Quota.AUTH) ? this.authRequestsPerMinute : this.generalRequestsPerMinute;
+		return switch (quota) {
+			case AUTH -> this.authRequestsPerMinute;
+			case GENERAL -> this.generalRequestsPerMinute;
+			case PASSWORD_RECOVERY -> this.passwordRecoveryRequestsPerHour;
+		};
 	}
 
 	private static void require(String property, int value) {
