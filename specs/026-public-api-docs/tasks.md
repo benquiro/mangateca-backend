@@ -232,20 +232,20 @@ datos.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T021 [US2] [TEST] Añadir a `apidocs/PublicContractTests.java` las reglas de completitud sobre la proyección
+- [X] T021 [US2] [TEST] Añadir a `apidocs/PublicContractTests.java` las reglas de completitud sobre la proyección
   pública, acumulando todos los huecos en un solo fallo: `<operationId>: sin descripción` (y sin `summary`),
   `sin ejemplo de petición` (si hay `requestBody`), `sin ejemplo de éxito <código>` (cada 2xx con cuerpo),
   `sin ejemplo de error <código>` (cada 4xx/5xx declarado, propio o común), `sin rol requerido` (operación no
   anónima cuyo requisito `bearerAuth` no lista al menos un rol de `CUSTOMER`/`ADMIN`), `Área <tag>: sin descripción`
   y parámetros de filtro, orden y paginación de cada listado con al menos un ejemplo — FR-014, FR-015, FR-016,
   FR-020, FR-027, US5-3, R15
-- [ ] T022 [P] [US2] [TEST] Crear `apidocs/ApiExamplesSchemaTests.java`: para cada ejemplo de `ContractExamples`
+- [X] T022 [P] [US2] [TEST] Crear `apidocs/ApiExamplesSchemaTests.java`: para cada ejemplo de `ContractExamples`
   sobre la proyección pública, valida `value` con `json-schema-validator` (dialecto OpenAPI 3.1, `$ref` resueltos
   contra el propio documento) frente al esquema de su petición, respuesta o parámetro. Mensaje
   `Ejemplo <operationId>/<request|código>/<nombre> no cumple <esquema>: <errores>`. Además comprueba coherencia
   (FR-017): todo ejemplo de respuesta 2xx con el mismo nombre que un ejemplo de petición existe para esa operación —
   FR-017, FR-026, US5-2
-- [ ] T023 [P] [US2] [TEST] Crear `apidocs/ApiExamplesSeedIT.java` (IT con semilla, contexto propio): todo UUID
+- [X] T023 [P] [US2] [TEST] Crear `apidocs/ApiExamplesSeedIT.java` (IT con semilla, contexto propio): todo UUID
   `5eed0000-…` citado en ejemplos existe en la base (consulta por tabla según el código de entidad `EEEE`
   documentado en `docs/seed-data.md` y en `V1__seed_support.sql`); todo correo citado en un ejemplo que no sea de
   registro existe como cuenta de la semilla, y los de registro (`register`) usan `*.example`/`*.test` y no existen;
@@ -262,39 +262,39 @@ la tenga (qué hace, qué rol la usa y sus efectos), y `res/examples/<area>.json
 específicos y parámetros de listado tomados de `src/main/resources/db/seed/` y `docs/seed-data.md`. No regeneran el
 contrato (T035).
 
-- [ ] T024 [P] [US2] [CONTENT] Auth: `main/identity/web/AuthController.java` + `res/examples/auth.json` (`register`
+- [X] T024 [P] [US2] [CONTENT] Auth: `main/identity/web/AuthController.java` + `res/examples/auth.json` (`register`
   con correo `*.example`, `login`, `refresh`, `logout`, `me`); `login` con cuenta de la semilla y `Mangateca2026!`;
   tokens como marcadores; 401 de credenciales inválidas, 409 correo ya registrado, 400 de validación — FR-018
-- [ ] T025 [P] [US2] [CONTENT] Profile: `main/identity/web/ProfileController.java` + `res/examples/profile.json`
+- [X] T025 [P] [US2] [CONTENT] Profile: `main/identity/web/ProfileController.java` + `res/examples/profile.json`
   (`getMyProfile`, `updateMyProfile`, `changePassword`) — FR-014–FR-016
-- [ ] T026 [P] [US2] [CONTENT] Addresses: `main/identity/web/AddressController.java` + `res/examples/addresses.json`
+- [X] T026 [P] [US2] [CONTENT] Addresses: `main/identity/web/AddressController.java` + `res/examples/addresses.json`
   (`listMyAddresses`, `createAddress`, `getAddress`, `updateAddress`, `deleteAddress`, `setDefaultAddress`); dirección
   creada con ID `ea000000-…` — FR-014–FR-017
-- [ ] T027 [P] [US2] [CONTENT] Classifications: `main/catalog/web/ClassificationController.java` +
+- [X] T027 [P] [US2] [CONTENT] Classifications: `main/catalog/web/ClassificationController.java` +
   `res/examples/classifications.json` (`listAuthors`, `listGenres`, `listPublishers`) — FR-014, FR-015, FR-020
-- [ ] T028 [P] [US2] [CONTENT] Products: `main/catalog/web/ProductController.java` + `res/examples/products.json`
+- [X] T028 [P] [US2] [CONTENT] Products: `main/catalog/web/ProductController.java` + `res/examples/products.json`
   (`listProducts` con ejemplos de búsqueda, filtros por género/autor/editorial, orden y `page`/`size`; `getProduct`
   con 404) — FR-014–FR-016, FR-020
-- [ ] T029 [P] [US2] [CONTENT] Series: `main/catalog/web/SeriesController.java` + `res/examples/series.json`
+- [X] T029 [P] [US2] [CONTENT] Series: `main/catalog/web/SeriesController.java` + `res/examples/series.json`
   (`listSeries`, `getSeries`, `listSeriesVolumes`) — FR-014–FR-016, FR-020
-- [ ] T030 [P] [US2] [CONTENT] Stock Availability: `main/inventory/web/StockAvailabilityController.java` +
+- [X] T030 [P] [US2] [CONTENT] Stock Availability: `main/inventory/web/StockAvailabilityController.java` +
   `res/examples/stock-availability.json` (`listStockAvailabilities` con `productIds` de la semilla) — FR-014, FR-020
-- [ ] T031 [P] [US2] [CONTENT] Cart: `main/cart/web/CartController.java` + `res/examples/cart.json` (`getMyCart`,
+- [X] T031 [P] [US2] [CONTENT] Cart: `main/cart/web/CartController.java` + `res/examples/cart.json` (`getMyCart`,
   `addCartItem` `anadir-berserk-1`, `setCartItemQuantity`, `removeCartItem`, `clearCart`; 404 producto inexistente,
   409 sin stock) — FR-014–FR-017
-- [ ] T032 [P] [US2] [CONTENT] Orders: `main/order/web/OrderController.java` + `res/examples/orders.json`
+- [X] T032 [P] [US2] [CONTENT] Orders: `main/order/web/OrderController.java` + `res/examples/orders.json`
   (`listMyOrders`, `getMyOrder`, `placeOrder` `checkout-lucia`, `payOrder` `pago-aprobado` con `tok_demo_aprobado`
   y pago rechazado con `tok_declined`, `cancelMyOrder`; 409 por estado) — FR-014–FR-017
-- [ ] T033 [P] [US2] [CONTENT] Reviews y My Reviews: `main/review/web/ProductReviewController.java`,
+- [X] T033 [P] [US2] [CONTENT] Reviews y My Reviews: `main/review/web/ProductReviewController.java`,
   `main/review/web/MyReviewController.java` + `res/examples/reviews.json` (`listProductReviews`) y
   `res/examples/my-reviews.json` (`listMyReviews`, `listReviewableProducts`, `createReview`, `updateMyReview`,
   `deleteMyReview`; 409 reseña duplicada o producto no comprado) — FR-014–FR-017, FR-020
-- [ ] T034 [P] [US2] [CONTENT] Wishlist y Restock Alerts: `main/wishlist/web/WishlistController.java`,
+- [X] T034 [P] [US2] [CONTENT] Wishlist y Restock Alerts: `main/wishlist/web/WishlistController.java`,
   `main/wishlist/web/RestockAlertController.java` + `res/examples/wishlist.json` (`listWishlistItems`,
   `findWishlistedProductIds`, `addWishlistItem`, `removeWishlistItem`) y `res/examples/restock-alerts.json`
   (`listRestockAlerts`, `countUnreadRestockAlerts`, `markRestockAlertRead`, `markAllRestockAlertsRead`) —
   FR-014–FR-017, FR-020
-- [ ] T035 [US2] [CODE] Regenera `docs/api/openapi.json` y deja en verde T021, T022 y T023 corrigiendo ejemplos o
+- [X] T035 [US2] [CODE] Regenera `docs/api/openapi.json` y deja en verde T021, T022 y T023 corrigiendo ejemplos o
   descripciones (no los tests). Confirmar 13 áreas con descripción y 47/47 operaciones con ejemplo de éxito —
   SC-002, SC-003
 
@@ -310,7 +310,7 @@ contrato (T035).
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T036 [US3] [TEST] Crear `apidocs/WalkthroughsIT.java` (IT con semilla, contexto propio distinto de
+- [X] T036 [US3] [TEST] Crear `apidocs/WalkthroughsIT.java` (IT con semilla, contexto propio distinto de
   `ApiExamplesSeedIT` y `SeedDataIT`; `RestClient`/`RestTestClient` contra el puerto aleatorio): lee
   `res/walkthroughs.json` (records `Walkthrough(id, title, description, steps)` y `Step(operationId, example, status,
   as, capture)`); ejecuta cada paso con la petición y parámetros del ejemplo; sustituye los valores capturados en
@@ -321,18 +321,18 @@ contrato (T035).
 
 ### Implementation for User Story 3
 
-- [ ] T037 [P] [US3] [CONTENT] Crear `res/guide.md` (español): autenticación (`register`, `login`,
+- [X] T037 [P] [US3] [CONTENT] Crear `res/guide.md` (español): autenticación (`register`, `login`,
   `Authorization: Bearer`, duración del token de acceso, renovación con cookie `HttpOnly`, `logout`), roles
   (`CUSTOMER`, `ADMIN`) y dónde los declara cada operación, paginación (`page`, `size`, máximo 100), Problem Details
   y `type`, límites (10/min autenticación, 120/min general, 429 + `Retry-After`), `X-Request-Id`, CORS (orígenes
   configurados, `credentials: include`), datos de demostración (cuentas, `Mangateca2026!`, prefijos
   `5eed0000-`/`ea000000-`, entorno con la semilla, `tok_declined`). Valores tomados de `application.yaml` y del
   código actuales — FR-021, US3-1, R12
-- [ ] T038 [US3] [CONTENT] Crear `res/walkthroughs.json` con `registro-e-inicio-de-sesion`, `explorar-catalogo`,
+- [X] T038 [US3] [CONTENT] Crear `res/walkthroughs.json` con `registro-e-inicio-de-sesion`, `explorar-catalogo`,
   `carrito-y-compra` (login → `addCartItem` → `placeOrder` → `payOrder` → `getMyOrder`), `resenas` y
   `lista-de-deseos-y-alertas`; añadir a los archivos de ejemplos de T024–T034 los ejemplos que falten para que cada
   respuesta aporte los datos del paso siguiente (mismos IDs) — FR-017, FR-022, data-model §2
-- [ ] T039 [US3] [CODE] Ampliar `OpenApiExamplesCustomizer`: `info.description` = `guide.md` + sección «Recorridos»
+- [X] T039 [US3] [CODE] Ampliar `OpenApiExamplesCustomizer`: `info.description` = `guide.md` + sección «Recorridos»
   generada desde `walkthroughs.json` (título, descripción y, por paso, operación, petición y respuesta de ejemplo);
   lanza una excepción al generar el documento si un paso cita un `operationId` o ejemplo inexistente. Regenera
   `docs/api/openapi.json` y deja T036 en verde — FR-021, FR-022, FR-031, R3
@@ -350,7 +350,7 @@ compatible); quickstart §4 en una rama de prueba.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T040 [P] [US4] [TEST] Crear fixtures en `tres/compatibility/`: `base.json` (OpenAPI 3.1 mínimo con una
+- [X] T040 [P] [US4] [TEST] Crear fixtures en `tres/compatibility/`: `base.json` (OpenAPI 3.1 mínimo con una
   operación anónima, una con `bearerAuth: ["CUSTOMER"]`, un parámetro opcional, un cuerpo de petición con un campo
   opcional, un campo de respuesta con `maxLength`, un campo con `enum` y `format`, y una operación deprecada con
   `x-deprecated-since`/`x-replaced-by`) y una revisión por caso de FR-010: `operation-removed.json`,
@@ -358,30 +358,30 @@ compatible); quickstart §4 en una rama de prueba.
   `request-field-required.json`, `max-length-reduced.json`, `enum-narrowed.json`, `format-changed.json`,
   `type-changed.json`, `anonymous-requires-auth.json`, `role-required.json` (de `["CUSTOMER"]` a `["ADMIN"]`),
   `deprecated-operation-removed.json` y `operation-added.json` (compatible) — FR-010, FR-012, SC-005, R10, R15
-- [ ] T041 [US4] [TEST] Crear `apidocs/ApiCompatibilityIT.java`: compara `base.json` con cada revisión usando
+- [X] T041 [US4] [TEST] Crear `apidocs/ApiCompatibilityIT.java`: compara `base.json` con cada revisión usando
   `Oasdiff`; todas salen con al menos un cambio incompatible salvo `operation-added`, que sale compatible y aparece en
   «Añadido»; un archivo de reconocimiento que cubre el cambio lo marca «Incompatible (reconocido)» y una línea sin
   cambio correspondiente falla (`Línea de reconocimiento sin cambio correspondiente: <línea>`) — FR-010, FR-011,
   FR-012, SC-005, US4-2
-- [ ] T042 [US4] [TEST] Añadir a `apidocs/PublicContractTests.java`: toda operación con `deprecated: true` tiene
+- [X] T042 [US4] [TEST] Añadir a `apidocs/PublicContractTests.java`: toda operación con `deprecated: true` tiene
   `x-deprecated-since` (versión publicada o la que se publica) y `x-replaced-by` (un `operationId` del contrato
   público), y su descripción menciona la alternativa (`<operationId> deprecada sin x-deprecated-since o
   x-replaced-by`) — FR-012, US4-3
 
 ### Implementation for User Story 4
 
-- [ ] T043 [US4] [CODE] Crear `apidocs/Oasdiff.java`: `GenericContainer` de `tufin/oasdiff:<etiqueta fija ≥ v1.15.0>`
+- [X] T043 [US4] [CODE] Crear `apidocs/Oasdiff.java`: `GenericContainer` de `tufin/oasdiff:<etiqueta fija ≥ v1.15.0>`
   con los dos contratos copiados; ejecuta `changelog --format json` (con `--lang es` si la versión lo admite) y
   devuelve records `Change(id, level, operation, text)`. Clasificación: incompatible = nivel `ERR` + los IDs de regla
   de retirar una operación deprecada, añadir seguridad a una anónima y añadir o cambiar un rol (scope) en el
   requisito de seguridad; fijar la lista con `oasdiff checks` y documentarla en el Javadoc. Si ninguna regla de
   oasdiff detecta el cambio de rol de `role-required.json`, añadir una comparación propia de los roles de `security`
   por operación (mismo record `Change`, `id` = `role-required`) — FR-010, FR-012, R9, R15
-- [ ] T044 [US4] [CODE] Crear `apidocs/Changelog.java`: a partir de los `Change` y del archivo de reconocimiento
+- [X] T044 [US4] [CODE] Crear `apidocs/Changelog.java`: a partir de los `Change` y del archivo de reconocimiento
   produce `changelog.md` y `changelog.html` con secciones «Versión inicial», «Añadido», «Modificado», «Deprecado»,
   «Retirado» e «Incompatible (reconocido)» (con el motivo); HTML autocontenido con `site.css`. La comparten T041 y
   T045 (plan, trade-offs) — FR-009, FR-011, data-model §6
-- [ ] T045 [US4] [CODE] Ampliar `apidocs/PublishApiDocsIT.java`: si hay versión previa, compara la proyección nueva
+- [X] T045 [US4] [CODE] Ampliar `apidocs/PublishApiDocsIT.java`: si hay versión previa, compara la proyección nueva
   con `published/<última>/openapi.json`; carga `docs/api/acknowledgements/<v>.md` (data-model §7); incompatibles sin
   reconocer detienen la publicación con `Cambios incompatibles sin reconocer respecto a <última>:` + una línea por
   cambio + `Resolverlos o reconocerlos en docs/api/acknowledgements/<v>.md`; usa `Changelog` para el registro;
@@ -401,7 +401,7 @@ mensaje de contracts/maintainer-commands.md.
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T046 [US5] [TEST] Añadir a `apidocs/PublicContractTests.java` el detector de secretos sobre todos los ejemplos
+- [X] T046 [US5] [TEST] Añadir a `apidocs/PublicContractTests.java` el detector de secretos sobre todos los ejemplos
   de la proyección pública y sobre `info.description`, con mensaje `Ejemplo <ubicación> contiene <patrón>: <fragmento
   enmascarado>`: token firmado (tres segmentos base64url con el primero decodificable como JSON con `alg`), bloque
   `-----BEGIN [A-Z ]+-----`, 13–19 dígitos que pasan Luhn excluyendo ISBN-13 válidos (prefijo 978/979), correo fuera
@@ -412,12 +412,12 @@ mensaje de contracts/maintainer-commands.md.
 
 ### Implementation for User Story 5
 
-- [ ] T047 [US5] [CODE] Corregir los ejemplos que T046 marque (sin relajar reglas) y regenera `docs/api/openapi.json`
+- [X] T047 [US5] [CODE] Corregir los ejemplos que T046 marque (sin relajar reglas) y regenera `docs/api/openapi.json`
   si cambian — FR-028
-- [ ] T048 [US5] [CODE] Revisar que `OpenApiContractIT` identifica la operación afectada al fallar (FR-025): si el
+- [X] T048 [US5] [CODE] Revisar que `OpenApiContractIT` identifica la operación afectada al fallar (FR-025): si el
   mensaje existente solo da el puntero JSON, añadir el `MÉTODO ruta` derivado del puntero **sin cambiar** las
   aserciones — FR-025, US5-1
-- [ ] T049 [US5] [TEST] Ejecutar la tabla de detección de quickstart §1 (salvo la fila de `published/1.0.0`, que va
+- [X] T049 [US5] [TEST] Ejecutar la tabla de detección de quickstart §1 (salvo la fila de `published/1.0.0`, que va
   en T056): introducir cada cambio, confirmar el fallo y el mensaje, y deshacerlo. Registrar el resultado en
   `specs/026-public-api-docs/quickstart.md` — SC-003, SC-004, US5-1–US5-6
 
@@ -427,7 +427,7 @@ mensaje de contracts/maintainer-commands.md.
 
 ## Phase 8: Datos semilla (CLAUDE.md, desde 011)
 
-- [ ] T050 [DOC] Sin escenarios semilla nuevos ni modificados (R13: la feature no añade entidades, estados, motivos
+- [X] T050 [DOC] Sin escenarios semilla nuevos ni modificados (R13: la feature no añade entidades, estados, motivos
   ni migraciones). Añadir a `docs/seed-data.md` la regla: cambiar la semilla exige alinear
   `src/main/resources/openapi/examples/` y `walkthroughs.json`; `ApiExamplesSeedIT` y `WalkthroughsIT` fallan si no.
   `SeedDataIT` MUST pasar — FR-029, FR-032
@@ -439,17 +439,17 @@ mensaje de contracts/maintainer-commands.md.
 **Orden obligatorio**: T051 → T052 → T053 → T054 → T055 → commit de T001–T055 → T056 → commit de la publicación.
 Todo lo que pueda obligar a corregir el contrato o la guía ocurre antes de T056, porque `1.0.0` es inmutable.
 
-- [ ] T051 [DOC] Crear `docs/api-docs.md`: dirección del sitio (`https://benquiro.github.io/mangateca-backend/`),
+- [X] T051 [DOC] Crear `docs/api-docs.md`: dirección del sitio (`https://benquiro.github.io/mangateca-backend/`),
   activación única de Pages con origen «GitHub Actions», cómo ensamblar y servir `_site/` en local, cómo publicar
   (`scripts/publish-api-docs.sh X.Y.Z`, reconocimientos, deprecación con `x-deprecated-since`/`x-replaced-by`,
   roles con `@SecurityRequirement`), cómo regenerar el contrato y los ejemplos, cómo alinearlos con la semilla, y la
   comprobación tras el merge a `main` (workflow `api-docs` en verde; abrir la dirección real, «Ver» de la vigente,
   una versión inexistente y una ruta inexistente anidada como `/mangateca-backend/a/b/c`, que debe mostrar
   `404.html` con estilos y enlaces). Enlazar desde `README.md` (sitio y `docs/api-docs.md`) — FR-001, FR-032
-- [ ] T052 [CODE] Verificación final antes de publicar: `./mvnw -B verify` en verde con `ApiDocsProductionIT`,
+- [X] T052 [CODE] Verificación final antes de publicar: `./mvnw -B verify` en verde con `ApiDocsProductionIT`,
   `ModularityTests`, `SeedDataIT`, `OpenApiContractIT` y los tests nuevos; compilación sin advertencias — FR-005,
   Principio VI
-- [ ] T053 [SITE] Publicación de prueba: `./mvnw -B test -Dtest=PublishApiDocsIT -Dmangateca.apidocs.publish=1.0.0
+- [X] T053 [SITE] Publicación de prueba: `./mvnw -B test -Dtest=PublishApiDocsIT -Dmangateca.apidocs.publish=1.0.0
   -Dmangateca.apidocs.output=<dir de mktemp -d>`; comprobar en ese directorio `published/1.0.0/openapi.json`
   (`info.version` 1.0.0, 47 operaciones, sin admin), `admin/1.0.0/openapi.json` (44), `changelog.md` «Versión
   inicial» e `index.json` con tres hashes, y que `docs/api/` no cambió. Ensamblar el sitio desde ese directorio como
@@ -461,9 +461,9 @@ Todo lo que pueda obligar a corregir el contrato o la guía ocurre antes de T056
   de T053: registro, inicio de sesión, búsqueda, compra con pago simulado y consulta de la orden. Registrar tiempo
   y bloqueos en `specs/026-public-api-docs/quickstart.md`; si supera 30 min o necesita ayuda, corregir la guía o los
   ejemplos, repetir T052 y T053, y volver a probar — SC-001, US3
-- [ ] T055 [DOC] Revisión con el agente `spec-reviewer` contra spec, plan y constitución; corregir hallazgos y repetir
+- [X] T055 [DOC] Revisión con el agente `spec-reviewer` contra spec, plan y constitución; corregir hallazgos y repetir
   T052 (y T053 si cambia el contrato). Después, commit de T001–T055 — DoD
-- [ ] T056 [CODE] Con el árbol limpio, ejecutar `scripts/publish-api-docs.sh 1.0.0` (publicación real en
+- [X] T056 [CODE] Con el árbol limpio, ejecutar `scripts/publish-api-docs.sh 1.0.0` (publicación real en
   `docs/api/`); comprobar lo mismo que en T053 y que el contrato publicado es idéntico al de la publicación de prueba
   salvo la fecha; repetir con `1.0.0` («ya está publicada») y `0.0.1-SNAPSHOT` (inválida); editar
   `published/1.0.0/openapi.json`, ver fallar `PublishedVersionsTests` y deshacer. Commit de la publicación —
@@ -554,3 +554,23 @@ Task: "T032 Orders: OrderController + res/examples/orders.json"
   seguridad efectiva de la API.
 - `[P]` = archivos distintos y sin dependencias pendientes.
 - No regenerar el contrato desde tareas `[P]`: lo hacen T011, T035, T039 y T047.
+
+---
+
+## Handoff (2026-11-13)
+
+**Hecho y verificado**: T001–T053 y T055. `./mvnw -B verify` en verde (2219 tests) antes de las correcciones de T055;
+tras ellas se ejecutaron `PublicContractTests`, `ApiExamplesSchemaTests` y `OpenApiContractIT` (verdes). Revisión nativa
+(RDD) omitida por el usuario para este candidato.
+
+**Pendiente**
+1. T054: medición humana de SC-001 (persona nueva, < 30 min, solo con el sitio). Apoyo automatizado (`WalkthroughsIT`) en verde.
+2. Tras el merge a `main`: comprobar el workflow `api-docs` y la dirección real (ver `docs/api-docs.md`).
+
+**Hecho al cerrar**: `1.0.0` publicada (47 operaciones públicas, 44 admin). Comprobado: repetirla → «ya está publicada»,
+`0.0.1-SNAPSHOT` → inválida, editar el publicado → `PublishedVersionsTests` falla.
+
+**Notas**
+- Defectos preexistentes (advisory): `OrderDetailResponse.cancellationReason/refund` y `series/volumeNumber` anulables sin `null` en el esquema; `WalkthroughsIT` valida sin los null.
+- `findWishlistedProductIds` (parámetro array) no lleva ejemplo de parámetro y no está en ningún recorrido.
+- No verificado: el renderizado del sitio en un navegador (sin navegador en el entorno).

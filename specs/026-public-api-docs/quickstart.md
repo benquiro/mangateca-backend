@@ -31,6 +31,11 @@ Pruebas de detección (deshacer después de cada una; mensajes en
 | Quitar el `@SecurityRequirement` con rol de `CartController` y regenerar | `PublicContractTests`: `addCartItem: sin rol requerido` (FR-014) |
 | Editar `docs/api/published/1.0.0/openapi.json` | `PublishedVersionsTests` (FR-008) |
 
+**Resultado de las pruebas de detección (T049, 2026-11-13)**: cada cambio hizo fallar el test indicado y se deshizo después.
+Las filas que cambian un ejemplo o un controlador exigen regenerar antes el contrato
+(`./mvnw test -Dtest=OpenApiContractIT -Dmangateca.openapi.update=true`), porque esos tests leen `docs/api/openapi.json`.
+Filas 1–7: fallan como se indica. La fila de `published/1.0.0` se comprueba en T056 (aún no existe la versión).
+
 ## 2. Publicar la primera versión (US1, US4 escenario 4)
 
 ```bash
@@ -88,3 +93,18 @@ estado que muestra la guía.
 
 `ApiDocsProductionIT` (feature 020) sigue pasando: con la configuración de producción `/v3/api-docs`
 y `/swagger-ui` no se sirven.
+
+## Registro de verificación previa a publicar (2026-11-13)
+
+- **T053 (publicación de prueba)**: `published/1.0.0/openapi.json` con `info.version` 1.0.0, 47 operaciones y ninguna ruta
+  `/admin`; `admin/1.0.0/openapi.json` con 44; `changelog.md` «Versión inicial»; `index.json` con tres hashes;
+  `docs/api/` sin cambios. Sitio ensamblado fuera del repositorio bajo `/mangateca-backend/`: `index.json`, `1.0.0/openapi.json`,
+  `swagger-ui` y `404.html` responden 200 y una versión inexistente (`9.9.9/openapi.json`) 404. Comprobado en el código
+  del sitio: `supportedSubmitMethods: []` y `tryItOutEnabled: false` (sin «Try it out»); `404.html` usa rutas absolutas
+  `/mangateca-backend/…` (estilos y enlaces a cualquier profundidad). El contrato publicado tiene 13 etiquetas y la guía
+  con «Recorridos»; «admin» solo aparece como nombre de rol en el texto, no como operación. **No verificado**: el
+  renderizado en un navegador (índice, «Ver», aviso de versión inexistente), por falta de navegador en este entorno.
+- **T054 (apoyo automatizado)**: `WalkthroughsIT` ejecuta contra la API con la semilla los cinco recorridos a partir de
+  los ejemplos publicados (registro e inicio de sesión, catálogo, carrito y compra con pago simulado hasta `getMyOrder`,
+  reseñas, lista de deseos y avisos). **Pendiente**: la medición humana de SC-001 (< 30 min, persona nueva usando solo el sitio).
+
