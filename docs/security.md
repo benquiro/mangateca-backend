@@ -26,8 +26,8 @@ al controlador ni cuenta como inicio de sesión fallido.
 
 | Variable | Propiedad | Defecto |
 |---|---|---|
-| `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.auth-requests-per-minute` | `10` |
-| `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.general-requests-per-minute` | `120` |
+| `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.auth-requests-per-minute` | `10` (`60` en `dev`) |
+| `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.general-requests-per-minute` | `120` (`600` en `dev`) |
 
 Un valor menor que 1 impide arrancar. Los tests usan `100000` en el perfil `test`.
 
@@ -47,10 +47,19 @@ SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES='10\.0\.0\.5'   # regex con las direccio
 > todas las redes privadas (10/8, 172.16/12, 192.168/16…) y cualquier equipo de esa red podría falsificar la
 > dirección. Define siempre la lista.
 
-## 3. Producción por defecto
+## 3. Producción por defecto y aislamiento de perfiles
 
 «Producción» es cualquier entorno **sin** perfil `dev` ni `test` (la misma convención que las claves JWT).
 
+- **Aislamiento exclusivo del perfil `dev`**: `DevProfileIsolationValidator` (en `SecurityConfiguration`)
+  y `JwtKeyConfiguration` rechazan el arranque con `IllegalStateException` si `dev` se combina con
+  cualquier otro perfil (`dev,prod`, `dev,staging`, `dev,test`).
+- **Cookie `refresh_token`**: `RefreshCookieFactory` emite y limpia la cookie siempre con `HttpOnly=true`,
+  `Secure=true` y `SameSite=Strict` en todos los entornos (incluyendo `dev`).
+- **Retención de `refresh_tokens`**: la limpieza programada (`P7D` tras `expires_at`) conserva todos los
+  tokens rotados o revocados dentro de su vigencia más la ventana de retención (desvinculando
+  `replaced_by = NULL` antes de borrar filas vencidas) para mantener intacta la detección de robo de
+  familia en `/api/v1/auth/refresh`.
 - **CORS**: `MANGATECA_CORS_ALLOWED_ORIGINS` es obligatoria y solo admite orígenes `https`. Si no, la aplicación
   no arranca:
   - `La propiedad mangateca.cors.allowed-origins está vacía: producción exige al menos un origen https (MANGATECA_CORS_ALLOWED_ORIGINS).`

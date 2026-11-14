@@ -40,6 +40,15 @@ class IndexReviewMigrationIT {
 	}
 
 	@Test
+	@DisplayName("V16 está aplicada con éxito en flyway_schema_history")
+	void v16IsApplied() {
+		Boolean success = this.jdbc.queryForObject("SELECT success FROM flyway_schema_history WHERE version = '16'",
+				Boolean.class);
+
+		assertThat(success).isTrue();
+	}
+
+	@Test
 	@DisplayName("Los índices añadidos existen con sus columnas y su predicado")
 	void createsTheReviewedIndexes() {
 		assertThat(definition("products_publisher_idx")).contains("ON public.products").contains("(publisher_id)")
@@ -50,6 +59,23 @@ class IndexReviewMigrationIT {
 			.containsIgnoringCase("WHERE (replaced_by IS NOT NULL)");
 		assertThat(definition("reviews_hidden_created_idx")).contains("(created_at DESC, id DESC)")
 			.containsPattern("WHERE \\(\\(?status\\)?::text = 'HIDDEN'::text\\)");
+		assertThat(definition("refresh_tokens_expires_at_idx")).contains("ON public.refresh_tokens USING btree (expires_at)")
+			.doesNotContainIgnoringCase("WHERE");
+		assertThat(definition("carts_updated_at_idx")).contains("ON public.carts USING btree (updated_at)")
+			.doesNotContainIgnoringCase("WHERE");
+	}
+
+	@Test
+	@DisplayName("La FK refresh_tokens_replaced_by_fkey usa ON DELETE SET NULL")
+	void setsNullOnReplacedByDelete() {
+		String deleteAction = this.jdbc.queryForObject("""
+				SELECT c.confdeltype::text
+				FROM pg_constraint c
+				JOIN pg_namespace n ON n.oid = c.connamespace
+				WHERE n.nspname = 'public' AND c.conname = 'refresh_tokens_replaced_by_fkey'
+				""", String.class);
+
+		assertThat(deleteAction).isEqualTo("n");
 	}
 
 	@Test

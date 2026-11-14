@@ -217,15 +217,20 @@ class CorrelationIdIT {
 	@DisplayName("Logs")
 	class Logs {
 
+		private static List<JsonNode> awaitAccessLogs(CapturedOutput output, String requestId) {
+			return await().atMost(5, TimeUnit.SECONDS)
+				.until(() -> LogLines.withRequestId(output, requestId)
+					.stream()
+					.filter(line -> "com.mangateca.api.access".equals(LogLines.field(line, "log.logger")))
+					.toList(), lines -> !lines.isEmpty());
+		}
+
 		@Test
 		@DisplayName("FR-005 / FR-009: una linea de acceso por peticion, sin query string")
 		void shouldWriteOneAccessLine(CapturedOutput output) {
 			get("/api/v1/products?page=0&size=5", "log-1");
 
-			List<JsonNode> access = LogLines.fromLogger(output, "com.mangateca.api.access")
-				.stream()
-				.filter(line -> "log-1".equals(LogLines.field(line, "requestId")))
-				.toList();
+			List<JsonNode> access = awaitAccessLogs(output, "log-1");
 			assertThat(access).hasSize(1);
 			JsonNode line = access.get(0);
 			assertThat(LogLines.field(line, "http.route")).isEqualTo("/api/v1/products");
@@ -240,10 +245,7 @@ class CorrelationIdIT {
 		void shouldMapUnmatchedRouteToUnknown(CapturedOutput output) {
 			get("/api/v1/nope/123", "log-404");
 
-			List<JsonNode> access = LogLines.withRequestId(output, "log-404")
-				.stream()
-				.filter(line -> "com.mangateca.api.access".equals(LogLines.field(line, "log.logger")))
-				.toList();
+			List<JsonNode> access = awaitAccessLogs(output, "log-404");
 			assertThat(access).hasSize(1);
 			assertThat(LogLines.field(access.get(0), "http.route")).isEqualTo("UNKNOWN");
 			assertThat(output.getAll()).doesNotContain("/api/v1/nope/123\"}");
@@ -266,6 +268,8 @@ class CorrelationIdIT {
 			get("/api/v1/products", "iso-1");
 			get("/api/v1/products", "iso-2");
 
+			assertThat(awaitAccessLogs(output, "iso-1")).isNotEmpty();
+			assertThat(awaitAccessLogs(output, "iso-2")).isNotEmpty();
 			List<JsonNode> first = LogLines.withRequestId(output, "iso-1");
 			assertThat(first).isNotEmpty();
 			assertThat(first).allMatch(line -> LogLines.field(line, "message") == null
@@ -286,10 +290,7 @@ class CorrelationIdIT {
 				.returnResult(String.class);
 
 			assertThat(result.getStatus().value()).isEqualTo(200);
-			List<JsonNode> access = LogLines.withRequestId(output, "user-1")
-				.stream()
-				.filter(line -> "com.mangateca.api.access".equals(LogLines.field(line, "log.logger")))
-				.toList();
+			List<JsonNode> access = awaitAccessLogs(output, "user-1");
 			assertThat(access).hasSize(1);
 			assertThat(LogLines.field(access.get(0), "userId")).isEqualTo(session.userId().toString());
 			assertThat(output.getAll()).doesNotContain(session.email());
