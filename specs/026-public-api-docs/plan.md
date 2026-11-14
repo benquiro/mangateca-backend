@@ -100,10 +100,11 @@ evento ni límite de módulo cambia.
 
 | Elemento | Problema real que resuelve hoy | Alternativa simple descartada | Costo aceptado |
 |----------|--------------------------------|-------------------------------|----------------|
-| `OpenApiExamplesCustomizer` + archivos de ejemplos | ~135 ejemplos coherentes entre sí y reutilizados por guía y recorridos, dentro del contrato verificado (R3) | `@ExampleObject` en línea | 1 clase (~120 líneas) y 16 archivos de recursos; mover 29 ejemplos existentes |
+| `OpenApiExamplesCustomizer` + archivos de ejemplos | ~135 ejemplos coherentes entre sí y reutilizados por guía y recorridos, dentro del contrato verificado (R3) | `@ExampleObject` en línea | 1 clase (~360 líneas) y 16 archivos de recursos; mover 29 ejemplos existentes |
 | Proyección con poda de componentes (test) | Contrato público sin administración ni esquemas suyos (FR-013) | Dos `GroupedOpenApi`; filtrar solo `paths` | 1 clase de test |
 | oasdiff vía Testcontainers | FR-010 completo, registro de cambios, excepciones (R9) | Comparador propio; `openapi-diff` | Imagen Docker fija (ADR-011) |
 | `json-schema-validator` | FR-026 sobre OpenAPI 3.1 con `$ref` (R8) | Jackson estricto contra DTO | 1 dependencia de test (ADR-012) |
+| `ExampleSchemas` y `ExampleComparison` (helpers de test) | Validar ejemplos y comparar respuestas reales con el ejemplo, compartidos por `ApiExamplesSchemaTests`, `ApiExamplesSeedIT` y `WalkthroughsIT` (FR-026, FR-029, FR-030) | Duplicar la lógica en cada test | 2 clases de test pequeñas; un solo punto que mantener |
 | Recorridos ejecutables con capturas | FR-017 y FR-030 (R7) | Solo validación estática (descartado en clarify) | 1 IT con un intérprete pequeño de pasos |
 | `PublishedVersions` (índice: records, lectura/escritura y validación de identificador) | `PublishedVersionsTests` y `PublishApiDocsIT` leen y validan el mismo `index.json` (FR-007, FR-008) | Duplicar el parseo en los dos tests | 1 clase de test; evita que las dos validaciones diverjan |
 | `Changelog` (registro de cambios md/html) | `ApiCompatibilityIT` y `PublishApiDocsIT` producen el mismo registro desde los cambios de oasdiff y los reconocimientos (FR-009, FR-011) | Generarlo dentro de `PublishApiDocsIT` | 1 clase de test; el IT de compatibilidad prueba el mismo código que publica |

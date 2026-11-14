@@ -74,8 +74,9 @@ class OpenApiContractIT {
 
 		String difference = firstDifference("", versioned, published);
 		assertThat(difference)
-			.as("El documento publicado difiere de docs/api/openapi.json en %s. Regenerar con: "
-					+ "./mvnw test -Dtest=OpenApiContractIT -D%s=true", difference, UPDATE_PROPERTY)
+			.as("El documento publicado difiere de docs/api/openapi.json en %s%s. Regenerar con: "
+					+ "./mvnw test -Dtest=OpenApiContractIT -D%s=true", difference, affectedOperation(difference),
+					UPDATE_PROPERTY)
 			.isNull();
 	}
 
@@ -182,6 +183,19 @@ class OpenApiContractIT {
 		ObjectNode document = (ObjectNode) MAPPER.readTree(result.getResponseBody());
 		document.remove("servers");
 		return document;
+	}
+
+	/**
+	 * Feature 026 (FR-025): la operacion afectada ({@code (operación GET /api/v1/products)}) cuando el puntero cae
+	 * bajo {@code /paths/<ruta>/<metodo>}; vacio si el cambio esta en otra parte del documento.
+	 */
+	private static String affectedOperation(String pointer) {
+		String[] parts = (pointer == null) ? new String[0] : pointer.split("/");
+		if (parts.length >= 4 && "paths".equals(parts[1]) && HTTP_METHODS.contains(parts[3])) {
+			String path = parts[2].replace("~1", "/").replace("~0", "~");
+			return " (operación " + parts[3].toUpperCase(java.util.Locale.ROOT) + " " + path + ")";
+		}
+		return "";
 	}
 
 	/** Primer puntero JSON en el que difieren los dos arboles, o {@code null} si son iguales. */

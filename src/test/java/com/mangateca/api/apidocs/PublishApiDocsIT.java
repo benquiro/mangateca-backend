@@ -25,6 +25,8 @@ import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.mangateca.api.TestcontainersConfiguration;
+import com.mangateca.api.apidocs.Changelog.Entry;
+import com.mangateca.api.apidocs.Changelog.Evaluation;
 import com.mangateca.api.apidocs.PublishedVersions.PublishedVersion;
 import com.mangateca.api.apidocs.PublishedVersions.VersionIndex;
 import tools.jackson.databind.JsonNode;
@@ -94,17 +96,38 @@ class PublishApiDocsIT {
 			Files.createDirectories(admin);
 			write(published.resolve(PublishedVersions.OPENAPI_FILE), ContractProjection.publicContract(generated, version));
 			write(admin.resolve(PublishedVersions.OPENAPI_FILE), ContractProjection.adminContract(generated, version));
+			Path contract = published.resolve(PublishedVersions.OPENAPI_FILE);
+			List<Entry> entries = List.of();
+			int acknowledged = 0;
 			if (initial) {
 				System.out.println("Versión inicial: sin comparación de compatibilidad");
 			}
-			Files.writeString(published.resolve(PublishedVersions.CHANGELOG_FILE), initialChangelog(version), StandardCharsets.UTF_8);
-			Files.writeString(published.resolve(PublishedVersions.CHANGELOG_HTML_FILE), initialChangelogHtml(version),
-					StandardCharsets.UTF_8);
+			else {
+				// FR-010 / FR-011: comparar con la ultima version publicada; un incompatible sin reconocer detiene todo.
+				String last = previous.latest();
+				Path base = destination.resolve(PublishedVersions.PUBLISHED).resolve(last).resolve(PublishedVersions.OPENAPI_FILE);
+				Path acknowledgements = PublishedVersions.API_DIRECTORY.resolve("acknowledgements").resolve(version + ".md");
+				List<String> lines = Files.exists(acknowledgements) ? Files.readAllLines(acknowledgements, StandardCharsets.UTF_8)
+						: List.of();
+				Evaluation evaluation = Changelog.evaluate(Oasdiff.changelog(base, contract), lines);
+				assertThat(evaluation.unacknowledged())
+					.as(Changelog.unacknowledgedMessage(last, version, evaluation.unacknowledged()))
+					.isEmpty();
+				assertThat(evaluation.stale()).as(evaluation.stale().isEmpty() ? "" : Changelog.staleMessage(evaluation.stale().get(0)))
+					.isEmpty();
+				entries = evaluation.entries();
+				acknowledged = evaluation.acknowledged();
+			}
+			String previousVersion = initial ? null : previous.latest();
+			Files.writeString(published.resolve(PublishedVersions.CHANGELOG_FILE),
+					Changelog.markdown(version, previousVersion, entries), StandardCharsets.UTF_8);
+			Files.writeString(published.resolve(PublishedVersions.CHANGELOG_HTML_FILE),
+					Changelog.html(version, previousVersion, entries), StandardCharsets.UTF_8);
 
 			PublishedVersion added = new PublishedVersion(version, LocalDate.now().toString(),
 					PublishedVersions.sha256(published.resolve(PublishedVersions.OPENAPI_FILE)),
 					PublishedVersions.sha256(published.resolve(PublishedVersions.CHANGELOG_FILE)),
-					PublishedVersions.sha256(published.resolve(PublishedVersions.CHANGELOG_HTML_FILE)), initial, 0);
+					PublishedVersions.sha256(published.resolve(PublishedVersions.CHANGELOG_HTML_FILE)), initial, acknowledged);
 			PublishedVersions.write(staging, previous.with(added));
 
 			move(staging, destination);
@@ -122,21 +145,6 @@ class PublishApiDocsIT {
 		ObjectNode document = (ObjectNode) MAPPER.readTree(result.getResponseBody());
 		document.remove("servers");
 		return document;
-	}
-
-	private static String initialChangelog(String version) {
-		return "# Cambios de la versión " + version + "\n\n## Versión inicial\n\nPrimera versión publicada del contrato "
-				+ "público de la API. No hay versión anterior con la que comparar.\n";
-	}
-
-	private static String initialChangelogHtml(String version) {
-		return "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n"
-				+ "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-				+ "<title>Cambios de la versión " + version + " - Mangateca API</title>\n"
-				+ "<link rel=\"stylesheet\" href=\"../site.css\">\n</head>\n<body>\n<main>\n"
-				+ "<h1>Cambios de la versión " + version + "</h1>\n<h2>Versión inicial</h2>\n"
-				+ "<p>Primera versión publicada del contrato público de la API. No hay versión anterior con la que "
-				+ "comparar.</p>\n<p><a href=\"../index.html\">Volver al índice de versiones</a></p>\n</main>\n</body>\n</html>\n";
 	}
 
 	private static void write(Path file, JsonNode contract) throws IOException {
