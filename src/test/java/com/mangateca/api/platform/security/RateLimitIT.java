@@ -49,6 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 @TestPropertySource(properties = { "mangateca.rate-limit.auth-requests-per-minute=3",
 		"mangateca.rate-limit.general-requests-per-minute=5",
+		"mangateca.rate-limit.password-recovery-requests-per-hour=2",
 		"mangateca.cors.allowed-origins=http://localhost:5173",
 		"mangateca.observability.metrics.password=collector-pass",
 		"management.prometheus.metrics.export.enabled=true" })
@@ -139,6 +140,73 @@ class RateLimitIT {
 		for (int i = 0; i < 3; i++) {
 			assertThat(login(address, email, WRONG_PASSWORD).getStatus()).isEqualTo(401);
 		}
+	}
+
+	@Nested
+	@DisplayName("Cuota PASSWORD_RECOVERY (por dirección y hora, 012 FR-021)")
+	class PasswordRecoveryQuota {
+
+		private static final String RECOVERY = "/api/v1/auth/password-recovery-requests";
+
+		MockHttpServletResponse recover(String address, String email) throws Exception {
+			return send(post(RECOVERY).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"" + email + "\"}"), address);
+		}
+
+		@Test
+		@DisplayName("US1-9 / SC-008: superado el límite por hora el origen recibe 429 con Retry-After, sin token emitido")
+		void shouldRejectBeyondTheHourlyLimit() throws Exception {
+			String email = newAccount();
+			String a = newAddress();
+			assertThat(recover(a, email).getStatus()).isEqualTo(202);
+			assertThat(recover(a, email).getStatus()).isEqualTo(202);
+			Integer before = jdbc.queryForObject("select count(*) from password_recovery_tokens t"
+					+ " join users u on u.id = t.user_id where u.email = ?", Integer.class, email);
+
+			MockHttpServletResponse response = recover(a, email);
+
+			assertThat(response.getStatus()).isEqualTo(429);
+			assertThat(response.getContentType()).startsWith("application/problem+json");
+			assertThat(Long.parseLong(response.getHeader(HttpHeaders.RETRY_AFTER))).isBetween(1L, 3600L);
+			assertProblemDetails(429, MediaType.parseMediaType(response.getContentType()), response.getContentAsString(),
+					RECOVERY);
+			Integer after = jdbc.queryForObject("select count(*) from password_recovery_tokens t"
+					+ " join users u on u.id = t.user_id where u.email = ?", Integer.class, email);
+			assertThat(after).isEqualTo(before);
+		}
+
+		@Test
+		@DisplayName("FR-021: la respuesta de rechazo es la misma exista o no la cuenta")
+		void shouldRejectIdenticallyForUnknownAccounts() throws Exception {
+			String a = newAddress();
+			String b = newAddress();
+			String known = newAccount();
+			recover(a, known);
+			recover(a, known);
+			recover(b, missingEmail());
+			recover(b, missingEmail());
+
+			MockHttpServletResponse forKnown = recover(a, known);
+			MockHttpServletResponse forUnknown = recover(b, missingEmail());
+
+			assertThat(forKnown.getStatus()).isEqualTo(429);
+			assertThat(forUnknown.getStatus()).isEqualTo(429);
+			assertThat(MAPPER.readTree(forKnown.getContentAsString()).path("detail").asString())
+				.isEqualTo(MAPPER.readTree(forUnknown.getContentAsString()).path("detail").asString());
+		}
+
+		@Test
+		@DisplayName("Otro origen no se ve afectado por el límite de A")
+		void shouldNotAffectOtherAddresses() throws Exception {
+			String email = newAccount();
+			String a = newAddress();
+			recover(a, email);
+			recover(a, email);
+			assertThat(recover(a, email).getStatus()).isEqualTo(429);
+
+			assertThat(recover(newAddress(), email).getStatus()).isEqualTo(202);
+		}
+
 	}
 
 	@Nested

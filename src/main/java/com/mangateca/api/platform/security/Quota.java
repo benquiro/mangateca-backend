@@ -7,22 +7,34 @@ import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.util.UrlPathHelper;
 
 /**
- * Cuota de peticiones por minuto (FR-001): {@link #AUTH} cubre los cuatro endpoints anonimos de
- * autenticacion y {@link #GENERAL} el resto de la API.
+ * Cuota de peticiones (FR-001): {@link #AUTH} cubre los endpoints anonimos de autenticacion (por minuto),
+ * {@link #GENERAL} el resto de la API (por minuto) y {@link #PASSWORD_RECOVERY} las solicitudes de recuperacion de
+ * contrasena por origen (por hora, feature 012 FR-021). Cada cuota fija su propia ventana.
  */
 enum Quota {
 
-	AUTH("auth"), GENERAL("general");
+	AUTH("auth", 60_000), GENERAL("general", 60_000), PASSWORD_RECOVERY("password_recovery", 3_600_000);
+
+	private static final String PASSWORD_RECOVERY_PATH = "/api/v1/auth/password-recovery-requests";
 
 	private static final String ACTUATOR = "/actuator";
 
 	private static final java.util.Set<String> AUTH_PATHS = java.util.Set.of("/api/v1/auth/register",
-			"/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout");
+			"/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout", PASSWORD_RECOVERY_PATH,
+			"/api/v1/auth/password-resets");
 
 	private final String tag;
 
-	Quota(String tag) {
+	private final long windowMs;
+
+	Quota(String tag, long windowMs) {
 		this.tag = tag;
+		this.windowMs = windowMs;
+	}
+
+	/** Duracion de la ventana deslizante de la cuota, en milisegundos. */
+	long windowMs() {
+		return this.windowMs;
 	}
 
 	/** Etiqueta de la metrica {@code mangateca.rate_limit.rejections}. */
@@ -47,6 +59,15 @@ enum Quota {
 			return AUTH;
 		}
 		return GENERAL;
+	}
+
+	/**
+	 * Cuota adicional de una peticion ya clasificada (FR-021): la solicitud de recuperacion de contrasena cuenta
+	 * ademas contra {@link #PASSWORD_RECOVERY}; las demas no tienen cuota adicional.
+	 */
+	static @Nullable Quota additional(HttpServletRequest request) {
+		String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+		return ("POST".equals(request.getMethod()) && PASSWORD_RECOVERY_PATH.equals(path)) ? PASSWORD_RECOVERY : null;
 	}
 
 }

@@ -2,8 +2,16 @@ spring:
   docker:
     compose:
       lifecycle-management: start-and-stop
+  # Mailpit del compose.yaml (ADR-004): buzon local, nunca reenvia.
+  mail:
+    host: localhost
+    port: 1025
 
 mangateca:
+  mail:
+    from: no-reply@mangateca.local
+  frontend:
+    base-url: http://localhost:5173
   seed:
     enabled: true
   cors:

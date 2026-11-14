@@ -8,6 +8,14 @@ services:
     ports:
       - '127.0.0.1::5432'
 
+  # Buzon de pruebas local (feature 012, ADR-004): captura el correo saliente y nunca lo reenvia.
+  # Spring Boot 4.1 no trae conexion de servicio para SMTP, de ahi los puertos fijos en loopback.
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
   # Stack local de observabilidad (solo desarrollo). Va en el perfil "observability" para que Spring Boot
   # no lo arranque con la aplicacion: docker compose --profile observability up -d
   prometheus:

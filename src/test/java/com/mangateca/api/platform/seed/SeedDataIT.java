@@ -78,6 +78,9 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '8' AND success = true"))
 			.as("versión semilla V8 (lista de deseos, feature 024)")
 			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '9' AND success = true"))
+			.as("versión semilla V9 (recuperación de cuenta, feature 012)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -931,6 +934,42 @@ class SeedDataIT {
 		assertThat(get("/api/v1/users/me/restock-alerts/unread-count", "cliente01@example.com").get("unreadCount")
 			.asLong()).isGreaterThanOrEqualTo(2);
 		assertThat(get("/api/v1/users/me/wishlist-items", "otaku@example.com").get("content")).isEmpty();
+	}
+
+	private static final String CLIENTE_ID = "5eed0000-0006-4000-8000-000000000002";
+
+	@Test
+	@Order(9)
+	@DisplayName("012: tokens usado, expirado e invalidado por cuenta, ninguno vigente, y preferencia desactivada de cliente02")
+	void shouldHaveEveryAccountRecoveryScenario() {
+		for (String user : List.of(CLIENTE_ID, OTAKU_ID)) {
+			assertThat(count("SELECT count(*) FROM password_recovery_tokens WHERE user_id = '" + user
+					+ "' AND used_at IS NOT NULL")).as("usado de " + user).isEqualTo(1);
+			assertThat(count("SELECT count(*) FROM password_recovery_tokens WHERE user_id = '" + user
+					+ "' AND used_at IS NULL AND invalidated_at IS NULL AND expires_at < now()"))
+				.as("expirado de " + user)
+				.isEqualTo(1);
+			assertThat(count("SELECT count(*) FROM password_recovery_tokens WHERE user_id = '" + user
+					+ "' AND invalidated_at IS NOT NULL")).as("invalidado de " + user).isEqualTo(1);
+		}
+		assertThat(count("SELECT count(*) FROM password_recovery_tokens WHERE used_at IS NULL AND invalidated_at IS NULL"
+				+ " AND expires_at >= now()")).as("ningún token vigente").isZero();
+		assertThat(count("SELECT count(*) FROM password_recovery_tokens WHERE id::text LIKE '5eed0000-0013-4000-8000-%'"))
+			.isEqualTo(count("SELECT count(*) FROM password_recovery_tokens"));
+		assertThat(count("SELECT count(*) FROM password_recovery_tokens WHERE octet_length(token_hash) <> 32")).isZero();
+
+		assertThat(count("SELECT count(*) FROM restock_email_preferences WHERE customer_id = '" + CLIENTE02_ID
+				+ "' AND enabled = false")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM restock_email_preferences")).isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM restock_email_preferences WHERE customer_id = '" + CLIENTE01_ID + "'"))
+			.as("cliente01 sin fila = activada")
+			.isZero();
+		assertThat(count("SELECT count(*) FROM restock_email_log")).isZero();
+
+		assertThat(get("/api/v1/users/me/restock-email-preference", "cliente02@example.com").get("enabled").asBoolean())
+			.isFalse();
+		assertThat(get("/api/v1/users/me/restock-email-preference", "cliente01@example.com").get("enabled").asBoolean())
+			.isTrue();
 	}
 
 	private static String checkoutBody(long expectedTotal) {

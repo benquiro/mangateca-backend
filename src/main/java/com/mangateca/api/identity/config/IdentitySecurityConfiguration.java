@@ -19,12 +19,17 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
-/** Codificador de contrasenas, reloj y cadena con los cuatro endpoints anonimos de auth (R9/R16). */
+/** Codificador de contrasenas, reloj y cadena con los seis endpoints anonimos de auth (R9/R16; 012 R2). */
 @Configuration(proxyBeanMethods = false)
 public class IdentitySecurityConfiguration {
 
     private static final String[] PUBLIC_AUTH_PATHS = {
-        "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"
+        "/api/v1/auth/register",
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/password-recovery-requests",
+        "/api/v1/auth/password-resets"
     };
 
     @Bean
