@@ -36,6 +36,8 @@
 		<!-- ADR-010: prueba de carga bajo demanda (no corre en verify). Ultimas estables con mas de 2 semanas. -->
 		<gatling.version>3.16.0</gatling.version>
 		<gatling-maven-plugin.version>4.21.12</gatling-maven-plugin.version>
+		<!-- ADR-012: validacion de ejemplos contra el esquema OpenAPI 3.1. Ultima estable con mas de 2 semanas. -->
+		<json-schema-validator.version>2.0.8</json-schema-validator.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -195,6 +197,13 @@
 			<groupId>io.gatling.highcharts</groupId>
 			<artifactId>gatling-charts-highcharts</artifactId>
 			<version>${gatling.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- ADR-012: valida los ejemplos del contrato publico (src/test/java/.../apidocs); no forma parte del artefacto. -->
+		<dependency>
+			<groupId>com.networknt</groupId>
+			<artifactId>json-schema-validator</artifactId>
+			<version>${json-schema-validator.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

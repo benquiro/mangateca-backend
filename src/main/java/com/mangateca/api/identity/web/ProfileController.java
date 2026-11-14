@@ -5,9 +5,9 @@ import com.mangateca.api.identity.application.ProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Objects;
@@ -30,6 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/users/me")
 @Tag(name = "Profile", description = "Datos personales, direcciones y contraseña del usuario")
+@SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
+@SecurityRequirement(name = "bearerAuth", scopes = "ADMIN")
 public class ProfileController {
 
   private final ProfileService profileService;
@@ -46,6 +48,7 @@ public class ProfileController {
   }
 
   @Operation(
+      operationId = "getMyProfile",
       summary = "Consultar el perfil propio",
       responses = {
         @ApiResponse(
@@ -73,6 +76,7 @@ public class ProfileController {
   }
 
   @Operation(
+      operationId = "updateMyProfile",
       summary = "Actualizar datos personales (parcial)",
       description =
           "Campo ausente o null se conserva. `phone` vacío elimina el teléfono. Enviar `email`,"
@@ -83,13 +87,7 @@ public class ProfileController {
               content =
                   @Content(
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
-                      schema = @Schema(implementation = UpdateProfileRequest.class),
-                      examples = {
-                        @ExampleObject(
-                            name = "both",
-                            value = "{\"displayName\":\"Ana Pérez\",\"phone\":\"+56912345678\"}"),
-                        @ExampleObject(name = "removePhone", value = "{\"phone\":\"\"}")
-                      })),
+                      schema = @Schema(implementation = UpdateProfileRequest.class))),
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -148,15 +146,7 @@ public class ProfileController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples =
-                        @ExampleObject(
-                            name = "invalidCurrent",
-                            value =
-                                "{\"type\":\"urn:mangateca:problem:invalid-current-password\","
-                                    + "\"title\":\"Bad Request\",\"status\":400,"
-                                    + "\"detail\":\"La contraseña actual es incorrecta.\","
-                                    + "\"instance\":\"/api/v1/users/me/password\"}"))),
+                    schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(
             responseCode = "401",
             description =
@@ -179,15 +169,7 @@ public class ProfileController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples =
-                        @ExampleObject(
-                            name = "locked",
-                            value =
-                                "{\"type\":\"urn:mangateca:problem:account-locked\","
-                                    + "\"title\":\"Too Many Requests\",\"status\":429,"
-                                    + "\"detail\":\"La cuenta está bloqueada temporalmente.\","
-                                    + "\"instance\":\"/api/v1/users/me/password\"}")))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PutMapping(path = "/password", consumes = MediaType.APPLICATION_JSON_VALUE)
   @ResponseStatus(HttpStatus.NO_CONTENT)

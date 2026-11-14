@@ -1,0 +1,47 @@
+{
+  "updateMyProfile": {
+    "request": {
+      "nombre-y-telefono": {
+        "summary": "Cambiar nombre y teléfono",
+        "value": {
+          "displayName": "Ana Pérez",
+          "phone": "+56912345678"
+        }
+      },
+      "eliminar-telefono": {
+        "summary": "Eliminar el teléfono",
+        "value": {
+          "phone": ""
+        }
+      }
+    }
+  },
+  "changePassword": {
+    "responses": {
+      "400": {
+        "contrasena-actual-incorrecta": {
+          "summary": "La contraseña actual no coincide",
+          "value": {
+            "type": "urn:mangateca:problem:invalid-current-password",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La contraseña actual es incorrecta.",
+            "instance": "/api/v1/users/me/password"
+          }
+        }
+      },
+      "429": {
+        "cuenta-bloqueada": {
+          "summary": "Cuenta bloqueada temporalmente",
+          "value": {
+            "type": "urn:mangateca:problem:account-locked",
+            "title": "Too Many Requests",
+            "status": 429,
+            "detail": "La cuenta está bloqueada temporalmente.",
+            "instance": "/api/v1/users/me/password"
+          }
+        }
+      }
+    }
+  }
+}

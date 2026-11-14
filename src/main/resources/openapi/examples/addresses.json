@@ -1,0 +1,82 @@
+{
+  "createAddress": {
+    "responses": {
+      "409": {
+        "limite-alcanzado": {
+          "summary": "Ya tiene 10 direcciones",
+          "value": {
+            "type": "urn:mangateca:problem:address-limit-reached",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Se alcanzó el máximo de 10 direcciones.",
+            "instance": "/api/v1/users/me/addresses"
+          }
+        }
+      }
+    }
+  },
+  "getAddress": {
+    "responses": {
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/addresses/0b7f…"
+          }
+        }
+      }
+    }
+  },
+  "updateAddress": {
+    "responses": {
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/addresses/0b7f…"
+          }
+        }
+      }
+    }
+  },
+  "deleteAddress": {
+    "responses": {
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/addresses/0b7f…"
+          }
+        }
+      }
+    }
+  },
+  "setDefaultAddress": {
+    "responses": {
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/addresses/0b7f…"
+          }
+        }
+      }
+    }
+  }
+}
