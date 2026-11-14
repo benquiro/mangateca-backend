@@ -574,6 +574,185 @@ class ProductQueryServiceIT {
 		assertThat(counter.count()).isEqualTo(EXPECTED_STATEMENTS_PER_SEARCH);
 	}
 
+	@Test
+	@DisplayName("031 US2-4 / FR-005: escalera completa monster niveles 2->8 (título antes que autor, serie y sinopsis)")
+	void shouldRankMonsterAcrossAllLevels2To8() {
+		UUID monsterini = this.data.author("Monsterini");
+		UUID otroAutor = this.data.author("Autor Neutro");
+		UUID serieMonster = this.data.series("Monster Rancher", "Serie");
+		UUID otraSerie = this.data.series("Aventuras", "Serie");
+
+		this.data.product("Noches de feria", this.publisher)
+			.authors(otroAutor)
+			.synopsis("Un monster aparece al caer la noche")
+			.createdAt(BASE.plusSeconds(80))
+			.insert();
+		this.data.product("Granja de leyendas", this.publisher)
+			.authors(otroAutor)
+			.series(serieMonster, 1)
+			.synopsis("Historia rural")
+			.createdAt(BASE.plusSeconds(70))
+			.insert();
+		this.data.product("La casa del lago", this.publisher)
+			.authors(monsterini)
+			.series(otraSerie, 1)
+			.createdAt(BASE.plusSeconds(60))
+			.insert();
+		this.data.product("Little Monsters", this.publisher)
+			.authors(otroAutor)
+			.createdAt(BASE.plusSeconds(50))
+			.insert();
+		this.data.product("El pequeño Monster", this.publisher)
+			.authors(otroAutor)
+			.createdAt(BASE.plusSeconds(40))
+			.insert();
+		this.data.product("Monster Hunter Stories", this.publisher)
+			.authors(otroAutor)
+			.createdAt(BASE.plusSeconds(30))
+			.insert();
+		this.data.product("Monster", this.publisher)
+			.authors(otroAutor)
+			.createdAt(BASE.plusSeconds(20))
+			.insert();
+		this.entityManager.clear();
+
+		Page<Product> page = this.service.search(text("monster"), PageRequest.of(0, 20));
+
+		assertThat(page.getTotalElements()).isEqualTo(7);
+		assertThat(page.getContent()).extracting(Product::getTitle)
+			.containsExactly("Monster", "Monster Hunter Stories", "El pequeño Monster", "Little Monsters",
+					"La casa del lago", "Granja de leyendas", "Noches de feria");
+	}
+
+	@Test
+	@DisplayName("031 US3-1 / FR-009: sin coincidencias normales tolera 1 letra cambiada, omitida o añadida en palabras de 4+ letras")
+	void shouldFallbackToSimilarTitlesWhenNormalSearchIsEmpty() {
+		this.data.product("Berserk, Vol. 1", this.publisher).createdAt(BASE.plusSeconds(10)).insert();
+		this.data.product("Dune", this.publisher).createdAt(BASE.plusSeconds(20)).insert();
+		this.data.product("Pokémon", this.publisher).createdAt(BASE.plusSeconds(30)).insert();
+		this.data.product("Berserk oculto", this.publisher)
+			.status(PublicationStatus.UNPUBLISHED)
+			.createdAt(BASE.plusSeconds(40))
+			.insert();
+		this.entityManager.clear();
+
+		assertThat(this.service.search(text("berserc"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Berserk, Vol. 1");
+		assertThat(this.service.search(text("bersek"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Berserk, Vol. 1");
+		assertThat(this.service.search(text("berserkk"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Berserk, Vol. 1");
+		assertThat(this.service.search(text("rune"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Dune");
+		assertThat(this.service.search(text("pokemn"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Pokémon");
+		// Transposición (distancia 2) no coincide:
+		assertThat(this.service.search(text("pokemno"), PageRequest.of(0, 20)).getContent()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("031 US3-2 / FR-009: si hay alguna coincidencia normal, no añade títulos parecidos")
+	void shouldNotAddSimilarTitlesWhenNormalMatchExists() {
+		this.data.product("Berserk, Vol. 1", this.publisher).insert();
+		this.data.product("Otros Bers", this.publisher).insert();
+		this.entityManager.clear();
+
+		// `bers` coincide normalmente con ambos; `bersero` no, así que `bers` no activa parecidos,
+		// mientras que con un título que coincide por sinopsis con `berserc` tampoco se añaden parecidos de título.
+		Page<Product> normal = this.service.search(text("bers"), PageRequest.of(0, 20));
+		assertThat(normal.getContent()).extracting(Product::getTitle)
+			.containsExactlyInAnyOrder("Berserk, Vol. 1", "Otros Bers");
+
+		this.data.product("Reseña especial", this.publisher).synopsis("Menciona berserc aquí").insert();
+		this.entityManager.clear();
+		Page<Product> withSynopsisMatch = this.service.search(text("berserc"), PageRequest.of(0, 20));
+		assertThat(withSynopsisMatch.getContent()).extracting(Product::getTitle)
+			.containsExactly("Reseña especial");
+	}
+
+	@Test
+	@DisplayName("031 US3-3 / FR-009: sin coincidencias ni parecidos devuelve página vacía sin error")
+	void shouldReturnEmptyPageWhenNothingMatchesOrResembles() {
+		this.data.product("Berserk, Vol. 1", this.publisher).insert();
+		this.entityManager.clear();
+
+		Page<Product> page = this.service.search(text("zzqxw"), PageRequest.of(0, 20));
+
+		assertThat(page.getContent()).isEmpty();
+		assertThat(page.getTotalElements()).isZero();
+	}
+
+	@Test
+	@DisplayName("031 FR-009: palabras < 4 letras solo por fragmento; filtros, orden por similitud, desempate y orden explícito en parecidos")
+	void shouldApplyFiltersSimilarityOrderTieBreakerAndExplicitSortInFallback() {
+		this.data.product("Dune", this.publisher).type(ProductType.LIBRO).price(5000).createdAt(BASE.plusSeconds(10)).insert();
+		UUID berserkMoreSimilar = this.data.product("Berserk", this.publisher)
+			.type(ProductType.MANGA)
+			.price(9000)
+			.createdAt(BASE.plusSeconds(10))
+			.insert();
+		UUID berserkVol = this.data.product("Berserk, Vol. 1", this.publisher)
+			.type(ProductType.MANGA)
+			.price(4000)
+			.createdAt(BASE.plusSeconds(30))
+			.insert();
+		// Mismo título para empatar exactamente en `similarity` y probar desempate FR-006 en parecidos:
+		UUID newer = this.data.product("Berserk Especial", this.publisher)
+			.type(ProductType.MANGA)
+			.price(7000)
+			.createdAt(BASE.plusSeconds(50))
+			.insert();
+		UUID older = this.data.product("Berserk Especial", this.publisher)
+			.type(ProductType.MANGA)
+			.price(6000)
+			.createdAt(BASE.plusSeconds(20))
+			.insert();
+		this.entityManager.clear();
+
+		// Palabra de 3 letras (`dne`) no activa Levenshtein para «Dune»; `dun` sí por fragmento:
+		assertThat(this.service.search(text("dne"), PageRequest.of(0, 20)).getContent()).isEmpty();
+		assertThat(this.service.search(text("dun"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Dune");
+
+		// Filtro por tipo LIBRO excluye mangas parecidos a berserc:
+		ProductSearchCriteria libroOnly = new ProductSearchCriteria("berserc", ProductType.LIBRO, null, null, null, null,
+				null, null);
+		assertThat(this.service.search(libroOnly, PageRequest.of(0, 20)).getContent()).isEmpty();
+
+		// Orden por similitud descendente («Berserk» > «Berserk, Vol. 1» > «Berserk Especial» con desempate FR-006):
+		Page<Product> bySim = this.service.search(text("berserc"), PageRequest.of(0, 20));
+		assertThat(bySim.getContent()).extracting(Product::getId)
+			.containsExactly(berserkMoreSimilar, berserkVol, newer, older);
+
+		// Orden explícito price,asc respetado en parecidos:
+		Page<Product> byPrice = this.service.search(text("berserc"),
+				PageRequest.of(0, 20, Sort.by(Sort.Order.asc("price"), Sort.Order.asc("id"))));
+		assertThat(byPrice.getContent()).extracting(Product::getId)
+			.containsExactly(berserkVol, older, newer, berserkMoreSimilar);
+	}
+
+	@Test
+	@DisplayName("031 FR-008 / FR-009: palabras de 300 chars en título y caracteres especiales de 4+ chars en tolerancia no fallan")
+	void shouldHandleLongTitleWordsAndSpecialCharsInToleranceWithoutError() {
+		this.data.product("A".repeat(300), this.publisher).insert();
+		this.data.product("Berserk", this.publisher).insert();
+		this.data.product("%%%!", this.publisher).insert();
+		this.entityManager.clear();
+
+		assertThat(this.service.search(text("berserc"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Berserk");
+		// Los `%` son literales (no comodines de LIKE) y `catalog_title_resembles` no falla con 4+ símbolos no alfanuméricos:
+		assertThat(this.service.search(text("%%%%"), PageRequest.of(0, 20)).getContent()).isEmpty();
+		assertThat(this.service.search(text("a&b!|c:"), PageRequest.of(0, 20)).getContent()).isEmpty();
+	}
+
 	private static ProductSearchCriteria text(String text) {
 		return new ProductSearchCriteria(text, null, null, null, null, null, null, null);
 	}

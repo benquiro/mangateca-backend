@@ -19,12 +19,14 @@ public final class ProductTextSearch {
 
 	static final char LIKE_ESCAPE = '\\';
 
+	private static final int FUZZY_WORD_MIN_LENGTH = 4;
+
 	private ProductTextSearch() {
 	}
 
 	/**
-	 * Todas las palabras deben aparecer en el título o en el nombre de algún autor (sin tildes ni mayúsculas, parcial),
-	 * o el texto completo debe ser exactamente el ISBN del producto.
+	 * Todas las palabras deben aparecer en el título, en algún autor, en el nombre de la serie (parcial) o en la
+	 * sinopsis (palabra completa), o el texto completo debe ser exactamente el ISBN del producto.
 	 */
 	public static Specification<Product> matches(SearchText search) {
 		return (root, query, cb) -> {
@@ -51,6 +53,48 @@ public final class ProductTextSearch {
 			}
 			Expression<Integer> level = relevanceLevel(root, query, cb, search);
 			query.orderBy(cb.asc(level), cb.desc(root.get("firstPublishedAt")), cb.asc(root.get("id")));
+			return null;
+		};
+	}
+
+	/**
+	 * Tolerancia a errores de escritura (FR-009): cada palabra debe coincidir en el título — las de menos de 4 letras
+	 * por fragmento ({@code LIKE}) y las de 4 o más por fragmento o distancia de Levenshtein ≤ 1 mediante
+	 * {@code catalog_title_resembles}.
+	 */
+	public static Specification<Product> resembles(SearchText search) {
+		return (root, query, cb) -> {
+			List<Predicate> perWord = new ArrayList<>(search.words().size());
+			Expression<String> normalizedTitle = normalized(cb, root.get("title"));
+			for (String word : search.words()) {
+				Expression<String> pattern = normalized(cb, cb.literal("%" + escapeLike(word) + "%"));
+				Predicate fragment = cb.like(normalizedTitle, pattern, LIKE_ESCAPE);
+				if (word.length() < FUZZY_WORD_MIN_LENGTH) {
+					perWord.add(fragment);
+				}
+				else {
+					Predicate fuzzy = cb.isTrue(
+							cb.function("catalog_title_resembles", Boolean.class, root.get("title"), cb.literal(word)));
+					perWord.add(cb.or(fragment, fuzzy));
+				}
+			}
+			return cb.and(perWord.toArray(new Predicate[0]));
+		};
+	}
+
+	/**
+	 * Ordena los títulos parecidos por similitud de trigramas descendente y desempata por fecha de primera publicación
+	 * descendente e id ascendente (FR-006, FR-009), solo fuera del conteo.
+	 */
+	public static Specification<Product> orderedBySimilarity(SearchText search) {
+		return (root, query, cb) -> {
+			Class<?> resultType = query.getResultType();
+			if (resultType == Long.class || resultType == long.class) {
+				return null;
+			}
+			Expression<Float> similarity = cb.function("similarity", Float.class, normalized(cb, root.get("title")),
+					normalized(cb, cb.literal(search.text())));
+			query.orderBy(cb.desc(similarity), cb.desc(root.get("firstPublishedAt")), cb.asc(root.get("id")));
 			return null;
 		};
 	}
@@ -110,8 +154,8 @@ public final class ProductTextSearch {
 	}
 
 	/**
-	 * {@code id IN (títulos coincidentes UNION productos de autores coincidentes)}: cada rama usa su propio índice de
-	 * trigramas; un {@code OR} con {@code EXISTS} correlacionado obligaría a recorrer toda la tabla.
+	 * {@code id IN (títulos UNION autores UNION series UNION sinopsis)}: cada rama usa su propio índice; un {@code OR}
+	 * con {@code EXISTS} correlacionado obligaría a recorrer toda la tabla.
 	 */
 	private static Predicate wordMatches(Root<Product> root, AbstractQuery<?> query, CriteriaBuilder cb, String word) {
 		Expression<String> pattern = normalized(cb, cb.literal("%" + escapeLike(word) + "%"));
@@ -127,7 +171,20 @@ public final class ProductTextSearch {
 		byAuthor.select(authored.<UUID>get("id"))
 			.where(cb.like(normalized(cb, author.<String>get("name")), pattern, LIKE_ESCAPE));
 
-		return root.<UUID>get("id").in(((HibernateCriteriaBuilder) cb).union(byTitle, byAuthor));
+		Subquery<UUID> bySeries = query.subquery(UUID.class);
+		Root<Product> seriesRoot = bySeries.from(Product.class);
+		var series = seriesRoot.join("series");
+		bySeries.select(seriesRoot.<UUID>get("id"))
+			.where(cb.like(normalized(cb, series.<String>get("name")), pattern, LIKE_ESCAPE));
+
+		Subquery<UUID> bySynopsis = query.subquery(UUID.class);
+		Root<Product> synRoot = bySynopsis.from(Product.class);
+		bySynopsis.select(synRoot.<UUID>get("id"))
+			.where(cb.isTrue(
+					cb.function("catalog_word_match", Boolean.class, synRoot.<String>get("synopsis"), cb.literal(word))));
+
+		return root.<UUID>get("id")
+			.in(((HibernateCriteriaBuilder) cb).union(byTitle, byAuthor, bySeries, bySynopsis));
 	}
 
 	static Expression<String> normalized(CriteriaBuilder cb, Expression<String> argument) {
