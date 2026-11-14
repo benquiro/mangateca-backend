@@ -13,7 +13,9 @@ import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -82,6 +84,7 @@ public class JwtKeyConfiguration {
     }
 
     private static KeyPair resolveKeyPair(IdentityProperties.Jwt jwt, Environment environment) {
+        validateExclusiveDevProfile(environment);
         Resource privateLocation = jwt.privateKeyLocation();
         Resource publicLocation = jwt.publicKeyLocation();
         if (privateLocation != null && publicLocation != null) {
@@ -102,6 +105,23 @@ public class JwtKeyConfiguration {
         }
         throw new IllegalStateException("Configuracion de claves JWT incompleta: faltan "
                 + String.join(" y ", missing) + ".");
+    }
+
+    private static void validateExclusiveDevProfile(Environment environment) {
+        Set<String> profiles = new LinkedHashSet<>();
+        for (String profile : environment.getActiveProfiles()) {
+            if (profile != null) {
+                String trimmed = profile.trim();
+                if (!trimmed.isEmpty()) {
+                    profiles.add(trimmed);
+                }
+            }
+        }
+        if (profiles.contains("dev") && profiles.size() > 1) {
+            throw new IllegalStateException(
+                    "El perfil 'dev' es exclusivo de desarrollo local y no puede combinarse con otros perfiles activos: "
+                            + String.join(", ", profiles));
+        }
     }
 
     private static KeyPair loadKeyPair(Resource privateLocation, Resource publicLocation) {
