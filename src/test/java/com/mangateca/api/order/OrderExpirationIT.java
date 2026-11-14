@@ -33,10 +33,13 @@ import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.application.OrderExpirationService;
 import com.mangateca.api.order.config.OrderExpirationJob;
 import com.mangateca.api.order.domain.OrderStatus;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 
 /**
  * US5: el sistema expira las órdenes impagas con el plazo vencido y devuelve su stock una sola vez (FR-014, FR-015,
@@ -67,7 +70,15 @@ class OrderExpirationIT {
 	@Autowired
 	private ApplicationContext context;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -84,7 +95,10 @@ class OrderExpirationIT {
 	@BeforeEach
 	void setUp() {
 		this.mutableClock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.orders = new OrderTestData(this.jdbc);
 		this.catalog = new CatalogTestData(this.jdbc);
 		this.inventory = new InventoryTestData(this.jdbc);
@@ -143,7 +157,7 @@ class OrderExpirationIT {
 	void shouldNotExpirePaidOrder() {
 		UUID product = published(5);
 		UUID orderId = placedOrder(product, 1);
-		assertThat(this.client.pay(orderId, "tok_visa", this.token).getStatus().value()).isEqualTo(200);
+		this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.token);
 		this.mutableClock.advance(Duration.ofHours(2));
 
 		int expired = this.expirationService.expireDue();

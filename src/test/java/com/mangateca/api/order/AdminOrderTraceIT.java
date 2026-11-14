@@ -30,10 +30,13 @@ import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.domain.OrderStatus;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -63,7 +66,15 @@ class AdminOrderTraceIT {
 	@Autowired
 	private MutableClock mutableClock;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -82,7 +93,10 @@ class AdminOrderTraceIT {
 	@BeforeEach
 	void setUp() {
 		this.mutableClock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.orders = new OrderTestData(this.jdbc);
 		this.carts = new CartTestData(this.jdbc);
 		CatalogTestData catalog = new CatalogTestData(this.jdbc);
@@ -186,7 +200,7 @@ class AdminOrderTraceIT {
 		EntityExchangeResult<String> placed = this.client.place(2000, validAddress(), this.customerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
-		assertThat(this.client.pay(orderId, "tok_visa", this.customerToken).getStatus().value()).isEqualTo(200);
+		this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.customerToken);
 		return orderId;
 	}
 

@@ -5,16 +5,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
 
-/** La pasarela rechazó el pago. Detalle constante, sin motivos de la pasarela. */
-public class PaymentDeclinedException extends ErrorResponseException {
+/**
+ * Ya existe una petición de pago en curso con la misma {@code Idempotency-Key} (FR-014, R7).
+ */
+public class IdempotencyKeyInProgressException extends ErrorResponseException {
 
 	private static final long serialVersionUID = 1L;
 
-	private static final URI TYPE = URI.create("urn:mangateca:problem:payment-declined");
+	private static final URI TYPE = URI.create("urn:mangateca:problem:idempotency-key-in-progress");
 
-	private static final String DETAIL = "El pago fue rechazado.";
+	private static final String DETAIL = "Ya hay una petición en curso con esta cabecera Idempotency-Key.";
 
-	public PaymentDeclinedException() {
+	public IdempotencyKeyInProgressException() {
 		super(HttpStatus.CONFLICT, problemDetail(), null);
 	}
 

@@ -2,6 +2,8 @@ package com.mangateca.api.order.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -15,8 +17,9 @@ import lombok.AccessLevel;
 import lombok.Getter;
 
 /**
- * Reembolso inmutable del pago aprobado de una orden cancelada por un administrador (data-model §3). Siempre por el
- * total: sin reembolsos parciales. Solo lo crea {@link Order#cancelByAdmin}.
+ * Reembolso inmutable del pago aprobado de una orden cancelada por un administrador o por aprobación tardía
+ * (data-model §3). Siempre por el total: sin reembolsos parciales. Solo lo crean {@link Order#cancelByAdmin} y
+ * {@link Order#approveLatePayment}.
  */
 @Entity
 @Table(name = "refunds")
@@ -43,6 +46,10 @@ public class Refund {
 	@Column(name = "gateway_reference", nullable = false, length = MAX_REFERENCE_LENGTH)
 	private String gatewayReference;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private RefundReason reason;
+
 	@Column(name = "refunded_at", nullable = false)
 	private Instant refundedAt;
 
@@ -51,12 +58,13 @@ public class Refund {
 	}
 
 	private Refund(Order order, PaymentAttempt paymentAttempt, BigDecimal amount, String gatewayReference,
-			Instant refundedAt) {
+			RefundReason reason, Instant refundedAt) {
 		this.id = UUID.randomUUID();
 		this.order = order;
 		this.paymentAttempt = paymentAttempt;
 		this.amount = amount;
 		this.gatewayReference = gatewayReference;
+		this.reason = reason;
 		this.refundedAt = refundedAt;
 	}
 
@@ -66,8 +74,8 @@ public class Refund {
 	 * {@link IllegalArgumentException}.
 	 */
 	static Refund of(Order order, PaymentAttempt paymentAttempt, BigDecimal amount, String gatewayReference,
-			Instant refundedAt) {
-		if (order == null || paymentAttempt == null || amount == null || gatewayReference == null
+			RefundReason reason, Instant refundedAt) {
+		if (order == null || paymentAttempt == null || amount == null || gatewayReference == null || reason == null
 				|| refundedAt == null) {
 			throw new IllegalArgumentException("todos los campos del reembolso son obligatorios");
 		}
@@ -75,9 +83,10 @@ public class Refund {
 			throw new IllegalArgumentException("el reembolso debe ser por el total de la orden");
 		}
 		if (gatewayReference.isBlank() || gatewayReference.length() > MAX_REFERENCE_LENGTH) {
-			throw new IllegalArgumentException("la referencia del reembolso es obligatoria y tiene un máximo de 64 caracteres");
+			throw new IllegalArgumentException(
+					"la referencia del reembolso es obligatoria y tiene un máximo de 64 caracteres");
 		}
-		return new Refund(order, paymentAttempt, amount, gatewayReference, refundedAt);
+		return new Refund(order, paymentAttempt, amount, gatewayReference, reason, refundedAt);
 	}
 
 }

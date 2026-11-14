@@ -28,10 +28,13 @@ import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.domain.OrderStatus;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 import tools.jackson.databind.JsonNode;
 
 /** US3: historial de órdenes del cliente (FR-003, FR-018, FR-019; SC-001). */
@@ -54,7 +57,15 @@ class OrderHistoryIT {
 	@Autowired
 	private MutableClock mutableClock;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -71,7 +82,10 @@ class OrderHistoryIT {
 	@BeforeEach
 	void setUp() {
 		this.mutableClock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.orders = new OrderTestData(this.jdbc);
 		this.catalog = new CatalogTestData(this.jdbc);
 		this.inventory = new InventoryTestData(this.jdbc);
@@ -132,7 +146,7 @@ class OrderHistoryIT {
 		UUID product = published(1000, 5);
 		UUID orderId = placed(product, 2, 2000);
 		this.mutableClock.advance(Duration.ofMinutes(1));
-		assertThat(this.client.pay(orderId, "tok_visa", this.token).getStatus().value()).isEqualTo(200);
+		this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.token);
 
 		EntityExchangeResult<String> result = this.client.get(orderId, this.token);
 

@@ -37,10 +37,13 @@ import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.application.PaymentGateway;
 import com.mangateca.api.order.domain.OrderStatus;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 import tools.jackson.databind.JsonNode;
 
 /** US2: pagar la orden con la pasarela simulada (FR-008…FR-011, FR-014, FR-015; SC-004). */
@@ -65,10 +68,18 @@ class OrderPaymentIT {
 	@Autowired
 	private MutableClock mutableClock;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	@MockitoSpyBean
 	private PaymentGateway gateway;
 
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -85,7 +96,10 @@ class OrderPaymentIT {
 	@BeforeEach
 	void setUp() {
 		this.mutableClock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.orders = new OrderTestData(this.jdbc);
 		this.catalog = new CatalogTestData(this.jdbc);
 		this.inventory = new InventoryTestData(this.jdbc);
@@ -98,17 +112,18 @@ class OrderPaymentIT {
 	}
 
 	@Test
-	@DisplayName("US2 escenario: Pago aprobado → 200 PAID, un intento APPROVED por el total y el stock no cambia")
+	@DisplayName("US2 escenario: Pago aprobado → 202 + notificación → PAID, un intento APPROVED por el total y el stock no cambia")
 	void shouldPayPendingOrder() {
 		UUID p1 = published(1050, 5);
 		UUID p2 = published(300, 5);
 		UUID orderId = seededOrder(OrderStatus.PENDING_PAYMENT, p1, 2, 1050, p2, 3, 300);
 		long movementsBefore = this.inventory.countMovements(p1) + this.inventory.countMovements(p2);
 
-		EntityExchangeResult<String> result = this.client.pay(orderId, "tok_visa", this.token);
+		EntityExchangeResult<String> accepted = this.webhooks.payAndConfirm(this.client, orderId, "tok_visa",
+				this.token);
 
-		assertThat(result.getStatus().value()).isEqualTo(200);
-		JsonNode order = json(result);
+		assertThat(accepted.getStatus().value()).isEqualTo(202);
+		JsonNode order = json(this.client.get(orderId, this.token));
 		assertThat(order.path("status").asString()).isEqualTo("PAID");
 		assertThat(order.path("paymentAttempts")).singleElement().satisfies(attempt -> {
 			assertThat(attempt.path("result").asString()).isEqualTo("APPROVED");
@@ -126,17 +141,15 @@ class OrderPaymentIT {
 	}
 
 	@Test
-	@DisplayName("US2 escenario: Pago rechazado → 409 payment-declined, sigue PENDING_PAYMENT, intento DECLINED y stock apartado")
+	@DisplayName("US2 escenario: Pago rechazado → 202 + notificación → sigue PENDING_PAYMENT, intento DECLINED y stock apartado")
 	void shouldRecordDeclinedPayment() {
 		UUID product = published(1000, 5);
 		UUID orderId = placedOrder(product, 2);
 
-		EntityExchangeResult<String> result = this.client.pay(orderId, "tok_declined", this.token);
+		EntityExchangeResult<String> result = this.webhooks.payAndConfirm(this.client, orderId, "tok_declined",
+				this.token);
 
-		assertThat(result.getStatus().value()).isEqualTo(409);
-		JsonNode problem = json(result);
-		assertThat(problem.path("type").asString()).isEqualTo("urn:mangateca:problem:payment-declined");
-		assertThat(problem.path("detail").asString()).isEqualTo("El pago fue rechazado.");
+		assertThat(result.getStatus().value()).isEqualTo(202);
 		assertThat(this.orders.status(orderId)).isEqualTo("PENDING_PAYMENT");
 		assertThat(this.orders.attempts(orderId)).singleElement()
 			.satisfies(attempt -> assertThat(attempt.get("result")).isEqualTo("DECLINED"));
@@ -150,13 +163,13 @@ class OrderPaymentIT {
 		UUID product = published(1000, 5);
 		UUID orderId = placedOrder(product, 1);
 
-		assertThat(this.client.pay(orderId, "tok_declined", this.token).getStatus().value()).isEqualTo(409);
+		this.webhooks.payAndConfirm(this.client, orderId, "tok_declined", this.token);
 		this.mutableClock.advance(Duration.ofMinutes(5));
-		EntityExchangeResult<String> result = this.client.pay(orderId, "tok_visa", this.token);
+		EntityExchangeResult<String> result = this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.token);
 
-		assertThat(result.getStatus().value()).isEqualTo(200);
-		assertThat(json(result).path("status").asString()).isEqualTo("PAID");
-		assertThat(json(result).path("paymentAttempts")).hasSize(2);
+		assertThat(result.getStatus().value()).isEqualTo(202);
+		assertThat(json(this.client.get(orderId, this.token)).path("status").asString()).isEqualTo("PAID");
+		assertThat(json(this.client.get(orderId, this.token)).path("paymentAttempts")).hasSize(2);
 		assertThat(this.orders.attempts(orderId)).extracting(attempt -> attempt.get("result"))
 			.containsExactly("DECLINED", "APPROVED");
 	}
@@ -176,7 +189,7 @@ class OrderPaymentIT {
 		assertThat(json(result).path("type").asString()).isEqualTo(STATUS_CONFLICT);
 		assertThat(this.orders.status(orderId)).isEqualTo(statusBefore);
 		assertThat(this.orders.attempts(orderId)).hasSize(attemptsBefore);
-		verify(this.gateway, never()).charge(any(), any(), any());
+		verify(this.gateway, never()).charge(any());
 	}
 
 	@Test
@@ -199,7 +212,7 @@ class OrderPaymentIT {
 			assertThat(movement.get("order_id")).isEqualTo(orderId);
 			assertThat(movement.get("admin_id")).isNull();
 		});
-		verify(this.gateway, never()).charge(any(), any(), any());
+		verify(this.gateway, never()).charge(any());
 	}
 
 	@Test
@@ -208,7 +221,7 @@ class OrderPaymentIT {
 		EntityExchangeResult<String> result = this.client.pay(UUID.randomUUID(), "tok_visa", this.token);
 
 		assertThat(result.getStatus().value()).isEqualTo(404);
-		verify(this.gateway, never()).charge(any(), any(), any());
+		verify(this.gateway, never()).charge(any());
 	}
 
 	@Test
@@ -219,8 +232,8 @@ class OrderPaymentIT {
 		String declined = "tok_declined";
 		String approved = "tok_visa_" + UUID.randomUUID();
 
-		this.client.pay(orderId, declined, this.token);
-		EntityExchangeResult<String> result = this.client.pay(orderId, approved, this.token);
+		this.webhooks.payAndConfirm(this.client, orderId, declined, this.token);
+		EntityExchangeResult<String> result = this.webhooks.payAndConfirm(this.client, orderId, approved, this.token);
 
 		assertThat(result.getResponseBody()).doesNotContain(approved).doesNotContain("paymentToken");
 		List<Map<String, Object>> attempts = this.orders.attempts(orderId);

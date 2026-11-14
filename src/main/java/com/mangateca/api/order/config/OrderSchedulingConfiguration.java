@@ -1,24 +1,32 @@
 package com.mangateca.api.order.config;
 
 import com.mangateca.api.order.application.OrderExpirationService;
+import com.mangateca.api.order.application.PaymentIdempotencyCleanupService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Programa la expiración de órdenes (research R7). Se desactiva con {@code mangateca.orders.expiration.enabled=false}
- * (perfil {@code test}), donde los IT llaman a {@link OrderExpirationService#expireDue()} directamente.
+ * Programa las tareas periódicas del módulo de órdenes (expiración de órdenes y purga de claves de idempotencia de
+ * pago). Cada tarea se puede desactivar individualmente en el perfil {@code test}.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@ConditionalOnBooleanProperty(name = "mangateca.orders.expiration.enabled", havingValue = true,
-		matchIfMissing = true)
 public class OrderSchedulingConfiguration {
 
 	@Bean
+	@ConditionalOnBooleanProperty(name = "mangateca.orders.expiration.enabled", havingValue = true,
+			matchIfMissing = true)
 	OrderExpirationJob orderExpirationJob(OrderExpirationService service) {
 		return new OrderExpirationJob(service);
+	}
+
+	@Bean
+	@ConditionalOnBooleanProperty(name = "mangateca.payments.idempotency.cleanup-enabled", havingValue = true,
+			matchIfMissing = true)
+	PaymentIdempotencyCleanupJob paymentIdempotencyCleanupJob(PaymentIdempotencyCleanupService service) {
+		return new PaymentIdempotencyCleanupJob(service);
 	}
 
 }

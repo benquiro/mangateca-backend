@@ -31,10 +31,13 @@ import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 
 /**
  * 008 US4: solo ADMIN busca, cambia y cancela órdenes; invitado → 401 y CUSTOMER → 403, también con cuerpo inválido
@@ -64,7 +67,15 @@ class AdminOrderSecurityIT {
 	@Autowired
 	private MutableClock mutableClock;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -79,7 +90,10 @@ class AdminOrderSecurityIT {
 	@BeforeEach
 	void setUp() {
 		this.mutableClock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.orders = new OrderTestData(this.jdbc);
 		CartTestData carts = new CartTestData(this.jdbc);
 		CatalogTestData catalog = new CatalogTestData(this.jdbc);
@@ -94,7 +108,7 @@ class AdminOrderSecurityIT {
 		EntityExchangeResult<String> placed = this.client.place(2000, validAddress(), this.customerToken);
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		this.orderId = UUID.fromString(json(placed).path("id").asString());
-		assertThat(this.client.pay(this.orderId, "tok_visa", this.customerToken).getStatus().value()).isEqualTo(200);
+		this.webhooks.payAndConfirm(this.client, this.orderId, "tok_visa", this.customerToken);
 	}
 
 	static Stream<Arguments> guestOperations() {

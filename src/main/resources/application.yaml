@@ -68,6 +68,17 @@ mangateca:
   orders:
     expiration:
       enabled: true
+  payments:
+    webhook-secret: ${MANGATECA_PAYMENTS_WEBHOOK_SECRET:}
+    simulator:
+      auto-deliver: true
+      delivery-delay: PT2S
+      max-redeliveries: 3
+    idempotency:
+      retention: P1D
+      in-progress-timeout: PT30S
+      cleanup-enabled: true
+      cleanup-cron: "0 30 3 * * *"
   cache:
     # FR-009 / R6: caducidad maxima por entrada; la frescura la da la generacion (R3), no el tiempo.
     time-to-live: 10m
