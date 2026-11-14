@@ -8,6 +8,7 @@ import com.mangateca.api.order.domain.OrderStatusChange;
 import com.mangateca.api.order.domain.PaymentAttempt;
 import com.mangateca.api.order.domain.PaymentAttemptResult;
 import com.mangateca.api.order.domain.Refund;
+import com.mangateca.api.order.domain.RefundReason;
 import com.mangateca.api.order.domain.ShippingAddress;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -63,11 +64,11 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 
 	/** Reembolso por el total; {@code paymentGatewayReference} es la referencia del pago aprobado reembolsado. */
 	public record RefundView(BigDecimal amount, String gatewayReference, String paymentGatewayReference,
-			Instant refundedAt) {
+			RefundReason reason, Instant refundedAt) {
 
 		static RefundView of(Refund refund) {
 			return new RefundView(refund.getAmount(), refund.getGatewayReference(),
-					refund.getPaymentAttempt().getGatewayReference(), refund.getRefundedAt());
+					refund.getPaymentAttempt().getGatewayReference(), refund.getReason(), refund.getRefundedAt());
 		}
 
 	}

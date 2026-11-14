@@ -1,36 +1,38 @@
 package com.mangateca.api.order.application;
 
+import com.mangateca.api.order.domain.CancellationReason;
+import com.mangateca.api.order.domain.NotificationOutcome;
+import com.mangateca.api.order.domain.PaymentAttemptResult;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
-
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
-
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import com.mangateca.api.order.domain.CancellationReason;
-import com.mangateca.api.order.domain.PaymentAttemptResult;
-
 /**
- * Metricas de negocio de las ordenes (feature 016). Las series se registran a 0 al arrancar y los tags salen
- * solo de enums (nunca datos personales). Una sola clase porque cuatro servicios cancelan con tres motivos.
- * Dentro de una transaccion cada contador sube solo tras el commit: una orden revertida no se cuenta.
+ * Métricas de negocio de las órdenes (feature 016, 028 FR-038). Las series se registran a 0 al arrancar y los tags
+ * salen solo de enums (nunca datos personales ni del medio de pago). Dentro de una transacción cada contador sube solo
+ * tras el commit.
  */
 @Component
-class OrderMetrics {
+public class OrderMetrics {
 
 	/**
-	 * Se llama {@code placed} y no {@code created} a proposito: el cliente de Prometheus quita el sufijo
-	 * reservado {@code _created} y la serie exportada perderia su nombre.
+	 * Se llama {@code placed} y no {@code created} a propósito: el cliente de Prometheus quita el sufijo reservado
+	 * {@code _created} y la serie exportada perdería su nombre.
 	 */
 	private final Counter placed;
 
 	private final Map<PaymentAttemptResult, Counter> payments = new EnumMap<>(PaymentAttemptResult.class);
 
 	private final Map<CancellationReason, Counter> cancelled = new EnumMap<>(CancellationReason.class);
+
+	private final Map<NotificationOutcome, Counter> notifications = new EnumMap<>(NotificationOutcome.class);
+
+	private final Counter invalidNotificationSignature;
 
 	OrderMetrics(MeterRegistry registry) {
 		this.placed = Counter.builder("mangateca.orders.placed")
@@ -48,6 +50,16 @@ class OrderMetrics {
 				.tag("reason", reason.name().toLowerCase(Locale.ROOT))
 				.register(registry));
 		}
+		for (NotificationOutcome outcome : NotificationOutcome.values()) {
+			this.notifications.put(outcome, Counter.builder("mangateca.payments.notifications")
+				.description("Notificaciones de pagos, por resultado")
+				.tag("outcome", outcome.name().toLowerCase(Locale.ROOT))
+				.register(registry));
+		}
+		this.invalidNotificationSignature = Counter.builder("mangateca.payments.notifications")
+			.description("Notificaciones de pagos, por resultado")
+			.tag("outcome", "invalid_signature")
+			.register(registry);
 	}
 
 	void orderPlaced() {
@@ -60,6 +72,14 @@ class OrderMetrics {
 
 	void cancelled(CancellationReason reason) {
 		incrementAfterCommit(this.cancelled.get(reason));
+	}
+
+	void notification(NotificationOutcome outcome) {
+		incrementAfterCommit(this.notifications.get(outcome));
+	}
+
+	public void invalidNotificationSignature() {
+		incrementAfterCommit(this.invalidNotificationSignature);
 	}
 
 	private static void incrementAfterCommit(Counter counter) {

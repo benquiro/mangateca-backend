@@ -1,38 +1,56 @@
 package com.mangateca.api.order.web;
 
+import com.mangateca.api.order.application.IdempotencyKeyInProgressException;
+import com.mangateca.api.order.application.IdempotencyKeyReusedException;
+import com.mangateca.api.order.application.IdempotencyStart;
+import com.mangateca.api.order.application.InvalidIdempotencyKeyException;
 import com.mangateca.api.order.application.OrderCancellationService;
 import com.mangateca.api.order.application.OrderCheckoutService;
 import com.mangateca.api.order.application.OrderDetail;
+import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderPaymentService;
 import com.mangateca.api.order.application.OrderQueryService;
+import com.mangateca.api.order.application.OrderStatusConflictException;
 import com.mangateca.api.order.application.PayOrderCommand;
+import com.mangateca.api.order.application.PaymentFingerprints;
+import com.mangateca.api.order.application.PaymentIdempotency;
 import com.mangateca.api.order.application.PlaceOrderCommand;
 import com.mangateca.api.order.domain.OrderStatus;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Órdenes del cliente autenticado. El cliente sale siempre del {@code sub} del token y su correo del claim
@@ -45,6 +63,8 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
 public class OrderController {
 
+	private static final Pattern IDEMPOTENCY_KEY_PATTERN = Pattern.compile("^[\\x21-\\x7E]{1,64}$");
+
 	private final OrderCheckoutService checkoutService;
 
 	private final OrderPaymentService paymentService;
@@ -55,13 +75,23 @@ public class OrderController {
 
 	private final OrderMapper mapper;
 
+	private final PaymentFingerprints fingerprints;
+
+	private final PaymentIdempotency idempotency;
+
+	private final JsonMapper jsonMapper;
+
 	public OrderController(OrderCheckoutService checkoutService, OrderPaymentService paymentService,
-			OrderQueryService queryService, OrderCancellationService cancellationService, OrderMapper mapper) {
+			OrderQueryService queryService, OrderCancellationService cancellationService, OrderMapper mapper,
+			PaymentFingerprints fingerprints, PaymentIdempotency idempotency, JsonMapper jsonMapper) {
 		this.checkoutService = checkoutService;
 		this.paymentService = paymentService;
 		this.queryService = queryService;
 		this.cancellationService = cancellationService;
 		this.mapper = mapper;
+		this.fingerprints = fingerprints;
+		this.idempotency = idempotency;
+		this.jsonMapper = jsonMapper;
 	}
 
 	@GetMapping
@@ -98,25 +128,94 @@ public class OrderController {
 	}
 
 	@PostMapping("/{orderId}/payments")
-	@Operation(operationId = "payOrder", summary = "Pagar la orden (US2)",
-			description = "Cobra el total de una orden propia pendiente de pago con la pasarela de pagos (rol `CUSTOMER`). Aprobado, la orden pasa a `PAID`; el token del medio de pago no se almacena ni se devuelve (la pasarela simulada rechaza siempre `tok_declined`). Orden de comprobación: cuerpo (400) -> orden propia (404) -> plazo vencido (expira la orden, 409 `order-status-conflict`) -> estado distinto de `PENDING_PAYMENT` (409 `order-status-conflict`, sin invocar a la pasarela) -> cobro por el total de la orden. Rechazado => 409 `payment-declined`, el intento queda registrado y la orden sigue en `PENDING_PAYMENT` (se puede reintentar mientras no venza el plazo). Pasarela caída => 503, sin intento registrado.")
-	@ApiResponse(responseCode = "200", description = "Pago aprobado; la orden queda PAID.")
-	@ApiResponse(responseCode = "400", description = "Cuerpo u orderId inválidos",
+	@Operation(operationId = "payOrder", summary = "Inicia el pago de una orden propia pendiente (US1)",
+			description = "Registra un intento `PENDING` y responde `202` sin esperar el resultado. El resultado final llega por notificación de la pasarela; el cliente consulta `GET /api/v1/orders/{orderId}` hasta ver la orden `PAID` o el intento `DECLINED`. Orden de comprobación: cabecera y cuerpo -> orden propia -> plazo vencido (la orden expira, 409 `order-status-conflict`) -> estado distinto de `PENDING_PAYMENT` (409 `order-status-conflict`) -> pago en curso (409 `payment-in-progress`) -> pasarela. Medios de pago de prueba: `tok_declined` (rechazo notificado), `tok_timeout` (503), `tok_pending` (nunca se notifica), `tok_duplicate_webhook` (aprobación notificada dos veces); cualquier otro se aprueba.")
+	@ApiResponse(responseCode = "202",
+			description = "Pago aceptado para su procesamiento; la orden sigue PENDING_PAYMENT con un intento PENDING.",
+			headers = @Header(name = "Idempotent-Replayed",
+					description = "`true` cuando la respuesta reproduce la de una petición anterior con la misma clave.",
+					schema = @Schema(type = "string", allowableValues = "true")),
+			content = @Content(mediaType = "application/json",
+					schema = @Schema(implementation = OrderDetailResponse.class)))
+	@ApiResponse(responseCode = "400",
+			description = "Falta Idempotency-Key o tiene formato inválido (invalid-idempotency-key), o el cuerpo/orderId no es válido.",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "403", description = "El usuario no es cliente",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	@ApiResponse(responseCode = "404", description = "La orden no existe o es de otro cliente",
+	@ApiResponse(responseCode = "404",
+			description = "La orden no existe o es de otro cliente (queda fijada a la clave).",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	@ApiResponse(responseCode = "409", description = "payment-declined u order-status-conflict.",
+	@ApiResponse(responseCode = "409",
+			description = "order-status-conflict (plazo vencido u orden no pendiente), payment-in-progress (la orden ya tiene un intento pendiente con otra clave; no queda fijada) o idempotency-key-in-progress (la primera petición con esta clave sigue en curso; no queda fijada).",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	@ApiResponse(responseCode = "503", description = "payment-gateway-unavailable.",
+	@ApiResponse(responseCode = "422",
+			description = "La clave ya se usó con otro contenido (idempotency-key-reused).",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public OrderDetailResponse pay(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
-			@Valid @RequestBody PayOrderRequest request) {
-		return mapper.toResponse(paymentService
-			.pay(new PayOrderCommand(TokenClaims.subject(jwt), orderId, Objects.requireNonNull(request.paymentToken()))));
+	@ApiResponse(responseCode = "503",
+			description = "La pasarela no responde (payment-gateway-unavailable); sin intento registrado.",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public ResponseEntity<String> pay(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
+			@Parameter(name = "Idempotency-Key", in = ParameterIn.HEADER, required = true,
+					description = "Clave generada por el cliente para cada intento de pago (se recomienda un UUID). La misma clave con el mismo cuerpo devuelve la primera respuesta sin volver a cobrar; con otro cuerpo, 422. Alcance por cliente; se conserva al menos 24 horas. Un 400, un 503 o un 409 payment-in-progress no quedan fijados: se puede reintentar con la misma clave.",
+					schema = @Schema(type = "string", minLength = 1, maxLength = 64,
+							pattern = "^[\\x21-\\x7E]{1,64}$")) @RequestHeader(value = "Idempotency-Key",
+									required = false) @Nullable String idempotencyKey,
+			@Valid @RequestBody PayOrderRequest request, HttpServletRequest httpRequest) {
+		if (idempotencyKey == null || !IDEMPOTENCY_KEY_PATTERN.matcher(idempotencyKey).matches()) {
+			throw new InvalidIdempotencyKeyException();
+		}
+		UUID customerId = TokenClaims.subject(jwt);
+		String paymentToken = Objects.requireNonNull(request.paymentToken());
+		byte[] fingerprint = fingerprints.fingerprint(orderId, paymentToken);
+		IdempotencyStart start = idempotency.begin(customerId, idempotencyKey, fingerprint);
+		return switch (start) {
+			case IdempotencyStart.Replay(int status, String body) -> ResponseEntity.status(status)
+				.contentType(HttpStatus.valueOf(status).is2xxSuccessful() ? MediaType.APPLICATION_JSON
+						: MediaType.APPLICATION_PROBLEM_JSON)
+				.header("Idempotent-Replayed", "true")
+				.body(body);
+			case IdempotencyStart.Mismatch() -> throw new IdempotencyKeyReusedException();
+			case IdempotencyStart.InProgress() -> throw new IdempotencyKeyInProgressException();
+			case IdempotencyStart.Proceed() -> executePay(customerId, orderId, paymentToken, idempotencyKey, httpRequest);
+		};
+	}
+
+	private ResponseEntity<String> executePay(UUID customerId, UUID orderId, String paymentToken, String idempotencyKey,
+			HttpServletRequest httpRequest) {
+		try {
+			OrderDetailResponse detail = mapper
+				.toResponse(paymentService.pay(new PayOrderCommand(customerId, orderId, paymentToken, idempotencyKey)));
+			String body = jsonMapper.writeValueAsString(detail);
+			idempotency.complete(customerId, idempotencyKey, HttpStatus.ACCEPTED.value(), body);
+			return ResponseEntity.status(HttpStatus.ACCEPTED).contentType(MediaType.APPLICATION_JSON).body(body);
+		}
+		catch (OrderNotFoundException | OrderStatusConflictException ex) {
+			return recordDefinitiveProblem(customerId, idempotencyKey, httpRequest, ex);
+		}
+		catch (RuntimeException | Error ex) {
+			idempotency.release(customerId, idempotencyKey);
+			throw ex;
+		}
+	}
+
+	private ResponseEntity<String> recordDefinitiveProblem(UUID customerId, String idempotencyKey,
+			HttpServletRequest httpRequest, ErrorResponseException ex) {
+		ProblemDetail problem = ex.getBody();
+		int status = ex.getStatusCode().value();
+		if (problem.getTitle() == null) {
+			HttpStatus resolved = HttpStatus.resolve(status);
+			if (resolved != null) {
+				problem.setTitle(resolved.getReasonPhrase());
+			}
+		}
+		if (problem.getInstance() == null) {
+			problem.setInstance(URI.create(httpRequest.getRequestURI()));
+		}
+		String body = jsonMapper.writeValueAsString(problem);
+		idempotency.complete(customerId, idempotencyKey, status, body);
+		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
 	}
 
 	@PutMapping("/{orderId}/status")
