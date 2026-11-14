@@ -1,12 +1,14 @@
 package com.mangateca.api.catalog.application;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,7 +16,9 @@ import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductRepository;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.catalog.domain.ProductSpecifications;
+import com.mangateca.api.catalog.domain.ProductTextSearch;
 import com.mangateca.api.catalog.domain.PublicationStatus;
+import com.mangateca.api.catalog.domain.SearchText;
 import com.mangateca.api.catalog.domain.SeriesRepository;
 
 /**
@@ -38,7 +42,13 @@ public class ProductQueryService {
 	 * publicación (FR-015).
 	 */
 	public Page<Product> search(ProductSearchCriteria criteria, Pageable pageable) {
-		return productRepository.findPage(ProductSpecifications.from(criteria), publicSort(pageable));
+		Pageable effectivePageable = publicSort(pageable);
+		Specification<Product> spec = ProductSpecifications.from(criteria);
+		Optional<SearchText> searchText = SearchText.parse(criteria.text());
+		if (searchText.isPresent() && effectivePageable.getSort().isUnsorted()) {
+			spec = spec.and(ProductTextSearch.orderedByRelevance(searchText.get()));
+		}
+		return productRepository.findPage(spec, effectivePageable);
 	}
 
 	private static Pageable publicSort(Pageable pageable) {

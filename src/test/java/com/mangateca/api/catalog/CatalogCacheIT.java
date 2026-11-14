@@ -204,6 +204,21 @@ class CatalogCacheIT {
 	}
 
 	@Test
+	@DisplayName("031 FR-011: editar el título por administración refleja el nivel nuevo en la siguiente búsqueda")
+	void shouldReflectUpdatedTitleInRelevanceOrderOnNextSearch() {
+		warm("/api/v1/products?q=Especial");
+		EntityExchangeResult<String> put = adminSend(HttpMethod.PUT, "/api/v1/admin/products/" + this.volume1,
+				productBody("Especial", 10_000, this.volume1Version(), 1));
+		assertThat(put.getStatus().value()).isEqualTo(200);
+
+		EntityExchangeResult<String> putTwo = adminSend(HttpMethod.PUT, "/api/v1/admin/products/" + this.volume2,
+				productBody("Edición Especial", 12_000, versionOf(this.volume2), 2));
+		assertThat(putTwo.getStatus().value()).isEqualTo(200);
+
+		assertThat(titles("/api/v1/products?q=Especial")).containsExactly("Especial", "Edición Especial");
+	}
+
+	@Test
 	@DisplayName("US2-2 y caso borde: PUBLISHED -> UNPUBLISHED -> PUBLISHED se refleja en cada paso en detalle, listado, busqueda y serie")
 	void shouldReflectEveryPublicationStatusChange() {
 		String detail = "/api/v1/products/" + this.volume2;
@@ -459,7 +474,11 @@ class CatalogCacheIT {
 	}
 
 	private long volume1Version() {
-		return this.jdbc.sql("SELECT version FROM products WHERE id = :id").param("id", this.volume1).query(Long.class).single();
+		return versionOf(this.volume1);
+	}
+
+	private long versionOf(UUID id) {
+		return this.jdbc.sql("SELECT version FROM products WHERE id = :id").param("id", id).query(Long.class).single();
 	}
 
 	private void setStock(UUID productId, int quantity) {

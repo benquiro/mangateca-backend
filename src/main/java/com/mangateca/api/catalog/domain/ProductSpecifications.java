@@ -1,17 +1,8 @@
 package com.mangateca.api.catalog.domain;
 
-import jakarta.persistence.criteria.AbstractQuery;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
-import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -20,12 +11,6 @@ import org.springframework.data.jpa.domain.Specification;
  * los filtros por colecciones usan subconsultas {@code EXISTS}.
  */
 public final class ProductSpecifications {
-
-	private static final char LIKE_ESCAPE = '\\';
-
-	private static final Pattern ISBN_SHAPE = Pattern.compile("^([0-9]{9}[0-9X]|[0-9]{13})$");
-
-	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
 	private ProductSpecifications() {
 	}
@@ -86,32 +71,10 @@ public final class ProductSpecifications {
 	}
 
 	/**
-	 * Todas las palabras deben aparecer en el título o en el nombre de algún autor (sin tildes ni mayúsculas, parcial),
-	 * o el texto completo debe ser exactamente el ISBN del producto.
+	 * Coincidencia de texto delegada en {@link ProductTextSearch}.
 	 */
 	public static Specification<Product> matchesText(@Nullable String text) {
-		if (text == null || text.isBlank()) {
-			return Specification.unrestricted();
-		}
-		String trimmed = text.strip();
-		List<String> words = new ArrayList<>();
-		for (String word : WHITESPACE.split(trimmed)) {
-			if (!word.isEmpty()) {
-				words.add(word);
-			}
-		}
-		if (words.isEmpty()) {
-			return Specification.unrestricted();
-		}
-		return (root, query, cb) -> {
-			List<Predicate> perWord = new ArrayList<>();
-			for (String word : words) {
-				perWord.add(wordMatches(root, query, cb, word));
-			}
-			Predicate allWords = cb.and(perWord.toArray(new Predicate[0]));
-			return isbnOf(trimmed).<Predicate>map(isbn -> cb.or(allWords, cb.equal(root.get("isbn"), isbn)))
-				.orElse(allWords);
-		};
+		return SearchText.parse(text).map(ProductTextSearch::matches).orElseGet(Specification::unrestricted);
 	}
 
 	public static Specification<Product> hasStatus(@Nullable PublicationStatus status) {
@@ -150,47 +113,6 @@ public final class ProductSpecifications {
 			return Specification.unrestricted();
 		}
 		return (root, query, cb) -> cb.lessThanOrEqualTo(root.<Money>get("price"), max);
-	}
-
-	/**
-	 * {@code id IN (títulos coincidentes UNION productos de autores coincidentes)}: cada rama usa su propio índice de
-	 * trigramas; un {@code OR} con {@code EXISTS} correlacionado obligaría a recorrer toda la tabla.
-	 */
-	private static Predicate wordMatches(Root<Product> root, AbstractQuery<?> query, CriteriaBuilder cb, String word) {
-		Expression<String> pattern = normalized(cb, cb.literal("%" + escapeLike(word) + "%"));
-
-		Subquery<UUID> byTitle = query.subquery(UUID.class);
-		Root<Product> titled = byTitle.from(Product.class);
-		byTitle.select(titled.<UUID>get("id"))
-			.where(cb.like(normalized(cb, titled.<String>get("title")), pattern, LIKE_ESCAPE));
-
-		Subquery<UUID> byAuthor = query.subquery(UUID.class);
-		Root<Product> authored = byAuthor.from(Product.class);
-		var author = authored.join("authors");
-		byAuthor.select(authored.<UUID>get("id"))
-			.where(cb.like(normalized(cb, author.<String>get("name")), pattern, LIKE_ESCAPE));
-
-		return root.<UUID>get("id").in(((HibernateCriteriaBuilder) cb).union(byTitle, byAuthor));
-	}
-
-	private static Expression<String> normalized(CriteriaBuilder cb, Expression<String> argument) {
-		return cb.function("catalog_normalize", String.class, argument);
-	}
-
-	private static String escapeLike(String word) {
-		return word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-	}
-
-	/**
-	 * ISBN buscado si el texto, sin guiones ni espacios y en mayúsculas, tiene forma de ISBN. Un ISBN con dígito
-	 * verificador inválido no puede existir en la base, así que simplemente no aporta coincidencia.
-	 */
-	private static Optional<Isbn> isbnOf(String text) {
-		String normalized = Isbn.normalize(text);
-		if (!ISBN_SHAPE.matcher(normalized).matches()) {
-			return Optional.empty();
-		}
-		return Isbn.parse(normalized);
 	}
 
 }

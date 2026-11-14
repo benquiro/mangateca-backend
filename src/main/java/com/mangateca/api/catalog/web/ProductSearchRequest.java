@@ -27,14 +27,14 @@ public record ProductSearchRequest(
 		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 1000000") Integer page,
 		@Min(value = 1, message = "size debe ser mayor o igual que 1")
 		@Max(value = PageParams.MAX_SIZE, message = "size debe ser menor o igual que 100") Integer size,
-		@Pattern(regexp = "^(title|price|publicationDate|createdAt)(,(asc|desc))?$",
-				message = "sort debe ser title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc") String sort,
+		@Pattern(regexp = "^((title|price|publicationDate|createdAt)(,(asc|desc))?|relevance(,desc)?)$",
+				message = "sort debe ser relevance, title, price, publicationDate o createdAt, opcionalmente seguido de ,asc o ,desc (relevance solo admite ,desc)") @Nullable String sort,
 		@Size(max = 100, message = "q debe tener como máximo 100 caracteres") @Nullable String q,
 		@Nullable ProductType type, @Nullable UUID genreId, @Nullable UUID authorId, @Nullable UUID publisherId,
 		@Nullable UUID seriesId, @Positive(message = "minPrice debe ser mayor que 0") @Nullable Long minPrice,
 		@Positive(message = "maxPrice debe ser mayor que 0") @Nullable Long maxPrice) {
 
-	private static final String DEFAULT_SORT = "createdAt,desc";
+	private static final Sort DEFAULT_PUBLIC_SORT = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
 	private static final Map<String, String> SORT_PROPERTIES = Map.of("title", "title", "price", "price",
 			"publicationDate", "publicationDate", "createdAt", "createdAt");
@@ -45,7 +45,7 @@ public record ProductSearchRequest(
 		PageParams params = new PageParams(page, size);
 		this.page = params.page();
 		this.size = params.size();
-		this.sort = sort == null || sort.isBlank() ? DEFAULT_SORT : sort;
+		this.sort = sort == null || sort.isBlank() ? null : sort;
 		this.q = q;
 		this.type = type;
 		this.genreId = genreId;
@@ -64,6 +64,10 @@ public record ProductSearchRequest(
 	}
 
 	public Pageable toPageable() {
+		boolean hasText = q != null && !q.isBlank();
+		if (sort == null || "relevance".equals(sort) || "relevance,desc".equals(sort)) {
+			return hasText ? PageRequest.of(page, size) : PageRequest.of(page, size, DEFAULT_PUBLIC_SORT);
+		}
 		String[] parts = sort.split(",");
 		String property = SORT_PROPERTIES.get(parts[0]);
 		if (property == null) {
