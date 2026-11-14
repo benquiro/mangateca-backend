@@ -36,4 +36,9 @@ public interface CartRepository extends JpaRepository<Cart, UUID> {
 	@Query("select c from Cart c where c.customerId = :customerId")
 	Optional<Cart> findWithItemsByCustomerId(@Param("customerId") UUID customerId);
 
+	/** Elimina los carritos cuya última actividad es anterior a {@code cutoff} (en cascada con {@code cart_items}). */
+	@Modifying
+	@Query(nativeQuery = true, value = "DELETE FROM carts WHERE updated_at < :cutoff")
+	int deleteInactiveBefore(@Param("cutoff") Instant cutoff);
+
 }
