@@ -1,35 +1,116 @@
 package com.mangateca.api.order.payment;
 
+import com.mangateca.api.order.application.ChargeAccepted;
+import com.mangateca.api.order.application.ChargeRequest;
+import com.mangateca.api.order.application.GatewayPayment;
+import com.mangateca.api.order.application.GatewayPaymentStatus;
 import com.mangateca.api.order.application.PaymentGateway;
-import com.mangateca.api.order.application.PaymentResult;
+import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Pasarela simulada (research R6): aprueba todo token salvo {@link #DECLINED_TOKEN}, que se rechaza siempre. La
- * referencia es {@code sim_<uuid>}. Nunca registra ni guarda el token (FR-010). Los reembolsos se aprueban siempre
- * (research R4 de la 008).
+ * Pasarela simulada asíncrona (FR-019, FR-031, R2): responde al cobro con {@link ChargeAccepted} y encola las
+ * notificaciones firmadas según el token de prueba. Deduplica por clave de cobro sin volver a cobrar ni notificar.
+ * Nunca registra ni guarda el token del medio de pago (FR-039).
  */
 @Component
 public class SimulatedPaymentGateway implements PaymentGateway {
 
 	public static final String DECLINED_TOKEN = "tok_declined";
 
+	public static final String TIMEOUT_TOKEN = "tok_timeout";
+
+	public static final String PENDING_TOKEN = "tok_pending";
+
+	public static final String DUPLICATE_WEBHOOK_TOKEN = "tok_duplicate_webhook";
+
 	private static final String REFERENCE_PREFIX = "sim_";
 
+	private final SimulatedNotificationQueue queue;
+
+	private final WebhookSigner signer;
+
+	private final Clock clock;
+
+	private final ConcurrentHashMap<String, ChargeAccepted> acceptedByKey = new ConcurrentHashMap<>();
+
+	private final ConcurrentHashMap<String, GatewayPayment> paymentsById = new ConcurrentHashMap<>();
+
+	private final ConcurrentHashMap<String, AtomicInteger> chargeCounts = new ConcurrentHashMap<>();
+
+	@Autowired
+	public SimulatedPaymentGateway(SimulatedNotificationQueue queue, WebhookSigner signer, Clock clock) {
+		this.queue = queue;
+		this.signer = signer;
+		this.clock = clock;
+	}
+
 	@Override
-	public PaymentResult charge(UUID orderId, BigDecimal amount, String paymentToken) {
-		String reference = REFERENCE_PREFIX + UUID.randomUUID();
-		if (DECLINED_TOKEN.equals(paymentToken)) {
-			return new PaymentResult.Declined(reference);
+	public ChargeAccepted charge(ChargeRequest request) {
+		ChargeAccepted existing = this.acceptedByKey.get(request.idempotencyKey());
+		if (existing != null) {
+			return existing;
 		}
-		return new PaymentResult.Approved(reference);
+		return this.acceptedByKey.computeIfAbsent(request.idempotencyKey(), key -> createCharge(key, request.paymentToken()));
+	}
+
+	@Override
+	public Optional<GatewayPayment> findPayment(String paymentId) {
+		return Optional.ofNullable(this.paymentsById.get(paymentId));
 	}
 
 	@Override
 	public String refund(UUID orderId, String paymentReference, BigDecimal amount) {
 		return REFERENCE_PREFIX + UUID.randomUUID();
+	}
+
+	public int chargeCount(String idempotencyKey) {
+		AtomicInteger count = this.chargeCounts.get(idempotencyKey);
+		return count == null ? 0 : count.get();
+	}
+
+	private ChargeAccepted createCharge(String idempotencyKey, String paymentToken) {
+		if (TIMEOUT_TOKEN.equals(paymentToken)) {
+			throw new PaymentGatewayUnavailableException();
+		}
+		this.chargeCounts.computeIfAbsent(idempotencyKey, _ -> new AtomicInteger()).incrementAndGet();
+		String paymentId = REFERENCE_PREFIX + UUID.randomUUID();
+		GatewayPaymentStatus finalStatus;
+		int notificationCount;
+		switch (paymentToken) {
+			case DECLINED_TOKEN -> {
+				finalStatus = GatewayPaymentStatus.DECLINED;
+				notificationCount = 1;
+			}
+			case PENDING_TOKEN -> {
+				finalStatus = GatewayPaymentStatus.PENDING;
+				notificationCount = 0;
+			}
+			case DUPLICATE_WEBHOOK_TOKEN -> {
+				finalStatus = GatewayPaymentStatus.APPROVED;
+				notificationCount = 2;
+			}
+			default -> {
+				finalStatus = GatewayPaymentStatus.APPROVED;
+				notificationCount = 1;
+			}
+		}
+		this.paymentsById.put(paymentId, new GatewayPayment(paymentId, finalStatus));
+		long ts = this.clock.instant().toEpochMilli();
+		String body = "{\"action\":\"payment.updated\",\"type\":\"payment\",\"data\":{\"id\":\"" + paymentId + "\"}}";
+		for (int i = 0; i < notificationCount; i++) {
+			String requestId = UUID.randomUUID().toString();
+			String signature = this.signer.sign(paymentId, requestId, ts);
+			this.queue.enqueue(new SimulatedNotification(paymentId, requestId, ts, signature, body));
+		}
+		return new ChargeAccepted(paymentId);
 	}
 
 }

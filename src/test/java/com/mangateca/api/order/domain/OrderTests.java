@@ -64,12 +64,13 @@ class OrderTests {
 	/** Orden pagada con un intento APPROVED por el total (3000). */
 	private static Order paidWithAttempt() {
 		Order order = placed();
-		order.recordPayment(attempt(PaymentAttemptResult.APPROVED));
+		order.startPayment(pendingAttempt("ref-APPROVED"));
+		order.approvePayment("ref-APPROVED", LATER);
 		return order;
 	}
 
-	private static PaymentAttempt attempt(PaymentAttemptResult result) {
-		return PaymentAttempt.of(result, BigDecimal.valueOf(3000), "ref-" + result, LATER);
+	private static PaymentAttempt pendingAttempt(String gatewayReference) {
+		return PaymentAttempt.pending(BigDecimal.valueOf(3000), gatewayReference, "gk-" + gatewayReference, LATER);
 	}
 
 	@Nested
@@ -235,11 +236,12 @@ class OrderTests {
 	class RecordPayment {
 
 		@Test
-		@DisplayName("FR-009: un intento rechazado se registra y la orden sigue pendiente")
+		@DisplayName("FR-003 / FR-009: un intento rechazado se registra y la orden sigue pendiente")
 		void shouldKeepPendingOnDeclined() {
 			Order order = placed();
 
-			order.recordPayment(attempt(PaymentAttemptResult.DECLINED));
+			order.startPayment(pendingAttempt("ref-DECLINED"));
+			order.declinePayment("ref-DECLINED", LATER);
 
 			assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
 			assertThat(order.getPaymentAttempts()).singleElement().satisfies(a -> {
@@ -252,12 +254,14 @@ class OrderTests {
 		}
 
 		@Test
-		@DisplayName("FR-009 / FR-010: un intento aprobado se registra y pasa la orden a PAID en la misma llamada")
+		@DisplayName("FR-004 / FR-010: un intento aprobado pasa la orden a PAID en la misma llamada")
 		void shouldMarkPaidOnApproved() {
 			Order order = placed();
-			order.recordPayment(attempt(PaymentAttemptResult.DECLINED));
+			order.startPayment(pendingAttempt("ref-DECLINED"));
+			order.declinePayment("ref-DECLINED", LATER);
 
-			order.recordPayment(attempt(PaymentAttemptResult.APPROVED));
+			order.startPayment(pendingAttempt("ref-APPROVED"));
+			order.approvePayment("ref-APPROVED", LATER);
 
 			assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
 			assertThat(order.getUpdatedAt()).isEqualTo(LATER);
@@ -269,12 +273,13 @@ class OrderTests {
 		}
 
 		@Test
-		@DisplayName("FR-011: nunca un segundo intento aprobado")
+		@DisplayName("FR-004: nunca un segundo intento aprobado")
 		void shouldRejectSecondApproved() {
 			Order order = placed();
-			order.recordPayment(attempt(PaymentAttemptResult.APPROVED));
+			order.startPayment(pendingAttempt("ref-APPROVED"));
+			order.approvePayment("ref-APPROVED", LATER);
 
-			assertThatThrownBy(() -> order.recordPayment(attempt(PaymentAttemptResult.APPROVED)))
+			assertThatThrownBy(() -> order.startPayment(pendingAttempt("ref-APPROVED-2")))
 				.isInstanceOf(OrderTransitionException.class);
 			assertThat(order.getPaymentAttempts()).hasSize(1);
 		}
@@ -285,13 +290,11 @@ class OrderTests {
 
 		@ParameterizedTest
 		@MethodSource("notPending")
-		@DisplayName("FR-011 / FR-016: cualquier intento fuera de PENDING_PAYMENT se rechaza sin registrarse")
+		@DisplayName("FR-006 / FR-016: cualquier intento fuera de PENDING_PAYMENT se rechaza sin registrarse")
 		void shouldRejectAttemptOutsidePending(OrderStatus status) {
 			Order order = inStatus(status);
 
-			assertThatThrownBy(() -> order.recordPayment(attempt(PaymentAttemptResult.DECLINED)))
-				.isInstanceOf(OrderTransitionException.class);
-			assertThatThrownBy(() -> order.recordPayment(attempt(PaymentAttemptResult.APPROVED)))
+			assertThatThrownBy(() -> order.startPayment(pendingAttempt("ref-1")))
 				.isInstanceOf(OrderTransitionException.class);
 			assertThat(order.getPaymentAttempts()).isEmpty();
 			assertThat(order.getStatus()).isEqualTo(status);

@@ -45,8 +45,28 @@ public final class OrderClient {
 	}
 
 	public EntityExchangeResult<String> pay(UUID orderId, String paymentToken, @Nullable String token) {
-		return exchange(HttpMethod.POST, ORDERS_URI + "/" + orderId + "/payments",
-				"{\"paymentToken\":\"" + paymentToken + "\"}", token);
+		return pay(orderId, paymentToken, UUID.randomUUID().toString(), token);
+	}
+
+	public EntityExchangeResult<String> pay(UUID orderId, String paymentToken, @Nullable String idempotencyKey,
+			@Nullable String token) {
+		RestTestClient.RequestBodySpec request = this.client.method(HttpMethod.POST)
+			.uri(ORDERS_URI + "/" + orderId + "/payments");
+		if (token != null) {
+			request = request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+		}
+		if (idempotencyKey != null) {
+			request = request.header("Idempotency-Key", idempotencyKey);
+		}
+		return request.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"paymentToken\":\"" + paymentToken + "\"}")
+			.exchange()
+			.returnResult(String.class);
+	}
+
+	public EntityExchangeResult<String> payWithoutIdempotencyKey(UUID orderId, String paymentToken,
+			@Nullable String token) {
+		return pay(orderId, paymentToken, null, token);
 	}
 
 	public EntityExchangeResult<String> cancel(UUID orderId, @Nullable String token) {

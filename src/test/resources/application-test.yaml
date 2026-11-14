@@ -14,6 +14,12 @@ mangateca:
   orders:
     expiration:
       enabled: false
+  payments:
+    webhook-secret: test-webhook-secret-not-for-production-32b
+    simulator:
+      auto-deliver: false
+    idempotency:
+      cleanup-enabled: false
   observability:
     events:
       scheduling:

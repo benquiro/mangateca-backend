@@ -36,10 +36,13 @@ import com.mangateca.api.identity.support.IdentityTestClient.Session;
 import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.application.OrderExpirationService;
 import com.mangateca.api.order.domain.OrderStatus;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 
 /** Feature 016 US3: metricas de negocio y cardinalidad acotada de las HTTP (lee el MeterRegistry). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -73,7 +76,15 @@ class BusinessMetricsIT {
 	@Autowired
 	private TransactionTemplate transactionTemplate;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -92,7 +103,9 @@ class BusinessMetricsIT {
 	@BeforeEach
 	void setUp() {
 		this.clock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer, this.clock);
 		this.orders = new OrderTestData(this.jdbc);
 		this.catalog = new CatalogTestData(this.jdbc);
 		this.inventory = new InventoryTestData(this.jdbc);
@@ -146,10 +159,10 @@ class BusinessMetricsIT {
 
 		EntityExchangeResult<String> placed = this.client.place(2000, OrderClient.validAddress(), this.token);
 		UUID orderId = UUID.fromString(OrderClient.json(placed).path("id").asString());
-		EntityExchangeResult<String> paid = this.client.pay(orderId, "tok_visa", this.token);
+		EntityExchangeResult<String> paid = this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.token);
 
 		assertThat(placed.getStatus().value()).isEqualTo(201);
-		assertThat(paid.getStatus().value()).isEqualTo(200);
+		assertThat(paid.getStatus().value()).isEqualTo(202);
 		assertThat(count("mangateca.orders.placed")).isEqualTo(placedBefore + 1);
 		assertThat(count("mangateca.payments", "outcome", "approved")).isEqualTo(approved + 1);
 	}
@@ -160,9 +173,10 @@ class BusinessMetricsIT {
 		UUID orderId = pendingOrder(published(1000, 5), 1, 1000);
 		double declined = count("mangateca.payments", "outcome", "declined");
 
-		EntityExchangeResult<String> result = this.client.pay(orderId, "tok_declined", this.token);
+		EntityExchangeResult<String> result = this.webhooks.payAndConfirm(this.client, orderId, "tok_declined",
+				this.token);
 
-		assertThat(result.getStatus().value()).isEqualTo(409);
+		assertThat(result.getStatus().value()).isEqualTo(202);
 		assertThat(count("mangateca.payments", "outcome", "declined")).isEqualTo(declined + 1);
 	}
 

@@ -1,5 +1,27 @@
 <!--
 Sync Impact Report
+- Versión: 7.0.0 -> 8.0.0 (MAJOR: relaja una regla MUST; la política de Governance clasifica toda
+  relajación de una regla como MAJOR)
+- Principios modificados (sin renombrar):
+  - V. Seguridad por Defecto: se añade una excepción acotada para `POST /api/v1/webhooks/payments`,
+    sin token de usuario y autenticada solo con la firma HMAC-SHA256 de la pasarela de pago (secreto
+    por entorno, comparación en tiempo constante, ventana de antigüedad, arranque bloqueado sin
+    secreto). La lista cerrada de acceso anónimo la incluye. «Único mecanismo distinto de JWT» pasa a
+    nombrar los dos mecanismos permitidos (recolector de métricas y pasarela de pago). Una pasarela no
+    tiene cuenta de usuario: su credencial es la firma.
+- Secciones añadidas: ninguna. Secciones eliminadas: ninguna.
+- ADR: docs/adr/ADR-014-payment-webhooks.md (notificaciones firmadas, pasarela simulada e
+  idempotencia de la feature 028).
+- Plantillas: las plantillas de Spec Kit leen la constitución en tiempo de ejecución; no se
+  modifican.
+- Artefactos afectados: specs/028-payment-gateway-idempotency (plan y research redactados contra
+  v7.0.0; la ruta de notificaciones solo se implementa tras esta enmienda). El código actual cumple
+  v8.0.0 sin cambios.
+- TODOs diferidos: ninguno.
+-->
+
+<!--
+Sync Impact Report
 - Versión: 6.0.0 -> 7.0.0 (MAJOR: relaja una regla MUST; la política de Governance clasifica toda
   relajación de una regla como MAJOR)
 - Principios modificados (sin renombrar):
@@ -120,9 +142,17 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
   filtros servlet manuales de autenticación MUST NOT usarse.
 - Excepción acotada para el recolector de métricas: `/actuator/prometheus` MUST autenticarse con
   HTTP Basic nativo de Spring Security y una credencial propia, distinta de toda cuenta de usuario e
-  inyectada por variable de entorno. Es el único mecanismo distinto de JWT permitido: MUST aplicarse
-  solo a esa ruta, y esa credencial MUST NOT dar acceso a ningún otro recurso. Su autoridad no es un
-  rol de usuario.
+  inyectada por variable de entorno. MUST aplicarse solo a esa ruta, y esa credencial MUST NOT dar
+  acceso a ningún otro recurso. Su autoridad no es un rol de usuario.
+- Excepción acotada para las notificaciones de la pasarela de pago: `POST /api/v1/webhooks/payments`
+  MUST NOT exigir token de usuario y MUST autenticarse solo con la firma HMAC-SHA256 de la pasarela,
+  calculada con un secreto compartido inyectado por variable de entorno, verificada en tiempo
+  constante y con una ventana de antigüedad acotada, antes de procesar el contenido. Sin el secreto
+  configurado, la aplicación MUST NOT arrancar. La ruta MUST NOT crear una identidad autenticada, conceder
+  un rol ni dar acceso a otro recurso, y el resultado de un pago MUST obtenerse consultando a la
+  pasarela, nunca del contenido de la notificación.
+- El recolector de métricas y la pasarela de pago son los únicos mecanismos distintos de JWT
+  permitidos; cualquier otro MUST NOT añadirse sin enmienda.
 - Access tokens MUST durar ~15 min y viajar en `Authorization: Bearer`.
 - Refresh tokens MUST ser opacos, persistirse hasheados (nunca en claro, revocables) y viajar en
   cookies `HttpOnly`, `Secure` y `SameSite` explícito.
@@ -133,8 +163,9 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
   reseñas públicas, y a los endpoints de entrada de la autenticación: `POST /api/v1/auth/register`,
   `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`,
   `POST /api/v1/auth/password-recovery-requests` y `POST /api/v1/auth/password-resets`, que no
-  pueden exigir un token de acceso que aún no existe. Cualquier otro endpoint anónimo MUST NOT
-  añadirse sin enmienda.
+  pueden exigir un token de acceso que aún no existe; y a `POST /api/v1/webhooks/payments`, con la
+  firma de la pasarela como única credencial. Cualquier otro endpoint anónimo MUST NOT añadirse sin
+  enmienda.
 - Un usuario MUST NOT leer ni modificar recursos de otro (anti IDOR/BOLA); la identidad MUST
   obtenerse del token, nunca de parámetros del cliente.
 
@@ -223,4 +254,4 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - **Cumplimiento**: toda revisión de código (humana o agente `spec-reviewer`) MUST verificar esta
   Constitución; toda complejidad adicional MUST justificarse en `plan.md` según VII.
 
-**Versión**: 7.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-14
+**Versión**: 8.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-14

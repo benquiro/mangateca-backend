@@ -131,8 +131,8 @@
   "getMyOrder": {
     "parameters": {
       "orderId": {
-        "orden-pagada": {
-          "summary": "Orden creada y pagada en el recorrido de compra",
+        "orden-pago-pendiente": {
+          "summary": "Orden creada y con pago iniciado en el recorrido de compra",
           "value": "ea000000-0008-4000-8000-000000000001"
         },
         "orden-pagada-tras-rechazo": {
@@ -151,12 +151,12 @@
     },
     "responses": {
       "200": {
-        "orden-pagada": {
-          "summary": "Orden pagada con un intento de pago aprobado",
+        "orden-pago-pendiente": {
+          "summary": "Orden con pago aceptado aún en proceso (intento PENDING a la espera de webhook)",
           "value": {
             "id": "ea000000-0008-4000-8000-000000000001",
             "createdAt": "2026-11-12T15:30:00Z",
-            "status": "PAID",
+            "status": "PENDING_PAYMENT",
             "total": 43960,
             "totalQuantity": 4,
             "paymentDeadline": "2026-11-12T16:00:00Z",
@@ -196,16 +196,11 @@
                 "status": "PENDING_PAYMENT",
                 "changedAt": "2026-11-12T15:30:00Z",
                 "note": null
-              },
-              {
-                "status": "PAID",
-                "changedAt": "2026-11-12T15:32:00Z",
-                "note": null
               }
             ],
             "paymentAttempts": [
               {
-                "result": "APPROVED",
+                "result": "PENDING",
                 "amount": 43960,
                 "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
                 "attemptedAt": "2026-11-12T15:32:00Z"
@@ -324,6 +319,7 @@
               "amount": 21980,
               "gatewayReference": "sim_refund_5eed0000-000c-4000-8000-000000000001",
               "paymentGatewayReference": "sim_5eed0000-000b-4000-8000-000000000019",
+              "reason": "ADMIN_CANCELLATION",
               "refundedAt": "2026-10-29T17:53:01Z"
             }
           }
@@ -492,13 +488,13 @@
   "payOrder": {
     "request": {
       "pago-aprobado": {
-        "summary": "Pagar con un medio de pago aprobado",
+        "summary": "Pagar con un medio de pago aprobado (el webhook confirmará la aprobación)",
         "value": {
           "paymentToken": "tok_demo_aprobado"
         }
       },
       "pago-rechazado": {
-        "summary": "Pagar con `tok_declined`, que la pasarela rechaza siempre",
+        "summary": "Pagar con `tok_declined` (el intento queda PENDING y la pasarela notifica DECLINED)",
         "value": {
           "paymentToken": "tok_declined"
         }
@@ -510,16 +506,22 @@
           "summary": "Orden creada con `placeOrder`",
           "value": "ea000000-0008-4000-8000-000000000001"
         }
+      },
+      "Idempotency-Key": {
+        "pago-aprobado": {
+          "summary": "Clave única generada por el cliente para este intento de pago",
+          "value": "pay-checkout-lucia-0001"
+        }
       }
     },
     "responses": {
-      "200": {
+      "202": {
         "pago-aprobado": {
-          "summary": "Pago aprobado: la orden queda PAID",
+          "summary": "Pago aceptado: la orden sigue PENDING_PAYMENT con un intento PENDING",
           "value": {
             "id": "ea000000-0008-4000-8000-000000000001",
             "createdAt": "2026-11-12T15:30:00Z",
-            "status": "PAID",
+            "status": "PENDING_PAYMENT",
             "total": 43960,
             "totalQuantity": 4,
             "paymentDeadline": "2026-11-12T16:00:00Z",
@@ -559,16 +561,11 @@
                 "status": "PENDING_PAYMENT",
                 "changedAt": "2026-11-12T15:30:00Z",
                 "note": null
-              },
-              {
-                "status": "PAID",
-                "changedAt": "2026-11-12T15:32:00Z",
-                "note": null
               }
             ],
             "paymentAttempts": [
               {
-                "result": "APPROVED",
+                "result": "PENDING",
                 "amount": 43960,
                 "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
                 "attemptedAt": "2026-11-12T15:32:00Z"
@@ -578,6 +575,16 @@
         }
       },
       "400": {
+        "cabecera-idempotencia-invalida": {
+          "summary": "Falta la cabecera Idempotency-Key o no cumple ^[\\x21-\\x7E]{1,64}$",
+          "value": {
+            "type": "urn:mangateca:problem:invalid-idempotency-key",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La cabecera Idempotency-Key es obligatoria y debe tener entre 1 y 64 caracteres ASCII imprimibles sin espacios.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
+        },
         "token-vacio": {
           "summary": "El token de pago está vacío",
           "value": {
@@ -608,16 +615,6 @@
         }
       },
       "409": {
-        "pago-rechazado": {
-          "summary": "La pasarela rechazó el pago; el intento queda registrado y la orden sigue PENDING_PAYMENT",
-          "value": {
-            "type": "urn:mangateca:problem:payment-declined",
-            "title": "Conflict",
-            "status": 409,
-            "detail": "El pago fue rechazado.",
-            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
-          }
-        },
         "orden-no-pendiente": {
           "summary": "La orden ya no está pendiente de pago (pagada, cancelada o vencida)",
           "value": {
@@ -627,17 +624,127 @@
             "detail": "La orden no admite esta operación en su estado actual.",
             "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
           }
+        },
+        "pago-en-curso": {
+          "summary": "La orden ya tiene un intento de pago PENDING registrado con otra clave",
+          "value": {
+            "type": "urn:mangateca:problem:payment-in-progress",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Ya existe un pago en proceso para esta orden.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
+        },
+        "clave-en-curso": {
+          "summary": "Otra petición concurrente está procesando la misma Idempotency-Key",
+          "value": {
+            "type": "urn:mangateca:problem:idempotency-key-in-progress",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Ya hay una petición en curso con esta cabecera Idempotency-Key.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
+        }
+      },
+      "422": {
+        "clave-reutilizada": {
+          "summary": "La misma Idempotency-Key se usó con otra orden u otro paymentToken",
+          "value": {
+            "type": "urn:mangateca:problem:idempotency-key-reused",
+            "title": "Unprocessable Content",
+            "status": 422,
+            "detail": "La cabecera Idempotency-Key ya se usó con otra orden o medio de pago.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
         }
       },
       "503": {
         "pasarela-no-disponible": {
-          "summary": "La pasarela de pago no responde; la orden sigue PENDING_PAYMENT",
+          "summary": "La pasarela de pago no responde; la orden sigue PENDING_PAYMENT y la clave se puede reintentar",
           "value": {
             "type": "urn:mangateca:problem:payment-gateway-unavailable",
             "title": "Service Unavailable",
             "status": 503,
             "detail": "La pasarela de pago no está disponible.",
             "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
+        }
+      }
+    }
+  },
+  "receivePaymentNotification": {
+    "request": {
+      "notificacion-pago": {
+        "summary": "Notificación mínima de pago enviada por la pasarela",
+        "value": {
+          "action": "payment.updated",
+          "type": "payment",
+          "data": {
+            "id": "sim_ea000000-000b-4000-8000-000000000001"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "data.id": {
+        "notificacion-pago": {
+          "summary": "Referencia del pago en la pasarela",
+          "value": "sim_ea000000-000b-4000-8000-000000000001"
+        }
+      },
+      "type": {
+        "notificacion-pago": {
+          "summary": "Tipo de evento notificado",
+          "value": "payment"
+        }
+      },
+      "x-signature": {
+        "notificacion-pago": {
+          "summary": "Firma HMAC-SHA256 con marca de tiempo",
+          "value": "ts=1763125200001,v1=5f2c000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "x-request-id": {
+        "notificacion-pago": {
+          "summary": "Identificador único de entrega de la notificación",
+          "value": "req-notif-0001"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "cuerpo-invalido": {
+          "summary": "Firma válida pero contenido malformado o data.id distinto del parámetro",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/webhooks/payments"
+          }
+        }
+      },
+      "401": {
+        "firma-invalida": {
+          "summary": "Sin firma, firma HMAC incorrecta o marca de tiempo fuera de ventana",
+          "value": {
+            "type": "about:blank",
+            "title": "Unauthorized",
+            "status": 401,
+            "detail": "Firma de notificación inválida.",
+            "instance": "/api/v1/webhooks/payments"
+          }
+        }
+      },
+      "503": {
+        "pasarela-no-disponible": {
+          "summary": "La pasarela no respondió al consultar el estado del pago; sin cambios",
+          "value": {
+            "type": "urn:mangateca:problem:payment-gateway-unavailable",
+            "title": "Service Unavailable",
+            "status": 503,
+            "detail": "La pasarela de pago no está disponible.",
+            "instance": "/api/v1/webhooks/payments"
           }
         }
       }

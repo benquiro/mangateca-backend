@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.mangateca.api.order.domain.CancellationReason;
+import com.mangateca.api.order.domain.NotificationOutcome;
 import com.mangateca.api.order.domain.PaymentAttemptResult;
 
 /** Feature 016 US3: las series de ordenes existen a 0 y solo cuentan lo que se confirma. */
@@ -51,6 +52,12 @@ class OrderMetricsTests {
 		for (CancellationReason reason : CancellationReason.values()) {
 			assertThat(count("mangateca.orders.cancelled", "reason", reason.name().toLowerCase(Locale.ROOT))).isZero();
 		}
+		for (NotificationOutcome outcome : NotificationOutcome.values()) {
+			assertThat(
+					count("mangateca.payments.notifications", "outcome", outcome.name().toLowerCase(Locale.ROOT)))
+				.isZero();
+		}
+		assertThat(count("mangateca.payments.notifications", "outcome", "invalid_signature")).isZero();
 	}
 
 	@Test
@@ -59,11 +66,15 @@ class OrderMetricsTests {
 		this.metrics.orderPlaced();
 		this.metrics.payment(PaymentAttemptResult.DECLINED);
 		this.metrics.cancelled(CancellationReason.EXPIRED);
+		this.metrics.notification(NotificationOutcome.APPLIED);
+		this.metrics.invalidNotificationSignature();
 
 		assertThat(count("mangateca.orders.placed")).isEqualTo(1);
 		assertThat(count("mangateca.payments", "outcome", "declined")).isEqualTo(1);
 		assertThat(count("mangateca.payments", "outcome", "approved")).isZero();
 		assertThat(count("mangateca.orders.cancelled", "reason", "expired")).isEqualTo(1);
+		assertThat(count("mangateca.payments.notifications", "outcome", "applied")).isEqualTo(1);
+		assertThat(count("mangateca.payments.notifications", "outcome", "invalid_signature")).isEqualTo(1);
 	}
 
 	@Test

@@ -30,10 +30,13 @@ import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.application.OrderExpirationService;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 import tools.jackson.databind.JsonNode;
 
 /** US3: ajustes de stock y cambios administrativos de estado de orden quedan registrados; lo demás no (FR-008). */
@@ -59,7 +62,15 @@ class AdminAuditActivityIT {
 	@Autowired
 	private OrderExpirationService expirationService;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	private OrderClient orderClient;
+
+	private PaymentNotificationClient webhooks;
 
 	private AuditTestClient audit;
 
@@ -82,7 +93,10 @@ class AdminAuditActivityIT {
 	@BeforeEach
 	void setUp() {
 		this.mutableClock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.orderClient = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.audit = new AuditTestClient(this.restClient);
 		this.orders = new OrderTestData(this.jdbc);
 		this.carts = new CartTestData(this.jdbc);
@@ -267,7 +281,7 @@ class AdminAuditActivityIT {
 		assertThat(placed.getStatus().value()).isEqualTo(201);
 		UUID orderId = UUID.fromString(json(placed).path("id").asString());
 		if (pay) {
-			assertThat(this.orderClient.pay(orderId, "tok_visa", customerToken).getStatus().value()).isEqualTo(200);
+			this.webhooks.payAndConfirm(this.orderClient, orderId, "tok_visa", customerToken);
 		}
 		return orderId;
 	}

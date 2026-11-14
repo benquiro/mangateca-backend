@@ -34,10 +34,13 @@ import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.application.OrderExpirationService;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.order.support.PaymentNotificationClient;
 
 /**
  * 008 FR-004 / SC-002 / SC-005 / research R12: la cancelación administrativa se serializa con el pago, con otra
@@ -70,7 +73,15 @@ class AdminOrderConcurrencyIT {
 	@Autowired
 	private OrderExpirationService expirationService;
 
+	@Autowired
+	private SimulatedNotificationQueue notificationQueue;
+
+	@Autowired
+	private WebhookSigner signer;
+
 	private OrderClient client;
+
+	private PaymentNotificationClient webhooks;
 
 	private OrderTestData orders;
 
@@ -93,7 +104,10 @@ class AdminOrderConcurrencyIT {
 	@BeforeEach
 	void setUp() {
 		this.mutableClock.set(Instant.now());
+		this.notificationQueue.drain();
 		this.client = new OrderClient(this.restClient);
+		this.webhooks = new PaymentNotificationClient(this.restClient, this.notificationQueue, this.signer,
+				this.mutableClock);
 		this.orders = new OrderTestData(this.jdbc);
 		this.carts = new CartTestData(this.jdbc);
 		this.catalog = new CatalogTestData(this.jdbc);
@@ -119,19 +133,25 @@ class AdminOrderConcurrencyIT {
 
 		EntityExchangeResult<String> cancellation = results.get(0);
 		EntityExchangeResult<String> payment = results.get(1);
-		assertThat(statuses(results)).containsExactlyInAnyOrder(200, 409);
-		if (payment.getStatus().value() == 200) {
-			assertThat(json(cancellation).path("type").asString()).isEqualTo(STATUS_CONFLICT);
-			assertThat(this.orders.status(orderId)).isEqualTo("PAID");
-			assertThat(this.orders.movements(this.product, "RELEASE")).isEmpty();
-			assertThat(this.orders.refunds(orderId)).isEmpty();
-			assertThat(stock()).isEqualTo(5);
+		assertThat(cancellation.getStatus().value()).isEqualTo(200);
+		if (payment.getStatus().value() == 202) {
+			this.webhooks.deliverAll();
+			assertThat(this.orders.status(orderId)).isEqualTo("CANCELLED");
+			assertThat(this.orders.cancellationReason(orderId)).isEqualTo("ADMIN");
+			assertThat(this.orders.attempts(orderId)).singleElement()
+				.satisfies(attempt -> assertThat(attempt.get("result")).isEqualTo("APPROVED"));
+			assertThat(this.orders.refunds(orderId)).singleElement()
+				.satisfies(refund -> assertThat(refund.get("reason")).isEqualTo("LATE_APPROVAL"));
+			assertThat(this.orders.movements(this.product, "RELEASE")).hasSize(1);
+			assertThat(stock()).isEqualTo(7);
 		}
 		else {
+			assertThat(payment.getStatus().value()).isEqualTo(409);
 			assertThat(json(payment).path("type").asString()).isEqualTo(STATUS_CONFLICT);
 			assertThat(this.orders.status(orderId)).isEqualTo("CANCELLED");
 			assertThat(this.orders.cancellationReason(orderId)).isEqualTo("ADMIN");
 			assertThat(this.orders.attempts(orderId)).noneMatch(attempt -> "APPROVED".equals(attempt.get("result")));
+			assertThat(this.orders.refunds(orderId)).isEmpty();
 			assertThat(this.orders.movements(this.product, "RELEASE")).hasSize(1);
 			assertThat(stock()).isEqualTo(7);
 		}
@@ -158,7 +178,7 @@ class AdminOrderConcurrencyIT {
 	@DisplayName("Edge Cases: cancelación y despacho simultáneos de otro administrador sobre una orden PAID → uno gana, el otro 409")
 	void shouldSerializeAdminCancellationAndDispatch() throws Exception {
 		UUID orderId = placedOrder();
-		assertThat(this.client.pay(orderId, "tok_visa", this.customerToken).getStatus().value()).isEqualTo(200);
+		this.webhooks.payAndConfirm(this.client, orderId, "tok_visa", this.customerToken);
 
 		List<EntityExchangeResult<String>> results = concurrently(
 				() -> this.client.adminCancel(orderId, "PAID", NOTE, this.adminX),

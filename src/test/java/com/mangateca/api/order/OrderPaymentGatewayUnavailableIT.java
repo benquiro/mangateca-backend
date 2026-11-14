@@ -82,7 +82,7 @@ class OrderPaymentGatewayUnavailableIT {
 	@Test
 	@DisplayName("Edge Cases «La pasarela simulada no responde o falla»: 503 y la orden sigue PENDING_PAYMENT sin intentos")
 	void shouldRespondServiceUnavailableWhenGatewayFails() {
-		given(this.gateway.charge(any(), any(), any())).willThrow(new PaymentGatewayUnavailableException());
+		given(this.gateway.charge(any())).willThrow(new PaymentGatewayUnavailableException());
 		UUID customerId = UUID.randomUUID();
 		UUID product = CartTestData.publishedProduct(this.catalog, this.inventory, "P " + UUID.randomUUID(), 1000, 5);
 		UUID orderId = this.orders.order(customerId, EMAIL, OrderStatus.PENDING_PAYMENT, this.mutableClock.instant(),

@@ -318,11 +318,13 @@ public final class CatalogAndPurchaseSimulation extends Simulation {
 			.checkIf((response, session) -> response.status().code() == 201)
 			.then(jmesPath("id").saveAs("orderId")));
 
-		ChainBuilder pay = exec(http("order-pay").post("/api/v1/orders/#{orderId}/payments")
-			.header("Authorization", "Bearer #{token}")
-			.header("Content-Type", "application/json")
-			.body(StringBody("{\"paymentToken\":\"tok_load_test\"}"))
-			.check(status().is(200)));
+		ChainBuilder pay = exec(session -> session.set("idempotencyKey", java.util.UUID.randomUUID().toString()))
+			.exec(http("order-pay").post("/api/v1/orders/#{orderId}/payments")
+				.header("Authorization", "Bearer #{token}")
+				.header("Content-Type", "application/json")
+				.header("Idempotency-Key", "#{idempotencyKey}")
+				.body(StringBody("{\"paymentToken\":\"tok_load_test\"}"))
+				.check(status().is(202)));
 
 		ChainBuilder abandonAfterConflict = exitHereIf(session -> session.getInt("lastStatus") == 409);
 
