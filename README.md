@@ -57,6 +57,7 @@ Fuera de dev, la configuración llega por variables de entorno:
 - **Observabilidad**: trazado por `X-Request-Id`, sondas de salud, métricas y eventos: [`docs/observability.md`](docs/observability.md).
 - **Rendimiento**: caché del catálogo, prueba de carga repetible, informes y revisión de índices: [`docs/performance.md`](docs/performance.md).
 - **Seguridad**: límite de peticiones, proxy de confianza, cabeceras, producción por defecto y escaneo de dependencias: [`docs/security.md`](docs/security.md).
+- **Documentación pública de la API**: sitio <https://benquiro.github.io/mangateca-backend/>; publicación y mantenimiento en [`docs/api-docs.md`](docs/api-docs.md).
 - **Contrato**: [`docs/api/openapi.json`](docs/api/openapi.json) es la copia versionada de `/v3/api-docs`.
   `OpenApiContractIT` falla si el documento publicado se desvía. Tras cambiar la API, regenerar con:
 

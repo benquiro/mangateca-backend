@@ -1,0 +1,402 @@
+{
+  "listMyReviews": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (el índice empieza en 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "cinco-por-pagina": {
+          "summary": "Cinco reseñas por página",
+          "value": 5
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "resena-oculta": {
+          "summary": "Reseñas de cliente@mangateca.com: la suya está oculta por moderación y trae el motivo en hiddenReason",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0011-4000-8000-000000000004",
+                "productId": "5eed0000-0005-4000-8000-000000000010",
+                "productTitle": "Harry Potter y la piedra filosofal",
+                "rating": 1,
+                "comment": "Pésimo, no lo recomiendo a nadie.",
+                "createdAt": "2026-09-15T00:54:01Z",
+                "status": "HIDDEN",
+                "hiddenReason": "Lenguaje ofensivo"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-invalido": {
+          "summary": "El tamaño de página debe ser al menos 1",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/reviews",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser mayor o igual que 1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listReviewableProducts": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (el índice empieza en 0)",
+          "value": 0
+        },
+        "primera-pagina-de-doce": {
+          "summary": "Primera página (el índice empieza en 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "doce-por-pagina": {
+          "summary": "Doce productos por página",
+          "value": 12
+        },
+        "primera-pagina-de-doce": {
+          "summary": "Doce productos por página",
+          "value": 12
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "primera-pagina-de-doce": {
+          "summary": "Productos entregados a cliente@mangateca.com que aún no ha reseñado (primera página de doce, de 19 en total): incluye Berserk, Vol. 1",
+          "value": {
+            "content": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000024",
+                "title": "Death Note, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/258245l.jpg",
+                "lastDeliveredAt": "2026-10-10T23:14:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000037",
+                "title": "Berserk, Vol. 2",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "lastDeliveredAt": "2026-10-10T23:14:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000015",
+                "title": "Frankenstein",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780486282114-L.jpg",
+                "lastDeliveredAt": "2026-09-23T16:57:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000030",
+                "title": "Saga, Vol. 1",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
+                "lastDeliveredAt": "2026-09-23T16:57:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000044",
+                "title": "Harry Potter y la cámara secreta",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "lastDeliveredAt": "2026-09-23T16:57:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg",
+                "lastDeliveredAt": "2026-09-19T16:44:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000026",
+                "title": "Batman: El regreso del Caballero Oscuro",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781563893421-L.jpg",
+                "lastDeliveredAt": "2026-09-19T16:44:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000035",
+                "title": "Hellboy: Semilla de destrucción",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781593070946-L.jpg",
+                "lastDeliveredAt": "2026-09-19T16:44:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000011",
+                "title": "El Señor de los Anillos: La Comunidad del Anillo",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780544003415-L.jpg",
+                "lastDeliveredAt": "2026-09-14T17:07:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000017",
+                "title": "Alicia en el país de las maravillas",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780486275437-L.jpg",
+                "lastDeliveredAt": "2026-09-14T17:07:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000042",
+                "title": "Death Note, Vol. 2",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/258245l.jpg",
+                "lastDeliveredAt": "2026-09-14T17:07:01Z"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "lastDeliveredAt": "2026-09-06T23:09:01Z"
+              }
+            ],
+            "page": {
+              "size": 12,
+              "number": 0,
+              "totalElements": 19,
+              "totalPages": 2
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-invalido": {
+          "summary": "El tamaño de página debe ser al menos 1",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/reviewable-products",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser mayor o igual que 1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "createReview": {
+    "request": {
+      "resena-berserk": {
+        "summary": "Reseñar Berserk, Vol. 1, recibido pero sin reseñar, con 5 estrellas",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000003",
+          "rating": 5,
+          "comment": "Una obra maestra del manga oscuro, con una edición muy cuidada."
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "resena-berserk": {
+          "summary": "Reseña creada: nace VISIBLE y queda publicada en el producto",
+          "value": {
+            "id": "ea000000-0011-4000-8000-000000000001",
+            "productId": "5eed0000-0005-4000-8000-000000000003",
+            "productTitle": "Berserk, Vol. 1",
+            "rating": 5,
+            "comment": "Una obra maestra del manga oscuro, con una edición muy cuidada.",
+            "createdAt": "2026-11-01T10:15:00Z",
+            "status": "VISIBLE"
+          }
+        }
+      },
+      "400": {
+        "calificacion-fuera-de-rango": {
+          "summary": "La calificación debe estar entre 1 y 5",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/reviews",
+            "errors": [
+              {
+                "field": "rating",
+                "message": "debe ser menor que o igual a 5"
+              }
+            ]
+          }
+        }
+      },
+      "409": {
+        "resena-duplicada": {
+          "summary": "El cliente ya reseñó este producto",
+          "value": {
+            "type": "urn:mangateca:problem:review-already-exists",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Ya reseñaste este producto.",
+            "instance": "/api/v1/users/me/reviews"
+          }
+        },
+        "producto-no-recibido": {
+          "summary": "El producto aún no se ha entregado al cliente (orden pagada o enviada, no DELIVERED)",
+          "value": {
+            "type": "urn:mangateca:problem:review-product-not-received",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "No has recibido este producto.",
+            "instance": "/api/v1/users/me/reviews"
+          }
+        },
+        "producto-no-disponible": {
+          "summary": "El producto no existe o no está publicado",
+          "value": {
+            "type": "urn:mangateca:problem:review-product-unavailable",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El producto no está disponible.",
+            "instance": "/api/v1/users/me/reviews"
+          }
+        }
+      }
+    }
+  },
+  "updateMyReview": {
+    "parameters": {
+      "reviewId": {
+        "resena-de-lectora": {
+          "summary": "Reseña de lectora@example.com sobre Harry Potter y la piedra filosofal",
+          "value": "5eed0000-0011-4000-8000-000000000001"
+        }
+      }
+    },
+    "request": {
+      "ajustar-calificacion": {
+        "summary": "Bajar la calificación a 4 estrellas y actualizar el comentario",
+        "value": {
+          "rating": 4,
+          "comment": "Preciosa edición y muy bien traducida, aunque la sobrecubierta llegó algo doblada."
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "ajustar-calificacion": {
+          "summary": "Reseña editada: se registra editedAt",
+          "value": {
+            "id": "5eed0000-0011-4000-8000-000000000001",
+            "productId": "5eed0000-0005-4000-8000-000000000010",
+            "productTitle": "Harry Potter y la piedra filosofal",
+            "rating": 4,
+            "comment": "Preciosa edición y muy bien traducida, aunque la sobrecubierta llegó algo doblada.",
+            "createdAt": "2026-10-31T00:54:01Z",
+            "editedAt": "2026-11-01T10:20:00Z",
+            "status": "VISIBLE"
+          }
+        }
+      },
+      "400": {
+        "calificacion-fuera-de-rango": {
+          "summary": "La calificación debe estar entre 1 y 5",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/reviews/5eed0000-0011-4000-8000-000000000001",
+            "errors": [
+              {
+                "field": "rating",
+                "message": "debe ser mayor que o igual a 1"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "resena-inexistente": {
+          "summary": "La reseña no existe o no es del cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/users/me/reviews/ea000000-0011-4000-8000-0000000000ff"
+          }
+        }
+      },
+      "409": {
+        "resena-oculta": {
+          "summary": "Una reseña oculta por moderación no se puede editar",
+          "value": {
+            "type": "urn:mangateca:problem:review-status-conflict",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "La reseña no admite este cambio en su estado actual.",
+            "instance": "/api/v1/users/me/reviews/5eed0000-0011-4000-8000-000000000004"
+          }
+        },
+        "producto-no-disponible": {
+          "summary": "El producto de la reseña ya no está disponible",
+          "value": {
+            "type": "urn:mangateca:problem:review-product-unavailable",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El producto no está disponible.",
+            "instance": "/api/v1/users/me/reviews/5eed0000-0011-4000-8000-000000000004"
+          }
+        }
+      }
+    }
+  },
+  "deleteMyReview": {
+    "parameters": {
+      "reviewId": {
+        "resena-de-lectora": {
+          "summary": "Reseña de lectora@example.com sobre Harry Potter y la piedra filosofal",
+          "value": "5eed0000-0011-4000-8000-000000000001"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador de la reseña no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/reviews/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "reviewId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "resena-inexistente": {
+          "summary": "La reseña no existe o no es del cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/users/me/reviews/ea000000-0011-4000-8000-0000000000ff"
+          }
+        }
+      }
+    }
+  }
+}

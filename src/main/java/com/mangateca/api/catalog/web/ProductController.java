@@ -26,7 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 /** Lectura pública del catálogo de productos. */
 @RestController
 @RequestMapping("/api/v1/products")
-@Tag(name = "Products")
+@Tag(name = "Products",
+		description = "Consulta pública del catálogo de productos publicados (mangas, libros y cómics): listado con búsqueda, filtros y orden, y detalle de un producto. Son operaciones anónimas de solo lectura.")
 public class ProductController {
 
 	private final CatalogReads reads;
@@ -41,6 +42,7 @@ public class ProductController {
 	@GetMapping
 	@SecurityRequirements
 	@Operation(operationId = "listProducts", summary = "Listar, buscar y filtrar productos publicados",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve una página de resumen de los productos publicados (título, tipo, autores, precio en CLP, portada, serie, número de volumen y valoración). Filtros combinables, todos opcionales: `q` (texto de hasta 100 caracteres: todas las palabras deben aparecer en el título o en el nombre de algún autor, sin distinguir mayúsculas ni tildes, o coincidir exactamente con el ISBN), `type` (`MANGA`, `LIBRO` o `COMIC`), `genreId`, `authorId`, `publisherId` y `seriesId` (identificadores obtenidos con `listGenres`, `listAuthors`, `listPublishers` y `listSeries`), y `minPrice` y `maxPrice` (precio en CLP, enteros mayores que 0, con `minPrice` menor o igual que `maxPrice`). `sort` admite `title`, `price`, `publicationDate` o `createdAt` (fecha de primera publicación), con sufijo opcional `,asc` o `,desc`; sin sufijo el orden es ascendente y, si se omite `sort`, el orden es `createdAt,desc` (los publicados más recientemente primero). Cualquier otra clave se rechaza con 400. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Página de productos"),
 					@ApiResponse(responseCode = "400", description = "Parámetros inválidos",
@@ -56,6 +58,7 @@ public class ProductController {
 	@GetMapping("/{id}")
 	@SecurityRequirements
 	@Operation(operationId = "getProduct", summary = "Detalle de un producto publicado",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve la ficha completa de un producto publicado: sinopsis, autores, editorial, géneros, ISBN, idioma, páginas, fecha de publicación, precio en CLP, portada, serie, número de volumen y valoración con su distribución por estrellas. Responde 404 si el producto no existe o no está publicado, y 400 si el identificador no es un UUID.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Detalle del producto",
 							content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,

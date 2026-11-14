@@ -5,9 +5,9 @@ import com.mangateca.api.identity.domain.ShippingAddress;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -38,7 +38,15 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/users/me")
-@Tag(name = "Addresses", description = "Libreta de direcciones de envío del usuario")
+@Tag(
+    name = "Addresses",
+    description =
+        "Libreta de direcciones de envío del usuario autenticado (máximo 10). Las usan los roles"
+            + " `CUSTOMER` y `ADMIN`; solo se puede ver y modificar las direcciones propias, y"
+            + " una dirección ajena responde igual que una inexistente. Una sola de ellas es la"
+            + " predeterminada.")
+@SecurityRequirement(name = "bearerAuth", scopes = "CUSTOMER")
+@SecurityRequirement(name = "bearerAuth", scopes = "ADMIN")
 public class AddressController {
 
   private static final String ADDRESSES = "/api/v1/users/me/addresses/";
@@ -46,12 +54,6 @@ public class AddressController {
       "Sin token, token inválido o usuario inexistente o deshabilitado (WWW-Authenticate: Bearer).";
   private static final String VALIDATION = "Validación fallida, con un elemento en `errors` por campo.";
   private static final String NOT_FOUND = "Dirección inexistente o de otro usuario (respuesta idéntica).";
-  private static final String NOT_FOUND_EXAMPLE =
-      "{\"type\":\"urn:mangateca:problem:address-not-found\",\"title\":\"Not Found\",\"status\":404,"
-          + "\"detail\":\"Dirección no encontrada.\",\"instance\":\"/api/v1/users/me/addresses/0b7f…\"}";
-  private static final String LIMIT_EXAMPLE =
-      "{\"type\":\"urn:mangateca:problem:address-limit-reached\",\"title\":\"Conflict\",\"status\":409,"
-          + "\"detail\":\"Se alcanzó el máximo de 10 direcciones.\",\"instance\":\"/api/v1/users/me/addresses\"}";
 
   private final AddressService addressService;
   private final AddressMapper addressMapper;
@@ -62,8 +64,12 @@ public class AddressController {
   }
 
   @Operation(
+      operationId = "listMyAddresses",
       summary = "Listar direcciones propias",
-      description = "Predeterminada primero; el resto de la más reciente a la más antigua.",
+      description =
+          "Lista paginada de las direcciones de la cuenta autenticada (roles `CUSTOMER` y"
+              + " `ADMIN`). La predeterminada va primero; el resto, de la más reciente a la más"
+              + " antigua. Solo lectura.",
       responses = {
         @ApiResponse(responseCode = "200", description = "Página de direcciones."),
         @ApiResponse(
@@ -93,8 +99,13 @@ public class AddressController {
   }
 
   @Operation(
+      operationId = "createAddress",
       summary = "Agregar una dirección",
-      description = "La primera dirección queda predeterminada aunque `makeDefault` sea false.",
+      description =
+          "Agrega una dirección de envío a la cuenta autenticada (roles `CUSTOMER` y `ADMIN`),"
+              + " hasta un máximo de 10. La primera dirección queda predeterminada aunque"
+              + " `makeDefault` sea false; con `makeDefault: true` la nueva pasa a ser la"
+              + " predeterminada.",
       responses = {
         @ApiResponse(
             responseCode = "201",
@@ -130,8 +141,7 @@ public class AddressController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(name = "limit", value = LIMIT_EXAMPLE)))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PostMapping(value = "/addresses", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<AddressResponse> create(
@@ -143,7 +153,12 @@ public class AddressController {
   }
 
   @Operation(
+      operationId = "getAddress",
       summary = "Consultar una dirección propia",
+      description =
+          "Devuelve una dirección de la libreta de la cuenta autenticada (roles `CUSTOMER` y"
+              + " `ADMIN`). Solo lectura. Si no existe o pertenece a otro usuario responde 404 en"
+              + " ambos casos.",
       responses = {
         @ApiResponse(responseCode = "200", description = "Dirección."),
         @ApiResponse(
@@ -168,8 +183,7 @@ public class AddressController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(name = "notFound", value = NOT_FOUND_EXAMPLE)))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @GetMapping("/addresses/{addressId}")
   public AddressResponse get(
@@ -178,10 +192,12 @@ public class AddressController {
   }
 
   @Operation(
+      operationId = "updateAddress",
       summary = "Editar una dirección propia (reemplazo completo)",
       description =
-          "`makeDefault: true` la marca como predeterminada; false o ausente no desmarca la"
-              + " predeterminada actual.",
+          "Reemplaza todos los datos de una dirección propia (roles `CUSTOMER` y `ADMIN`); los"
+              + " campos opcionales omitidos se borran. `makeDefault: true` la marca como"
+              + " predeterminada; false o ausente no desmarca la predeterminada actual.",
       responses = {
         @ApiResponse(responseCode = "200", description = "Dirección actualizada."),
         @ApiResponse(
@@ -206,8 +222,7 @@ public class AddressController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(name = "notFound", value = NOT_FOUND_EXAMPLE)))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PutMapping(value = "/addresses/{addressId}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public AddressResponse update(
@@ -220,8 +235,12 @@ public class AddressController {
   }
 
   @Operation(
+      operationId = "deleteAddress",
       summary = "Eliminar una dirección propia",
-      description = "Si era la predeterminada, la más reciente de las restantes pasa a serlo.",
+      description =
+          "Elimina una dirección propia de la libreta (roles `CUSTOMER` y `ADMIN`); no se puede"
+              + " deshacer. Si era la predeterminada, la más reciente de las restantes pasa a"
+              + " serlo.",
       responses = {
         @ApiResponse(responseCode = "204", description = "Eliminada."),
         @ApiResponse(
@@ -246,8 +265,7 @@ public class AddressController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(name = "notFound", value = NOT_FOUND_EXAMPLE)))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @DeleteMapping("/addresses/{addressId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -256,7 +274,12 @@ public class AddressController {
   }
 
   @Operation(
+      operationId = "setDefaultAddress",
       summary = "Marcar la dirección predeterminada",
+      description =
+          "Marca una dirección propia como la predeterminada de la cuenta (roles `CUSTOMER` y"
+              + " `ADMIN`) y desmarca la anterior, de modo que siempre hay una sola. Es"
+              + " idempotente: repetirla sobre la que ya lo es devuelve la misma dirección.",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -287,8 +310,7 @@ public class AddressController {
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                    schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(name = "notFound", value = NOT_FOUND_EXAMPLE)))
+                    schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PutMapping(value = "/default-address", consumes = MediaType.APPLICATION_JSON_VALUE)
   public AddressResponse makeDefault(

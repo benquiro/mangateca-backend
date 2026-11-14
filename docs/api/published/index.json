@@ -1,0 +1,12 @@
+{
+  "current" : "1.0.0",
+  "versions" : [ {
+    "version" : "1.0.0",
+    "publishedOn" : "2026-11-13",
+    "openapiSha256" : "3616f8deed9e814e880dcf78b9f41182f7efda3c0f15d31ab410fe09f3af0f1f",
+    "changelogSha256" : "6043425befa29aa3f6eca43ae13454e66be1cbffc2c74d22dbde5dc7dcf73a0c",
+    "changelogHtmlSha256" : "6cfce591dff3227b1141936807fdf40cf8c7ede0cfc730a4a13233f25f1953b8",
+    "initial" : true,
+    "acknowledgedIncompatibilities" : 0
+  } ]
+}

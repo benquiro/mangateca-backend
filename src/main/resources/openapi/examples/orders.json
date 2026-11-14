@@ -1,0 +1,767 @@
+{
+  "listMyOrders": {
+    "parameters": {
+      "status": {
+        "ordenes-pagadas": {
+          "summary": "Solo órdenes pagadas",
+          "value": "PAID"
+        }
+      },
+      "page": {
+        "ultimas-ordenes": {
+          "summary": "Primera página",
+          "value": 0
+        },
+        "ordenes-pagadas": {
+          "summary": "Primera página",
+          "value": 0
+        }
+      },
+      "size": {
+        "ultimas-ordenes": {
+          "summary": "3 órdenes por página",
+          "value": 3
+        },
+        "ordenes-pagadas": {
+          "summary": "20 órdenes por página",
+          "value": 20
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "ultimas-ordenes": {
+          "summary": "Las 3 órdenes más recientes de 22 (página 0 de 8)",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0008-4000-8000-000000001020",
+                "createdAt": "2026-11-11T18:49:01Z",
+                "status": "PAID",
+                "total": 21980,
+                "totalQuantity": 2
+              },
+              {
+                "id": "5eed0000-0008-4000-8000-000000001019",
+                "createdAt": "2026-11-01T22:51:01Z",
+                "status": "SHIPPED",
+                "total": 10990,
+                "totalQuantity": 1
+              },
+              {
+                "id": "5eed0000-0008-4000-8000-000000001018",
+                "createdAt": "2026-10-30T17:12:01Z",
+                "status": "PAID",
+                "total": 28980,
+                "totalQuantity": 2
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 22,
+              "totalPages": 8
+            }
+          }
+        },
+        "ordenes-pagadas": {
+          "summary": "Órdenes en estado PAID",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0008-4000-8000-000000001020",
+                "createdAt": "2026-11-11T18:49:01Z",
+                "status": "PAID",
+                "total": 21980,
+                "totalQuantity": 2
+              },
+              {
+                "id": "5eed0000-0008-4000-8000-000000001018",
+                "createdAt": "2026-10-30T17:12:01Z",
+                "status": "PAID",
+                "total": 28980,
+                "totalQuantity": 2
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 2,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "400": {
+        "estado-invalido": {
+          "summary": "El filtro status no es un estado de orden",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/orders",
+            "errors": [
+              {
+                "field": "status",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        },
+        "paginacion-invalida": {
+          "summary": "size fuera del rango 1..100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/orders",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser mayor o igual que 1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getMyOrder": {
+    "parameters": {
+      "orderId": {
+        "orden-pagada": {
+          "summary": "Orden creada y pagada en el recorrido de compra",
+          "value": "ea000000-0008-4000-8000-000000000001"
+        },
+        "orden-pagada-tras-rechazo": {
+          "summary": "Orden de la semilla pagada tras un primer pago rechazado",
+          "value": "5eed0000-0008-4000-8000-000000001020"
+        },
+        "orden-cancelada-con-reembolso": {
+          "summary": "Orden de la semilla cancelada por un administrador, con reembolso",
+          "value": "5eed0000-0008-4000-8000-000000001017"
+        },
+        "orden-inexistente": {
+          "summary": "Orden que no existe",
+          "value": "ea000000-0008-4000-8000-0000000000ff"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "orden-pagada": {
+          "summary": "Orden pagada con un intento de pago aprobado",
+          "value": {
+            "id": "ea000000-0008-4000-8000-000000000001",
+            "createdAt": "2026-11-12T15:30:00Z",
+            "status": "PAID",
+            "total": 43960,
+            "totalQuantity": 4,
+            "paymentDeadline": "2026-11-12T16:00:00Z",
+            "shippingAddress": {
+              "recipient": "Cliente Demo",
+              "street": "Av. Providencia 1234",
+              "additionalInfo": "Depto 56",
+              "commune": "Providencia",
+              "region": "RM",
+              "phone": "+56911111111"
+            },
+            "lines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980
+              }
+            ],
+            "statusHistory": [
+              {
+                "status": "PENDING_PAYMENT",
+                "changedAt": "2026-11-12T15:30:00Z",
+                "note": null
+              },
+              {
+                "status": "PAID",
+                "changedAt": "2026-11-12T15:32:00Z",
+                "note": null
+              }
+            ],
+            "paymentAttempts": [
+              {
+                "result": "APPROVED",
+                "amount": 43960,
+                "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
+                "attemptedAt": "2026-11-12T15:32:00Z"
+              }
+            ]
+          }
+        },
+        "orden-pagada-tras-rechazo": {
+          "summary": "Orden pagada: un intento rechazado y otro aprobado",
+          "value": {
+            "id": "5eed0000-0008-4000-8000-000000001020",
+            "createdAt": "2026-11-11T18:49:01Z",
+            "status": "PAID",
+            "total": 21980,
+            "totalQuantity": 2,
+            "paymentDeadline": "2026-11-11T19:19:01Z",
+            "shippingAddress": {
+              "recipient": "Cliente Demo",
+              "street": "Av. Providencia 1234",
+              "additionalInfo": "Depto 56",
+              "commune": "Providencia",
+              "region": "Metropolitana",
+              "phone": "+56911111111"
+            },
+            "lines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000023",
+                "title": "Hunter x Hunter, Vol. 1",
+                "unitPrice": 10990,
+                "quantity": 2,
+                "subtotal": 21980
+              }
+            ],
+            "statusHistory": [
+              {
+                "status": "PENDING_PAYMENT",
+                "changedAt": "2026-11-11T18:49:01Z",
+                "note": null
+              },
+              {
+                "status": "PAID",
+                "changedAt": "2026-11-11T18:58:01Z",
+                "note": null
+              }
+            ],
+            "paymentAttempts": [
+              {
+                "result": "DECLINED",
+                "amount": 21980,
+                "gatewayReference": "sim_5eed0000-000b-4000-8000-000000000022",
+                "attemptedAt": "2026-11-11T18:52:01Z"
+              },
+              {
+                "result": "APPROVED",
+                "amount": 21980,
+                "gatewayReference": "sim_5eed0000-000b-4000-8000-000000000023",
+                "attemptedAt": "2026-11-11T18:57:01Z"
+              }
+            ]
+          }
+        },
+        "orden-cancelada-con-reembolso": {
+          "summary": "Orden cancelada por un administrador tras el pago, con reembolso",
+          "value": {
+            "id": "5eed0000-0008-4000-8000-000000001017",
+            "createdAt": "2026-10-28T17:53:01Z",
+            "status": "CANCELLED",
+            "cancellationReason": "ADMIN",
+            "total": 21980,
+            "totalQuantity": 2,
+            "paymentDeadline": "2026-10-28T18:23:01Z",
+            "shippingAddress": {
+              "recipient": "Cliente Demo",
+              "street": "Av. Providencia 1234",
+              "additionalInfo": "Depto 56",
+              "commune": "Providencia",
+              "region": "Metropolitana",
+              "phone": "+56911111111"
+            },
+            "lines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000015",
+                "title": "Frankenstein",
+                "unitPrice": 10990,
+                "quantity": 2,
+                "subtotal": 21980
+              }
+            ],
+            "statusHistory": [
+              {
+                "status": "PENDING_PAYMENT",
+                "changedAt": "2026-10-28T17:53:01Z",
+                "note": null
+              },
+              {
+                "status": "PAID",
+                "changedAt": "2026-10-28T17:58:01Z",
+                "note": null
+              },
+              {
+                "status": "CANCELLED",
+                "cancellationReason": "ADMIN",
+                "changedAt": "2026-10-29T17:53:01Z",
+                "note": "Producto dañado, se reembolsa el pedido"
+              }
+            ],
+            "paymentAttempts": [
+              {
+                "result": "APPROVED",
+                "amount": 21980,
+                "gatewayReference": "sim_5eed0000-000b-4000-8000-000000000019",
+                "attemptedAt": "2026-10-28T17:57:01Z"
+              }
+            ],
+            "refund": {
+              "amount": 21980,
+              "gatewayReference": "sim_refund_5eed0000-000c-4000-8000-000000000001",
+              "paymentGatewayReference": "sim_5eed0000-000b-4000-8000-000000000019",
+              "refundedAt": "2026-10-29T17:53:01Z"
+            }
+          }
+        }
+      },
+      "400": {
+        "identificador-mal-formado": {
+          "summary": "El identificador de la orden no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/orders/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "orderId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "orden-inexistente": {
+          "summary": "La orden no existe o es de otro cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-0000000000ff"
+          }
+        }
+      }
+    }
+  },
+  "placeOrder": {
+    "request": {
+      "checkout-lucia": {
+        "summary": "Crear la orden con el carrito de tres productos y la dirección predeterminada de la cuenta",
+        "value": {
+          "expectedTotal": 43960,
+          "shippingAddress": {
+            "recipient": "Cliente Demo",
+            "street": "Av. Providencia 1234",
+            "additionalInfo": "Depto 56",
+            "commune": "Providencia",
+            "region": "RM",
+            "phone": "+56911111111"
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "checkout-lucia": {
+          "summary": "Orden creada en PENDING_PAYMENT, con 30 minutos para pagarla",
+          "value": {
+            "id": "ea000000-0008-4000-8000-000000000001",
+            "createdAt": "2026-11-12T15:30:00Z",
+            "status": "PENDING_PAYMENT",
+            "total": 43960,
+            "totalQuantity": 4,
+            "paymentDeadline": "2026-11-12T16:00:00Z",
+            "shippingAddress": {
+              "recipient": "Cliente Demo",
+              "street": "Av. Providencia 1234",
+              "additionalInfo": "Depto 56",
+              "commune": "Providencia",
+              "region": "RM",
+              "phone": "+56911111111"
+            },
+            "lines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980
+              }
+            ],
+            "statusHistory": [
+              {
+                "status": "PENDING_PAYMENT",
+                "changedAt": "2026-11-12T15:30:00Z",
+                "note": null
+              }
+            ],
+            "paymentAttempts": []
+          }
+        }
+      },
+      "400": {
+        "direccion-incompleta": {
+          "summary": "El destinatario de la dirección de envío está en blanco",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/orders",
+            "errors": [
+              {
+                "field": "shippingAddress.recipient",
+                "message": "no debe estar vacío"
+              }
+            ]
+          }
+        }
+      },
+      "409": {
+        "carrito-vacio": {
+          "summary": "El carrito no tiene líneas",
+          "value": {
+            "type": "urn:mangateca:problem:cart-empty",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El carrito está vacío.",
+            "instance": "/api/v1/orders"
+          }
+        },
+        "carrito-no-comprable": {
+          "summary": "Hay productos sin stock suficiente o no publicados; `lines` los lista todos",
+          "value": {
+            "type": "urn:mangateca:problem:cart-not-purchasable",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El carrito tiene productos que no se pueden comprar.",
+            "instance": "/api/v1/orders",
+            "lines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000006",
+                "status": "INSUFFICIENT_STOCK"
+              }
+            ]
+          }
+        },
+        "total-cambiado": {
+          "summary": "El total vigente difiere de `expectedTotal`",
+          "value": {
+            "type": "urn:mangateca:problem:order-total-changed",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El total del carrito cambió.",
+            "instance": "/api/v1/orders"
+          }
+        }
+      }
+    }
+  },
+  "payOrder": {
+    "request": {
+      "pago-aprobado": {
+        "summary": "Pagar con un medio de pago aprobado",
+        "value": {
+          "paymentToken": "tok_demo_aprobado"
+        }
+      },
+      "pago-rechazado": {
+        "summary": "Pagar con `tok_declined`, que la pasarela rechaza siempre",
+        "value": {
+          "paymentToken": "tok_declined"
+        }
+      }
+    },
+    "parameters": {
+      "orderId": {
+        "pago-aprobado": {
+          "summary": "Orden creada con `placeOrder`",
+          "value": "ea000000-0008-4000-8000-000000000001"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "pago-aprobado": {
+          "summary": "Pago aprobado: la orden queda PAID",
+          "value": {
+            "id": "ea000000-0008-4000-8000-000000000001",
+            "createdAt": "2026-11-12T15:30:00Z",
+            "status": "PAID",
+            "total": 43960,
+            "totalQuantity": 4,
+            "paymentDeadline": "2026-11-12T16:00:00Z",
+            "shippingAddress": {
+              "recipient": "Cliente Demo",
+              "street": "Av. Providencia 1234",
+              "additionalInfo": "Depto 56",
+              "commune": "Providencia",
+              "region": "RM",
+              "phone": "+56911111111"
+            },
+            "lines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980
+              }
+            ],
+            "statusHistory": [
+              {
+                "status": "PENDING_PAYMENT",
+                "changedAt": "2026-11-12T15:30:00Z",
+                "note": null
+              },
+              {
+                "status": "PAID",
+                "changedAt": "2026-11-12T15:32:00Z",
+                "note": null
+              }
+            ],
+            "paymentAttempts": [
+              {
+                "result": "APPROVED",
+                "amount": 43960,
+                "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
+                "attemptedAt": "2026-11-12T15:32:00Z"
+              }
+            ]
+          }
+        }
+      },
+      "400": {
+        "token-vacio": {
+          "summary": "El token de pago está vacío",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments",
+            "errors": [
+              {
+                "field": "paymentToken",
+                "message": "no debe estar vacío"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "orden-inexistente": {
+          "summary": "La orden no existe o es de otro cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-0000000000ff/payments"
+          }
+        }
+      },
+      "409": {
+        "pago-rechazado": {
+          "summary": "La pasarela rechazó el pago; el intento queda registrado y la orden sigue PENDING_PAYMENT",
+          "value": {
+            "type": "urn:mangateca:problem:payment-declined",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El pago fue rechazado.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
+        },
+        "orden-no-pendiente": {
+          "summary": "La orden ya no está pendiente de pago (pagada, cancelada o vencida)",
+          "value": {
+            "type": "urn:mangateca:problem:order-status-conflict",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "La orden no admite esta operación en su estado actual.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
+        }
+      },
+      "503": {
+        "pasarela-no-disponible": {
+          "summary": "La pasarela de pago no responde; la orden sigue PENDING_PAYMENT",
+          "value": {
+            "type": "urn:mangateca:problem:payment-gateway-unavailable",
+            "title": "Service Unavailable",
+            "status": 503,
+            "detail": "La pasarela de pago no está disponible.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/payments"
+          }
+        }
+      }
+    }
+  },
+  "cancelMyOrder": {
+    "request": {
+      "cancelar-orden": {
+        "summary": "Cancelar la orden pendiente",
+        "value": {
+          "status": "CANCELLED"
+        }
+      }
+    },
+    "parameters": {
+      "orderId": {
+        "cancelar-orden": {
+          "summary": "Orden creada con `placeOrder` y aún sin pagar",
+          "value": "ea000000-0008-4000-8000-000000000001"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "cancelar-orden": {
+          "summary": "Orden cancelada por el cliente; el stock reservado vuelve",
+          "value": {
+            "id": "ea000000-0008-4000-8000-000000000001",
+            "createdAt": "2026-11-12T15:30:00Z",
+            "status": "CANCELLED",
+            "cancellationReason": "CUSTOMER",
+            "total": 43960,
+            "totalQuantity": 4,
+            "paymentDeadline": "2026-11-12T16:00:00Z",
+            "shippingAddress": {
+              "recipient": "Cliente Demo",
+              "street": "Av. Providencia 1234",
+              "additionalInfo": "Depto 56",
+              "commune": "Providencia",
+              "region": "RM",
+              "phone": "+56911111111"
+            },
+            "lines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000022",
+                "title": "Fullmetal Alchemist, Vol. 1",
+                "unitPrice": 11990,
+                "quantity": 2,
+                "subtotal": 23980
+              }
+            ],
+            "statusHistory": [
+              {
+                "status": "PENDING_PAYMENT",
+                "changedAt": "2026-11-12T15:30:00Z",
+                "note": null
+              },
+              {
+                "status": "CANCELLED",
+                "cancellationReason": "CUSTOMER",
+                "changedAt": "2026-11-12T15:33:00Z",
+                "note": null
+              }
+            ],
+            "paymentAttempts": []
+          }
+        }
+      },
+      "400": {
+        "estado-no-admitido": {
+          "summary": "El cliente solo puede pedir CANCELLED",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/status",
+            "errors": [
+              {
+                "field": "status",
+                "message": "el único estado admitido es CANCELLED"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "orden-inexistente": {
+          "summary": "La orden no existe o es de otro cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-0000000000ff/status"
+          }
+        }
+      },
+      "409": {
+        "orden-no-pendiente": {
+          "summary": "La orden ya está pagada, enviada, cancelada o vencida",
+          "value": {
+            "type": "urn:mangateca:problem:order-status-conflict",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "La orden no admite esta operación en su estado actual.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-000000000001/status"
+          }
+        }
+      }
+    }
+  }
+}

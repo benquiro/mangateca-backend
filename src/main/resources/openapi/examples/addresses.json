@@ -1,0 +1,438 @@
+{
+  "listMyAddresses": {
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (la numeración parte en 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "de-a-una-direccion": {
+          "summary": "Una dirección por página",
+          "value": 1
+        },
+        "de-a-dos-direcciones": {
+          "summary": "Dos direcciones por página",
+          "value": 2
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "listado-completo": {
+          "summary": "Libreta completa: la predeterminada primero y luego de la más reciente a la más antigua",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0007-4000-8000-000000000001",
+                "recipient": "Cliente Demo",
+                "phone": "+56911111111",
+                "street": "Av. Providencia 1234",
+                "complement": "Depto 56",
+                "commune": "Providencia",
+                "region": "RM",
+                "postalCode": "7500000",
+                "isDefault": true,
+                "createdAt": "2026-07-19T01:54:01Z",
+                "updatedAt": "2026-07-19T01:54:01Z"
+              },
+              {
+                "id": "5eed0000-0007-4000-8000-000000001001",
+                "recipient": "Cliente Demo",
+                "phone": "+56911111111",
+                "street": "Av. Irarrázaval 2100",
+                "complement": "Casa B",
+                "commune": "Ñuñoa",
+                "region": "RM",
+                "postalCode": "7750000",
+                "isDefault": false,
+                "createdAt": "2026-08-16T01:54:01Z",
+                "updatedAt": "2026-08-16T01:54:01Z"
+              },
+              {
+                "id": "5eed0000-0007-4000-8000-000000000002",
+                "recipient": "Cliente Demo",
+                "phone": "+56911111111",
+                "street": "Av. Apoquindo 4500",
+                "complement": null,
+                "commune": "Las Condes",
+                "region": "RM",
+                "postalCode": null,
+                "isDefault": false,
+                "createdAt": "2026-07-19T01:54:01Z",
+                "updatedAt": "2026-07-19T01:54:01Z"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 1
+            }
+          }
+        },
+        "de-a-una-direccion": {
+          "summary": "Primera página con una dirección por página (size=1)",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0007-4000-8000-000000000001",
+                "recipient": "Cliente Demo",
+                "phone": "+56911111111",
+                "street": "Av. Providencia 1234",
+                "complement": "Depto 56",
+                "commune": "Providencia",
+                "region": "RM",
+                "postalCode": "7500000",
+                "isDefault": true,
+                "createdAt": "2026-07-19T01:54:01Z",
+                "updatedAt": "2026-07-19T01:54:01Z"
+              }
+            ],
+            "page": {
+              "size": 1,
+              "number": 0,
+              "totalElements": 3,
+              "totalPages": 3
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-excesivo": {
+          "summary": "Tamaño de página mayor que el máximo de 100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/addresses",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser menor o igual que 100"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "createAddress": {
+    "request": {
+      "direccion-de-trabajo": {
+        "summary": "Agregar una dirección de trabajo (no predeterminada)",
+        "value": {
+          "recipient": "Cliente Demo",
+          "phone": "+56911111111",
+          "street": "Av. Vicuña Mackenna 1500",
+          "complement": "Oficina 302",
+          "commune": "Santiago",
+          "region": "RM",
+          "postalCode": "8320000",
+          "makeDefault": false
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "direccion-de-trabajo": {
+          "summary": "Dirección creada; como ya existen otras, no queda predeterminada",
+          "value": {
+            "id": "ea000000-0007-4000-8000-000000000001",
+            "recipient": "Cliente Demo",
+            "phone": "+56911111111",
+            "street": "Av. Vicuña Mackenna 1500",
+            "complement": "Oficina 302",
+            "commune": "Santiago",
+            "region": "RM",
+            "postalCode": "8320000",
+            "isDefault": false,
+            "createdAt": "2026-11-01T10:15:00Z",
+            "updatedAt": "2026-11-01T10:15:00Z"
+          }
+        }
+      },
+      "400": {
+        "datos-invalidos": {
+          "summary": "Teléfono sin formato internacional y destinatario vacío",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/addresses",
+            "errors": [
+              {
+                "field": "phone",
+                "message": "debe tener formato internacional: + seguido de 8 a 15 dígitos"
+              },
+              {
+                "field": "recipient",
+                "message": "no debe estar vacío"
+              }
+            ]
+          }
+        }
+      },
+      "409": {
+        "limite-alcanzado": {
+          "summary": "Ya tiene 10 direcciones",
+          "value": {
+            "type": "urn:mangateca:problem:address-limit-reached",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Se alcanzó el máximo de 10 direcciones.",
+            "instance": "/api/v1/users/me/addresses"
+          }
+        }
+      }
+    }
+  },
+  "getAddress": {
+    "parameters": {
+      "addressId": {
+        "direccion-principal": {
+          "summary": "Dirección predeterminada de la cuenta de la semilla",
+          "value": "5eed0000-0007-4000-8000-000000000001"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "direccion-principal": {
+          "summary": "Dirección predeterminada de cliente@mangateca.com",
+          "value": {
+            "id": "5eed0000-0007-4000-8000-000000000001",
+            "recipient": "Cliente Demo",
+            "phone": "+56911111111",
+            "street": "Av. Providencia 1234",
+            "complement": "Depto 56",
+            "commune": "Providencia",
+            "region": "RM",
+            "postalCode": "7500000",
+            "isDefault": true,
+            "createdAt": "2026-07-19T01:54:01Z",
+            "updatedAt": "2026-07-19T01:54:01Z"
+          }
+        }
+      },
+      "400": {
+        "id-mal-formado": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/addresses/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "addressId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/addresses/ea000000-0007-4000-8000-0000000000ff"
+          }
+        }
+      }
+    }
+  },
+  "updateAddress": {
+    "parameters": {
+      "addressId": {
+        "direccion-secundaria": {
+          "summary": "Dirección de Ñuñoa que se edita",
+          "value": "5eed0000-0007-4000-8000-000000001001"
+        }
+      }
+    },
+    "request": {
+      "cambiar-complemento": {
+        "summary": "Reemplazo completo: cambia el complemento a «Casa C»",
+        "value": {
+          "recipient": "Cliente Demo",
+          "phone": "+56911111111",
+          "street": "Av. Irarrázaval 2100",
+          "complement": "Casa C",
+          "commune": "Ñuñoa",
+          "region": "RM",
+          "postalCode": "7750000",
+          "makeDefault": false
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "cambiar-complemento": {
+          "summary": "Dirección con el complemento actualizado",
+          "value": {
+            "id": "5eed0000-0007-4000-8000-000000001001",
+            "recipient": "Cliente Demo",
+            "phone": "+56911111111",
+            "street": "Av. Irarrázaval 2100",
+            "complement": "Casa C",
+            "commune": "Ñuñoa",
+            "region": "RM",
+            "postalCode": "7750000",
+            "isDefault": false,
+            "createdAt": "2026-08-16T01:54:01Z",
+            "updatedAt": "2026-11-01T10:15:00Z"
+          }
+        }
+      },
+      "400": {
+        "datos-invalidos": {
+          "summary": "Teléfono sin formato internacional, destinatario y calle vacíos",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/addresses/ea000000-0007-4000-8000-0000000000ff",
+            "errors": [
+              {
+                "field": "phone",
+                "message": "debe tener formato internacional: + seguido de 8 a 15 dígitos"
+              },
+              {
+                "field": "recipient",
+                "message": "no debe estar vacío"
+              },
+              {
+                "field": "street",
+                "message": "no debe estar vacío"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/addresses/ea000000-0007-4000-8000-0000000000ff"
+          }
+        }
+      }
+    }
+  },
+  "deleteAddress": {
+    "parameters": {
+      "addressId": {
+        "direccion-secundaria": {
+          "summary": "Dirección de Ñuñoa que se elimina",
+          "value": "5eed0000-0007-4000-8000-000000001001"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "id-mal-formado": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/addresses/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "addressId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/addresses/ea000000-0007-4000-8000-0000000000ff"
+          }
+        }
+      }
+    }
+  },
+  "setDefaultAddress": {
+    "request": {
+      "marcar-apoquindo": {
+        "summary": "Marcar la dirección de Las Condes como predeterminada",
+        "value": {
+          "addressId": "5eed0000-0007-4000-8000-000000000002"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "marcar-apoquindo": {
+          "summary": "Dirección de Las Condes, ahora predeterminada",
+          "value": {
+            "id": "5eed0000-0007-4000-8000-000000000002",
+            "recipient": "Cliente Demo",
+            "phone": "+56911111111",
+            "street": "Av. Apoquindo 4500",
+            "complement": null,
+            "commune": "Las Condes",
+            "region": "RM",
+            "postalCode": null,
+            "isDefault": true,
+            "createdAt": "2026-07-19T01:54:01Z",
+            "updatedAt": "2026-11-01T10:15:00Z"
+          }
+        }
+      },
+      "400": {
+        "id-ausente": {
+          "summary": "Falta el identificador de la dirección",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/users/me/default-address",
+            "errors": [
+              {
+                "field": "addressId",
+                "message": "no debe ser nulo"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "direccion-inexistente": {
+          "summary": "Dirección inexistente o de otro usuario",
+          "value": {
+            "type": "urn:mangateca:problem:address-not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Dirección no encontrada.",
+            "instance": "/api/v1/users/me/default-address"
+          }
+        }
+      }
+    }
+  }
+}
