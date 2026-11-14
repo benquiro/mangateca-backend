@@ -38,6 +38,8 @@
                 "id": "5eed0000-0008-4000-8000-000000001020",
                 "createdAt": "2026-11-11T18:49:01Z",
                 "status": "PAID",
+                "productsSubtotal": 21980,
+                "shippingCost": 0,
                 "total": 21980,
                 "totalQuantity": 2
               },
@@ -45,6 +47,8 @@
                 "id": "5eed0000-0008-4000-8000-000000001019",
                 "createdAt": "2026-11-01T22:51:01Z",
                 "status": "SHIPPED",
+                "productsSubtotal": 10990,
+                "shippingCost": 0,
                 "total": 10990,
                 "totalQuantity": 1
               },
@@ -52,6 +56,8 @@
                 "id": "5eed0000-0008-4000-8000-000000001018",
                 "createdAt": "2026-10-30T17:12:01Z",
                 "status": "PAID",
+                "productsSubtotal": 28980,
+                "shippingCost": 0,
                 "total": 28980,
                 "totalQuantity": 2
               }
@@ -72,6 +78,8 @@
                 "id": "5eed0000-0008-4000-8000-000000001020",
                 "createdAt": "2026-11-11T18:49:01Z",
                 "status": "PAID",
+                "productsSubtotal": 21980,
+                "shippingCost": 0,
                 "total": 21980,
                 "totalQuantity": 2
               },
@@ -79,6 +87,8 @@
                 "id": "5eed0000-0008-4000-8000-000000001018",
                 "createdAt": "2026-10-30T17:12:01Z",
                 "status": "PAID",
+                "productsSubtotal": 28980,
+                "shippingCost": 0,
                 "total": 28980,
                 "totalQuantity": 2
               }
@@ -157,7 +167,9 @@
             "id": "ea000000-0008-4000-8000-000000000001",
             "createdAt": "2026-11-12T15:30:00Z",
             "status": "PENDING_PAYMENT",
-            "total": 43960,
+            "productsSubtotal": 43960,
+            "shippingCost": 3990,
+            "total": 47950,
             "totalQuantity": 4,
             "paymentDeadline": "2026-11-12T16:00:00Z",
             "shippingAddress": {
@@ -201,7 +213,7 @@
             "paymentAttempts": [
               {
                 "result": "PENDING",
-                "amount": 43960,
+                "amount": 47950,
                 "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
                 "attemptedAt": "2026-11-12T15:32:00Z"
               }
@@ -214,6 +226,8 @@
             "id": "5eed0000-0008-4000-8000-000000001020",
             "createdAt": "2026-11-11T18:49:01Z",
             "status": "PAID",
+            "productsSubtotal": 21980,
+            "shippingCost": 0,
             "total": 21980,
             "totalQuantity": 2,
             "paymentDeadline": "2026-11-11T19:19:01Z",
@@ -269,6 +283,8 @@
             "createdAt": "2026-10-28T17:53:01Z",
             "status": "CANCELLED",
             "cancellationReason": "ADMIN",
+            "productsSubtotal": 21980,
+            "shippingCost": 0,
             "total": 21980,
             "totalQuantity": 2,
             "paymentDeadline": "2026-10-28T18:23:01Z",
@@ -362,7 +378,7 @@
       "checkout-lucia": {
         "summary": "Crear la orden con el carrito de tres productos y la dirección predeterminada de la cuenta",
         "value": {
-          "expectedTotal": 43960,
+          "expectedTotal": 47950,
           "shippingAddress": {
             "recipient": "Cliente Demo",
             "street": "Av. Providencia 1234",
@@ -382,7 +398,9 @@
             "id": "ea000000-0008-4000-8000-000000000001",
             "createdAt": "2026-11-12T15:30:00Z",
             "status": "PENDING_PAYMENT",
-            "total": 43960,
+            "productsSubtotal": 43960,
+            "shippingCost": 3990,
+            "total": 47950,
             "totalQuantity": 4,
             "paymentDeadline": "2026-11-12T16:00:00Z",
             "shippingAddress": {
@@ -522,7 +540,9 @@
             "id": "ea000000-0008-4000-8000-000000000001",
             "createdAt": "2026-11-12T15:30:00Z",
             "status": "PENDING_PAYMENT",
-            "total": 43960,
+            "productsSubtotal": 43960,
+            "shippingCost": 3990,
+            "total": 47950,
             "totalQuantity": 4,
             "paymentDeadline": "2026-11-12T16:00:00Z",
             "shippingAddress": {
@@ -566,7 +586,7 @@
             "paymentAttempts": [
               {
                 "result": "PENDING",
-                "amount": 43960,
+                "amount": 47950,
                 "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
                 "attemptedAt": "2026-11-12T15:32:00Z"
               }
@@ -776,7 +796,9 @@
             "createdAt": "2026-11-12T15:30:00Z",
             "status": "CANCELLED",
             "cancellationReason": "CUSTOMER",
-            "total": 43960,
+            "productsSubtotal": 43960,
+            "shippingCost": 3990,
+            "total": 47950,
             "totalQuantity": 4,
             "paymentDeadline": "2026-11-12T16:00:00Z",
             "shippingAddress": {
