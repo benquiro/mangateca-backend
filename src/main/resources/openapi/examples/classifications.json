@@ -170,7 +170,7 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 40,
+              "totalElements": 41,
               "totalPages": 14
             }
           }
@@ -195,7 +195,7 @@
             "page": {
               "size": 3,
               "number": 1,
-              "totalElements": 40,
+              "totalElements": 41,
               "totalPages": 14
             }
           }

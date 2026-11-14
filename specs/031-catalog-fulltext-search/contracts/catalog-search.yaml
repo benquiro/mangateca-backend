@@ -1,0 +1,66 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API — catalog search changes (feature 031)
+  version: 1.1.0
+  description: >
+    Delta over the published 1.0.0 contract for `GET /api/v1/products` (operationId `listProducts`).
+    Only the `q` and `sort` parameters and the 400 message change; the response schema
+    (`PageResponse<ProductSummaryResponse>`) is unchanged and does not expose relevance.
+    `GET /api/v1/admin/products` keeps its parameters and default order; only its `q` matching rules
+    change (title, authors, series name and synopsis, as described below), without typo tolerance.
+paths:
+  /api/v1/products:
+    get:
+      operationId: listProducts
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          description: >
+            Free text, at most 100 characters; blank is ignored. Every word must appear, case- and
+            accent-insensitive, in at least one of: the title or the series name (partial match), an
+            author's name (partial match) or the synopsis (whole word only: `ana` does not match
+            «mañana»). Alternatively the whole text may be the product ISBN, with or without hyphens.
+            Special characters are always literal. If no product matches (with the other filters
+            applied), the response contains the published products whose title resembles the text,
+            tolerating one changed, added or missing letter in words of 4 or more letters; those
+            results also satisfy every filter. The response does not say which mode was used.
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^((title|price|publicationDate|createdAt)(,(asc|desc))?|relevance(,desc)?)$'
+          description: >
+            `relevance` (or `relevance,desc`), `title`, `price`, `publicationDate` or `createdAt`
+            (first publication date), the last four with optional `,asc` or `,desc` (ascending by
+            default). Default: `relevance` when `q` has text, `createdAt,desc` otherwise.
+            `relevance` without text behaves as `createdAt,desc`. Relevance order, best first:
+            exact ISBN; title equal to the text; title starting with the text; every word as a whole
+            word in the title; every word partially in the title; in the authors; in the series name;
+            in the synopsis. When words match in different fields, each word takes its best level and
+            the product takes the worst of them. Ties: first publication date descending, then id.
+            Typo-tolerant results (see `q`) default to most similar title first, with the same ties.
+          examples:
+            relevance:
+              value: relevance
+            price:
+              value: price,desc
+      responses:
+        '400':
+          description: Invalid parameter (unchanged `ProblemDetail` shape).
+          content:
+            application/problem+json:
+              examples:
+                invalidSort:
+                  summary: '`sort=relevance,asc` or an unknown key'
+                  value:
+                    type: about:blank
+                    title: Bad Request
+                    status: 400
+                    detail: >-
+                      sort debe ser relevance, title, price, publicationDate o createdAt,
+                      opcionalmente seguido de ,asc o ,desc (relevance solo admite ,desc)

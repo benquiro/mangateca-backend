@@ -79,11 +79,11 @@ class FlywayMigrationIT {
 	}
 
 	@Test
-	@DisplayName("FR-006 / R3: solo plpgsql y las extensiones de V3")
-	void shouldOnlyCreatePlpgsqlAndV3Extensions() {
+	@DisplayName("FR-006 / R3: solo plpgsql y las extensiones de V3 y V20")
+	void shouldOnlyCreateExpectedExtensions() {
 		List<String> extensions = jdbc.queryForList("SELECT extname FROM pg_extension", String.class);
 
-		assertThat(extensions).containsExactlyInAnyOrder("plpgsql", "unaccent", "pg_trgm");
+		assertThat(extensions).containsExactlyInAnyOrder("plpgsql", "unaccent", "pg_trgm", "fuzzystrmatch");
 	}
 
 	@Test

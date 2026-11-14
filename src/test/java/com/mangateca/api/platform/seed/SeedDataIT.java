@@ -87,6 +87,9 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '11' AND success = true"))
 			.as("versión semilla V11 (envío y seguimiento, feature 029)")
 			.isEqualTo(1);
+		assertThat(count("SELECT count(*) FROM flyway_seed_history WHERE version = '12' AND success = true"))
+			.as("versión semilla V12 (búsqueda de catálogo, feature 031)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -175,7 +178,17 @@ class SeedDataIT {
 		"Death Note, Vol. 2",
 		"Saga, Vol. 2",
 		"Harry Potter y la cámara secreta",
-		"El Señor de los Anillos: Las dos torres");
+		"El Señor de los Anillos: Las dos torres",
+		"Monster",
+		"Monster Hunter Stories",
+		"El pequeño Monster",
+		"Little Monsters",
+		"La casa del lago",
+		"Granja de leyendas",
+		"Noches de feria",
+		"Mar abierto",
+		"La saga de Freezer",
+		"Alba sobre la cordillera");
 
 	private static final String BERSERK_1 = "5eed0000-0005-4000-8000-000000000003";
 
@@ -241,11 +254,11 @@ class SeedDataIT {
 
 	@Test
 	@Order(10)
-	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 44 titulos activos del JSON")
+	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 54 titulos activos")
 	void shouldExposeEveryActiveTitle() {
 		JsonNode page = get("/api/v1/products?size=100", null);
 
-		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(44);
+		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(54);
 		List<String> titles = new ArrayList<>();
 		page.get("content").forEach(item -> titles.add(item.get("title").asString()));
 		assertThat(titles).containsExactlyInAnyOrderElementsOf(ACTIVE_TITLES);
@@ -281,17 +294,89 @@ class SeedDataIT {
 
 	@Test
 	@Order(13)
-	@DisplayName("FR-007 / FR-008: 47 productos (44 PUBLISHED, 1 UNPUBLISHED, 2 DRAFT; 17/16/14 por tipo; 26 con serie)")
+	@DisplayName("FR-007 / FR-008: 57 productos (54 PUBLISHED, 1 UNPUBLISHED, 2 DRAFT; 22/20/15 por tipo; 28 con serie)")
 	void shouldHaveTheCatalogCounts() {
-		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(47);
-		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(44);
+		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(57);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(54);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'UNPUBLISHED'")).isEqualTo(1);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(2);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(17);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(16);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(14);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(26);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(21);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(22);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(20);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(15);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(28);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(29);
+	}
+
+	@Test
+	@Order(16)
+	@DisplayName("031 FR-013 / SC-001: V12 demuestra niveles 2..8, ISBN 1, sinopsis, serie, palabra completa, tolerancia FR-009 y 23 consultas de referencia")
+	void shouldSupportCatalogSearchScenariosAndReferenceQueries() {
+		List<String> monsterTitles = new ArrayList<>();
+		searchCatalog("monster").get("content").forEach(item -> monsterTitles.add(item.get("title").asString()));
+		assertThat(monsterTitles).containsExactly("Monster", "Monster Hunter Stories", "El pequeño Monster",
+				"Little Monsters", "La casa del lago", "Granja de leyendas", "Noches de feria");
+
+		assertThat(topTitles("piratas")).contains("Mar abierto", "One Piece, Vol. 1");
+		assertThat(topTitles("dragon ball")).containsExactly("La saga de Freezer");
+
+		List<String> anaTitles = topTitles("ana");
+		assertThat(anaTitles).contains("El diario de Ana Frank").doesNotContain("Alba sobre la cordillera");
+
+		List<String> bersercTitles = topTitles("berserc");
+		assertThat(bersercTitles.subList(0, Math.min(3, bersercTitles.size()))).contains("Berserk, Vol. 1");
+
+		List<Map.Entry<String, String>> exactFirstQueries = List.of(
+				Map.entry("Monster", "Monster"),
+				Map.entry("1984", "1984"),
+				Map.entry("Watchmen", "Watchmen"),
+				Map.entry("Frankenstein", "Frankenstein"),
+				Map.entry("Drácula", "Drácula"),
+				Map.entry("Persépolis", "Persépolis"),
+				Map.entry("Cien años de soledad", "Cien años de soledad"),
+				Map.entry("Don Quijote de la Mancha", "Don Quijote de la Mancha"),
+				Map.entry("V de Vendetta", "V de Vendetta"),
+				Map.entry("El Principito", "El Principito"),
+				Map.entry("9781593070205", "Berserk, Vol. 1"),
+				Map.entry("978-1593070205", "Berserk, Vol. 1"),
+				Map.entry("9780060883287", "Cien años de soledad"),
+				Map.entry("9780451524935", "1984"));
+		for (var entry : exactFirstQueries) {
+			assertThat(topTitles(entry.getKey())).as("exact query: %s", entry.getKey())
+				.isNotEmpty()
+				.first()
+				.isEqualTo(entry.getValue());
+		}
+
+		List<Map.Entry<String, String>> topThreeQueries = List.of(
+				Map.entry("Berserk", "Berserk, Vol. 1"),
+				Map.entry("One Piece", "One Piece, Vol. 1"),
+				Map.entry("Tokyo Ghoul", "Tokyo Ghoul, Vol. 1"),
+				Map.entry("Harry Potter", "Harry Potter y la piedra filosofal"),
+				Map.entry("Monster Hunter", "Monster Hunter Stories"),
+				Map.entry("Gabriel García Márquez", "Cien años de soledad"),
+				Map.entry("George Orwell", "1984"),
+				Map.entry("Alan Moore", "Watchmen"),
+				Map.entry("Monsterini", "La casa del lago"));
+		for (var entry : topThreeQueries) {
+			List<String> titles = topTitles(entry.getKey());
+			assertThat(titles.subList(0, Math.min(3, titles.size()))).as("top-3 query: %s", entry.getKey())
+				.contains(entry.getValue());
+		}
+	}
+
+	private JsonNode searchCatalog(String query) {
+		EntityExchangeResult<String> result = this.client.get()
+			.uri(builder -> builder.path("/api/v1/products").queryParam("q", query).build())
+			.exchange()
+			.returnResult(String.class);
+		assertThat(result.getStatus().value()).as("GET /api/v1/products?q=" + query).isEqualTo(200);
+		return json(result);
+	}
+
+	private List<String> topTitles(String query) {
+		List<String> titles = new ArrayList<>();
+		searchCatalog(query).get("content").forEach(item -> titles.add(item.get("title").asString()));
+		return titles;
 	}
 
 	@Test

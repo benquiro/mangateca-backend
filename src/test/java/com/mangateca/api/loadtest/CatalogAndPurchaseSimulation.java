@@ -199,7 +199,7 @@ public final class CatalogAndPurchaseSimulation extends Simulation {
 			return new String[] { "filter", filter(random.nextInt(20), 0) };
 		}
 		if (roll < 50) {
-			return new String[] { "search", search(word(random.nextInt(10)), 0) };
+			return new String[] { "search", search(searchTerm(random, 10), 0) };
 		}
 		if (roll < 80) {
 			return new String[] { "detail", "/api/v1/products/" + product(1 + random.nextInt(POPULAR_PRODUCTS)) };
@@ -223,7 +223,7 @@ public final class CatalogAndPurchaseSimulation extends Simulation {
 			return new String[] { "filter", filter(random.nextInt(1_000), random.nextInt(5)) };
 		}
 		if (roll < 50) {
-			return new String[] { "search", search(word(random.nextInt(VOCABULARY)), random.nextInt(3)) };
+			return new String[] { "search", search(searchTerm(random, VOCABULARY), random.nextInt(3)) };
 		}
 		if (roll < 80) {
 			return new String[] { "detail", "/api/v1/products/" + product(1 + random.nextInt(PUBLISHED_PRODUCTS)) };
@@ -256,6 +256,18 @@ public final class CatalogAndPurchaseSimulation extends Simulation {
 
 	private static String search(String term, int page) {
 		return "/api/v1/products?page=" + page + "&size=20&q=" + term;
+	}
+
+	/** Mezcla terminos del vocabulario con una palabra comun ({@code de}) y un error de escritura ({@code berserc}). */
+	private static String searchTerm(Random random, int vocabularyPool) {
+		int pick = random.nextInt(12);
+		if (pick == 10) {
+			return "de";
+		}
+		if (pick == 11) {
+			return "berserc";
+		}
+		return word(random.nextInt(vocabularyPool));
 	}
 
 	/** Menus de filtros: generos, autores, editoriales y series. */
