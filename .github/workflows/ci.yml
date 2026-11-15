@@ -183,6 +183,11 @@ jobs:
         run: |
           set -euo pipefail
           cleanup() {
+            local exit_code=$?
+            if [ "$exit_code" -ne 0 ] && [ -f deploy/.env ]; then
+              docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke ps -a || true
+              docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke logs --no-color --tail=80 || true
+            fi
             docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke down -v >/dev/null 2>&1 || true
             rm -rf deploy/.env deploy/jwt-private.pem deploy/jwt-public.pem deploy/certs
           }
@@ -190,6 +195,8 @@ jobs:
 
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out deploy/jwt-private.pem
           openssl rsa -pubout -in deploy/jwt-private.pem -out deploy/jwt-public.pem
+          # OpenSSL 3 writes 0600 owned by runner UID 1001; container USER 10001 (mangateca) must read /run/secrets/jwt-private.pem
+          chmod 644 deploy/jwt-private.pem deploy/jwt-public.pem
           mkdir -p deploy/certs
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -subj "/CN=localhost" \

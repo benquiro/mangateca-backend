@@ -27,9 +27,12 @@ Todas las instancias de un mismo despliegue deben compartir el mismo par de clav
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
 openssl pkey -in jwt-private.pem -pubout -out jwt-public.pem
 chmod 600 jwt-private.pem
+chmod 644 jwt-public.pem
+# En hosts Linux, el contenedor corre con USER 10001 ('mangateca') y debe poder leer la clave privada (usar sudo si no es root):
+chown 10001:10001 jwt-private.pem
 ```
 
-No incluya ficheros `*.pem` en la imagen ni en el repositorio; móntelos como secreto/volumen y apunte las variables `MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION` y `MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION` a `file:/ruta/al/fichero.pem`.
+No incluya ficheros `*.pem` en la imagen ni en el repositorio; móntelos como secreto/volumen y apunte las variables `MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION` y `MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION` a `file:/ruta/al/fichero.pem`. En entornos Linux, mantenga el permiso `0600` en `jwt-private.pem` y asígnelo al propietario `10001` (`chown 10001:10001`, con `sudo` si ejecuta como usuario sin privilegios), ya que OpenSSL 3 genera la clave privada con permiso `0600` para el usuario creador, y mantenga `0644` en `jwt-public.pem` si el `umask` del host es restrictivo.
 
 ## Variables de entorno
 
