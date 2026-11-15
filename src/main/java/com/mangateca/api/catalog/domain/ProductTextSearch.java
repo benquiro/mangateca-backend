@@ -67,14 +67,14 @@ public final class ProductTextSearch {
 			List<Predicate> perWord = new ArrayList<>(search.words().size());
 			Expression<String> normalizedTitle = normalized(cb, root.get("title"));
 			for (String word : search.words()) {
-				Expression<String> pattern = normalized(cb, cb.literal("%" + escapeLike(word) + "%"));
+				Expression<String> pattern = normalized(cb, param(cb, "%" + escapeLike(word) + "%"));
 				Predicate fragment = cb.like(normalizedTitle, pattern, LIKE_ESCAPE);
 				if (word.length() < FUZZY_WORD_MIN_LENGTH) {
 					perWord.add(fragment);
 				}
 				else {
 					Predicate fuzzy = cb.isTrue(
-							cb.function("catalog_title_resembles", Boolean.class, root.get("title"), cb.literal(word)));
+							cb.function("catalog_title_resembles", Boolean.class, root.get("title"), param(cb, word)));
 					perWord.add(cb.or(fragment, fuzzy));
 				}
 			}
@@ -93,7 +93,7 @@ public final class ProductTextSearch {
 				return null;
 			}
 			Expression<Float> similarity = cb.function("similarity", Float.class, normalized(cb, root.get("title")),
-					normalized(cb, cb.literal(search.text())));
+					normalized(cb, param(cb, search.text())));
 			query.orderBy(cb.desc(similarity), cb.desc(root.get("firstPublishedAt")), cb.asc(root.get("id")));
 			return null;
 		};
@@ -102,12 +102,12 @@ public final class ProductTextSearch {
 	private static Expression<Integer> relevanceLevel(Root<Product> root, AbstractQuery<?> query, CriteriaBuilder cb,
 			SearchText search) {
 		Expression<String> normalizedTitle = normalized(cb, root.get("title"));
-		Expression<String> normalizedText = normalized(cb, cb.literal(search.text()));
-		Expression<String> prefixPattern = normalized(cb, cb.literal(escapeLike(search.text()) + "%"));
+		Expression<String> normalizedText = normalized(cb, param(cb, search.text()));
+		Expression<String> prefixPattern = normalized(cb, param(cb, escapeLike(search.text()) + "%"));
 
 		Predicate[] allTitleWords = search.words()
 			.stream()
-			.map(w -> cb.isTrue(cb.function("catalog_word_match", Boolean.class, root.get("title"), cb.literal(w))))
+			.map(w -> cb.isTrue(cb.function("catalog_word_match", Boolean.class, root.get("title"), param(cb, w))))
 			.toArray(Predicate[]::new);
 
 		CriteriaBuilder.Case<Integer> levelCase = cb.selectCase();
@@ -132,7 +132,7 @@ public final class ProductTextSearch {
 
 	private static Expression<Integer> wordLevel(Root<Product> root, AbstractQuery<?> query, CriteriaBuilder cb,
 			String word) {
-		Expression<String> pattern = normalized(cb, cb.literal("%" + escapeLike(word) + "%"));
+		Expression<String> pattern = normalized(cb, param(cb, "%" + escapeLike(word) + "%"));
 
 		Subquery<Integer> authorMatch = query.subquery(Integer.class);
 		Root<Product> authored = authorMatch.correlate(root);
@@ -158,7 +158,7 @@ public final class ProductTextSearch {
 	 * con {@code EXISTS} correlacionado obligaría a recorrer toda la tabla.
 	 */
 	private static Predicate wordMatches(Root<Product> root, AbstractQuery<?> query, CriteriaBuilder cb, String word) {
-		Expression<String> pattern = normalized(cb, cb.literal("%" + escapeLike(word) + "%"));
+		Expression<String> pattern = normalized(cb, param(cb, "%" + escapeLike(word) + "%"));
 
 		Subquery<UUID> byTitle = query.subquery(UUID.class);
 		Root<Product> titled = byTitle.from(Product.class);
@@ -181,10 +181,14 @@ public final class ProductTextSearch {
 		Root<Product> synRoot = bySynopsis.from(Product.class);
 		bySynopsis.select(synRoot.<UUID>get("id"))
 			.where(cb.isTrue(
-					cb.function("catalog_word_match", Boolean.class, synRoot.<String>get("synopsis"), cb.literal(word))));
+					cb.function("catalog_word_match", Boolean.class, synRoot.<String>get("synopsis"), param(cb, word))));
 
 		return root.<UUID>get("id")
 			.in(((HibernateCriteriaBuilder) cb).union(byTitle, byAuthor, bySeries, bySynopsis));
+	}
+
+	private static Expression<String> param(CriteriaBuilder cb, String value) {
+		return ((HibernateCriteriaBuilder) cb).value(value);
 	}
 
 	static Expression<String> normalized(CriteriaBuilder cb, Expression<String> argument) {

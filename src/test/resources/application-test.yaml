@@ -52,3 +52,8 @@ springdoc:
 
 server:
   shutdown: immediate
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0

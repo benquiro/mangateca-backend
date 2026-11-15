@@ -6,6 +6,8 @@ import com.mangateca.api.order.application.GatewayPayment;
 import com.mangateca.api.order.application.GatewayPaymentStatus;
 import com.mangateca.api.order.application.PaymentGateway;
 import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.Optional;
@@ -33,11 +35,15 @@ public class SimulatedPaymentGateway implements PaymentGateway {
 
 	private static final String REFERENCE_PREFIX = "sim_";
 
+	private static final String OBSERVATION_NAME = "mangateca.payment.gateway";
+
 	private final SimulatedNotificationQueue queue;
 
 	private final WebhookSigner signer;
 
 	private final Clock clock;
+
+	private final ObservationRegistry observations;
 
 	private final ConcurrentHashMap<String, ChargeAccepted> acceptedByKey = new ConcurrentHashMap<>();
 
@@ -45,30 +51,45 @@ public class SimulatedPaymentGateway implements PaymentGateway {
 
 	private final ConcurrentHashMap<String, AtomicInteger> chargeCounts = new ConcurrentHashMap<>();
 
-	@Autowired
 	public SimulatedPaymentGateway(SimulatedNotificationQueue queue, WebhookSigner signer, Clock clock) {
+		this(queue, signer, clock, ObservationRegistry.NOOP);
+	}
+
+	@Autowired
+	public SimulatedPaymentGateway(SimulatedNotificationQueue queue, WebhookSigner signer, Clock clock,
+			ObservationRegistry observations) {
 		this.queue = queue;
 		this.signer = signer;
 		this.clock = clock;
+		this.observations = observations;
 	}
 
 	@Override
 	public ChargeAccepted charge(ChargeRequest request) {
-		ChargeAccepted existing = this.acceptedByKey.get(request.idempotencyKey());
-		if (existing != null) {
-			return existing;
-		}
-		return this.acceptedByKey.computeIfAbsent(request.idempotencyKey(), key -> createCharge(key, request.paymentToken()));
+		return Observation.createNotStarted(OBSERVATION_NAME, this.observations)
+			.lowCardinalityKeyValue("operation", "charge")
+			.observe(() -> {
+				ChargeAccepted existing = this.acceptedByKey.get(request.idempotencyKey());
+				if (existing != null) {
+					return existing;
+				}
+				return this.acceptedByKey.computeIfAbsent(request.idempotencyKey(),
+						key -> createCharge(key, request.paymentToken()));
+			});
 	}
 
 	@Override
 	public Optional<GatewayPayment> findPayment(String paymentId) {
-		return Optional.ofNullable(this.paymentsById.get(paymentId));
+		return Observation.createNotStarted(OBSERVATION_NAME, this.observations)
+			.lowCardinalityKeyValue("operation", "find")
+			.observe(() -> Optional.ofNullable(this.paymentsById.get(paymentId)));
 	}
 
 	@Override
 	public String refund(UUID orderId, String paymentReference, BigDecimal amount) {
-		return REFERENCE_PREFIX + UUID.randomUUID();
+		return Observation.createNotStarted(OBSERVATION_NAME, this.observations)
+			.lowCardinalityKeyValue("operation", "refund")
+			.observe(() -> REFERENCE_PREFIX + UUID.randomUUID());
 	}
 
 	public int chargeCount(String idempotencyKey) {

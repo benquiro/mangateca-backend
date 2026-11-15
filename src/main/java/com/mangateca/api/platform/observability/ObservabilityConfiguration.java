@@ -9,10 +9,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.task.TaskDecorator;
+import org.springframework.core.task.support.CompositeTaskDecorator;
+import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.util.EnumSet;
+import java.util.List;
 
 /**
  * Registro de los beans de observabilidad: correlacion de peticiones, metricas y eventos.
@@ -22,13 +25,15 @@ import java.util.EnumSet;
 public class ObservabilityConfiguration {
 
 	/**
-	 * Corre antes que la cadena de seguridad: 401 y 403 de CORS tambien llevan el identificador.
+	 * Corre despues de {@code ServerHttpObservationFilter} ({@code HIGHEST_PRECEDENCE + 1}) para que la linea
+	 * de acceso conserve {@code traceId}/{@code spanId}, y antes que la cadena de seguridad ({@code -100}) para que
+	 * los 401 y 403 tambien lleven {@code X-Request-Id}.
 	 */
 	@Bean
 	FilterRegistrationBean<CorrelationIdFilter> correlationIdFilterRegistration() {
 		FilterRegistrationBean<CorrelationIdFilter> registration = new FilterRegistrationBean<>(
 				new CorrelationIdFilter());
-		registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
 		registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC,
 				DispatcherType.ERROR));
 		return registration;
@@ -44,10 +49,11 @@ public class ObservabilityConfiguration {
 		};
 	}
 
-	/** Unico {@link TaskDecorator}: Boot lo aplica al executor que usa el {@code @EnableAsync} de Modulith. */
+	/** Compone correlacion MDC y propagacion de trazas OTel en los hilos asincronos. */
 	@Bean
 	TaskDecorator correlationTaskDecorator() {
-		return new CorrelationTaskDecorator();
+		return new CompositeTaskDecorator(
+				List.of(new ContextPropagatingTaskDecorator(), new CorrelationTaskDecorator()));
 	}
 
 	@Bean
