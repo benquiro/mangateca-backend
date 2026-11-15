@@ -148,6 +148,8 @@ class RefreshTokenCleanupIT {
         int deleted = this.cleanupService.purgeExpired();
         assertThat(deleted).isZero();
 
+        this.mutableClock.set(this.mutableClock.instant().plusSeconds(16));
+
         EntityExchangeResult<String> replay =
                 this.restClient
                         .post()
