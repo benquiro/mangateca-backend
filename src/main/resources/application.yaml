@@ -26,6 +26,13 @@ spring:
       include-stacktrace: never
       include-message: never
       include-binding-errors: never
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   flyway:
     validate-on-migrate: true
     clean-disabled: true
@@ -142,7 +149,8 @@ management:
   endpoint:
     health:
       show-details: never
-      show-components: always
+      show-components: when-authorized
+      roles: ADMIN
       probes:
         enabled: true
       group:

@@ -13,7 +13,7 @@ docker build \
   -t mangateca-api:0.1.0 .
 ```
 
-La compilación activa el perfil Maven `-Pcontainer-image`, que excluye `db/seed/**` del artefacto final (`application.jar`). La etapa de ejecución parte de `eclipse-temurin:25-jre`, instala la aplicación en `/opt/mangateca` con el usuario de sistema `mangateca` (**UID `10001`**, no superusuario) y expone:
+La compilación activa el perfil Maven `-Pcontainer-image`, que excluye `db/seed/**`, `**/application-dev.*` y `**/*.pem` del artefacto final (`application.jar`). La etapa de ejecución parte de `eclipse-temurin:25-jre` fijada por digest `@sha256:...`, instala la aplicación en `/opt/mangateca` con el usuario de sistema `mangateca` (**UID `10001`**, no superusuario) y expone:
 
 - Etiquetas OCI: `org.opencontainers.image.version` y `org.opencontainers.image.revision`.
 - `GET /actuator/info`: devuelve únicamente metadatos de compilación y Git (`build.*` y `git.*`: versión, nombre, `git.commit.id`, `git.branch`, `git.commit.time`, sin `env`, `os`, `java` ni `process`).
@@ -105,30 +105,32 @@ Al recibir `SIGTERM`:
 
 Configure el plazo de gracia del orquestador (`terminationGracePeriodSeconds` en Kubernetes o `stop_grace_period` en Compose) por encima de `MANGATECA_SHUTDOWN_TIMEOUT`: **45 s** con el valor por defecto de `30s`.
 
-## Varias instancias
+## Varias instancias y despliegue en producción
 
-La pila [`deploy/compose.production.yaml`](../deploy/compose.production.yaml) levanta PostgreSQL 18, Redis 8, dos réplicas de la API (`app-1`, `app-2`), Nginx en `:8080`, Mailpit, Tempo (`:3200` / OTLP `:4318`) y Prometheus (`:9090`); Grafana se levanta aparte con el perfil `observability` de `compose.yaml`.
+La pila [`deploy/compose.multi-instance.yaml`](../deploy/compose.multi-instance.yaml) (véase [`specs/033-production-deploy/spec.md`](../specs/033-production-deploy/spec.md)) levanta PostgreSQL 18, Redis 8, dos réplicas de la API (`app-1`, `app-2`), Nginx TLS (`:80` → `301 https` y `:443 ssl`), Tempo (`:3200` / OTLP `:4318`) y Prometheus (`:9090`); todas las imágenes llevan digest `@sha256:` fijado y límites explícitos de CPU/memoria. `mailpit` queda apartado al perfil `local-smoke` para pruebas sin servidor SMTP externo, y Grafana se levanta aparte con el perfil `observability` de `compose.yaml`.
 
 ### Requisitos compartidos y seguridad
 
 - **Claves JWT compartidas**: ambas réplicas montan exactamente las mismas claves `jwt-private.pem` y `jwt-public.pem` (`/run/secrets/`) para emitir y validar tokens sin afinidad de sesión.
-- **Almacén compartido (Redis)**: coordina las generaciones de caché (`CATALOG`, `RATINGS`) y las cuotas deslizantes de tasa (`AUTH`, `GENERAL`, `PASSWORD_RECOVERY`).
+- **Almacén compartido (Redis) y PostgreSQL por secretos**: las contraseñas llegan vía `/run/secrets/` (`POSTGRES_PASSWORD_FILE` y configuración temporal `0600` + `REDISCLI_AUTH` en Redis) para no exponer credenciales en argumentos de proceso. Redis coordina las generaciones de caché (`CATALOG`, `RATINGS`) y las cuotas deslizantes de tasa (`AUTH`, `GENERAL`, `PASSWORD_RECOVERY`).
 - **Bloqueos ShedLock en PostgreSQL**: aseguran que cada tarea programada (`order-expiration`, limpiezas y reenvío de eventos fallidos) se ejecute una sola vez por disparo; las ejecuciones omitidas se reflejan en `mangateca.scheduler.skipped{task=...}`.
-- **Cabeceras reenviadas detrás de proxy**: mantenga `MANGATECA_FORWARD_HEADERS_STRATEGY=none` si la API recibe tráfico directo de clientes. Active `native` **únicamente** detrás de un balanceador de confianza junto con `MANGATECA_TRUSTED_PROXIES` restringido a la subred o IP del proxy; de lo contrario un cliente podría falsificar `X-Forwarded-For` para eludir la cuota por IP o manipular `X-Forwarded-Proto`.
-- **Pasarela simulada de pagos**: el adaptador simulado conserva estado local únicamente cuando no hay un proveedor externo HTTP; en pruebas locales multi-instancia los reintentos deben dirigirse contra un proveedor externo real o ejecutarse con la pasarela compartida configurada.
+- **TLS y cabeceras reenviadas detrás de proxy**: `nginx` termina TLS en `:443 ssl` con certificado en `deploy/certs/` (`fullchain.pem`, `privkey.pem`), bloquea `/actuator/` con `404` hacia el exterior, sobrescribe `X-Forwarded-For` con `$remote_addr` y fija `X-Forwarded-Proto https`. En la API, mantenga `MANGATECA_FORWARD_HEADERS_STRATEGY=none` si recibe tráfico directo y active `native` únicamente junto a `MANGATECA_TRUSTED_PROXIES` acotado a la subred de `nginx` (`172\.30\.0\.\d+`). Además, `management.endpoint.health.show-components: when-authorized` (`ADMIN`) evita divulgar componentes a clientes anónimos.
+- **Pasarela simulada de pagos**: el adaptador simulado conserva estado local y exige `MANGATECA_PAYMENTS_GATEWAY=simulated` explícito; en entornos productivos configure el adaptador real.
 
-### Arranque y comprobación manual
+### Arranque y despliegue rodado
 
 ```bash
 cp deploy/production.env.example deploy/.env
-# Editar secretos en deploy/.env y generar deploy/jwt-private.pem + deploy/jwt-public.pem
+# Editar secretos en deploy/.env, generar deploy/jwt-{private,public}.pem y certificados en deploy/certs/{fullchain,privkey}.pem
 docker build -t mangateca-api:local .
-docker compose --env-file deploy/.env -f deploy/compose.production.yaml up -d
-docker compose --env-file deploy/.env -f deploy/compose.production.yaml ps
+./scripts/rolling-deploy.sh local
 
-curl -s localhost:8080/actuator/health/readiness   # -> {"status":"UP"}
-curl -s localhost:8080/actuator/info               # -> build.version y git.commit.id
+# Smoke test local con Mailpit en perfil local-smoke (sustituir SPRING_MAIL_* por mailpit:1025 en deploy/.env):
+# docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke up -d
+
+curl -s http://127.0.0.1:8081/actuator/health/readiness   # -> {"status":"UP"} (por puerto interno/loopback)
+curl -sk https://127.0.0.1:8443/v3/api-docs -o /dev/null -w "%{http_code}\n"
 
 # Al finalizar:
-docker compose --env-file deploy/.env -f deploy/compose.production.yaml down -v
+docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml down -v
 ```
