@@ -40,7 +40,9 @@ las capacidades nativas.
 
 ## Consecuencias
 
-- Sin servicios nuevos que operar; la caché vive y muere con la instancia.
-- **Límite conocido**: con varias instancias, cada una tendría su caché y su generación; un cambio en
-  una no invalidaría las otras. Desplegar más de una instancia exige revisar esta decisión.
+- Las entradas siguen en la memoria Caffeine de cada instancia para lecturas rápidas; en feature 032
+  ([ADR-016](ADR-016-multi-instance-coordination.md)), `CatalogCache` y `RatingCache` leen la generación
+  compartida desde Redis mediante `SharedGenerations` (`mangateca:cache:generation:catalog` y
+  `mangateca:cache:generation:ratings`), de modo que cualquier escritura invalida de inmediato la vista de
+  todas las instancias. Si Redis cae, cada instancia degrada leyendo desde la base de datos.
 - El escaneo de dependencias (ADR-008) incluye Caffeine.

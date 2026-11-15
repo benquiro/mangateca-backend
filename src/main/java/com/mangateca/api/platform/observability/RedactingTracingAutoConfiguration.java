@@ -26,14 +26,14 @@ public class RedactingTracingAutoConfiguration {
 	@Bean
 	@ConditionalOnBean(Tracer.class)
 	@Order(MicrometerTracingAutoConfiguration.DEFAULT_TRACING_OBSERVATION_HANDLER_ORDER)
-	RedactingTracingObservationHandler redactingTracingObservationHandler(Tracer tracer) {
+	static RedactingTracingObservationHandler redactingTracingObservationHandler(Tracer tracer) {
 		return new RedactingTracingObservationHandler(tracer);
 	}
 
 	@Bean
 	@ConditionalOnBean({ Tracer.class, Propagator.class })
 	@Order(MicrometerTracingAutoConfiguration.RECEIVER_TRACING_OBSERVATION_HANDLER_ORDER)
-	PropagatingReceiverTracingObservationHandler<ReceiverContext<Object>> redactingReceiverTracingObservationHandler(
+	static PropagatingReceiverTracingObservationHandler<ReceiverContext<Object>> redactingReceiverTracingObservationHandler(
 			Tracer tracer, Propagator propagator) {
 		return new PropagatingReceiverTracingObservationHandler<>(tracer, propagator) {
 			@Override
@@ -57,7 +57,7 @@ public class RedactingTracingAutoConfiguration {
 	@Bean
 	@ConditionalOnBean({ Tracer.class, Propagator.class })
 	@Order(MicrometerTracingAutoConfiguration.SENDER_TRACING_OBSERVATION_HANDLER_ORDER)
-	PropagatingSenderTracingObservationHandler<SenderContext<Object>> redactingSenderTracingObservationHandler(
+	static PropagatingSenderTracingObservationHandler<SenderContext<Object>> redactingSenderTracingObservationHandler(
 			Tracer tracer, Propagator propagator) {
 		return new PropagatingSenderTracingObservationHandler<>(tracer, propagator) {
 			@Override

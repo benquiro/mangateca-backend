@@ -73,3 +73,16 @@ pruebas local: captura todo el correo saliente y nunca lo reenvía a un destinat
 imagen de desarrollo, no una dependencia del artefacto. Spring Boot 4.1 no trae conexión de servicio para
 servidores SMTP, así que los puertos son fijos y solo en loopback: `127.0.0.1:1025` (SMTP) y
 `127.0.0.1:8025` (interfaz web), y `application-dev.yaml` apunta `spring.mail` a `localhost:1025`.
+
+## Ampliación (feature 032): almacén compartido (`redis`) y stack local de trazas (`tempo`)
+
+- **`redis` (`redis:8`)**: servicio activo por defecto en desarrollo (sin contraseña solo en `dev`, FR-012b),
+  necesario para coordinar la generación de caché y el límite de peticiones compartidos
+  ([ADR-016](ADR-016-multi-instance-coordination.md)). Spring Boot Docker Compose crea su
+  `ServiceConnection` automáticamente. En entornos no `dev`, Redis exige contraseña obligatoria
+  (`MANGATECA_REDIS_PASSWORD`) y admite TLS (`MANGATECA_REDIS_SSL_ENABLED`).
+- **`tempo` (`grafana/tempo:2.7.2`) en el perfil `observability`**: receptor OTLP/HTTP (`4318`) y API de
+  consulta (`3200`) para trazas distribuidas ([ADR-017](ADR-017-distributed-tracing.md)), junto a Prometheus
+  con `--enable-feature=exemplar-storage` y Grafana con la fuente de datos Tempo enlazada desde exemplars.
+  Spring Boot no arranca este perfil automáticamente; se levanta con
+  `docker compose --profile observability up -d`.

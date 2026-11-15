@@ -397,31 +397,31 @@ traza).
 
 ## Phase 6: Polish & Cross-Cutting (documentación, semilla, rendimiento, validación)
 
-- [ ] T056 [P] [DOC] ADR-009: retirar «Límite conocido» de una sola instancia, describir generación compartida +
+- [X] T056 [P] [DOC] ADR-009: retirar «Límite conocido» de una sola instancia, describir generación compartida +
   entradas locales y apuntar a ADR-016; ADR-004: Redis en `compose.yaml` y Tempo en el perfil `observability` —
   **Modifica** `docs/adr/ADR-009-catalog-cache.md`, `docs/adr/ADR-004-docker-compose-dev.md` — FR-033
-- [ ] T057 [P] [DOC] `docs/security.md`: cuota conjunta en Redis con claves hasheadas, degradación por instancia
+- [X] T057 [P] [DOC] `docs/security.md`: cuota conjunta en Redis con claves hasheadas, degradación por instancia
   (también `AUTH`, nunca `503`), cabeceras de proxy de confianza, contraseña de Redis y cifrado activable; ya no
   describe el conteo por instancia como límite — **Modifica** `docs/security.md` — FR-012b, FR-013, FR-033
-- [ ] T058 [P] [DOC] `docs/observability.md`: trazas (pasos, atributos prohibidos, muestreo, exclusiones y pérdida
+- [X] T058 [P] [DOC] `docs/observability.md`: trazas (pasos, atributos prohibidos, muestreo, exclusiones y pérdida
   de `http.server.requests` en `/actuator/**`), campos de log nuevos, métricas nuevas, `max()` y no `sum()` para
   `mangateca.events.pending*`, reenvío periódico con tope de intentos (antes: en cada reinicio), cómo ir de una línea
   de log o de un pico de métrica a la traza; retirar la republicación al arrancar como límite de una instancia —
   **Modifica** `docs/observability.md` — FR-032, FR-033, SC-009
-- [ ] T059 [P] [DOC] Nota en el catálogo de semilla: la semilla no viaja en la imagen (perfil `container-image`); sin
+- [X] T059 [P] [DOC] Nota en el catálogo de semilla: la semilla no viaja en la imagen (perfil `container-image`); sin
   escenarios nuevos (la feature no añade entidades, estados ni motivos) — **Modifica** `docs/seed-data.md` —
   CLAUDE.md (datos semilla), FR-001
-- [ ] T060 [TEST] Verificación completa antes del commit: `./mvnw -B verify` en verde, incluidos `SeedDataIT` (carga
+- [X] T060 [TEST] Verificación completa antes del commit: `./mvnw -B verify` en verde, incluidos `SeedDataIT` (carga
   la semilla completa con Redis y ShedLock en el contexto), `ModularityTests` (`ApplicationModules.verify()` sin
   excepciones nuevas) y `SchemaDriftIT` con V21. Comparar el tiempo total de la suite con el de `main` (trazas al
   100 % y spans JDBC en el perfil `test`); si empeora más de un 10 %, bajar el muestreo del perfil `test` y activarlo
   solo en las ITs de trazas — sin archivos — CLAUDE.md, Constitución VI
-- [ ] T061 [DOC] Rendimiento con la prueba de referencia de 025 (`load-test/run.sh`): (1) una instancia desde la
+- [X] T061 [DOC] Rendimiento con la prueba de referencia de 025 (`load-test/run.sh`): (1) una instancia desde la
   imagen con muestreo `0.1` → p95 de lecturas del catálogo ≤ referencia × 1,10; (2) misma carga total por el
   balanceador con dos instancias → p95 ≤ resultado de (1) × 1,10; (3) como (1) pero con
   `OTEL_EXPORTER_OTLP_ENDPOINT` apuntando a un recolector detenido → p95 ≤ resultado de (1) × 1,10 y 0 errores;
   anotar resultados — **Modifica** `docs/performance.md` — SC-008, SC-008a, FR-031, US3-6
-- [ ] T062 [DOC] Ejecutar quickstart §2–§4 completo (incl. apagado bajo carga, `kill` de una instancia y
+- [X] T062 [DOC] Ejecutar quickstart §2–§4 completo (incl. apagado bajo carga, `kill` de una instancia y
   `pause`/`unpause` de Redis) y anotar el resultado de cada fila en el registro de verificación de la feature —
   `specs/032-production-scaling-tracing/quickstart.md` — SC-001, SC-002, SC-005, SC-006, SC-007, SC-009
 
