@@ -3,6 +3,7 @@ package com.mangateca.api.catalog.web;
 import com.mangateca.api.catalog.application.admin.ProductAdmin;
 import com.mangateca.api.catalog.application.admin.ProductAdminService;
 import com.mangateca.api.catalog.domain.PublicationStatus;
+import com.mangateca.api.identity.AccountEmails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -42,9 +43,12 @@ public class AdminProductController {
 
 	private final CatalogMapper mapper;
 
-	public AdminProductController(ProductAdminService service, CatalogMapper mapper) {
+	private final AccountEmails accountEmails;
+
+	public AdminProductController(ProductAdminService service, CatalogMapper mapper, AccountEmails accountEmails) {
 		this.service = service;
 		this.mapper = mapper;
+		this.accountEmails = accountEmails;
 	}
 
 	@GetMapping
@@ -120,19 +124,21 @@ public class AdminProductController {
 		this.service.delete(id, Objects.requireNonNull(params.version()));
 	}
 
-	/** Identidad del administrador desde el token: {@code sub} UUID y claim {@code email}. */
-	private static ProductAdmin adminFrom(Jwt jwt) {
-		String email = jwt.getClaimAsString("email");
+	/** Identidad del administrador: {@code sub} UUID y correo resuelto desde {@link AccountEmails} (H29). */
+	private ProductAdmin adminFrom(Jwt jwt) {
 		String subject = jwt.getSubject();
-		if (email == null || email.isBlank() || subject == null) {
+		if (subject == null) {
 			throw new CatalogAdminTokenException();
 		}
+		UUID adminId;
 		try {
-			return new ProductAdmin(UUID.fromString(subject), email);
+			adminId = UUID.fromString(subject);
 		}
 		catch (IllegalArgumentException ex) {
 			throw new CatalogAdminTokenException();
 		}
+		String email = this.accountEmails.findEnabledEmailById(adminId).orElseThrow(CatalogAdminTokenException::new);
+		return new ProductAdmin(adminId, email);
 	}
 
 }

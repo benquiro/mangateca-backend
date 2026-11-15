@@ -96,10 +96,12 @@ public class AuthenticationService {
       }
       throw new InvalidCredentialsException();
     }
+    if (passwordEncoder.upgradeEncoding(user.getPasswordHash())) {
+      user.upgradePasswordHash(Objects.requireNonNull(passwordEncoder.encode(password)), now);
+    }
     user.registerSuccessfulLogin(now);
     AccessTokenIssuer.IssuedAccessToken access =
-        accessTokenIssuer.issue(
-            user.getId(), user.getRole(), user.getEmail(), user.getTokenVersion());
+        accessTokenIssuer.issue(user.getId(), user.getRole(), user.getTokenVersion());
     String refresh = refreshTokenService.issue(user.getId(), now);
     return new IssuedTokens(access.value(), access.expiresIn(), refresh);
   }

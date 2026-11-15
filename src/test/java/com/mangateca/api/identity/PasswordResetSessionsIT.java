@@ -115,7 +115,8 @@ class PasswordResetSessionsIT {
             .exchange()
             .returnResult(String.class);
 
-    assertThat(change.getStatus().value()).isEqualTo(204);
+    assertThat(change.getStatus().value()).isEqualTo(200);
+    assertThat(change.getResponseBody()).contains("access_token");
     EntityExchangeResult<String> reset = reset(token);
     assertThat(reset.getStatus().value()).isEqualTo(400);
     assertThat(reset.getResponseBody()).contains("urn:mangateca:problem:invalid-recovery-token");

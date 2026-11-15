@@ -19434,7 +19434,7 @@
         "properties" : {
           "access_token" : {
             "type" : "string",
-            "description" : "JWT RS256 con claims `sub`, `roles`, `email`, `iss`, `iat`, `exp`."
+            "description" : "JWT RS256 con claims `sub`, `roles`, `aud`, `iss`, `iat`, `exp` y `token_version`."
           },
           "expires_in" : {
             "type" : "integer",

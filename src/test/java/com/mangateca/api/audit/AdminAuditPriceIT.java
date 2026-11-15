@@ -189,11 +189,11 @@ class AdminAuditPriceIT {
 	}
 
 	@Test
-	@DisplayName("Sin claim email en el token, reemplazar un producto responde 401 y no deja entrada ni cambia el precio")
+	@DisplayName("Sin cuenta habilitada en AccountEmails, reemplazar un producto responde 401 y no deja entrada ni cambia el precio")
 	void replaceWithoutEmailClaimIsRejected() {
 		JsonNode product = createProduct("Producto sin correo PUT", 9990);
 		UUID id = UUID.fromString(product.path("id").asString());
-		String tokenWithoutEmail = this.tokens.token(this.adminA.toString(), List.of("ADMIN"));
+		String tokenWithoutEmail = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"));
 
 		EntityExchangeResult<String> replaced = replace(id, product.path("version").asLong(),
 				"Producto sin correo PUT", 19990, tokenWithoutEmail);

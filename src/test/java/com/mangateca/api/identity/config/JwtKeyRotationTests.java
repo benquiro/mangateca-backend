@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,9 +27,13 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.JwtException;
 
 /** H13: rotacion de claves JWT sin corte mediante kid (thumbprint JWK) y clave publica previa. */
@@ -93,6 +98,49 @@ class JwtKeyRotationTests {
         .withMessageContaining("MANGATECA_IDENTITY_JWT_PREVIOUS_PUBLIC_KEY_LOCATION");
   }
 
+  @Test
+  @DisplayName("H29: rechaza tokens sin claim aud o con aud distinto de mangateca-api")
+  void rejectsTokensWithMissingOrWrongAudience() throws Exception {
+    KeyFiles current = writeKeyPair("aud");
+    JwtKeyConfiguration config = config(current.privatePem(), current.publicPem(), null);
+    JwtEncoder encoder = config.jwtEncoder();
+    JwtDecoder decoder = config.jwtDecoder(emptyProvider());
+
+    Instant issuedAt = CLOCK.instant();
+    Instant expiresAt = issuedAt.plusSeconds(300);
+    JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
+
+    String missingAud =
+        encoder
+            .encode(
+                JwtEncoderParameters.from(
+                    header,
+                    JwtClaimsSet.builder()
+                        .issuer(ISSUER)
+                        .subject(UUID.randomUUID().toString())
+                        .issuedAt(issuedAt)
+                        .expiresAt(expiresAt)
+                        .build()))
+            .getTokenValue();
+
+    String wrongAud =
+        encoder
+            .encode(
+                JwtEncoderParameters.from(
+                    header,
+                    JwtClaimsSet.builder()
+                        .issuer(ISSUER)
+                        .audience(List.of("other-service"))
+                        .subject(UUID.randomUUID().toString())
+                        .issuedAt(issuedAt)
+                        .expiresAt(expiresAt)
+                        .build()))
+            .getTokenValue();
+
+    assertThatThrownBy(() -> decoder.decode(missingAud)).isInstanceOf(JwtException.class);
+    assertThatThrownBy(() -> decoder.decode(wrongAud)).isInstanceOf(JwtException.class);
+  }
+
   private JwtKeyConfiguration config(Resource priv, Resource pub, Resource prevPub) {
     IdentityProperties props =
         new IdentityProperties(
@@ -113,8 +161,21 @@ class JwtKeyRotationTests {
             new IdentityProperties.RefreshCookie("Strict"),
             new IdentityProperties.BootstrapAdmin(null, null));
     return new AccessTokenIssuer(encoder, props, CLOCK)
-        .issue(UUID.randomUUID(), Role.CUSTOMER, "reader@mangateca.example", 0)
+        .issue(UUID.randomUUID(), Role.CUSTOMER, 0)
         .value();
+  }
+
+  @Test
+  @DisplayName("H29: PasswordEncoder por defecto usa BCrypt coste 12 y detecta hashes antiguos para rehash")
+  void defaultPasswordEncoderUsesBcryptCost12() {
+    var encoder = new IdentitySecurityConfiguration().passwordEncoder();
+    String encoded = encoder.encode("SecretPass123!");
+    assertThat(encoded).startsWith("{bcrypt}$2a$12$");
+    assertThat(encoder.upgradeEncoding(encoded)).isFalse();
+    String legacy =
+        "{bcrypt}" + new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(10).encode("SecretPass123!");
+    assertThat(encoder.matches("SecretPass123!", legacy)).isTrue();
+    assertThat(encoder.upgradeEncoding(legacy)).isTrue();
   }
 
   private static ObjectProvider<com.mangateca.api.identity.application.auth.AccessTokenStateValidator>

@@ -11,10 +11,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,6 +35,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.inventory.application.StockAdjustmentResult;
@@ -75,6 +78,15 @@ class AdminStockControllerTests {
 
 	@MockitoBean
 	private StockAdjustmentService adjustmentService;
+
+	@MockitoBean
+	private AccountEmails accountEmails;
+
+	@BeforeEach
+	void setUpAdminEmail() {
+		Mockito.lenient().when(this.accountEmails.findEnabledEmailById(ADMIN_ID))
+			.thenReturn(Optional.of("admin@example.com"));
+	}
 
 	static Stream<Arguments> invalidBodies() {
 		return Stream.of(
@@ -137,8 +149,10 @@ class AdminStockControllerTests {
 	}
 
 	@Test
-	@DisplayName("R10: un token de administrador sin claim email responde 401 sin invocar el servicio")
+	@DisplayName("H29 / R10: un administrador inexistente o deshabilitado en AccountEmails responde 401 sin invocar el servicio")
 	void shouldReturn401WhenEmailClaimIsMissing() {
+		given(this.accountEmails.findEnabledEmailById(ADMIN_ID)).willReturn(Optional.empty());
+
 		MvcTestResult result = post(validBody(), jwt().jwt(j -> j.subject(ADMIN_ID.toString()))
 			.authorities(new SimpleGrantedAuthority("ROLE_ADMIN")));
 
@@ -149,7 +163,7 @@ class AdminStockControllerTests {
 	@DisplayName("R10: un token de administrador con sub que no es UUID responde 401 sin invocar el servicio")
 	void shouldReturn401WhenSubjectIsNotUuid() {
 		MvcTestResult result = post(validBody(),
-				jwt().jwt(j -> j.subject("not-a-uuid").claim("email", "admin@example.com"))
+				jwt().jwt(j -> j.subject("not-a-uuid"))
 					.authorities(new SimpleGrantedAuthority("ROLE_ADMIN")));
 
 		assertUnauthorized(result);
@@ -201,7 +215,7 @@ class AdminStockControllerTests {
 	}
 
 	private static JwtRequestPostProcessor admin() {
-		return jwt().jwt(j -> j.subject(ADMIN_ID.toString()).claim("email", "admin@example.com"))
+		return jwt().jwt(j -> j.subject(ADMIN_ID.toString()))
 			.authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 	}
 

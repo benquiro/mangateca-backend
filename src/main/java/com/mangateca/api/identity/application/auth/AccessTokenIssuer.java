@@ -13,9 +13,12 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Component;
 
-/** Emite tokens de acceso JWT firmados con RS256 (T038). */
+/** Emite tokens de acceso JWT firmados con RS256 sin PII en claims y con audiencia fija (T038, H29). */
 @Component
 public class AccessTokenIssuer {
+
+  /** Audiencia esperada en todos los tokens de acceso emitidos por la API (H29). */
+  public static final String AUDIENCE = "mangateca-api";
 
   /** Token de acceso firmado y su vigencia en segundos. */
   public record IssuedAccessToken(String value, long expiresIn) {}
@@ -30,13 +33,13 @@ public class AccessTokenIssuer {
     this.clock = clock;
   }
 
-  public IssuedAccessToken issue(UUID userId, Role role, String email, int tokenVersion) {
+  public IssuedAccessToken issue(UUID userId, Role role, int tokenVersion) {
     Instant issuedAt = clock.instant();
     JwtClaimsSet.Builder claims =
         JwtClaimsSet.builder()
             .subject(userId.toString())
+            .audience(List.of(AUDIENCE))
             .claim("roles", List.of(role.name()))
-            .claim("email", email)
             .claim("token_version", tokenVersion)
             .issuedAt(issuedAt)
             .expiresAt(issuedAt.plus(properties.accessTokenTtl()));

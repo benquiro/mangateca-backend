@@ -12,9 +12,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +38,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.order.application.OrderDetail;
@@ -88,6 +91,15 @@ class AdminOrderControllerTests {
 
 	@MockitoBean
 	private AdminOrderService adminOrderService;
+
+	@MockitoBean
+	private AccountEmails accountEmails;
+
+	@BeforeEach
+	void setUpAdminEmail() {
+		Mockito.lenient().when(this.accountEmails.findEnabledEmailById(ADMIN_ID))
+			.thenReturn(Optional.of(ADMIN_EMAIL));
+	}
 
 	// --- US6 «Estado destino no permitido» (008: CANCELLED pasa a ser un destino admitido, excepción de SC-006) ---
 
@@ -446,7 +458,7 @@ class AdminOrderControllerTests {
 	}
 
 	private static JwtRequestPostProcessor admin() {
-		return jwt().jwt(j -> j.subject(ADMIN_ID.toString()).claim("email", ADMIN_EMAIL))
+		return jwt().jwt(j -> j.subject(ADMIN_ID.toString()))
 			.authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 	}
 

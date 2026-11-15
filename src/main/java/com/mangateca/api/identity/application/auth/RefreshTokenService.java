@@ -102,8 +102,7 @@ public class RefreshTokenService {
     refreshTokenRepository.save(next);
     current.rotate(next.getId(), now);
     AccessTokenIssuer.IssuedAccessToken access =
-        accessTokenIssuer.issue(
-            user.getId(), user.getRole(), user.getEmail(), user.getTokenVersion());
+        accessTokenIssuer.issue(user.getId(), user.getRole(), user.getTokenVersion());
     return new IssuedTokens(access.value(), access.expiresIn(), plain);
   }
 

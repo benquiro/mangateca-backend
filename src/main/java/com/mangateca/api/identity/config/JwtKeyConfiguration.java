@@ -1,5 +1,6 @@
 package com.mangateca.api.identity.config;
 
+import com.mangateca.api.identity.application.auth.AccessTokenIssuer;
 import com.mangateca.api.identity.application.auth.AccessTokenStateValidator;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.JWK;
@@ -29,7 +30,9 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import org.springframework.security.converter.RsaKeyConverters;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -91,6 +94,17 @@ public class JwtKeyConfiguration {
                         .build();
         List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
         validators.add(JwtValidators.createDefaultWithIssuer(issuer));
+        validators.add(
+                token -> {
+                    List<String> audience = token.getAudience();
+                    return audience != null && audience.contains(AccessTokenIssuer.AUDIENCE)
+                            ? OAuth2TokenValidatorResult.success()
+                            : OAuth2TokenValidatorResult.failure(
+                                    new OAuth2Error(
+                                            "invalid_token",
+                                            "The access token audience is invalid",
+                                            null));
+                });
         AccessTokenStateValidator state = stateValidator.getIfAvailable();
         if (state != null) {
             validators.add(state);

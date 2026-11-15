@@ -1,5 +1,6 @@
 package com.mangateca.api.identity.web;
 
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.application.admin.UserAdministrationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -27,10 +28,13 @@ public class AdminUserController {
 
   private final UserAdministrationService service;
   private final AdminUserMapper mapper;
+  private final AccountEmails accountEmails;
 
-  public AdminUserController(UserAdministrationService service, AdminUserMapper mapper) {
+  public AdminUserController(
+      UserAdministrationService service, AdminUserMapper mapper, AccountEmails accountEmails) {
     this.service = service;
     this.mapper = mapper;
+    this.accountEmails = accountEmails;
   }
 
   @GetMapping
@@ -158,9 +162,9 @@ public class AdminUserController {
       @AuthenticationPrincipal Jwt jwt,
       @PathVariable UUID userId,
       @Valid @RequestBody AdminUserStatusRequest request) {
+    UUID actorId = CurrentUser.id(jwt);
     return mapper.toDetailResponse(
-        service.changeStatus(
-            CurrentUser.id(jwt), CurrentUser.email(jwt), userId, request.target()));
+        service.changeStatus(actorId, actorEmail(actorId), userId, request.target()));
   }
 
   @PutMapping("/{userId}/role")
@@ -212,8 +216,12 @@ public class AdminUserController {
       @AuthenticationPrincipal Jwt jwt,
       @PathVariable UUID userId,
       @Valid @RequestBody AdminUserRoleRequest request) {
+    UUID actorId = CurrentUser.id(jwt);
     return mapper.toDetailResponse(
-        service.changeRole(
-            CurrentUser.id(jwt), CurrentUser.email(jwt), userId, request.target()));
+        service.changeRole(actorId, actorEmail(actorId), userId, request.target()));
+  }
+
+  private String actorEmail(UUID actorId) {
+    return accountEmails.findEnabledEmailById(actorId).orElseThrow(IdentityAdminTokenException::new);
   }
 }

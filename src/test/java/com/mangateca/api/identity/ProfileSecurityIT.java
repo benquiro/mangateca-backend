@@ -139,7 +139,7 @@ class ProfileSecurityIT {
         identity.session(registered.userId(), registered.email(), registered.password());
 
     UUID addressId = createAddress(admin.accessToken());
-    passwordChange(admin.accessToken(), IdentityTestClient.PASSWORD, "Admin-clave-456", 204);
+    passwordChange(admin.accessToken(), IdentityTestClient.PASSWORD, "Admin-clave-456", 200);
 
     assertThat(addressRows(admin.userId()))
         .singleElement()
@@ -165,7 +165,7 @@ class ProfileSecurityIT {
     assertThat(created.getStatus().value()).isEqualTo(201);
     bodies.add(passwordChange(token, "Incorrecta-000", next, 400));
     bodies.add(passwordChange(token, current, current, 400));
-    bodies.add(passwordChange(token, current, next, 204));
+    bodies.add(passwordChange(token, current, next, 200));
 
     String logs = output.getAll();
     for (String secret : List.of(current, next, "Incorrecta-000", "{bcrypt}", "$2a$", "$2b$", "$2y$")) {

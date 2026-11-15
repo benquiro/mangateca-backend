@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.mangateca.api.catalog.application.admin.ProductAdminService;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.platform.security.ProblemDetailsAccessDeniedHandler;
@@ -51,6 +52,9 @@ class AdminProductControllerTests {
 
 	@MockitoBean
 	private ProductAdminService service;
+
+	@MockitoBean
+	private AccountEmails accountEmails;
 
 	static Stream<Arguments> invalidBodies() {
 		return Stream.of(

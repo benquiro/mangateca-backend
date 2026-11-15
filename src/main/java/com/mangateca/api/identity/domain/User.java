@@ -128,6 +128,18 @@ public class User {
   }
 
   /**
+   * Actualiza de forma transparente el hash almacenado tras un inicio de sesion exitoso cuando el
+   * factor de trabajo configurado aumenta (H29); no incrementa {@code tokenVersion}.
+   */
+  public void upgradePasswordHash(String newHash, Instant now) {
+    if (newHash == null || newHash.isBlank()) {
+      throw new IllegalArgumentException("Password hash must not be blank");
+    }
+    this.passwordHash = newHash;
+    this.updatedAt = now;
+  }
+
+  /**
    * Restablece la contrasena por recuperacion de cuenta (feature 012): delega en
    * {@link #changePassword}, dejando hash nuevo, sin bloqueo e incrementando {@code tokenVersion}
    * para rechazar tokens previos de inmediato (FR-016).

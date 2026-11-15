@@ -1,5 +1,6 @@
 package com.mangateca.api.order.web;
 
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.order.application.admin.AdminOrderService;
 import com.mangateca.api.order.application.admin.AdminStatusChangeCommand;
 import com.mangateca.api.order.application.admin.CorrectShipmentCommand;
@@ -39,9 +40,12 @@ public class AdminOrderController {
 
 	private final OrderMapper mapper;
 
-	public AdminOrderController(AdminOrderService adminOrderService, OrderMapper mapper) {
+	private final AccountEmails accountEmails;
+
+	public AdminOrderController(AdminOrderService adminOrderService, OrderMapper mapper, AccountEmails accountEmails) {
 		this.adminOrderService = adminOrderService;
 		this.mapper = mapper;
+		this.accountEmails = accountEmails;
 	}
 
 	@GetMapping
@@ -100,7 +104,8 @@ public class AdminOrderController {
 											value = "{\"status\":\"SHIPPED\",\"carrier\":\"CHILEXPRESS\",\"trackingNumber\":\"99123456789\",\"note\":\"Caja 2 de 2\"}"),
 									@ExampleObject(name = "shipWithoutTracking", summary = "400 en trackingNumber",
 											value = "{\"status\":\"SHIPPED\",\"carrier\":\"STARKEN\"}") })) @Valid @RequestBody AdminOrderStatusRequest request) {
-		AdminActor by = new AdminActor(TokenClaims.subject(jwt), TokenClaims.email(jwt));
+		UUID adminId = TokenClaims.subject(jwt);
+		AdminActor by = new AdminActor(adminId, TokenClaims.resolveEmail(adminId, accountEmails));
 		OrderStatus target = OrderStatus.valueOf(Objects.requireNonNull(request.status()));
 		AdminStatusChangeCommand command;
 		if (target == OrderStatus.CANCELLED) {
@@ -135,7 +140,8 @@ public class AdminOrderController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminOrderDetailResponse correctShipment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId,
 			@Valid @RequestBody ShipmentCorrectionRequest request) {
-		AdminActor by = new AdminActor(TokenClaims.subject(jwt), TokenClaims.email(jwt));
+		UUID adminId = TokenClaims.subject(jwt);
+		AdminActor by = new AdminActor(adminId, TokenClaims.resolveEmail(adminId, accountEmails));
 		CorrectShipmentCommand command = new CorrectShipmentCommand(orderId,
 				Carrier.valueOf(Objects.requireNonNull(request.carrier())),
 				new TrackingNumber(Objects.requireNonNull(request.trackingNumber())), by);

@@ -89,7 +89,6 @@ public class PasswordChangeService {
     // FR-017 (feature 012): un enlace de recuperacion emitido antes del cambio deja de servir; sin aviso por correo.
     recoveryTokenRepository.invalidateLiveByUser(userId, now);
     events.publishEvent(new PasswordChanged(userId, now));
-    return accessTokenIssuer.issue(
-        user.getId(), user.getRole(), user.getEmail(), user.getTokenVersion());
+    return accessTokenIssuer.issue(user.getId(), user.getRole(), user.getTokenVersion());
   }
 }

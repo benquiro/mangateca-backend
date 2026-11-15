@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -38,6 +39,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.ErrorResponseException;
 
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.order.application.OrderDetail;
@@ -115,10 +117,14 @@ class OrderControllerTests {
 	@MockitoBean
 	private PaymentIdempotency idempotency;
 
+	@MockitoBean
+	private AccountEmails accountEmails;
+
 	@BeforeEach
 	void setUpIdempotency() {
 		given(this.fingerprints.fingerprint(any(), any())).willReturn(new byte[32]);
 		given(this.idempotency.begin(any(), any(), any())).willReturn(new IdempotencyStart.Proceed());
+		Mockito.lenient().when(this.accountEmails.findEnabledEmailById(CUSTOMER_ID)).thenReturn(Optional.of(EMAIL));
 	}
 
 	// --- US1 «Datos de la orden inválidos» ---
@@ -198,13 +204,10 @@ class OrderControllerTests {
 	static Stream<Arguments> invalidTokens() {
 		return Stream.of(
 				Arguments.of("sub no UUID",
-						jwt().jwt(j -> j.subject("no-es-uuid").claim("email", EMAIL))
+						jwt().jwt(j -> j.subject("no-es-uuid"))
 							.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))),
-				Arguments.of("sin email",
-						jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()))
-							.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))),
-				Arguments.of("email en blanco",
-						jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()).claim("email", "  "))
+				Arguments.of("cuenta inexistente en AccountEmails",
+						jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))
 							.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
 	}
 
@@ -594,7 +597,7 @@ class OrderControllerTests {
 	}
 
 	private static JwtRequestPostProcessor customer() {
-		return jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()).claim("email", EMAIL))
+		return jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()))
 			.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
 	}
 

@@ -41,6 +41,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -59,7 +60,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.web.ErrorResponseException;
@@ -259,6 +262,39 @@ class AuthenticationServiceTests {
 
       assertThat(tokens).isNotNull();
       assertThat(user.getFailedLoginAttempts()).isZero();
+    }
+
+    @Test
+    @DisplayName("H29: el login exitoso actualiza transparentemente hashes bcrypt coste < 12 sin incrementar tokenVersion")
+    void shouldRehashLegacyBcryptOnLoginWithoutIncrementingTokenVersion() {
+      String legacyHash = "{bcrypt}" + new BCryptPasswordEncoder(10).encode(PASSWORD);
+      User legacyUser = User.register(new Email(EMAIL), "Ana", legacyHash, Role.CUSTOMER, clock);
+      when(userRepository.findByEmailForUpdate(EMAIL)).thenReturn(Optional.of(legacyUser));
+
+      PasswordEncoder upgradedEncoder =
+          new DelegatingPasswordEncoder("bcrypt", Map.of("bcrypt", new BCryptPasswordEncoder(12)));
+      IdentityProperties properties = identityProperties();
+      AuthenticationService upgradingLoginService =
+          new AuthenticationService(
+              userRepository,
+              upgradedEncoder,
+              publishedEvents::add,
+              clock,
+              new AccessTokenIssuer(jwtEncoder(), properties, clock),
+              new RefreshTokenService(
+                  refreshTokenRepository,
+                  userRepository,
+                  new AccessTokenIssuer(jwtEncoder(), properties, clock),
+                  properties,
+                  clock),
+              meterRegistry);
+
+      IssuedTokens tokens = upgradingLoginService.login(EMAIL, PASSWORD);
+
+      assertThat(tokens.accessToken()).isNotBlank();
+      assertThat(legacyUser.getPasswordHash()).startsWith("{bcrypt}$2a$12$");
+      assertThat(upgradedEncoder.matches(PASSWORD, legacyUser.getPasswordHash())).isTrue();
+      assertThat(legacyUser.getTokenVersion()).isZero();
     }
 
     @Test

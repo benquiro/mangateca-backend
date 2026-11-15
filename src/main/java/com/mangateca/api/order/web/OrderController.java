@@ -1,5 +1,6 @@
 package com.mangateca.api.order.web;
 
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderStatusConflictException;
@@ -81,9 +82,12 @@ public class OrderController {
 
 	private final JsonMapper jsonMapper;
 
+	private final AccountEmails accountEmails;
+
 	public OrderController(OrderCheckoutService checkoutService, OrderPaymentService paymentService,
 			OrderQueryService queryService, OrderCancellationService cancellationService, OrderMapper mapper,
-			PaymentFingerprints fingerprints, PaymentIdempotency idempotency, JsonMapper jsonMapper) {
+			PaymentFingerprints fingerprints, PaymentIdempotency idempotency, JsonMapper jsonMapper,
+			AccountEmails accountEmails) {
 		this.checkoutService = checkoutService;
 		this.paymentService = paymentService;
 		this.queryService = queryService;
@@ -92,6 +96,7 @@ public class OrderController {
 		this.fingerprints = fingerprints;
 		this.idempotency = idempotency;
 		this.jsonMapper = jsonMapper;
+		this.accountEmails = accountEmails;
 	}
 
 	@GetMapping
@@ -252,7 +257,9 @@ public class OrderController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public ResponseEntity<OrderDetailResponse> place(@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody PlaceOrderRequest request) {
-		PlaceOrderCommand command = new PlaceOrderCommand(TokenClaims.subject(jwt), TokenClaims.email(jwt),
+		UUID customerId = TokenClaims.subject(jwt);
+		PlaceOrderCommand command = new PlaceOrderCommand(customerId,
+				TokenClaims.resolveEmail(customerId, accountEmails),
 				BigDecimal.valueOf(Objects.requireNonNull(request.expectedTotal())),
 				Objects.requireNonNull(request.shippingAddress()).toAddress());
 		OrderDetail order = checkoutService.place(command);
