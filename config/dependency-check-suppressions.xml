@@ -25,4 +25,12 @@
     <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
     <vulnerabilityName>CVE-2022-31691</vulnerabilityName>
   </suppress>
+  <suppress until="2027-02-10Z">
+    <notes><![CDATA[
+    Aceptado: 2026-11-15
+    Justificación: falso positivo por CPE. CVE-2026-53914 afecta a la deserialización de caché de compilación en kotlin-gradle-plugin y KAPT (apt-cache.bin / java-cache.bin), no a la biblioteca estándar de ejecución kotlin-stdlib; OWASP Dependency-Check la asocia por el CPE genérico jetbrains:kotlin (< 2.4.20). Además, este proyecto usa Java con Maven (sin Gradle ni KAPT) y kotlin-stdlib llega solo transitivamente vía okhttp-jvm en opentelemetry-exporter-sender-okhttp.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib@.*$</packageUrl>
+    <vulnerabilityName>CVE-2026-53914</vulnerabilityName>
+  </suppress>
 </suppressions>
