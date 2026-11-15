@@ -8,6 +8,13 @@ services:
     ports:
       - '127.0.0.1::5432'
 
+  # Almacen compartido en desarrollo (feature 032, ADR-016): sin contrasena en dev (FR-012b);
+  # Spring Boot Docker Compose crea la ServiceConnection de Redis automaticamente.
+  redis:
+    image: redis:8
+    ports:
+      - '127.0.0.1::6379'
+
   # Buzon de pruebas local (feature 012, ADR-004): captura el correo saliente y nunca lo reenvia.
   # Spring Boot 4.1 no trae conexion de servicio para SMTP, de ahi los puertos fijos en loopback.
   mailpit:
