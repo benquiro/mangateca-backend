@@ -6,13 +6,17 @@ import com.mangateca.api.ApiApplication;
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.TestcontainersConfiguration.DatabaseCoordinates;
 import com.mangateca.api.TestcontainersConfiguration.RedisCoordinates;
+import com.mangateca.api.cart.config.ShippingProperties;
 import com.mangateca.api.identity.config.IdentityProperties;
 import com.mangateca.api.mail.config.MailProperties;
 import com.mangateca.api.order.config.PaymentProperties;
+import com.mangateca.api.platform.cache.CacheProperties;
 import com.mangateca.api.platform.observability.ObservabilityProperties;
 import com.mangateca.api.platform.security.CorsProperties;
 import com.mangateca.api.platform.security.MetricsCollectorProperties;
+import com.mangateca.api.platform.security.RateLimitProperties;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,6 +27,7 @@ import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -94,6 +99,13 @@ class ImageConfigurationContractIT {
 		env.put("MANGATECA_TRACING_SAMPLING_PROBABILITY", "0.25");
 		env.put("MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS", "7");
 		env.put("HOSTNAME", "contract-node-1");
+		env.put("SPRING_MAIL_PORT", "2525");
+		env.put("MANGATECA_SHIPPING_FLAT_RATE", "4500");
+		env.put("MANGATECA_SHIPPING_FREE_THRESHOLD", "60000");
+		env.put("MANGATECA_CACHE_TIME_TO_LIVE", "15m");
+		env.put("MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE", "20");
+		env.put("MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE", "240");
+		env.put("MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR", "15");
 
 		try (ConfigurableApplicationContext context = new SpringApplicationBuilder(ApiApplication.class)
 			.web(WebApplicationType.SERVLET)
@@ -139,6 +151,18 @@ class ImageConfigurationContractIT {
 				.isEqualTo(7);
 			assertThat(environment.getProperty("management.opentelemetry.resource-attributes.service.instance.id"))
 				.isEqualTo("contract-node-1");
+			assertThat(environment.getProperty("spring.mail.port")).isEqualTo("2525");
+
+			ShippingProperties shippingProperties = context.getBean(ShippingProperties.class);
+			assertThat(shippingProperties.flatRate()).isEqualByComparingTo(new BigDecimal("4500"));
+			assertThat(shippingProperties.freeThreshold()).isEqualByComparingTo(new BigDecimal("60000"));
+
+			assertThat(context.getBean(CacheProperties.class).timeToLive()).isEqualTo(Duration.ofMinutes(15));
+
+			RateLimitProperties rateLimitProperties = context.getBean(RateLimitProperties.class);
+			assertThat(rateLimitProperties.authRequestsPerMinute()).isEqualTo(20);
+			assertThat(rateLimitProperties.generalRequestsPerMinute()).isEqualTo(240);
+			assertThat(rateLimitProperties.passwordRecoveryRequestsPerHour()).isEqualTo(15);
 
 			String port = environment.getProperty("local.server.port");
 			HttpResponse<String> response = HttpClient.newHttpClient()

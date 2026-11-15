@@ -45,6 +45,13 @@ checks that each documented variable binds by starting the context with only tho
 |---|---|---|
 | `MANGATECA_REDIS_PORT` | `6379` | New |
 | `MANGATECA_REDIS_SSL_ENABLED` | `false` | New. Encrypts the Redis connection (FR-012b) |
+| `SPRING_MAIL_PORT` | `25` | Existing. Outbound SMTP port (`1025` with Mailpit in Compose) |
+| `MANGATECA_SHIPPING_FLAT_RATE` | `3990` | Existing. Flat shipping rate in CLP |
+| `MANGATECA_SHIPPING_FREE_THRESHOLD` | `50000` | Existing. Free-shipping threshold in CLP |
+| `MANGATECA_CACHE_TIME_TO_LIVE` | `10m` | Existing. Local cache entry TTL |
+| `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | `10` | Existing. Per-minute rate limit on `/api/v1/auth/**` |
+| `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | `120` | Existing. General per-minute rate limit |
+| `MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR` | `10` | Existing. Per-hour rate limit on `POST /api/v1/auth/password-recovery-requests` |
 | `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` | — | Existing. Without it, `/actuator/prometheus` stays closed |
 | `MANGATECA_SHUTDOWN_TIMEOUT` | `30s` | New. Graceful shutdown deadline (FR-005) |
 | `MANGATECA_FORWARD_HEADERS_STRATEGY` | `none` | New. Set it to `native` only behind a trusted balancer |
