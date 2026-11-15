@@ -65,7 +65,7 @@ class AdminStockLevelControllerTests {
 				Arguments.of("size 0", "?size=0", "size", "size debe ser mayor o igual que 1"),
 				Arguments.of("size 101", "?size=101", "size", "size debe ser menor o igual que 100"),
 				Arguments.of("page -1", "?page=-1", "page", "page debe ser mayor o igual que 0"),
-				Arguments.of("page 1000001", "?page=1000001", "page", "page debe ser menor o igual que 1000000"));
+				Arguments.of("page 501", "?page=501", "page", "page debe ser menor o igual que 500"));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -101,6 +101,18 @@ class AdminStockLevelControllerTests {
 		JsonNode json = MAPPER.readTree(result.getResponse().getContentAsByteArray());
 		assertThat(json.path("content")).isEmpty();
 		assertThat(json.path("page").path("size").asInt()).isEqualTo(20);
+	}
+
+	@Test
+	@DisplayName("H26: page=500 se acepta y llega al servicio como PageRequest.of(500, 20)")
+	void shouldAcceptMaxPage500() {
+		given(this.queryService.list(eq(false), eq(null), any())).willReturn(new PageImpl<>(List.of(),
+				PageRequest.of(500, 20), 0));
+
+		MvcTestResult result = this.mvc.get().uri(URI + "?page=500").with(admin()).exchange();
+
+		assertThat(result).hasStatus(200);
+		Mockito.verify(this.queryService).list(false, null, PageRequest.of(500, 20));
 	}
 
 	private static JwtRequestPostProcessor admin() {

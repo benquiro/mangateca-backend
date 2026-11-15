@@ -15,9 +15,9 @@ import org.springframework.data.domain.Sort;
  */
 @ParameterObject
 public record AdminUserPageParams(
-    @Parameter(description = "Pagina desde 0. Fuera de 0..1000000 => 400 en `page`.")
+    @Parameter(description = "Pagina desde 0. Fuera de 0..500 => 400 en `page`.")
         @Min(value = 0, message = "page debe ser mayor o igual que 0")
-        @Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 1000000")
+        @Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 500")
         Integer page,
     @Parameter(description = "Tamano de pagina (por defecto 20). Mayor que 100 se recorta a 100.")
         @Min(value = 1, message = "size debe ser mayor o igual que 1")

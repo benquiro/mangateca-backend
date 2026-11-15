@@ -25,7 +25,7 @@ import com.mangateca.api.catalog.domain.ProductType;
 @ValidPriceRange
 public record ProductSearchRequest(
 		@Min(value = 0, message = "page debe ser mayor o igual que 0")
-		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 1000000") Integer page,
+		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 500") Integer page,
 		@Min(value = 1, message = "size debe ser mayor o igual que 1")
 		@Max(value = PageParams.MAX_SIZE, message = "size debe ser menor o igual que 100") Integer size,
 		@Parameter(description = "`relevance` (o `relevance,desc`), `title`, `price`, `publicationDate` o `createdAt` (fecha de primera publicación); las cuatro últimas admiten `,asc` o `,desc` (ascendente por defecto). Sin `sort`, el orden por defecto en catálogo público es `relevance` cuando `q` tiene texto y `createdAt,desc` en otro caso (`relevance` sin `q` equivale a `createdAt,desc`). Relevancia de mejor a peor: ISBN exacto; título igual al texto; título que empieza por el texto; todas las palabras como palabra completa en el título; todas las palabras parcialmente en el título; autores; serie; sinopsis (empates: primera publicación descendente y luego `id`). En tolerancia a errores (ver `q`), ordena por título más parecido con el mismo desempate.") @Pattern(regexp = "^((title|price|publicationDate|createdAt)(,(asc|desc))?|relevance(,desc)?)$",

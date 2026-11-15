@@ -17,7 +17,7 @@ public record AdminReviewSearchRequest(@Nullable UUID productId, @Nullable Revie
 		@Schema(minimum = "1", maximum = "5") @Min(value = 1, message = "rating debe estar entre 1 y 5") @Max(value = 5,
 				message = "rating debe estar entre 1 y 5") @Nullable Integer rating,
 		@Min(value = 0, message = "page debe ser mayor o igual que 0")
-		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 1000000") Integer page,
+		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 500") Integer page,
 		@Min(value = 1, message = "size debe ser mayor o igual que 1")
 		@Max(value = PageParams.MAX_SIZE, message = "size debe ser menor o igual que 100") Integer size) {
 

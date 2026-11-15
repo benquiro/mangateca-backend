@@ -464,7 +464,8 @@ class OrderControllerTests {
 
 	static Stream<Arguments> invalidListQueries() {
 		return Stream.of(Arguments.of("estado desconocido", "?status=FOO", "status"),
-				Arguments.of("size 101", "?size=101", "size"), Arguments.of("page -1", "?page=-1", "page"));
+				Arguments.of("size 101", "?size=101", "size"), Arguments.of("page -1", "?page=-1", "page"),
+				Arguments.of("page 501", "?page=501", "page"));
 	}
 
 	@ParameterizedTest(name = "{0}")

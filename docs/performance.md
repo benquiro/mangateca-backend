@@ -517,3 +517,18 @@ Notas de medición:
   Señal de disparo para migrar: superar **~100 000 productos publicados** o detectar crecimiento sostenido en memoria/latencia
   al consultar inventario filtrado por publicación; en ese momento se deberá replicar el estado de publicación en
   `inventory` mediante eventos de dominio según `ADR-001`.
+
+## 9. Evaluación A/B de hilos virtuales y pool Hikari (`H31`)
+
+Comparativa ejecutada el 2026-11-15 sobre `target/api-0.0.1-SNAPSHOT.jar` (commit `9c2dc22`, perfil `dev`, Postgres `18`, Redis `8`, Mailpit `1.33.1`, caché Caffeine activa, `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE=1000000` y `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE=100000`) con `./load-test/run.sh -Dusers=100 -Dduration=2m -DrampUp=30s -Dbuyers=0.2 -Dseed=42`, reiniciando base de datos y Redis entre corridas:
+
+| Variante | `spring.threads.virtual.enabled` | `hikari.maximum-pool-size` | Peticiones `browse` (`KO`) | `browse` req/s | `browse` p50 / p95 / p99 (ms) | Peticiones `purchase` (`KO`) | `purchase` p95 (ms) | Acierto caché (%) | `db_calls` | `stock_problem_rows` | Veredicto `run.sh` |
+|---|---|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| A (defecto actual) | `false` | `10` | `12910` (`0`) | `83.29` | `4 / 18 / 34` | `11737` (`0`) | `403` | `95.5` | `361061` | `0` | `PASS` |
+| B (hilos virtuales) | `true` | `30` | `12851` (`0`) | `82.91` | `4 / 26 / 68` | `11523` (`0`) | `414` | `95.5` | `358110` | `0` | `PASS` |
+
+Observaciones y decisión:
+
+- En ambas corridas `hikaricp_connections_pending` y `hikaricp_connections_timeout_total` permanecieron en `0.0` al finalizar la carga; `purchase` está dominada por trabajo de CPU en `purchase / login` (`p50` de `369 ms` en A y `379 ms` en B), mientras que las lecturas de catálogo responden desde Caffeine (`95.5 %` de acierto).
+- La variante B con hilos virtuales y pool `30` no mejoró el caudal ni la cola de latencia respecto a la variante A (`browse` p95 pasó de `18 ms` a `26 ms`, `browse` p99 de `34 ms` a `68 ms` y `purchase` p95 de `403 ms` a `414 ms`).
+- **Decisión**: mantener `spring.threads.virtual.enabled: false` y `spring.datasource.hikari.maximum-pool-size: 10` como valores explícitos por defecto en `application.yaml`, configurables en operación mediante `SPRING_THREADS_VIRTUAL_ENABLED` y `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` (documentados en `deploy/production.env.example` y `docs/deployment.md`).

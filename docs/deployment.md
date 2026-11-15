@@ -78,6 +78,8 @@ Los secretos se reciben únicamente por entorno. Ningún fallo de arranque impri
 | `MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS` | No | `5` | Reintentos automáticos máximos de una publicación de evento fallida |
 | `SPRING_FLYWAY_USER` | No | *(usa `SPRING_DATASOURCE_USERNAME`)* | Usuario propietario opcional para migraciones Flyway cuando la API corre con un rol restringido (`deploy/db/create-runtime-role.sql`; ver [política de migraciones](migrations.md)) |
 | `SPRING_FLYWAY_PASSWORD` | No | *(usa `SPRING_DATASOURCE_PASSWORD`)* | Contraseña correspondiente a `SPRING_FLYWAY_USER` (definir ambos si se separan roles) |
+| `SPRING_THREADS_VIRTUAL_ENABLED` | No | `false` | Activa hilos virtuales de Java 25 (`spring.threads.virtual.enabled`, H31); evaluar con `load-test/run.sh` antes de activar en producción |
+| `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` | No | `10` | Tamaño máximo del pool HikariCP (`spring.datasource.hikari.maximum-pool-size`, H31); ajustar junto con `max_connections` de PostgreSQL |
 | `HOSTNAME` | No | *(runtime)* | Identificador de instancia emitido como `service.instance.id` en trazas |
 
 ## Mensajes de arranque estables

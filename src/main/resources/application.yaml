@@ -1,10 +1,15 @@
 spring:
   application:
     name: api
+  threads:
+    # H31: configurable via SPRING_THREADS_VIRTUAL_ENABLED; mantener false por defecto hasta demostrar mejora en Gatling.
+    virtual:
+      enabled: false
   datasource:
     hikari:
       # Readiness (SC-003): con la BD colgada, pedir y validar una conexion falla en segundos y no a los 30 s
       # por defecto. Sin socketTimeout a proposito: cortaria consultas y migraciones largas legitimas.
+      maximum-pool-size: 10
       connection-timeout: 5000
       validation-timeout: 2000
       data-source-properties:

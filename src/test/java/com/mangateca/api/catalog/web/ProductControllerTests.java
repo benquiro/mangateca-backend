@@ -134,6 +134,18 @@ class ProductControllerTests {
 	}
 
 	@Test
+	@DisplayName("H26: page=501 responde 400 y page=500 se acepta")
+	void shouldEnforceMaxPage500() {
+		MvcTestResult rejected = this.mvc.get().uri(PRODUCTS).param("page", "501").exchange();
+		assertInvalidParameter(rejected, "page", null);
+
+		stub(List.of(), 0);
+		MvcTestResult accepted = this.mvc.get().uri(PRODUCTS).param("page", "500").exchange();
+		assertThat(accepted).hasStatusOk();
+		assertThat(capturePageable().getPageNumber()).isEqualTo(500);
+	}
+
+	@Test
 	@DisplayName("Edge Cases / research R9: sort=price&sort=title,desc se une con coma y responde 400 con errors[field=sort]")
 	void shouldReturn400WhenSortIsRepeated() {
 		MvcTestResult result = this.mvc.get().uri(PRODUCTS + "?sort=price&sort=title,desc").exchange();
