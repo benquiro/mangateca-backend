@@ -1,0 +1,12 @@
+target/
+load-test/
+observability/
+docs/
+specs/
+deploy/
+odd/
+.specify/
+.agents/
+*.pem
+.env*
+.DS_Store

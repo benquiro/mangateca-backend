@@ -29,6 +29,19 @@ spring:
     # Lista vacia (forma [], verificada con SchemaDriftIT caso 2): Flyway ignora por defecto
     # '*:future', y una migracion aplicada que no existe localmente no haria fallar el arranque.
     ignore-migration-patterns: []
+  data:
+    redis:
+      host: ${MANGATECA_REDIS_HOST:}
+      port: ${MANGATECA_REDIS_PORT:6379}
+      password: ${MANGATECA_REDIS_PASSWORD:}
+      ssl:
+        enabled: ${MANGATECA_REDIS_SSL_ENABLED:false}
+      timeout: 250ms
+      connect-timeout: 500ms
+      repositories:
+        enabled: false
+  cache:
+    type: caffeine
   modulith:
     events:
       jdbc:
@@ -36,8 +49,11 @@ spring:
           enabled: false
       republish-outstanding-events-on-restart: true
       completion-mode: update
+  lifecycle:
+    timeout-per-shutdown-phase: ${MANGATECA_SHUTDOWN_TIMEOUT:30s}
 
 server:
+  shutdown: graceful
   # FR-004 / research R4: X-Forwarded-* se ignoran por defecto (Spring Boot activa NATIVE en plataformas cloud
   # detectadas y la lista por defecto de Tomcat confia en todas las redes privadas). Solo detras de un proxy de
   # confianza: SERVER_FORWARD_HEADERS_STRATEGY=native y SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES=<regex del proxy>.
@@ -125,6 +141,9 @@ management:
   health:
     # 012: el correo saliente no es una dependencia de salud (FR-023); sin esto el starter de correo pondria /health en 503.
     mail:
+      enabled: false
+    # 032: Redis es opcional para readiness; perderlo degrada el servicio sin sacarlo de rotacion (FR-013).
+    redis:
       enabled: false
     livenessstate:
       enabled: true

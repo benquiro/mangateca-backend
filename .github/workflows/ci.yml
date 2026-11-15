@@ -41,3 +41,98 @@ jobs:
             | sed 's|^src/test/java/||; s|\.java$||; s|/|.|g' \
             | paste -sd, -)
           ./mvnw -B verify -Dtest="$TESTS" -Dtest.forkCount=1
+
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build container image
+        run: |
+          docker build \
+            --build-arg IMAGE_VERSION="${{ github.sha }}" \
+            --build-arg IMAGE_REVISION="${{ github.sha }}" \
+            -t mangateca-api:ci .
+
+      - name: Smoke test image contract
+        run: |
+          set -euo pipefail
+
+          # (1a) Missing MANGATECA_REDIS_HOST fails startup before DB/Redis and never leaks secrets
+          set +e
+          log_no_host=$(docker run --rm \
+            -e SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:1/unused" \
+            -e SPRING_DATASOURCE_USERNAME="unused" \
+            -e SPRING_DATASOURCE_PASSWORD="db-secret-smoke-value" \
+            -e MANGATECA_REDIS_PASSWORD="redis-secret-smoke-value" \
+            -e MANGATECA_IDENTITY_JWT_ISSUER="https://issuer.test" \
+            -e MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION="file:/nonexistent/private.pem" \
+            -e MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION="file:/nonexistent/public.pem" \
+            -e MANGATECA_PAYMENTS_WEBHOOK_SECRET="webhook-secret-smoke-value-at-least-32b" \
+            -e SPRING_MAIL_HOST="127.0.0.1" \
+            -e MANGATECA_MAIL_FROM="no-reply@mangateca.test" \
+            -e MANGATECA_FRONTEND_BASE_URL="https://mangateca.test" \
+            -e MANGATECA_CORS_ALLOWEDORIGINS="https://mangateca.test" \
+            mangateca-api:ci 2>&1)
+          rc_no_host=$?
+          set -e
+          test "$rc_no_host" -ne 0
+          echo "$log_no_host" | grep -q "MANGATECA_REDIS_HOST"
+          for secret in "db-secret-smoke-value" "redis-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b"; do
+            if echo "$log_no_host" | grep -qF "$secret"; then
+              echo "Secret leaked in startup failure log!" >&2
+              exit 1
+            fi
+          done
+
+          # (1b) Host set without MANGATECA_REDIS_PASSWORD outside dev fails and names MANGATECA_REDIS_PASSWORD
+          set +e
+          log_no_pass=$(docker run --rm \
+            -e SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:1/unused" \
+            -e SPRING_DATASOURCE_USERNAME="unused" \
+            -e SPRING_DATASOURCE_PASSWORD="db-secret-smoke-value" \
+            -e MANGATECA_REDIS_HOST="127.0.0.1" \
+            -e MANGATECA_IDENTITY_JWT_ISSUER="https://issuer.test" \
+            -e MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION="file:/nonexistent/private.pem" \
+            -e MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION="file:/nonexistent/public.pem" \
+            -e MANGATECA_PAYMENTS_WEBHOOK_SECRET="webhook-secret-smoke-value-at-least-32b" \
+            -e SPRING_MAIL_HOST="127.0.0.1" \
+            -e MANGATECA_MAIL_FROM="no-reply@mangateca.test" \
+            -e MANGATECA_FRONTEND_BASE_URL="https://mangateca.test" \
+            -e MANGATECA_CORS_ALLOWEDORIGINS="https://mangateca.test" \
+            mangateca-api:ci 2>&1)
+          rc_no_pass=$?
+          set -e
+          test "$rc_no_pass" -ne 0
+          echo "$log_no_pass" | grep -q "MANGATECA_REDIS_PASSWORD"
+          for secret in "db-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b"; do
+            if echo "$log_no_pass" | grep -qF "$secret"; then
+              echo "Secret leaked in startup failure log!" >&2
+              exit 1
+            fi
+          done
+
+          # (2) Inspect User=10001 and HEALTHCHECK present
+          user=$(docker inspect --format '{{.Config.User}}' mangateca-api:ci)
+          test "$user" = "10001"
+          hc=$(docker inspect --format '{{if .Config.Healthcheck}}present{{end}}' mangateca-api:ci)
+          test "$hc" = "present"
+
+          # (3) No src/ or pom.xml in /opt/mangateca
+          files=$(docker run --rm --entrypoint ls mangateca-api:ci -la /opt/mangateca)
+          if echo "$files" | grep -Eq '\b(src|pom\.xml)\b'; then
+            echo "Unexpected source files in runtime image!" >&2
+            exit 1
+          fi
+
+          # (4) No db/seed or *.pem in packaged application.jar
+          docker create --name mangateca-inspect mangateca-api:ci >/dev/null
+          trap 'docker rm -f mangateca-inspect >/dev/null 2>&1 || true' EXIT
+          docker cp mangateca-inspect:/opt/mangateca/application.jar /tmp/application.jar
+          jar_contents=$(unzip -l /tmp/application.jar)
+          if echo "$jar_contents" | grep -Eq '(db/seed|\.pem$)'; then
+            echo "Seed files or PEM keys found inside application.jar!" >&2
+            exit 1
+          fi

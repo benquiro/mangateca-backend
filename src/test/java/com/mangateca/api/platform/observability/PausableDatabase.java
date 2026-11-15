@@ -1,5 +1,6 @@
 package com.mangateca.api.platform.observability;
 
+import org.springframework.boot.data.redis.autoconfigure.DataRedisConnectionDetails;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -18,6 +19,11 @@ class PausableDatabase {
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
 		return new PostgreSQLContainer(TestcontainersConfiguration.POSTGRES_IMAGE);
+	}
+
+	@Bean
+	DataRedisConnectionDetails redisConnectionDetails() {
+		return TestcontainersConfiguration.redisConnectionDetails(TestcontainersConfiguration.nextRedisDatabase());
 	}
 
 }
