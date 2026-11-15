@@ -85,7 +85,7 @@ services:
       - '127.0.0.1:8082:8080'
 
   nginx:
-    image: nginx:1.30-alpine@sha256:901e593c95dc85f5a729f5765516321366ef4ac401821431d408897e95287d0a
+    image: nginx:1.30-alpine-slim@sha256:e2355aa95529a7999dad94ddcb45a8768abf6fb0b204c93b1a3ffce477d7b893
     restart: unless-stopped
     mem_limit: 128m
     cpus: '0.5'

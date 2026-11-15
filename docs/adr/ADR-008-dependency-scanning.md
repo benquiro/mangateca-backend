@@ -73,3 +73,11 @@ CVSS 10, se corrigió subiendo el webjar:
   ≥ 3.4.17), eliminar la entrada de `dependencyManagement`, la propiedad `swagger-ui.version` y la línea
   `version` de `springdoc.swagger-ui`, y comprobar que `dependency-check:check` sigue pasando.
 - Solo afecta a la documentación interactiva, que se sirve únicamente en `dev` y `test` (FR-011a).
+
+## Adenda (2026-11-15, H21): Escaneo de imagen OCI con Trivy y política EOL
+
+Aunque `org.owasp:dependency-check-maven` sigue siendo la herramienta autoritativa para el árbol de dependencias JVM en Maven, **no inspecciona los paquetes del sistema operativo ni las capas de la imagen OCI** (`eclipse-temurin:25-jre`, librerías de Ubuntu 26.04, `nginx:1.30-alpine-slim`). Por ello:
+
+1. Se incorpora `aquasecurity/trivy-action` fijado por SHA de commit completo (`ed142fd0673e97e23eac54620cfb913e5ce36c25`, `v0.36.0`) en `.github/workflows/ci.yml` (`jobs.image`) y `.github/workflows/dependency-scan.yml` (`jobs.image-scan`).
+2. Cada ejecución construye `mangateca-api` y la analiza con `--severity HIGH,CRITICAL`, `vuln-type: os,library`, `ignore-unfixed: true` y `exit-code: '1'`, bloqueando paquetes con vulnerabilidades reparables sin romper por CVEs sin parche disponible aún en Ubuntu/upstream; el flujo semanal revisa además `nginx:1.30-alpine-slim@sha256:...`.
+3. La puerta de CI valida adicionalmente la sintaxis de `compose.yaml` y `deploy/compose.multi-instance.yaml`, prohíbe etiquetas en fin de soporte (`nginx:1.27`), prohíbe argumentos CLI con credenciales en Redis y verifica el contrato completo TLS en un trabajo dedicado `compose-smoke`.
