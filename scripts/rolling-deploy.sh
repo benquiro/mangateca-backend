@@ -10,8 +10,9 @@ DEPLOY_DIR="${ROOT_DIR}/deploy"
 COMPOSE_FILE="${DEPLOY_DIR}/compose.multi-instance.yaml"
 ENV_FILE="${DEPLOY_DIR}/.env"
 
-if [[ -n "${1:-}" ]]; then
-  export IMAGE_TAG="$1"
+OVERRIDE_IMAGE_TAG="${1:-${IMAGE_TAG:-}}"
+if [[ -n "${OVERRIDE_IMAGE_TAG}" ]]; then
+  export IMAGE_TAG="${OVERRIDE_IMAGE_TAG}"
 fi
 
 for required in \
@@ -30,6 +31,9 @@ compose() {
   set -a
   # shellcheck disable=SC1090
   source "${ENV_FILE}"
+  if [[ -n "${OVERRIDE_IMAGE_TAG}" ]]; then
+    export IMAGE_TAG="${OVERRIDE_IMAGE_TAG}"
+  fi
   set +a
   docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" "$@"
 }
