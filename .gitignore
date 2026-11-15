@@ -26,6 +26,8 @@ HELP.md
 
 # Antigravity CLI & Other Agent Tooling
 .agy/
+.agents/
+.specify/integrations/agy.manifest.json
 .aider*
 .cursor/
 .windsurf/
@@ -74,3 +76,5 @@ Claude outputs/
 
 # Agent skill registry (local)
 .atl/
+# Agent task logbooks (local, mirrored in the agent memory)
+odd/

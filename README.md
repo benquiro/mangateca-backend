@@ -9,22 +9,43 @@
 
 No hace falta nada más: no se instala PostgreSQL ni Maven (se usa el wrapper `./mvnw`).
 
-### Comando
+### Comandos de la suite
+
+El `Makefile` de la raíz gestiona la suite completa: PostgreSQL, Redis, Mailpit, Prometheus,
+Tempo, Grafana y la API.
+
+| Comando | Qué hace |
+|---|---|
+| `make up` | Levanta todos los contenedores en segundo plano, espera a que estén listos y arranca la API en primer plano |
+| `make stop` | Apaga los contenedores; conserva contenedores y datos |
+| `make down` | Elimina los contenedores; el siguiente `make up` los recrea solo |
+| `make reset` | Elimina los contenedores y todos los volúmenes (también los datos de Prometheus, Tempo y Grafana) |
+
+`Ctrl+C` detiene solo la API; los contenedores siguen levantados hasta `make stop` o `make down`.
+`make up` exporta `MANGATECA_OBSERVABILITY_METRICS_PASSWORD=mangateca-local` (la misma que el perfil
+`dev`) y `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` (trazas hacia Tempo); ambas se pueden
+sobrescribir desde el entorno.
+
+PostgreSQL guarda los datos en un volumen anónimo: tras `make down` o `make reset` la base se crea
+vacía y Flyway y la semilla la rellenan al arrancar la API.
+
+| Servicio | URL |
+|---|---|
+| API | <http://localhost:8080> |
+| Mailpit (correo local) | <http://localhost:8025> |
+| Grafana | <http://localhost:3000> |
+| Prometheus | <http://localhost:9090> |
+
+### Solo la API
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-### Qué ocurre
-
-1. Docker Compose levanta el contenedor `postgres:18` definido en `compose.yaml`.
-2. Flyway aplica la migración V1 sobre la base de datos.
-3. La API escucha en `http://localhost:8080`.
-
-### Detener la aplicación
-
-Pulsa `Ctrl+C`. Al apagarse la aplicación también se detiene el contenedor de PostgreSQL
-(no se elimina, así que los datos persisten entre reinicios).
+Sin `make`, Spring Boot levanta PostgreSQL, Redis y Mailpit desde `compose.yaml` (no el stack de
+observabilidad), Flyway aplica las migraciones y la API escucha en `http://localhost:8080`.
+Al pulsar `Ctrl+C` los contenedores que arrancó Spring Boot se detienen sin eliminarse, así que los
+datos persisten. Si ya estaban levantados (por ejemplo con `make up`), Spring Boot no los toca.
 
 ### Sin Docker
 
@@ -56,7 +77,7 @@ Fuera de dev, la configuración llega por variables de entorno:
 
 - **Semilla local**: en `dev` se cargan al arrancar datos de demostración (catálogo, cuentas, órdenes,
   inventario y carritos). Cuentas, escenarios y cómo restablecerlos: [`docs/seed-data.md`](docs/seed-data.md)
-  (contraseña común `Mangateca2026!`; reiniciar desde cero con `docker compose down -v`).
+  (contraseña común `Mangateca2026!`; reiniciar desde cero con `make reset` y `make up`).
 - **Despliegue y contenedor**: imagen OCI, usuario UID `10001`, variables de entorno, sondas y apagado ordenado: [`docs/deployment.md`](docs/deployment.md).
 - **Observabilidad**: trazado por `X-Request-Id`, sondas de salud, métricas y eventos: [`docs/observability.md`](docs/observability.md).
 - **Rendimiento**: caché del catálogo, prueba de carga repetible, informes y revisión de índices: [`docs/performance.md`](docs/performance.md).

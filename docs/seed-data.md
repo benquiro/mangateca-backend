@@ -23,8 +23,8 @@ carritos) para visualizar y probar el frontend sin crear nada a mano. Especifica
 ## Restablecer
 
 ```bash
-docker compose down -v      # borra el contenedor y su volumen
-./mvnw spring-boot:run      # base nueva: esquema + todas las versiones semilla
+make reset    # borra los contenedores y sus volúmenes
+make up       # base nueva: esquema + todas las versiones semilla
 ```
 
 Editar un script ya aplicado o cargar una versión incompatible con datos modificados a mano hace fallar
