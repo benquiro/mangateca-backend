@@ -31,6 +31,6 @@ dependencia externa nueva.
 
 ## Consecuencias
 
-- Un correo se pierde si el proceso cae tras el commit; la spec excluye reintentos y cola persistente.
+- Un correo se pierde si el proceso cae abruptamente (SIGKILL/OOM) tras el commit; la spec excluye reintentos y cola persistente. Ante un apagado ordenado (SIGTERM), Boot 4.1 fija `spring.task.execution.shutdown.await-termination` en `false` por defecto (el delegado `SmartLifecycle` solo espera tareas ya iniciadas y `shutdownNow()` descarta las encoladas), por lo que `application.yaml` habilita `await-termination: true` con `await-termination-period: 20s` (`2s` en `test`) para drenar la cola de `applicationTaskExecutor`.
 - Es una dependencia más para el escaneo de ADR-008 (CVSS >= 7).
 - Fuera de local hace falta `spring.mail.host` y `mangateca.mail.from`; sin ellos la aplicación no arranca (FR-025).

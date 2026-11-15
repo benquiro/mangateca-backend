@@ -60,4 +60,11 @@ public class ProbeController {
 		throw new IllegalStateException("detalle interno SELECT * FROM secreto");
 	}
 
+	@GetMapping("/failure-pii")
+	public String failureWithPii() {
+		throw new IllegalStateException(
+				"Error PostgreSQL Detail: Key (lower(email::text))=(victim-pii@mangateca.example)",
+				new IllegalArgumentException("secret-token-xyz"));
+	}
+
 }

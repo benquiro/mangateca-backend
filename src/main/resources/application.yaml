@@ -65,6 +65,13 @@ spring:
         resubmitted: PT10M
   lifecycle:
     timeout-per-shutdown-phase: ${MANGATECA_SHUTDOWN_TIMEOUT:30s}
+  task:
+    execution:
+      shutdown:
+        # H17: Boot 4.1 fija await-termination en false por defecto; el delegado SmartLifecycle solo espera
+        # tareas activas y shutdownNow() descarta correos ya encolados. Drenar hasta 20 s antes de terminar.
+        await-termination: true
+        await-termination-period: 20s
 
 server:
   shutdown: graceful
