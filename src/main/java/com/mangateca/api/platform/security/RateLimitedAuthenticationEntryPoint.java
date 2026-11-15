@@ -21,11 +21,11 @@ final class RateLimitedAuthenticationEntryPoint implements AuthenticationEntryPo
 
 	private final AuthenticationEntryPoint delegate;
 
-	private final RateLimiter limiter;
+	private final SharedRateLimiter limiter;
 
 	private final ProblemDetailsResponseWriter writer;
 
-	RateLimitedAuthenticationEntryPoint(AuthenticationEntryPoint delegate, RateLimiter limiter,
+	RateLimitedAuthenticationEntryPoint(AuthenticationEntryPoint delegate, SharedRateLimiter limiter,
 			ProblemDetailsResponseWriter writer) {
 		this.delegate = delegate;
 		this.limiter = limiter;

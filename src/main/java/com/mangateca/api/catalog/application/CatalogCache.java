@@ -1,8 +1,10 @@
 package com.mangateca.api.catalog.application;
 
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
+import com.mangateca.api.platform.SharedGenerations;
+import com.mangateca.api.platform.SharedGenerations.Region;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Component;
@@ -35,15 +37,22 @@ public class CatalogCache {
 
 	private final CacheManager cacheManager;
 
-	private final AtomicLong generation = new AtomicLong();
+	private final SharedGenerations generations;
 
 	public CatalogCache(CacheManager cacheManager) {
+		this(cacheManager, SharedGenerations.inMemory());
+	}
+
+	@Autowired
+	public CatalogCache(CacheManager cacheManager, SharedGenerations generations) {
 		this.cacheManager = cacheManager;
+		this.generations = generations;
+		generations.onLocalCacheClear(this::clearLocalCaches);
 	}
 
 	/** Generación vigente. Toda lectura la toma <strong>antes</strong> de consultar la base de datos. */
 	public long generation() {
-		return this.generation.get();
+		return this.generations.current(Region.CATALOG);
 	}
 
 	/**
@@ -55,21 +64,25 @@ public class CatalogCache {
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 				@Override
 				public void afterCommit() {
-					CatalogCache.this.generation.incrementAndGet();
+					CatalogCache.this.generations.invalidate(Region.CATALOG);
 				}
 			});
 		}
 		else {
-			this.generation.incrementAndGet();
+			this.generations.invalidate(Region.CATALOG);
 		}
 	}
 
 	/**
 	 * Devuelve la entrada de {@code request} bajo {@code generation} o la carga con {@code loader} (una sola carga
 	 * concurrente por clave). Si el cargador falla, la excepción original sale tal cual y no se guarda nada
-	 * (FR-007). Con la caché desactivada ({@code spring.cache.type=none}) siempre carga.
+	 * (FR-007). Con la caché desactivada ({@code spring.cache.type=none}) o el almacén compartido caído
+	 * ({@code generation < 0}) siempre carga sin llenar la caché local.
 	 */
 	public <V> V get(String cacheName, long generation, Object request, Supplier<V> loader) {
+		if (generation < 0) {
+			return loader.get();
+		}
 		Cache cache = this.cacheManager.getCache(cacheName);
 		if (cache == null) {
 			return loader.get();
@@ -80,6 +93,16 @@ public class CatalogCache {
 		}
 		catch (Cache.ValueRetrievalException ex) {
 			throw rethrow(ex.getCause());
+		}
+	}
+
+	private void clearLocalCaches() {
+		for (String name : new String[] { PRODUCT_PAGES, PRODUCT_DETAILS, SERIES_VOLUMES, SERIES_DETAILS,
+				CLASSIFICATION_PAGES }) {
+			Cache cache = this.cacheManager.getCache(name);
+			if (cache != null) {
+				cache.clear();
+			}
 		}
 	}
 

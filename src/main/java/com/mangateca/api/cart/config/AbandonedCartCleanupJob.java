@@ -2,6 +2,7 @@ package com.mangateca.api.cart.config;
 
 import com.mangateca.api.cart.application.AbandonedCartCleanupService;
 import java.util.UUID;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.MDC;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -20,6 +21,7 @@ public class AbandonedCartCleanupJob {
     }
 
     @Scheduled(cron = "${mangateca.cart.cleanup.cron:0 45 3 * * *}")
+    @SchedulerLock(name = "abandoned-cart-cleanup", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
     public void run() {
         String previous = MDC.get(REQUEST_ID_KEY);
         boolean added = previous == null || previous.isBlank();

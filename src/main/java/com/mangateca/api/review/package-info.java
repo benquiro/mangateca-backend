@@ -1,7 +1,7 @@
 @NullMarked
 @ApplicationModule(
     displayName = "Reviews",
-    allowedDependencies = {"catalog", "order", "identity"})
+    allowedDependencies = {"catalog", "order", "identity", "platform"})
 package com.mangateca.api.review;
 
 import org.jspecify.annotations.NullMarked;

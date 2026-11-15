@@ -175,24 +175,24 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
 
 ### Tests for User Story 2
 
-- [ ] T018 [US2] [TEST] `TwoInstances`: arranca un segundo contexto de Spring (`SpringApplicationBuilder`, puerto
+- [X] T018 [US2] [TEST] `TwoInstances`: arranca un segundo contexto de Spring (`SpringApplicationBuilder`, puerto
   aleatorio) contra la **misma** base de datos, el **mismo** índice de Redis y el **mismo** par de claves JWT que el
   contexto de la prueba (el perfil `test` genera claves efímeras por contexto: la prueba genera un par RSA en un
   directorio temporal y pasa `mangateca.identity.jwt.private-key-location` y `public-key-location` a los dos); permite activar caché (`spring.cache.type=caffeine`) y tareas programadas por propiedades;
   cierra el contexto al terminar. Reutiliza el patrón de `EventRepublicationIT` — `tapi/support/TwoInstances.java` —
   R9
-- [ ] T019 [P] [US2] [TEST] `MultiInstanceCatalogCacheIT`: con caché activa en A y B, ambas sirven (y guardan) el
+- [X] T019 [P] [US2] [TEST] `MultiInstanceCatalogCacheIT`: con caché activa en A y B, ambas sirven (y guardan) el
   detalle de un producto y las calificaciones; un admin lo cambia por A; 1 000 lecturas alternadas A/B tras el
   commit devuelven el dato nuevo (0 viejas); un rollback no invalida — `tapi/catalog/MultiInstanceCatalogCacheIT.java`
   — US2-1, FR-010, FR-011, SC-003
-- [ ] T020 [P] [US2] [TEST] `MultiInstanceRateLimitIT`: con una cuota N pequeña por propiedad, N peticiones
+- [X] T020 [P] [US2] [TEST] `MultiInstanceRateLimitIT`: con una cuota N pequeña por propiedad, N peticiones
   alternadas A/B se atienden y la N+1 (en cualquiera) recibe `429` con el mismo `ProblemDetail` y `Retry-After`
   (segundos enteros, ≥ 1) que hoy; repetido para `AUTH`, `GENERAL` y `PASSWORD_RECOVERY`; ninguna clave Redis contiene
   la dirección ni el nombre en claro — `tplatform/security/MultiInstanceRateLimitIT.java` — US2-2, FR-012, SC-004
-- [ ] T021 [P] [US2] [TEST] `MultiInstanceSessionIT`: login en A; el token de acceso se acepta en B; la renovación en
+- [X] T021 [P] [US2] [TEST] `MultiInstanceSessionIT`: login en A; el token de acceso se acepta en B; la renovación en
   B devuelve tokens válidos en A; el cierre de sesión en B revoca la renovación en A —
   `tapi/identity/MultiInstanceSessionIT.java` — US2-7, FR-019
-- [ ] T022 [P] [US2] [TEST] `SharedStoreDegradationIT` (contenedor Redis propio, pausado con
+- [X] T022 [P] [US2] [TEST] `SharedStoreDegradationIT` (contenedor Redis propio, pausado con
   `DockerClient.pauseContainerCmd` y reanudado): con Redis pausado, las lecturas públicas del catálogo y las
   calificaciones responden `200` con datos de la base; la cuota se cuenta por instancia (nunca `503`, también
   `AUTH`); readiness sigue `UP`; exactamente **una** WARN `Almacén compartido no disponible: se degrada a base de
@@ -201,17 +201,17 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
   una WARN `Almacén compartido recuperado`, `transitions{state=up}` = 1 y ninguna lectura devuelve el dato anterior
   — `tplatform/sharedstore/SharedStoreDegradationIT.java` — FR-013, FR-014, FR-021, SC-007, edges «almacén caído»
   y «almacén vuelve»
-- [ ] T023 [P] [US2] [TEST] `SchedulerLockIT` (A y B con los interruptores de las tareas activos; sin esperar a
+- [X] T023 [P] [US2] [TEST] `SchedulerLockIT` (A y B con los interruptores de las tareas activos; sin esperar a
   temporizadores, porque `OrderExpirationJob` usa `fixedDelayString = "PT30S"` y `EventPublicationCleanupJob`
   `cron = "0 15 3 * * *"` fijos en el código): la prueba invoca a la vez el método con proxy de cada tarea desde A y
   desde B y comprueba que solo una ejecuta el cuerpo; `mangateca.scheduler.skipped{task}` sube en la que
   no obtiene el bloqueo; un bloqueo tomado y no liberado (fila `shedlock` con `lock_until` futuro) impide ejecutar
   hasta que vence; los proxies se aplican a las tareas registradas con `@Bean` —
   `tplatform/scheduling/SchedulerLockIT.java` — US2-3, FR-015, FR-016, FR-021, SC-005
-- [ ] T024 [P] [US2] [TEST] `OrderExpirationMultiInstanceIT`: un pedido pendiente vencido con A y B ejecutando la
+- [X] T024 [P] [US2] [TEST] `OrderExpirationMultiInstanceIT`: un pedido pendiente vencido con A y B ejecutando la
   expiración → se expira una vez, el stock reservado se libera una vez y se publica un solo evento de expiración —
   `tapi/order/OrderExpirationMultiInstanceIT.java` — US2-4, FR-020, SC-005
-- [ ] T025 [P] [US2] [TEST] `EventPublicationResubmissionIT`, que **sustituye** a `EventRepublicationIT` (borrarlo),
+- [X] T025 [P] [US2] [TEST] `EventPublicationResubmissionIT`, que **sustituye** a `EventRepublicationIT` (borrarlo),
   con `mangateca.observability.events.scheduling.enabled=true` en A y B: una publicación `FAILED` con antigüedad ≥ 1 min la reenvía una sola instancia aunque A y B ejecuten la tarea a la
   vez, y el oyente la procesa una vez; una publicación con `completion_attempts` ≥ `max-attempts` no se reenvía; una
   `PROCESSING` reciente de otra instancia no se toca — `tplatform/observability/EventPublicationResubmissionIT.java`,
@@ -219,7 +219,7 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] [CODE] `SharedStoreAvailability`: estados `UP`/`DOWN`; un fallo de comando
+- [X] T026 [US2] [CODE] `SharedStoreAvailability`: estados `UP`/`DOWN`; un fallo de comando
   (`RedisConnectionFailureException`, `RedisSystemException`, `QueryTimeoutException`) pasa a `DOWN`; en `DOWN` las
   operaciones no tocan Redis hasta `retryAt` (último fallo + 5 s) y entonces **una** operación prueba; si funciona
   pasa a `UP` y ejecuta los ganchos de recuperación registrados; WARN por transición con los textos estables de
@@ -227,23 +227,23 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
   `mangateca.shared_store.available`, contadores `mangateca.shared_store.transitions{state=down|up}` y
   `mangateca.shared_store.failures{operation=cache_generation|cache_invalidation|rate_limit}` —
   `platform/sharedstore/SharedStoreAvailability.java` — FR-013, FR-021, R6
-- [ ] T027 [US2] [CODE] `SharedGenerations` (API pública de `platform`): regiones `catalog` y `ratings` con claves
+- [X] T027 [US2] [CODE] `SharedGenerations` (API pública de `platform`): regiones `catalog` y `ratings` con claves
   `mangateca:cache:generation:catalog` y `mangateca:cache:generation:ratings`; leer = `GET`, y si la clave falta un
   script Lua la crea de forma atómica con el valor de `redis.call('TIME')` en microsegundos; invalidar = `INCR`; con
   Redis no disponible, la lectura devuelve «sin generación» y la invalidación queda **pendiente**; al recuperar:
   ejecuta los ganchos (vaciar cachés locales) y después los `INCR` pendientes; el valor solo crece —
   `platform/SharedGenerations.java`, `res/redis/cache-generation.lua` — FR-010, FR-013, FR-014, data-model §2, §4
-- [ ] T028 [US2] [CODE] `CatalogCache` deja el `AtomicLong` y lee la generación de `SharedGenerations`; la
+- [X] T028 [US2] [CODE] `CatalogCache` deja el `AtomicLong` y lee la generación de `SharedGenerations`; la
   invalidación sigue en `afterCommit` (un rollback no invalida); sin generación → carga de la base sin consultar ni
   llenar la caché; registra el gancho que vacía sus cachés Caffeine; claves `CacheKey(generation, request)`, carga
   única por clave, TTL y la regla de no guardar errores ni disponibilidad de stock sin cambios — **Modifica (025)**
   `api/catalog/application/CatalogCache.java` — FR-010, FR-011, FR-013, FR-014
-- [ ] T029 [P] [US2] [CODE] Lo mismo que T028 para la región `ratings`. Añadir `"platform"` a
+- [X] T029 [P] [US2] [CODE] Lo mismo que T028 para la región `ratings`. Añadir `"platform"` a
   `allowedDependencies` del módulo `review` (hoy `{"catalog", "order", "identity"}`); sin esto `ModularityTests`
   falla al usar `SharedGenerations` (`catalog` no restringe dependencias) — **Modifica (025)**
   `api/review/application/RatingCache.java`, `api/review/package-info.java` — FR-010, FR-011, FR-013, FR-014,
   Constitución I
-- [ ] T030 [US2] [CODE] `SharedRateLimiter` (clase concreta, sin interfaz) y script Lua: clave
+- [X] T030 [US2] [CODE] `SharedRateLimiter` (clase concreta, sin interfaz) y script Lua: clave
   `mangateca:ratelimit:{quota}:{sha256Hex(clientKey)}` (sorted set, `quota` en minúsculas); el script toma la hora con
   `redis.call('TIME')`, hace `ZREMRANGEBYSCORE` + `ZCARD`, y si cuenta < límite añade la petición (`ZADD` con miembro
   µs + sufijo aleatorio) y renueva `PEXPIRE` a la ventana; si no, devuelve el tiempo hasta que caduca el miembro más
@@ -251,26 +251,26 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
   disponible delega en el `RateLimiter` en memoria actual para **todas** las cuotas y cuenta
   `failures{operation=rate_limit}`; solo cuenta peticiones atendidas — `platform/security/SharedRateLimiter.java`,
   `res/redis/rate-limit.lua` — FR-012, FR-013, data-model §3, R5
-- [ ] T031 [US2] [CODE] `RateLimitFilter` y `RateLimitedAuthenticationEntryPoint` llaman a `SharedRateLimiter` en
+- [X] T031 [US2] [CODE] `RateLimitFilter` y `RateLimitedAuthenticationEntryPoint` llaman a `SharedRateLimiter` en
   vez de a `RateLimiter`; cuotas, ventanas, clave de cliente, cuerpo `429` y `Retry-After` sin cambios —
   **Modifica (020)** `platform/security/RateLimitFilter.java`, `platform/security/RateLimitedAuthenticationEntryPoint.java`
   — FR-012
-- [ ] T032 [US2] [CODE] `server.forward-headers-strategy: ${MANGATECA_FORWARD_HEADERS_STRATEGY:none}` y
+- [X] T032 [US2] [CODE] `server.forward-headers-strategy: ${MANGATECA_FORWARD_HEADERS_STRATEGY:none}` y
   `server.tomcat.remoteip.internal-proxies: ${MANGATECA_TRUSTED_PROXIES:}`; el comportamiento por defecto no cambia
   (`TrustedProxyIT` y `UntrustedForwardedHeadersIT` en verde); actualizar el comentario existente — **Modifica**
   `res/application.yaml` — FR-012, R5
-- [ ] T033 [US2] [MIGRATION] `V21__scheduler_lock.sql` (ninguna migración aplicada se modifica): tabla `shedlock`
+- [X] T033 [US2] [MIGRATION] `V21__scheduler_lock.sql` (ninguna migración aplicada se modifica): tabla `shedlock`
   con `name VARCHAR(64) PRIMARY KEY`, `lock_until TIMESTAMP NOT NULL`, `locked_at TIMESTAMP NOT NULL`,
   `locked_by VARCHAR(255) NOT NULL`; sin datos semilla; no es entidad JPA (`ddl-auto=validate` intacto) —
   `res/db/migration/V21__scheduler_lock.sql` — FR-015, data-model §1
-- [ ] T034 [US2] [CODE] Añadir `net.javacrumbs.shedlock:shedlock-spring` y `shedlock-provider-jdbc-template` 7.x
+- [X] T034 [US2] [CODE] Añadir `net.javacrumbs.shedlock:shedlock-spring` y `shedlock-provider-jdbc-template` 7.x
   (propiedad de versión común) — **Modifica** `pom.xml` — FR-015, R7
-- [ ] T035 [US2] [CODE] `SchedulerLockConfiguration` (`@EnableSchedulerLock(defaultLockAtMostFor = "PT10M")`, modo
+- [X] T035 [US2] [CODE] `SchedulerLockConfiguration` (`@EnableSchedulerLock(defaultLockAtMostFor = "PT10M")`, modo
   `PROXY_METHOD`, `JdbcTemplateLockProvider` con `usingDbTime()`) y `MeteredLockProvider`, decorador que cuenta
   `mangateca.scheduler.skipped{task=<nombre del bloqueo>}` cuando el bloqueo no se obtiene; `package-info.java` —
   `platform/scheduling/SchedulerLockConfiguration.java`, `platform/scheduling/MeteredLockProvider.java`,
   `platform/scheduling/package-info.java` — FR-015, FR-016, FR-021, edge «relojes desalineados»
-- [ ] T036 [US2] [CODE] `@SchedulerLock` en cada tarea, con estos valores exactos (clases y métodos no `final`):
+- [X] T036 [US2] [CODE] `@SchedulerLock` en cada tarea, con estos valores exactos (clases y métodos no `final`):
   `order-expiration` `OrderExpirationJob.expireDue` PT5M / PT25S; `payment-idempotency-cleanup`
   `PaymentIdempotencyCleanupJob.purgeExpired` PT30M / PT5M; `refresh-token-cleanup` `RefreshTokenCleanupJob.run`
   PT30M / PT5M; `abandoned-cart-cleanup` `AbandonedCartCleanupJob.run` PT30M / PT5M; `event-publication-cleanup`
@@ -279,7 +279,7 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
   `api/order/config/PaymentIdempotencyCleanupJob.java`, `api/identity/config/RefreshTokenCleanupJob.java`,
   `api/cart/config/AbandonedCartCleanupJob.java`, `platform/observability/EventPublicationCleanupJob.java` — FR-015,
   FR-016, FR-017, US2-3, US2-4
-- [ ] T037 [US2] [CODE] Reenvío de eventos: `spring.modulith.events.republish-outstanding-events-on-restart: false`;
+- [X] T037 [US2] [CODE] Reenvío de eventos: `spring.modulith.events.republish-outstanding-events-on-restart: false`;
   monitor de antigüedad `published: PT5M`, `processing: PT10M`, `resubmitted: PT10M` (confirmar el nombre exacto de
   las propiedades de Modulith 2.1 con Context7); `mangateca.observability.events.resubmission.max-attempts:
   ${MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS:5}` en `ObservabilityProperties`; `EventPublicationResubmissionJob`
@@ -290,7 +290,7 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
   .withFilter(p -> p.getCompletionAttempts() < maxAttempts))` — **Modifica** `res/application.yaml`,
   `platform/observability/ObservabilityProperties.java`; nuevo
   `platform/observability/EventPublicationResubmissionJob.java` — FR-018, FR-020, R8
-- [ ] T038 [P] [US2] [INFRA] Entorno local de dos instancias: `app-1` y `app-2` (`build: ..`, `stop_grace_period:
+- [X] T038 [P] [US2] [INFRA] Entorno local de dos instancias: `app-1` y `app-2` (`build: ..`, `stop_grace_period:
   45s`, `MANGATECA_FORWARD_HEADERS_STRATEGY=native`, `MANGATECA_TRUSTED_PROXIES` con la red interna, sin
   `webhook-url` apuntando al balanceador), `balancer` (`nginx:1.29-alpine`, turno rotatorio,
   `proxy_set_header X-Forwarded-For`, publica `127.0.0.1:8080`), `postgres:18`, `redis:8` con `--requirepass`,
@@ -298,7 +298,7 @@ programada en una sola instancia y degradación sin caída cuando Redis falla.
   ejemplo; los secretos llegan por `deploy/.env` (no versionado) — `deploy/compose.production.yaml`,
   `deploy/nginx.conf`, `deploy/prometheus.yml`, `deploy/production.env.example`, **Modifica** `.gitignore` —
   FR-008, FR-021, R10, R12
-- [ ] T039 [US2] [DOC] Sección «Varias instancias» en `docs/deployment.md`: entorno de dos instancias y comandos de
+- [X] T039 [US2] [DOC] Sección «Varias instancias» en `docs/deployment.md`: entorno de dos instancias y comandos de
   quickstart §3, cabeceras de proxy (aviso: confiar en cualquier origen permite falsificar `X-Forwarded-For`), mismas
   claves JWT en todas las instancias, límite de la pasarela simulada (pagos y notificaciones en la instancia que
   cobró, R10) — **Modifica** `docs/deployment.md` — FR-008, FR-019
