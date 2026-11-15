@@ -51,7 +51,14 @@ public interface PaymentIdempotencyKeyRepository extends JpaRepository<PaymentId
 	void deleteByKey(@Param("customerId") UUID customerId, @Param("idempotencyKey") String idempotencyKey);
 
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
-	@Query(nativeQuery = true, value = "DELETE FROM payment_idempotency_keys WHERE created_at < :cutoff")
-	int deleteCreatedBefore(@Param("cutoff") Instant cutoff);
+	@Query(nativeQuery = true, value = """
+			DELETE FROM payment_idempotency_keys
+			WHERE (customer_id, idempotency_key) IN (
+			    SELECT customer_id, idempotency_key
+			    FROM payment_idempotency_keys
+			    WHERE created_at < :cutoff
+			    LIMIT :batchSize
+			)""")
+	int deleteCreatedBeforeBatch(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
 
 }

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.math.BigDecimal;
+import com.mangateca.api.catalog.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -27,42 +27,42 @@ class OrderShippingTests {
 	private static final ShippingAddress ADDRESS = new ShippingAddress("Ana", "Calle 1", null, "Providencia",
 			"Metropolitana", "+56911111111");
 
-	private static Order placeWithShipping(BigDecimal shippingCost) {
+	private static Order placeWithShipping(Money shippingCost) {
 		return Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
-				List.of(OrderLine.of(UUID.randomUUID(), "Manga 1", new BigDecimal("10000"), 2)),
+				List.of(OrderLine.of(UUID.randomUUID(), "Manga 1", Money.clp(10000), 2)),
 				shippingCost, NOW);
 	}
 
 	@Test
 	@DisplayName("Order.place con envío 3990 suma envío al total y fija shippingCost")
 	void placeAddsShippingCostToTotal() {
-		Order order = placeWithShipping(new BigDecimal("3990"));
+		Order order = placeWithShipping(Money.clp(3990));
 
-		assertThat(order.getShippingCost()).isEqualByComparingTo("3990");
-		assertThat(order.getProductsSubtotal()).isEqualByComparingTo("20000");
-		assertThat(order.getTotal()).isEqualByComparingTo("23990");
+		assertThat(order.getShippingCost()).isEqualTo(Money.clp(3990));
+		assertThat(order.getProductsSubtotal()).isEqualTo(Money.clp(20000));
+		assertThat(order.getTotal()).isEqualTo(Money.clp(23990));
 	}
 
 	@Test
 	@DisplayName("Order.place con envío 0 deja total igual a suma de líneas")
 	void placeWithFreeShippingLeavesTotalEqualToLines() {
-		Order order = placeWithShipping(BigDecimal.ZERO);
+		Order order = placeWithShipping(Money.zero());
 
-		assertThat(order.getShippingCost()).isEqualByComparingTo("0");
-		assertThat(order.getProductsSubtotal()).isEqualByComparingTo("20000");
-		assertThat(order.getTotal()).isEqualByComparingTo("20000");
+		assertThat(order.getShippingCost()).isEqualTo(Money.zero());
+		assertThat(order.getProductsSubtotal()).isEqualTo(Money.clp(20000));
+		assertThat(order.getTotal()).isEqualTo(Money.clp(20000));
 	}
 
 	@Test
 	@DisplayName("Order.place con envío negativo lanza IllegalArgumentException")
 	void placeRejectsNegativeShippingCost() {
-		assertThatIllegalArgumentException().isThrownBy(() -> placeWithShipping(new BigDecimal("-1")));
+		assertThatIllegalArgumentException().isThrownBy(() -> placeWithShipping(Money.nonNegativeClp(-1)));
 	}
 
 	@Test
 	@DisplayName("ship desde PAID guarda Shipment con shippedAt=now y registra cambio a SHIPPED")
 	void shipFromPaidRecordsShipmentAndStatusChange() {
-		Order order = placeWithShipping(new BigDecimal("3990"));
+		Order order = placeWithShipping(Money.clp(3990));
 		order.markPaid(NOW.plusSeconds(30));
 		Shipment shipment = Shipment.of(Carrier.CHILEXPRESS, new TrackingNumber("99123456789"), LATER);
 
@@ -83,7 +83,7 @@ class OrderShippingTests {
 	@Test
 	@DisplayName("ship con Shipment nulo lanza IllegalArgumentException sin modificar la orden")
 	void shipRejectsNullShipmentWithoutChanges() {
-		Order order = placeWithShipping(new BigDecimal("3990"));
+		Order order = placeWithShipping(Money.clp(3990));
 		order.markPaid(NOW.plusSeconds(30));
 		int historySize = order.getStatusHistory().size();
 
@@ -98,7 +98,7 @@ class OrderShippingTests {
 	@EnumSource(value = OrderStatus.class, names = { "PENDING_PAYMENT", "SHIPPED", "DELIVERED", "CANCELLED" })
 	@DisplayName("ship fuera de PAID lanza OrderTransitionException sin guardar despacho")
 	void shipOutsidePaidThrowsTransitionExceptionWithoutChanges(OrderStatus status) {
-		Order order = placeWithShipping(new BigDecimal("3990"));
+		Order order = placeWithShipping(Money.clp(3990));
 		switch (status) {
 			case PENDING_PAYMENT -> {
 			}
@@ -128,7 +128,7 @@ class OrderShippingTests {
 	@Test
 	@DisplayName("deliver conserva el Shipment intacto")
 	void deliverPreservesShipment() {
-		Order order = placeWithShipping(new BigDecimal("3990"));
+		Order order = placeWithShipping(Money.clp(3990));
 		order.markPaid(NOW.plusSeconds(10));
 		Shipment shipment = Shipment.of(Carrier.CORREOS_CHILE, new TrackingNumber("CC-12345"), NOW.plusSeconds(20));
 		order.ship(ADMIN, shipment, null, NOW.plusSeconds(20));
@@ -142,7 +142,7 @@ class OrderShippingTests {
 	@Test
 	@DisplayName("correctShipment en SHIPPED registra correcciones secuenciales, conserva shippedAt y devuelve false si no hay cambio")
 	void correctShipmentRecordsHistoryAndHandlesNoOp() {
-		Order order = placeWithShipping(new BigDecimal("3990"));
+		Order order = placeWithShipping(Money.clp(3990));
 		order.markPaid(NOW.plusSeconds(10));
 		Instant shippedAt = NOW.plusSeconds(20);
 		order.ship(ADMIN, Shipment.of(Carrier.CHILEXPRESS, new TrackingNumber("99123456789"), shippedAt), null,
@@ -187,7 +187,7 @@ class OrderShippingTests {
 	@Test
 	@DisplayName("correctShipment en orden SHIPPED sin despacho previo usa anteriores nulos y shippedAt del cambio a SHIPPED")
 	void correctShipmentOnLegacyShippedOrderWithoutShipment() throws Exception {
-		Order order = placeWithShipping(BigDecimal.ZERO);
+		Order order = placeWithShipping(Money.zero());
 		order.markPaid(NOW.plusSeconds(10));
 		Instant legacyShippedAt = NOW.plusSeconds(20);
 		order.ship(ADMIN, Shipment.of(Carrier.CHILEXPRESS, new TrackingNumber("TEMP-1234"), legacyShippedAt), null,
@@ -217,7 +217,7 @@ class OrderShippingTests {
 	@EnumSource(value = OrderStatus.class, names = { "PENDING_PAYMENT", "PAID", "DELIVERED", "CANCELLED" })
 	@DisplayName("correctShipment fuera de SHIPPED lanza OrderTransitionException sin cambios")
 	void correctShipmentOutsideShippedThrowsTransitionException(OrderStatus status) {
-		Order order = placeWithShipping(new BigDecimal("3990"));
+		Order order = placeWithShipping(Money.clp(3990));
 		switch (status) {
 			case PENDING_PAYMENT -> {
 			}

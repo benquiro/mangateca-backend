@@ -40,7 +40,7 @@ import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.catalog.domain.ProductType;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.catalog.support.QueryCounter;
@@ -752,6 +752,76 @@ class ProductQueryServiceIT {
 		// Los `%` son literales (no comodines de LIKE) y `catalog_title_resembles` no falla con 4+ símbolos no alfanuméricos:
 		assertThat(this.service.search(text("%%%%"), PageRequest.of(0, 20)).getContent()).isEmpty();
 		assertThat(this.service.search(text("a&b!|c:"), PageRequest.of(0, 20)).getContent()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("H16: tolera error de escritura en 4 letras con mínimo de similitud 0.25 y omite respaldo con más de 5 palabras")
+	void shouldSupportFourLetterSingleSwapAndSkipFuzzyFallbackBeyondFiveWords() {
+		this.data.product("Dune", this.publisher).createdAt(BASE.plusSeconds(10)).insert();
+		this.data.product("Berserk Vol Uno Dos Tres", this.publisher).createdAt(BASE.plusSeconds(20)).insert();
+		this.data.product("Naruto Vol Uno Dos Tres Cuatro", this.publisher).createdAt(BASE.plusSeconds(30)).insert();
+		this.entityManager.flush();
+		this.entityManager.clear();
+
+		assertThat(this.service.search(text("dxne"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Dune");
+		assertThat(this.service.search(text("berserc vol uno dos tres"), PageRequest.of(0, 20)).getContent())
+			.extracting(Product::getTitle)
+			.containsExactly("Berserk Vol Uno Dos Tres");
+
+		QueryCounter counter = new QueryCounter(this.entityManagerFactory);
+		counter.reset();
+		Page<Product> skipped = this.service.search(text("naruo vol uno dos tres cuatro"), PageRequest.of(0, 20));
+		assertThat(skipped.getContent()).isEmpty();
+		assertThat(counter.count()).isLessThanOrEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("H16: el prefiltro pg_trgm del respaldo usa Bitmap Index Scan sobre products_title_trgm_idx")
+	void shouldUseTrigramIndexPrefilterInFuzzyFallbackExplain() {
+		UUID templateId = this.data.product("Shingeki no Kyojin Base", this.publisher).insert();
+		this.data.product("Berserk, Vol. 1", this.publisher).insert();
+		this.entityManager.flush();
+		this.entityManager.clear();
+
+		JdbcClient.create(this.dataSource).sql("""
+				INSERT INTO products
+				  (id, type, status, title, synopsis, price, isbn, language, page_count,
+				   publication_date, cover_url, publisher_id, series_id, volume_number,
+				   created_at, updated_at, first_published_at)
+				SELECT gen_random_uuid(), type, status, 'Shingeki no Kyojin Vol ' || g, synopsis, price, NULL,
+				       language, page_count, publication_date, cover_url, publisher_id, NULL, NULL,
+				       created_at, updated_at, first_published_at
+				FROM products, generate_series(1, 3000) AS g
+				WHERE id = :templateId
+				""").param("templateId", templateId).update();
+
+		List<String> plan = this.entityManager.unwrap(Session.class).doReturningWork(connection -> {
+			try (var st = connection.createStatement()) {
+				st.execute("ANALYZE products");
+				st.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.25");
+				st.execute("SET LOCAL enable_seqscan = off");
+				try (var rs = st.executeQuery("""
+						EXPLAIN SELECT id FROM products
+						WHERE status = 'PUBLISHED'
+						  AND (
+						    catalog_normalize(title) LIKE catalog_normalize('%berserc%') ESCAPE '\\'
+						    OR (catalog_trgm_word_match(title, 'berserc') AND catalog_title_resembles(title, 'berserc'))
+						  )
+						""")) {
+					List<String> lines = new ArrayList<>();
+					while (rs.next()) {
+						lines.add(rs.getString(1));
+					}
+					return lines;
+				}
+			}
+		});
+
+		assertThat(String.join("\n", plan))
+			.contains("Bitmap Index Scan")
+			.contains("products_title_trgm_idx");
 	}
 
 	private static ProductSearchCriteria text(String text) {

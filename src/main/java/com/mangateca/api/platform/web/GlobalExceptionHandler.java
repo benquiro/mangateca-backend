@@ -93,7 +93,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			HttpStatusCode statusCode, WebRequest request) {
 		if (statusCode.is5xxServerError()) {
 			// handleUnexpected no delega aqui, asi que no hay doble registro de la misma excepcion.
-			log.error("Fallo inesperado ({}) al procesar {}", ex.getClass().getName(), requestPath(request), ex);
+			logServerError(ex, requestPath(request));
 			if (request instanceof ServletWebRequest servletRequest) {
 				ServerHttpObservationFilter.findObservationContext(servletRequest.getRequest())
 					.ifPresent(context -> context.setError(ex));
@@ -189,10 +189,39 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			throw ex;
 		}
 		String path = request.getRequestURI();
-		log.error("Fallo inesperado ({}) al procesar {}", ex.getClass().getName(), path, ex);
+		logServerError(ex, path);
 		ServerHttpObservationFilter.findObservationContext(request).ifPresent(context -> context.setError(ex));
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
 			.body(problemDetail(HttpStatus.INTERNAL_SERVER_ERROR, path));
+	}
+
+	private static void logServerError(Exception ex, @Nullable String path) {
+		Throwable root = rootCause(ex);
+		String location = topAppFrame(root);
+		if (root == ex) {
+			log.error("Fallo inesperado ({}) en {}: [REDACTED]{}", ex.getClass().getName(), path, location);
+		}
+		else {
+			log.error("Fallo inesperado ({}, causa {}) en {}: [REDACTED]{}", ex.getClass().getName(),
+					root.getClass().getName(), path, location);
+		}
+	}
+
+	private static Throwable rootCause(Throwable error) {
+		Throwable current = error;
+		for (int depth = 0; depth < 16 && current.getCause() != null && current.getCause() != current; depth++) {
+			current = current.getCause();
+		}
+		return current;
+	}
+
+	private static String topAppFrame(Throwable error) {
+		for (StackTraceElement frame : error.getStackTrace()) {
+			if (frame.getClassName().startsWith("com.mangateca.api.")) {
+				return " en " + frame.getClassName() + "." + frame.getMethodName() + ":" + frame.getLineNumber();
+			}
+		}
+		return "";
 	}
 
 	private static @Nullable String requestPath(WebRequest request) {

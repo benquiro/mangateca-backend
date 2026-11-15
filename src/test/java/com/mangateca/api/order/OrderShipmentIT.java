@@ -96,7 +96,6 @@ class OrderShipmentIT {
 		this.client = new OrderClient(this.restClient);
 		this.orders = new OrderTestData(this.jdbc);
 		this.orders.clear();
-		this.jdbc.sql("DELETE FROM admin_audit_entries").update();
 		this.adminId = UUID.randomUUID();
 		this.adminToken = this.tokens.token(this.adminId.toString(), List.of("ADMIN"), "admin@example.com");
 	}

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.mangateca.api.identity.Role;
+import com.mangateca.api.identity.application.auth.AccessTokenIssuer;
 import com.mangateca.api.identity.application.auth.AccountLockedException;
 import com.mangateca.api.identity.application.password.InvalidCurrentPasswordException;
 import com.mangateca.api.identity.application.password.PasswordChangeService;
@@ -237,12 +238,18 @@ class ProfileControllerTests {
   }
 
   @Test
-  @DisplayName("US3 Escenario 1 / FR-015: cambio valido responde 204 sin cuerpo")
+  @DisplayName("US3 Escenario 1 / H12: cambio valido responde 200 con TokenResponse")
   void shouldChangePassword() {
+    when(passwordChangeService.change(user.getId(), CURRENT, NEW))
+        .thenReturn(new AccessTokenIssuer.IssuedAccessToken("fresh-jwt-token", 900));
+
     MvcTestResult result = putPassword(body(CURRENT, NEW));
 
-    assertThat(result).hasStatus(204);
-    assertThat(result.getResponse().getContentAsByteArray()).isEmpty();
+    assertThat(result).hasStatus(200);
+    JsonNode body = MAPPER.readTree(content(result));
+    assertThat(body.path("access_token").asString()).isEqualTo("fresh-jwt-token");
+    assertThat(body.path("token_type").asString()).isEqualTo("Bearer");
+    assertThat(body.path("expires_in").asLong()).isEqualTo(900);
     verify(passwordChangeService).change(user.getId(), CURRENT, NEW);
   }
 

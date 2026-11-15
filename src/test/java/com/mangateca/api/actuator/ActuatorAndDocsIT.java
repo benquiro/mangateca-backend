@@ -2,15 +2,18 @@ package com.mangateca.api.actuator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.mangateca.api.TestSecurityConfiguration;
+import com.mangateca.api.TestSecurityConfiguration.TestTokens;
 import com.mangateca.api.TestcontainersConfiguration;
 
 import tools.jackson.databind.JsonNode;
@@ -29,14 +32,25 @@ class ActuatorAndDocsIT {
 	@Autowired
 	private RestTestClient client;
 
-	@Test
-	@DisplayName("FR-025: health público con db UP y sin detalles")
-	void healthIsPublicAndMinimal() {
-		JsonNode body = get("/actuator/health");
+	@Autowired
+	private TestTokens tokens;
 
-		assertThat(body.path("status").asString()).isEqualTo("UP");
-		assertThat(body.path("components").path("db").path("status").asString()).isEqualTo("UP");
-		body.path("components").forEach(component -> assertThat(component.has("details")).isFalse());
+	@Test
+	@DisplayName("FR-025 / H08: health público oculta components y details; ADMIN ve components sin details")
+	void healthIsPublicAndMinimal() {
+		JsonNode anonymous = get("/actuator/health");
+		assertThat(anonymous.path("status").asString()).isEqualTo("UP");
+		assertThat(anonymous.has("components")).isFalse();
+		assertThat(anonymous.has("details")).isFalse();
+
+		JsonNode customer = getWithRole("/actuator/health", "CUSTOMER");
+		assertThat(customer.path("status").asString()).isEqualTo("UP");
+		assertThat(customer.has("components")).isFalse();
+
+		JsonNode admin = getWithRole("/actuator/health", "ADMIN");
+		assertThat(admin.path("status").asString()).isEqualTo("UP");
+		assertThat(admin.path("components").path("db").path("status").asString()).isEqualTo("UP");
+		admin.path("components").forEach(component -> assertThat(component.has("details")).isFalse());
 	}
 
 	@Test
@@ -67,6 +81,19 @@ class ActuatorAndDocsIT {
 
 	private JsonNode get(String path) {
 		byte[] raw = this.client.get().uri(path).exchange().expectStatus().isOk().returnResult(byte[].class)
+			.getResponseBody();
+		assertThat(raw).isNotNull();
+		return MAPPER.readTree(raw);
+	}
+
+	private JsonNode getWithRole(String path, String role) {
+		String token = this.tokens.token(java.util.UUID.randomUUID().toString(), List.of(role));
+		byte[] raw = this.client.get().uri(path)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.exchange()
+			.expectStatus()
+			.isOk()
+			.returnResult(byte[].class)
 			.getResponseBody();
 		assertThat(raw).isNotNull();
 		return MAPPER.readTree(raw);

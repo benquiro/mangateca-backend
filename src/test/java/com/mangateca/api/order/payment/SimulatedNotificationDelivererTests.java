@@ -72,6 +72,50 @@ class SimulatedNotificationDelivererTests {
 	}
 
 	@Test
+	@DisplayName("H09: SimulatedNotificationDeliverer aplica readTimeout al RestClient para no colgar hilos ante endpoint lento")
+	void shouldFailFastWhenWebhookEndpointExceedsReadTimeout(CapturedOutput output) throws Exception {
+		Instant start = Instant.parse("2026-11-14T10:00:00Z");
+		MutableClock clock = new MutableClock();
+		clock.set(start);
+		ManualScheduler scheduler = new ManualScheduler();
+		SimulatedNotificationQueue queue = new SimulatedNotificationQueue();
+		WebhookSigner signer = new WebhookSigner(SECRET);
+		try (java.net.ServerSocket serverSocket = new java.net.ServerSocket(0)) {
+			String slowUrl = "http://localhost:" + serverSocket.getLocalPort() + "/api/v1/webhooks/payments";
+			PaymentProperties properties = new PaymentProperties(SECRET,
+					new PaymentProperties.Simulator(true, Duration.ZERO, slowUrl, 0),
+					new PaymentProperties.Idempotency(Duration.ofDays(1), Duration.ofSeconds(30), false, "0 30 3 * * *"),
+					new PaymentProperties.Timeouts(Duration.ofMillis(200), Duration.ofMillis(120)));
+			var provider = new org.springframework.beans.factory.support.DefaultListableBeanFactory()
+				.getBeanProvider(RestClient.Builder.class);
+			SimulatedNotificationDeliverer deliverer = new SimulatedNotificationDeliverer(queue, signer, properties,
+					scheduler, provider, new MockEnvironment(), clock,
+					new org.springframework.beans.factory.support.DefaultListableBeanFactory()
+						.getBeanProvider(SimulatedNotificationDeliverer.class));
+			deliverer.afterSingletonsInstantiated();
+
+			Thread acceptor = Thread.ofVirtual().start(() -> {
+				try (java.net.Socket accepted = serverSocket.accept()) {
+					if (accepted.isConnected()) {
+						Thread.sleep(1500);
+					}
+				}
+				catch (Exception ignored) {
+				}
+			});
+
+			queue.enqueue(signed(signer, "sim_timeout_1", "req-timeout", start));
+			long startedAt = System.nanoTime();
+			scheduler.runNext();
+			long elapsedMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
+			acceptor.join(2000);
+
+			assertThat(elapsedMs).isLessThan(1000L);
+			assertThat(output.getAll()).contains("sim_timeout_1");
+		}
+	}
+
+	@Test
 	@DisplayName("Ante 5xx o error de red reenvía hasta 3 veces con esperas 2 s, 4 s, 8 s, mismo x-request-id y ts nuevo; luego registra WARN")
 	void shouldRetryWithExponentialBackoffFreshTimestampAndWarnWhenExhausted(CapturedOutput output) {
 		Instant start = Instant.parse("2026-11-14T10:00:00Z");

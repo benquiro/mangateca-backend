@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
@@ -19,8 +20,25 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("mangateca.payments")
 public record PaymentProperties(
 		@NotBlank @Size(min = 32) String webhookSecret,
+		@NotBlank @Size(min = 32) String fingerprintSecret,
 		@Valid @DefaultValue Simulator simulator,
-		@Valid @DefaultValue Idempotency idempotency) {
+		@Valid @DefaultValue Idempotency idempotency,
+		@Valid @DefaultValue Timeouts timeouts,
+		@Valid @DefaultValue Notifications notifications) {
+
+	@ConstructorBinding
+	public PaymentProperties {
+	}
+
+	public PaymentProperties(String webhookSecret, Simulator simulator, Idempotency idempotency) {
+		this(webhookSecret, simulator, idempotency,
+				new Timeouts(Duration.ofSeconds(2), Duration.ofSeconds(5)));
+	}
+
+	public PaymentProperties(String webhookSecret, Simulator simulator, Idempotency idempotency, Timeouts timeouts) {
+		this(webhookSecret, webhookSecret, simulator, idempotency, timeouts,
+				new Notifications(Duration.ofDays(30), true, "0 45 3 * * *"));
+	}
 
 	@Override
 	public String toString() {
@@ -50,14 +68,36 @@ public record PaymentProperties(
 			@NotBlank @DefaultValue("0 30 3 * * *") String cleanupCron) {
 
 		public Idempotency {
-			requirePositive(retention, "retention");
-			requirePositive(inProgressTimeout, "in-progress-timeout");
+			requirePositiveDuration(retention, "mangateca.payments.idempotency.retention");
+			requirePositiveDuration(inProgressTimeout, "mangateca.payments.idempotency.in-progress-timeout");
 		}
+	}
 
-		private static void requirePositive(@Nullable Duration value, String name) {
-			if (value != null && (value.isZero() || value.isNegative())) {
-				throw new IllegalArgumentException("mangateca.payments.idempotency." + name + " debe ser positivo");
-			}
+	/** Parámetros de retención y purga programada de notificaciones de webhook recibidas (H28). */
+	public record Notifications(
+			@NotNull @DefaultValue("P30D") Duration retention,
+			@DefaultValue("true") boolean cleanupEnabled,
+			@NotBlank @DefaultValue("0 45 3 * * *") String cleanupCron) {
+
+		public Notifications {
+			requirePositiveDuration(retention, "mangateca.payments.notifications.retention");
+		}
+	}
+
+	/** Timeouts HTTP hacia pasarela/webhook para evitar bloqueo de hilos de aplicación (H09). */
+	public record Timeouts(
+			@NotNull @DefaultValue("PT2S") Duration connectTimeout,
+			@NotNull @DefaultValue("PT5S") Duration readTimeout) {
+
+		public Timeouts {
+			requirePositiveDuration(connectTimeout, "mangateca.payments.timeouts.connect-timeout");
+			requirePositiveDuration(readTimeout, "mangateca.payments.timeouts.read-timeout");
+		}
+	}
+
+	private static void requirePositiveDuration(@Nullable Duration value, String property) {
+		if (value != null && (value.isZero() || value.isNegative())) {
+			throw new IllegalArgumentException(property + " debe ser positivo");
 		}
 	}
 }

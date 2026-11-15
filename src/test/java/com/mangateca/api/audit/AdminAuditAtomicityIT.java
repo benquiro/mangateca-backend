@@ -83,7 +83,7 @@ class AdminAuditAtomicityIT {
 
 	@BeforeEach
 	void setUp() {
-		this.adminToken = this.tokens.token(this.adminId.toString(), List.of("ADMIN"), "atomic@mangateca.com");
+		this.adminToken = this.tokens.token(this.adminId.toString(), List.of("ADMIN"), "atomic@mangateca.example");
 	}
 
 	@AfterEach

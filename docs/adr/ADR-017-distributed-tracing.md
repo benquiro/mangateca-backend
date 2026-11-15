@@ -31,7 +31,7 @@ La aplicación cuenta con correlación de logs mediante `X-Request-Id` (`request
 3. **`io.opentelemetry:opentelemetry-sdk-testing` (`scope test`, versión gestionada por el BOM de Boot)**:
    - **Necesidad**: capturar trazas en memoria (`InMemorySpanExporter`) en las pruebas de integración sin depender de un recolector externo ni afectar al artefacto empaquetado.
    - **Licencia y compatibilidad**: artefacto oficial del SDK OpenTelemetry gestionado por el BOM de Boot; licencia **Apache-2.0**; no forma parte del runtime de producción.
-4. **Visor local `grafana/tempo`**: añadido al perfil `observability` de `compose.yaml` (y a `deploy/compose.production.yaml`) escuchando OTLP/HTTP en `4318`, conectado como fuente de datos en Grafana y enlazado con los exemplars de Prometheus (`--enable-feature=exemplar-storage`).
+4. **Visor local `grafana/tempo`**: añadido al perfil `observability` de `compose.yaml` (y a `deploy/compose.multi-instance.yaml`) escuchando OTLP/HTTP en `4318`, conectado como fuente de datos en Grafana y enlazado con los exemplars de Prometheus (`--enable-feature=exemplar-storage`).
 5. **Higiene y propagación**:
    - `ServerRequestObservationConvention` propia que omite `http.url` (conservando método, plantilla `uri`, estado y resultado).
    - `ObservationPredicate` que excluye `/actuator/**`, `/v3/api-docs/**` y `/swagger-ui/**`, junto con `management.observations.enable.spring.security: false`.

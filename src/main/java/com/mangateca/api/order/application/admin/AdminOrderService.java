@@ -12,7 +12,9 @@ import com.mangateca.api.order.application.OrderSummary;
 import com.mangateca.api.order.application.lifecycle.OrderCancellationService;
 import com.mangateca.api.order.application.payment.PaymentGateway;
 import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.payment.RefundRequest;
 import com.mangateca.api.order.application.query.OrderSearchCriteria;
+import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.Order;
 import com.mangateca.api.order.domain.OrderRepository;
@@ -33,7 +35,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Gestión de órdenes por el administrador (US6 de la 007, 008): listado y detalle de todas las órdenes, avance del
@@ -67,12 +71,16 @@ public class AdminOrderService {
 
 	private final ShipmentEmails shipmentEmails;
 
+	private final TransactionTemplate transaction;
+
 	public AdminOrderService(OrderRepository orderRepository, PaymentGateway paymentGateway,
-			InventoryReservations inventoryReservations, Clock clock, OrderMetrics metrics,
-			ApplicationEventPublisher events, EmailSender emailSender, ShipmentEmails shipmentEmails) {
+			InventoryReservations inventoryReservations, PlatformTransactionManager transactionManager, Clock clock,
+			OrderMetrics metrics, ApplicationEventPublisher events, EmailSender emailSender,
+			ShipmentEmails shipmentEmails) {
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
 		this.inventoryReservations = inventoryReservations;
+		this.transaction = new TransactionTemplate(transactionManager);
 		this.clock = clock;
 		this.metrics = metrics;
 		this.events = events;
@@ -115,47 +123,109 @@ public class AdminOrderService {
 	 * @throws IllegalArgumentException si el destino del avance no es {@code SHIPPED} ni {@code DELIVERED} (el
 	 * controlador ya lo valida)
 	 */
-	@Transactional(noRollbackFor = OrderStatusConflictException.class)
 	public OrderDetail changeStatus(AdminStatusChangeCommand command) {
 		return switch (command) {
-			case AdminStatusChangeCommand.Advance advance -> advance(advance);
+			case AdminStatusChangeCommand.Advance advance ->
+				Objects.requireNonNull(transaction.execute(status -> advance(advance)));
 			case AdminStatusChangeCommand.Cancel cancel -> cancel(cancel);
 		};
 	}
 
-	/** Orden de comprobación de research R12: 404 → plazo vencido → {@code expectedStatus} → reembolso → efecto. */
+	/**
+	 * Orden de comprobación de research R12 y aislamiento HTTP (H09):
+	 * TX1 (404 → plazo vencido → {@code expectedStatus} → cancelación sin pasarela o preparación de reembolso) → HTTP
+	 * {@link PaymentGateway#refund} sin lock {@code FOR UPDATE} → TX2 (cierre idempotente y liberación de stock).
+	 */
 	private OrderDetail cancel(AdminStatusChangeCommand.Cancel command) {
+		CancelPreparation prep = Objects.requireNonNull(transaction.execute(status -> prepareCancel(command)));
+		return switch (prep) {
+			case CancelPreparation.Completed(OrderDetail detail) -> detail;
+			case CancelPreparation.Conflict() -> throw new OrderStatusConflictException();
+			case CancelPreparation.NeedsRefund(StatusNote note, RefundRequest refundRequest) -> {
+				String refundReference = paymentGateway.refund(refundRequest);
+				CancelPreparation.Outcome outcome = Objects
+					.requireNonNull(transaction.execute(status -> finalizePaidCancel(command, note, refundReference)));
+				if (outcome instanceof CancelPreparation.Completed(OrderDetail detail)) {
+					yield detail;
+				}
+				throw new OrderStatusConflictException();
+			}
+		};
+	}
+
+	private CancelPreparation prepareCancel(AdminStatusChangeCommand.Cancel command) {
 		Order order = orderRepository.findForUpdate(command.orderId()).orElseThrow(OrderNotFoundException::new);
 		Instant now = clock.instant();
 		if (order.isPaymentOverdue(now)) {
 			order.cancel(CancellationReason.EXPIRED, now);
 			inventoryReservations.release(order.getId(), order.quantitiesByProduct());
 			metrics.cancelled(CancellationReason.EXPIRED);
-			throw new OrderStatusConflictException();
+			orderRepository.saveAndFlush(order);
+			return new CancelPreparation.Conflict();
 		}
 		if (order.getStatus() != command.expectedStatus()) {
-			throw new OrderStatusConflictException();
+			return new CancelPreparation.Conflict();
 		}
 		StatusNote note = new StatusNote(command.note());
 		OrderStatus previous = order.getStatus();
-		@Nullable String refundReference = null;
-		if (order.getStatus() == OrderStatus.PAID) {
+		if (previous == OrderStatus.PAID) {
 			PaymentAttempt approved = order.approvedPayment()
 				.orElseThrow(() -> new IllegalStateException("orden pagada sin pago aprobado"));
-			refundReference = paymentGateway.refund(order.getId(), approved.getGatewayReference(), order.getTotal());
+			RefundRequest refundRequest = RefundRequest.forAttempt(order.getId(), approved.getId(),
+					approved.getGatewayReference(), order.getTotal());
+			return new CancelPreparation.NeedsRefund(note, refundRequest);
 		}
+		try {
+			order.cancelByAdmin(command.by(), note, null, now);
+		}
+		catch (OrderTransitionException ex) {
+			return new CancelPreparation.Conflict();
+		}
+		return new CancelPreparation.Completed(
+				recordAdminCancellation(order, command.by(), note, previous, null, now));
+	}
+
+	private CancelPreparation.Outcome finalizePaidCancel(AdminStatusChangeCommand.Cancel command, StatusNote note,
+			String refundReference) {
+		Order order = orderRepository.findForUpdate(command.orderId()).orElseThrow(OrderNotFoundException::new);
+		if (order.getStatus() != OrderStatus.PAID) {
+			return new CancelPreparation.Conflict();
+		}
+		Instant now = clock.instant();
+		OrderStatus previous = order.getStatus();
 		try {
 			order.cancelByAdmin(command.by(), note, refundReference, now);
 		}
 		catch (OrderTransitionException ex) {
-			throw new OrderStatusConflictException();
+			return new CancelPreparation.Conflict();
 		}
+		return new CancelPreparation.Completed(
+				recordAdminCancellation(order, command.by(), note, previous, refundReference, now));
+	}
+
+	private OrderDetail recordAdminCancellation(Order order, AdminActor actor, StatusNote note, OrderStatus previous,
+			@Nullable String refundReference, Instant now) {
 		inventoryReservations.release(order.getId(), order.quantitiesByProduct());
 		metrics.cancelled(CancellationReason.ADMIN);
-		events.publishEvent(new OrderStatusChangedByAdmin(order.getId(), previous.name(),
-				OrderStatus.CANCELLED.name(), note.value(), refundReference, command.by().id(),
-				command.by().email(), now));
+		events.publishEvent(new OrderStatusChangedByAdmin(order.getId(), previous.name(), OrderStatus.CANCELLED.name(),
+				note.value(), refundReference, actor.id(), actor.email(), now));
 		return OrderDetail.of(order);
+	}
+
+	private sealed interface CancelPreparation {
+
+		sealed interface Outcome extends CancelPreparation {
+		}
+
+		record Completed(OrderDetail detail) implements Outcome {
+		}
+
+		record Conflict() implements Outcome {
+		}
+
+		record NeedsRefund(StatusNote note, RefundRequest refundRequest) implements CancelPreparation {
+		}
+
 	}
 
 	private OrderDetail advance(AdminStatusChangeCommand.Advance command) {

@@ -6,7 +6,7 @@
 @NullMarked
 @ApplicationModule(
     displayName = "Audit",
-    allowedDependencies = {"catalog", "inventory", "order", "identity"})
+    allowedDependencies = {"catalog", "inventory", "order", "identity", "review"})
 package com.mangateca.api.audit;
 
 import org.jspecify.annotations.NullMarked;

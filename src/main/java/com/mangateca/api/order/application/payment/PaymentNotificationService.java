@@ -77,7 +77,7 @@ public class PaymentNotificationService {
 				.orElseThrow(() -> new IllegalStateException("orden inexistente para el intento: " + paymentId));
 			PaymentAttempt attempt = order.getPaymentAttempts()
 				.stream()
-				.filter(a -> a.getGatewayReference().equals(paymentId))
+				.filter(a -> paymentId.equals(a.getGatewayReference()))
 				.findFirst()
 				.orElseThrow(() -> new IllegalStateException("intento inexistente en la orden: " + paymentId));
 
@@ -105,7 +105,8 @@ public class PaymentNotificationService {
 					order.approvePayment(paymentId, now);
 				}
 				else {
-					String refundReference = this.gateway.refund(order.getId(), paymentId, attempt.getAmount());
+					String refundReference = this.gateway.refund(
+							RefundRequest.forAttempt(order.getId(), attempt.getId(), paymentId, attempt.getAmount()));
 					order.approveLatePayment(paymentId, refundReference, now);
 				}
 				this.metrics.payment(PaymentAttemptResult.APPROVED);

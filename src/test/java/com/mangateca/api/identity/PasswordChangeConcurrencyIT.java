@@ -91,7 +91,7 @@ class PasswordChangeConcurrencyIT {
               });
       start.countDown();
       try {
-        assertThat(change.get(30, TimeUnit.SECONDS)).isEqualTo(204);
+        assertThat(change.get(30, TimeUnit.SECONDS)).isEqualTo(200);
         refresher.get(30, TimeUnit.SECONDS);
       } finally {
         pool.shutdownNow();

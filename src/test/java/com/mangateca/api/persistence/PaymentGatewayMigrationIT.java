@@ -71,7 +71,11 @@ class PaymentGatewayMigrationIT {
 				VALUES (?, ?, ?, 2100, 'ref_prev_1', ?)
 				""", previousRefundId, previousOrderId, previousAttemptId, Timestamp.from(NOW.plusSeconds(60)));
 
-		Flyway.configure().dataSource(dataSource).load().migrate();
+		Flyway.configure()
+			.dataSource(dataSource)
+			.configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
+			.load()
+			.migrate();
 	}
 
 	@Test
@@ -207,6 +211,21 @@ class PaymentGatewayMigrationIT {
 
 		assertThat(insertNotification("req-3", "sim_unknown", null, "UNKNOWN")).isEqualTo(1);
 		assertThat(insertNotification("req-4", "sim_notif_" + attemptId, attemptId, "APPLIED")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("H28: V27 crea índices CONCURRENTLY en payment_notifications (received_at y payment_attempt_id)")
+	void createsNotificationIndexesInV27() {
+		Boolean success = contextJdbc.queryForObject(
+				"SELECT success FROM flyway_schema_history WHERE version = '27'", Boolean.class);
+		java.util.List<String> indexes = jdbc.queryForList(
+				"SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'payment_notifications'",
+				String.class);
+
+		assertThat(success).isTrue();
+		assertThat(indexes).contains(
+				"payment_notifications_received_at_idx",
+				"payment_notifications_attempt_idx");
 	}
 
 	private UUID insertOrder(String status, String cancellationReason) {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.mangateca.api.catalog.Money;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -85,17 +86,17 @@ class SalesSeriesTests {
 				List.of(row(3, 10000, 1, 2), row(5, 5000, 1, 1)));
 
 		assertThat(series.intervals()).hasSize(7);
-		assertThat(series.intervals().get(2).amount()).isEqualByComparingTo("10000");
+		assertThat(series.intervals().get(2).amount()).isEqualTo(Money.clp(10000));
 		assertThat(series.intervals().get(2).orders()).isEqualTo(1);
 		assertThat(series.intervals().get(2).units()).isEqualTo(2);
-		assertThat(series.intervals().get(4).amount()).isEqualByComparingTo("5000");
-		assertThat(series.intervals().get(0).amount()).isEqualByComparingTo("0");
+		assertThat(series.intervals().get(4).amount()).isEqualTo(Money.clp(5000));
+		assertThat(series.intervals().get(0).amount()).isEqualTo(Money.zero());
 		assertThat(series.intervals().get(0).orders()).isZero();
 		assertThat(series.intervals().get(0).units()).isZero();
-		assertThat(series.totalAmount()).isEqualByComparingTo("15000");
+		assertThat(series.totalAmount()).isEqualTo(Money.clp(15000));
 		assertThat(series.totalOrders()).isEqualTo(2);
 		assertThat(series.totalUnits()).isEqualTo(3);
-		assertThat(series.averageTicket()).isEqualByComparingTo("7500");
+		assertThat(series.averageTicket()).isEqualTo(Money.clp(7500));
 	}
 
 	@Test
@@ -105,22 +106,22 @@ class SalesSeriesTests {
 		SalesSeries down = SalesSeries.of(date(11, 1), date(11, 1), SalesGrouping.DAY, List.of(row(1, 10000, 3, 3)));
 		SalesSeries empty = SalesSeries.of(date(11, 1), date(11, 1), SalesGrouping.DAY, List.of());
 
-		assertThat(up.averageTicket()).isEqualByComparingTo("5001");
-		assertThat(down.averageTicket()).isEqualByComparingTo("3333");
-		assertThat(empty.totalAmount()).isEqualByComparingTo("0");
-		assertThat(empty.averageTicket()).isEqualByComparingTo("0");
+		assertThat(up.averageTicket()).isEqualTo(Money.clp(5001));
+		assertThat(down.averageTicket()).isEqualTo(Money.clp(3333));
+		assertThat(empty.totalAmount()).isEqualTo(Money.zero());
+		assertThat(empty.averageTicket()).isEqualTo(Money.zero());
 	}
 
 	@Test
 	@DisplayName("Los invariantes de SalesInterval y del bucket se validan")
 	void rejectsInvalidValues() {
-		assertThatThrownBy(() -> new SalesInterval(date(11, 2), date(11, 1), BigDecimal.ZERO, 0, 0))
+		assertThatThrownBy(() -> new SalesInterval(date(11, 2), date(11, 1), Money.zero(), 0, 0))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new SalesInterval(date(11, 1), date(11, 1), BigDecimal.valueOf(-1), 0, 0))
+		assertThatThrownBy(() -> new SalesInterval(date(11, 1), date(11, 1), Money.nonNegativeClp(-1), 0, 0))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new SalesInterval(date(11, 1), date(11, 1), BigDecimal.ZERO, -1, 0))
+		assertThatThrownBy(() -> new SalesInterval(date(11, 1), date(11, 1), Money.zero(), -1, 0))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new SalesInterval(date(11, 1), date(11, 1), BigDecimal.ZERO, 0, -1))
+		assertThatThrownBy(() -> new SalesInterval(date(11, 1), date(11, 1), Money.zero(), 0, -1))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(
 				() -> SalesSeries.of(date(11, 1), date(11, 7), SalesGrouping.DAY, List.of(row(8, 1000, 1, 1))))

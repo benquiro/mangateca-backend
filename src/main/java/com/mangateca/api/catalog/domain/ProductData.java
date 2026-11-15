@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.domain;
 
+import com.mangateca.api.catalog.Money;
 import java.time.LocalDate;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;

@@ -70,7 +70,11 @@ class ProfileMigrationIT {
 		Flyway.configure().dataSource(dataSource).target("8").load().migrate();
 		previousUserId = insertUser();
 
-		Flyway.configure().dataSource(dataSource).load().migrate();
+		Flyway.configure()
+			.dataSource(dataSource)
+			.configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
+			.load()
+			.migrate();
 	}
 
 	private UUID insertUser() {

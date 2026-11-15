@@ -7,6 +7,7 @@ import com.mangateca.api.cart.scheduling.AbandonedCartCleanupJob;
 import com.mangateca.api.identity.scheduling.RefreshTokenCleanupJob;
 import com.mangateca.api.order.scheduling.OrderExpirationJob;
 import com.mangateca.api.order.scheduling.PaymentIdempotencyCleanupJob;
+import com.mangateca.api.order.scheduling.PaymentNotificationCleanupJob;
 import com.mangateca.api.platform.observability.EventPublicationCleanupJob;
 import com.mangateca.api.platform.observability.EventPublicationResubmissionJob;
 import com.mangateca.api.support.TwoInstances;
@@ -39,6 +40,7 @@ class SchedulerLockIT {
 		Map<String, Object> props = Map.of(
 				"mangateca.orders.expiration.enabled", "true",
 				"mangateca.payments.idempotency.cleanup-enabled", "true",
+				"mangateca.payments.notifications.cleanup-enabled", "true",
 				"mangateca.identity.refresh-tokens.cleanup-enabled", "true",
 				"mangateca.cart.cleanup.enabled", "true",
 				"mangateca.observability.events.scheduling.enabled", "true");
@@ -50,6 +52,8 @@ class SchedulerLockIT {
 			OrderExpirationJob orderB = two.b().getBean(OrderExpirationJob.class);
 			PaymentIdempotencyCleanupJob idempA = two.a().getBean(PaymentIdempotencyCleanupJob.class);
 			PaymentIdempotencyCleanupJob idempB = two.b().getBean(PaymentIdempotencyCleanupJob.class);
+			PaymentNotificationCleanupJob notifA = two.a().getBean(PaymentNotificationCleanupJob.class);
+			PaymentNotificationCleanupJob notifB = two.b().getBean(PaymentNotificationCleanupJob.class);
 			RefreshTokenCleanupJob tokenA = two.a().getBean(RefreshTokenCleanupJob.class);
 			RefreshTokenCleanupJob tokenB = two.b().getBean(RefreshTokenCleanupJob.class);
 			AbandonedCartCleanupJob cartA = two.a().getBean(AbandonedCartCleanupJob.class);
@@ -62,6 +66,7 @@ class SchedulerLockIT {
 			// Los proxies se aplican incluso a tareas registradas con @Bean
 			assertThat(AopUtils.isAopProxy(orderA)).isTrue();
 			assertThat(AopUtils.isAopProxy(idempA)).isTrue();
+			assertThat(AopUtils.isAopProxy(notifA)).isTrue();
 			assertThat(AopUtils.isAopProxy(tokenA)).isTrue();
 			assertThat(AopUtils.isAopProxy(cartA)).isTrue();
 			assertThat(AopUtils.isAopProxy(evtCleanA)).isTrue();
@@ -70,6 +75,8 @@ class SchedulerLockIT {
 			raceAndAssertOneSkipped(two, executor, "order-expiration", orderA::expireDue, orderB::expireDue);
 			raceAndAssertOneSkipped(two, executor, "payment-idempotency-cleanup", idempA::purgeExpired,
 					idempB::purgeExpired);
+			raceAndAssertOneSkipped(two, executor, "payment-notification-cleanup", notifA::purgeExpired,
+					notifB::purgeExpired);
 			raceAndAssertOneSkipped(two, executor, "refresh-token-cleanup", tokenA::run, tokenB::run);
 			raceAndAssertOneSkipped(two, executor, "abandoned-cart-cleanup", cartA::run, cartB::run);
 			raceAndAssertOneSkipped(two, executor, "event-publication-cleanup", evtCleanA::run, evtCleanB::run);

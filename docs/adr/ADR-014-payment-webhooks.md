@@ -1,7 +1,7 @@
 # ADR-014: Notificaciones de pago firmadas, pasarela simulada asíncrona e idempotencia
 
-- **Estado**: Aceptado (feature 028)
-- **Fecha**: 2026-11-14
+- **Estado**: Aceptado (feature 028; enmendado por H01/H02 en 033-auditoria-remediation)
+- **Fecha**: 2026-11-14 (enmendado 2026-11-15)
 
 ## Contexto y problema
 
@@ -32,18 +32,24 @@ peticiones, y ninguna debe provocar un cobro doble ni cambiar una orden dos vece
    "id:<data.id>;request-id:<x-request-id>;ts:<ts>;")`, `javax.crypto.Mac` y `MessageDigest.isEqual`,
    ventana de 5 minutos con el `Clock` del sistema. Sin firma, firma incorrecta o fuera de la ventana →
    401.
-2. **Secreto** `MANGATECA_PAYMENTS_WEBHOOK_SECRET` (≥ 32 caracteres), validado al arrancar: sin él la
-   aplicación no arranca. Solo `application-dev.yaml` y el perfil de pruebas fijan un valor local no
-   secreto.
+2. **Secretos** `MANGATECA_PAYMENTS_WEBHOOK_SECRET` (firma de webhooks) y
+   `MANGATECA_PAYMENTS_FINGERPRINT_SECRET` (huellas HMAC de idempotencia, H28), ambos de ≥ 32 caracteres y
+   validados al arrancar: sin ellos la aplicación no arranca en producción. Solo `application-dev.yaml` y
+   el perfil de pruebas fijan valores locales no secretos; rotar el secreto de webhooks no invalida huellas
+   almacenadas.
 3. **La notificación no es fuente del resultado**: solo identifica el pago; la API consulta su estado
    con `PaymentGateway.findPayment` y actúa bajo el bloqueo de la orden. Un intento final no cambia.
 4. **Pasarela simulada** (`order.payment`), única implementación del puerto: estado en memoria,
-   escenarios por medio de pago, clave de cobro deduplicada. Firma y envía sus notificaciones por HTTP
-   con `RestClient` (`spring-web`) a la misma ruta, con retraso y hasta 3 reintentos; en pruebas, la
-   cola se drena a mano y se entrega con `MockMvc`.
+   escenarios por medio de pago, clave de cobro y clave de reembolso determinista deduplicadas.
+   Requiere explícitamente `mangateca.payments.gateway=simulated` (fijado solo en `application-dev.yaml`
+   y `application-test.yaml`); sin un adaptador real ni esa propiedad en producción, la aplicación falla
+   al arrancar (`H01`). Firma y envía sus notificaciones por HTTP con `RestClient` (`spring-web`) a
+   la misma ruta, con retraso y hasta 3 reintentos; en pruebas, la cola se drena a mano y se entrega
+   con `MockMvc`.
 5. **Idempotencia cliente → API**: tabla `payment_idempotency_keys` (cliente, clave), respuesta JSON
-   exacta guardada 24 h, huella HMAC con una clave derivada del secreto (sin medio de pago en claro).
-   **API → pasarela**: clave de cobro determinista derivada de (cliente, clave del cliente).
+   exacta guardada 24 h, huella HMAC con una clave derivada de `fingerprintSecret` (sin medio de pago en claro).
+   **API → pasarela**: tanto el cobro (`ChargeRequest`) como el reembolso (`RefundRequest`, H02)
+   envían una clave de idempotencia determinista (`chargeKey` o `UUID.nameUUIDFromBytes("refund:" + attemptId)`).
 
 Sin dependencias nuevas.
 

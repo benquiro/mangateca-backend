@@ -6,11 +6,13 @@ import com.mangateca.api.audit.domain.AuditActor;
 import com.mangateca.api.audit.domain.AuditChangeType;
 import com.mangateca.api.audit.domain.AuditContext;
 import com.mangateca.api.catalog.ProductPriceChanged;
+import com.mangateca.api.catalog.ProductStatusChanged;
 import com.mangateca.api.identity.UserRoleChanged;
 import com.mangateca.api.identity.UserStatusChanged;
 import com.mangateca.api.inventory.StockAdjusted;
 import com.mangateca.api.order.OrderShipmentRecorded;
 import com.mangateca.api.order.OrderStatusChangedByAdmin;
+import com.mangateca.api.review.ReviewModerated;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -112,6 +114,32 @@ class AdminAuditRecorder {
         event.previous(),
         event.current(),
         AuditContext.NONE,
+        event.occurredAt());
+  }
+
+  @EventListener
+  void on(ProductStatusChanged event) {
+    save(
+        AuditChangeType.PRODUCT_STATUS,
+        event.changedBy(),
+        event.changedByEmail(),
+        event.productId(),
+        event.previousStatus(),
+        event.newStatus(),
+        AuditContext.NONE,
+        event.occurredAt());
+  }
+
+  @EventListener
+  void on(ReviewModerated event) {
+    save(
+        AuditChangeType.REVIEW_STATUS,
+        event.moderatedBy(),
+        event.moderatedByEmail(),
+        event.reviewId(),
+        event.previousStatus(),
+        event.newStatus(),
+        new AuditContext(null, event.reason(), null),
         event.occurredAt());
   }
 

@@ -11,6 +11,7 @@ import com.mangateca.api.TestSecurityConfiguration.TestTokens;
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.cart.support.CartClient;
 import com.mangateca.api.cart.support.CartTestData;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
@@ -24,7 +25,6 @@ import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
 import com.mangateca.api.order.support.PaymentNotificationClient;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -219,7 +219,7 @@ class OrderShippingCostIT {
 		assertThat(result.getStatus().value()).isEqualTo(202);
 
 		verify(this.gateway)
-			.charge(argThat(req -> req.orderId().equals(orderId) && req.amount().compareTo(new BigDecimal("23990")) == 0));
+			.charge(argThat(req -> req.orderId().equals(orderId) && req.amount().equals(Money.clp(23990))));
 		assertThat(this.orders.attempts(orderId)).singleElement()
 			.satisfies(attempt -> assertThat(((Number) attempt.get("amount")).longValue()).isEqualTo(23_990L));
 	}

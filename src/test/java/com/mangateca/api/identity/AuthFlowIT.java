@@ -13,6 +13,11 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -21,6 +26,7 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import tools.jackson.databind.JsonNode;
@@ -41,6 +47,8 @@ class AuthFlowIT {
   @Autowired private UserRepository userRepository;
 
   @Autowired private RefreshTokenRepository refreshTokenRepository;
+
+  @Autowired private JdbcClient jdbc;
 
   @Nested
   class Register {
@@ -190,30 +198,23 @@ class AuthFlowIT {
     }
 
     @Test
-    @DisplayName("FR-010 / FR-011: 5 fallos persisten el contador y bloquean la cuenta aunque la contrasena sea correcta")
+    @DisplayName("FR-010 / FR-011 / H11: 5 fallos persisten el contador y limitan el par email+IP (429) sin bloqueo global prematuro")
     void shouldPersistFailedAttemptsAndLockAccountAfterFiveFailures() {
       String email = uniqueEmail();
       String password = "S3cret-pass-123";
       UUID userId = UUID.fromString(register(email, password).path("id").asString());
-      EntityExchangeResult<String> firstFailure = login(email, "Wrong-pass-999");
 
-      for (int i = 1; i < 5; i++) {
+      for (int i = 0; i < 5; i++) {
         assertThat(login(email, "Wrong-pass-999").getStatus().value()).isEqualTo(401);
       }
 
       User persisted = userRepository.findById(userId).orElseThrow();
       assertThat(persisted.getFailedLoginAttempts()).isEqualTo(5);
-      assertThat(persisted.getLockedUntil()).isNotNull();
+      assertThat(persisted.getLockedUntil()).isNull();
 
-      EntityExchangeResult<String> locked = login(email, password);
-      assertThat(locked.getStatus().value()).isEqualTo(401);
-      ObjectNode expected = (ObjectNode) MAPPER.readTree(firstFailure.getResponseBody());
-      ObjectNode actual = (ObjectNode) MAPPER.readTree(locked.getResponseBody());
-      for (String variable : new String[] {"instance", "timestamp", "traceId", "requestId"}) {
-        expected.remove(variable);
-        actual.remove(variable);
-      }
-      assertThat(actual).isEqualTo(expected);
+      EntityExchangeResult<String> throttled = login(email, password);
+      assertThat(throttled.getStatus().value()).isEqualTo(429);
+      assertThat(throttled.getResponseHeaders().getFirst("Retry-After")).isNotBlank();
     }
   }
 
@@ -252,13 +253,18 @@ class AuthFlowIT {
     }
 
     @Test
-    @DisplayName("FR-013: reutilizar un refresh token rotado revoca toda la familia y la revocacion se confirma")
+    @DisplayName("FR-013: reutilizar un refresh token rotado fuera de la ventana de gracia revoca toda la familia")
     void shouldRevokeWholeFamilyAndCommitWhenRotatedTokenIsReused() {
       String email = uniqueEmail();
       String password = "S3cret-pass-123";
       UUID userId = UUID.fromString(register(email, password).path("id").asString());
       String original = refreshCookieValue(login(email, password));
       String rotated = refreshCookieValue(postWithCookie("/api/v1/auth/refresh", original));
+      jdbc.sql(
+              "UPDATE refresh_tokens SET revoked_at = revoked_at - INTERVAL '20 seconds'"
+                  + " WHERE user_id = :userId AND replaced_by IS NOT NULL")
+          .param("userId", userId)
+          .update();
 
       EntityExchangeResult<String> reuse = postWithCookie("/api/v1/auth/refresh", original);
       assertThat(reuse.getStatus().value()).isEqualTo(401);
@@ -268,6 +274,42 @@ class AuthFlowIT {
           refreshTokenRepository.findAll().stream().filter(t -> t.getUserId().equals(userId)).toList();
       assertThat(family).hasSize(2);
       assertThat(family).allSatisfy(t -> assertThat(t.getRevokedAt()).isNotNull());
+    }
+
+    @Test
+    @DisplayName("H03: dos refresh concurrentes con el mismo token mantienen viva la sesión del ganador")
+    void shouldKeepSessionAliveWhenConcurrentRefreshHitsGraceWindow() throws Exception {
+      String email = uniqueEmail();
+      String password = "S3cret-pass-123";
+      register(email, password);
+      String original = refreshCookieValue(login(email, password));
+
+      CountDownLatch start = new CountDownLatch(1);
+      List<EntityExchangeResult<String>> results;
+      try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+        Callable<EntityExchangeResult<String>> call =
+            () -> {
+              start.await();
+              return postWithCookie("/api/v1/auth/refresh", original);
+            };
+        Future<EntityExchangeResult<String>> first = pool.submit(call);
+        Future<EntityExchangeResult<String>> second = pool.submit(call);
+        start.countDown();
+        results = List.of(first.get(), second.get());
+      }
+
+      List<EntityExchangeResult<String>> ok =
+          results.stream().filter(r -> r.getStatus().value() == 200).toList();
+      List<EntityExchangeResult<String>> unauthorized =
+          results.stream().filter(r -> r.getStatus().value() == 401).toList();
+      assertThat(ok).hasSize(1);
+      assertThat(unauthorized).hasSize(1);
+      assertThat(MAPPER.readTree(unauthorized.getFirst().getResponseBody()).path("type").asString())
+          .isEqualTo("urn:mangateca:problem:invalid-refresh-token");
+
+      String winnerRotated = refreshCookieValue(ok.getFirst());
+      assertThat(postWithCookie("/api/v1/auth/refresh", winnerRotated).getStatus().value())
+          .isEqualTo(200);
     }
   }
 

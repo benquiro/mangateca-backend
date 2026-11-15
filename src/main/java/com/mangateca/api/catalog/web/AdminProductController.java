@@ -3,6 +3,7 @@ package com.mangateca.api.catalog.web;
 import com.mangateca.api.catalog.application.admin.ProductAdmin;
 import com.mangateca.api.catalog.application.admin.ProductAdminService;
 import com.mangateca.api.catalog.domain.PublicationStatus;
+import com.mangateca.api.identity.AccountEmails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -42,9 +43,12 @@ public class AdminProductController {
 
 	private final CatalogMapper mapper;
 
-	public AdminProductController(ProductAdminService service, CatalogMapper mapper) {
+	private final AccountEmails accountEmails;
+
+	public AdminProductController(ProductAdminService service, CatalogMapper mapper, AccountEmails accountEmails) {
 		this.service = service;
 		this.mapper = mapper;
+		this.accountEmails = accountEmails;
 	}
 
 	@GetMapping
@@ -101,9 +105,9 @@ public class AdminProductController {
 	@ApiResponse(responseCode = "409", description = "Versión desactualizada o transición no permitida (stale-version, status-transition-not-allowed)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse changeStatus(@PathVariable UUID id,
-			@Valid @RequestBody AdminProductStatusRequest request) {
+			@Valid @RequestBody AdminProductStatusRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return this.mapper.toAdminDetail(this.service.changeStatus(id, request.status(),
-				Objects.requireNonNull(request.version())));
+				Objects.requireNonNull(request.version()), adminFrom(jwt)));
 	}
 
 	@DeleteMapping("/{id}")
@@ -116,23 +120,26 @@ public class AdminProductController {
 	@AdminNotFoundResponse
 	@ApiResponse(responseCode = "409", description = "Versión desactualizada o producto no eliminable (stale-version, product-not-deletable)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public void delete(@PathVariable UUID id, @Parameter(hidden = true) @Valid @ModelAttribute AdminVersionParam params) {
-		this.service.delete(id, Objects.requireNonNull(params.version()));
+	public void delete(@PathVariable UUID id, @Parameter(hidden = true) @Valid @ModelAttribute AdminVersionParam params,
+			@AuthenticationPrincipal Jwt jwt) {
+		this.service.delete(id, Objects.requireNonNull(params.version()), adminFrom(jwt));
 	}
 
-	/** Identidad del administrador desde el token: {@code sub} UUID y claim {@code email}. */
-	private static ProductAdmin adminFrom(Jwt jwt) {
-		String email = jwt.getClaimAsString("email");
+	/** Identidad del administrador: {@code sub} UUID y correo resuelto desde {@link AccountEmails} (H29). */
+	private ProductAdmin adminFrom(Jwt jwt) {
 		String subject = jwt.getSubject();
-		if (email == null || email.isBlank() || subject == null) {
+		if (subject == null) {
 			throw new CatalogAdminTokenException();
 		}
+		UUID adminId;
 		try {
-			return new ProductAdmin(UUID.fromString(subject), email);
+			adminId = UUID.fromString(subject);
 		}
 		catch (IllegalArgumentException ex) {
 			throw new CatalogAdminTokenException();
 		}
+		String email = this.accountEmails.findEnabledEmailById(adminId).orElseThrow(CatalogAdminTokenException::new);
+		return new ProductAdmin(adminId, email);
 	}
 
 }

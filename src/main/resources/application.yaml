@@ -1,10 +1,15 @@
 spring:
   application:
     name: api
+  threads:
+    # H31: configurable via SPRING_THREADS_VIRTUAL_ENABLED; mantener false por defecto hasta demostrar mejora en Gatling.
+    virtual:
+      enabled: false
   datasource:
     hikari:
       # Readiness (SC-003): con la BD colgada, pedir y validar una conexion falla en segundos y no a los 30 s
       # por defecto. Sin socketTimeout a proposito: cortaria consultas y migraciones largas legitimas.
+      maximum-pool-size: 10
       connection-timeout: 5000
       validation-timeout: 2000
       data-source-properties:
@@ -26,9 +31,18 @@ spring:
       include-stacktrace: never
       include-message: never
       include-binding-errors: never
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   flyway:
     validate-on-migrate: true
     clean-disabled: true
+    postgresql:
+      transactional-lock: false
     # Lista vacia (forma [], verificada con SchemaDriftIT caso 2): Flyway ignora por defecto
     # '*:future', y una migracion aplicada que no existe localmente no haria fallar el arranque.
     ignore-migration-patterns: []
@@ -58,6 +72,13 @@ spring:
         resubmitted: PT10M
   lifecycle:
     timeout-per-shutdown-phase: ${MANGATECA_SHUTDOWN_TIMEOUT:30s}
+  task:
+    execution:
+      shutdown:
+        # H17: Boot 4.1 fija await-termination en false por defecto; el delegado SmartLifecycle solo espera
+        # tareas activas y shutdownNow() descarta correos ya encolados. Drenar hasta 20 s antes de terminar.
+        await-termination: true
+        await-termination-period: 20s
 
 server:
   shutdown: graceful
@@ -84,6 +105,10 @@ mangateca:
       cleanup-enabled: true
       retention: P7D
       cleanup-cron: "0 30 3 * * *"
+    login:
+      pair-max-failed-attempts: 5
+      pair-window: PT15M
+      global-max-failed-attempts: 20
   cart:
     cleanup:
       enabled: true
@@ -102,7 +127,9 @@ mangateca:
     expiration:
       enabled: true
   payments:
+    # H01 / ADR-014: sin valor por defecto en gateway; fuera de dev y test requiere adaptador real de PaymentGateway.
     webhook-secret: ${MANGATECA_PAYMENTS_WEBHOOK_SECRET:}
+    fingerprint-secret: ${MANGATECA_PAYMENTS_FINGERPRINT_SECRET:}
     simulator:
       auto-deliver: true
       delivery-delay: PT2S
@@ -112,6 +139,13 @@ mangateca:
       in-progress-timeout: PT30S
       cleanup-enabled: true
       cleanup-cron: "0 30 3 * * *"
+    notifications:
+      retention: P30D
+      cleanup-enabled: true
+      cleanup-cron: "0 45 3 * * *"
+    timeouts:
+      connect-timeout: PT2S
+      read-timeout: PT5S
   cache:
     # FR-009 / R6: caducidad maxima por entrada; la frescura la da la generacion (R3), no el tiempo.
     time-to-live: 10m
@@ -141,7 +175,8 @@ management:
   endpoint:
     health:
       show-details: never
-      show-components: always
+      show-components: when-authorized
+      roles: ADMIN
       probes:
         enabled: true
       group:

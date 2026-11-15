@@ -120,6 +120,7 @@ class GlobalExceptionHandlerTests {
 		assertThat(result).hasStatus(500);
 		assertProblem(result, 500, PROBES + "/status-failure");
 		assertThat(body(result)).doesNotContain("razon interna", "SELECT");
+		assertThat(output.getAll()).doesNotContain("razon interna", "SELECT");
 		assertThat(output.getAll().lines()
 			.anyMatch((line) -> line.contains("ResponseStatusException")
 					&& (line.contains("\"level\":\"ERROR\"") || line.contains(" ERROR "))))
@@ -179,6 +180,22 @@ class GlobalExceptionHandlerTests {
 	}
 
 	@Test
+	@DisplayName("FR-017 / FR-018 / H18: los 5xx registran clase, causa raiz y redactan mensajes con PII")
+	void shouldRedactPiiAndLogRootCauseOn500(CapturedOutput output) {
+		MvcTestResult result = this.mvc.get().uri(PROBES + "/failure-pii").with(jwt()).exchange();
+
+		assertThat(result).hasStatus(500);
+		assertProblem(result, 500, PROBES + "/failure-pii");
+		String logs = output.getAll();
+		assertThat(logs.lines()
+			.anyMatch(line -> line.contains("IllegalStateException") && line.contains("IllegalArgumentException")
+					&& line.contains("[REDACTED]") && (line.contains("\"level\":\"ERROR\"") || line.contains(" ERROR "))))
+			.as("debe registrar clase, causa raiz y marca [REDACTED] en ERROR")
+			.isTrue();
+		assertThat(logs).doesNotContain("victim-pii@mangateca.example", "secret-token-xyz", "Detail: Key");
+	}
+
+	@Test
 	@DisplayName("FR-017 / FR-018 / US4 caso 7: fallo inesperado responde 500 generico y se registra en ERROR")
 	void shouldReturn500WithoutInternalInfoAndLogErrorWhenUnexpectedFailure(CapturedOutput output) {
 		MvcTestResult result = this.mvc.get().uri(PROBES + "/failure").with(jwt()).exchange();
@@ -187,6 +204,7 @@ class GlobalExceptionHandlerTests {
 		assertProblem(result, 500, PROBES + "/failure");
 		assertThat(body(result)).doesNotContain("detalle interno", "SELECT", "IllegalStateException");
 		assertThat(output.getAll()).contains("IllegalStateException");
+		assertThat(output.getAll()).doesNotContain("detalle interno", "SELECT * FROM secreto");
 		assertThat(output.getAll().lines()
 			.anyMatch((line) -> line.contains("IllegalStateException")
 					&& (line.contains("\"level\":\"ERROR\"") || line.contains(" ERROR "))))

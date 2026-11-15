@@ -66,7 +66,11 @@ class OrderShippingMigrationIT {
 		previousOrderId = insertPreV19Order("PAID", 15990);
 		previousShippedOrderId = insertPreV19Order("SHIPPED", 21000);
 
-		Flyway.configure().dataSource(dataSource).load().migrate();
+		Flyway.configure()
+			.dataSource(dataSource)
+			.configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
+			.load()
+			.migrate();
 	}
 
 	@Test

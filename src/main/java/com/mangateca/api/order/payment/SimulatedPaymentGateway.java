@@ -6,23 +6,27 @@ import com.mangateca.api.order.application.payment.GatewayPayment;
 import com.mangateca.api.order.application.payment.GatewayPaymentStatus;
 import com.mangateca.api.order.application.payment.PaymentGateway;
 import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.payment.RefundRequest;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
-import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
  * Pasarela simulada asíncrona (FR-019, FR-031, R2): responde al cobro con {@link ChargeAccepted} y encola las
  * notificaciones firmadas según el token de prueba. Deduplica por clave de cobro sin volver a cobrar ni notificar.
- * Nunca registra ni guarda el token del medio de pago (FR-039).
+ * Nunca registra ni guarda el token del medio de pago (FR-039). Solo se registra si {@code mangateca.payments.gateway}
+ * vale {@code simulated} (H01).
  */
 @Component
+@ConditionalOnProperty(name = "mangateca.payments.gateway", havingValue = "simulated")
 public class SimulatedPaymentGateway implements PaymentGateway {
 
 	public static final String DECLINED_TOKEN = "tok_declined";
@@ -50,6 +54,10 @@ public class SimulatedPaymentGateway implements PaymentGateway {
 	private final ConcurrentHashMap<String, GatewayPayment> paymentsById = new ConcurrentHashMap<>();
 
 	private final ConcurrentHashMap<String, AtomicInteger> chargeCounts = new ConcurrentHashMap<>();
+
+	private final ConcurrentHashMap<String, String> refundsByKey = new ConcurrentHashMap<>();
+
+	private final ConcurrentHashMap<String, AtomicInteger> refundCounts = new ConcurrentHashMap<>();
 
 	public SimulatedPaymentGateway(SimulatedNotificationQueue queue, WebhookSigner signer, Clock clock) {
 		this(queue, signer, clock, ObservationRegistry.NOOP);
@@ -86,14 +94,31 @@ public class SimulatedPaymentGateway implements PaymentGateway {
 	}
 
 	@Override
-	public String refund(UUID orderId, String paymentReference, BigDecimal amount) {
-		return Observation.createNotStarted(OBSERVATION_NAME, this.observations)
+	public String refund(RefundRequest request) {
+		Objects.requireNonNull(request, "request");
+		return Objects.requireNonNull(Observation.createNotStarted(OBSERVATION_NAME, this.observations)
 			.lowCardinalityKeyValue("operation", "refund")
-			.observe(() -> REFERENCE_PREFIX + UUID.randomUUID());
+			.observe(() -> {
+				String existing = this.refundsByKey.get(request.idempotencyKey());
+				if (existing != null) {
+					return existing;
+				}
+				return this.refundsByKey.computeIfAbsent(request.idempotencyKey(), this::createRefund);
+			}));
+	}
+
+	private String createRefund(String idempotencyKey) {
+		this.refundCounts.computeIfAbsent(idempotencyKey, _ -> new AtomicInteger()).incrementAndGet();
+		return REFERENCE_PREFIX + UUID.randomUUID();
 	}
 
 	public int chargeCount(String idempotencyKey) {
 		AtomicInteger count = this.chargeCounts.get(idempotencyKey);
+		return count == null ? 0 : count.get();
+	}
+
+	public int refundCount(String idempotencyKey) {
+		AtomicInteger count = this.refundCounts.get(idempotencyKey);
 		return count == null ? 0 : count.get();
 	}
 

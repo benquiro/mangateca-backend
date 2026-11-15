@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jdbc.test.autoconfigure.JdbcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
@@ -31,7 +32,7 @@ class AdminAuditMigrationIT {
       INSERT INTO admin_audit_entries
         (id, change_type, actor_id, actor_email, resource_type, resource_id,
          previous_value, new_value, occurred_at)
-      VALUES (?, ?, ?, 'admin@mangateca.com', ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, 'admin@mangateca.example', ?, ?, ?, ?, ?)
       """;
 
   @Autowired private JdbcTemplate jdbc;
@@ -129,6 +130,43 @@ class AdminAuditMigrationIT {
             "admin_audit_entries_resource_idx",
             "admin_audit_entries_actor_idx",
             "admin_audit_entries_change_type_idx");
+  }
+
+  @Test
+  @DisplayName("H14 / V22: admin_audit_entries rechaza UPDATE, DELETE y TRUNCATE por disparador")
+  void rejectsUpdateDeleteAndTruncateAsAppendOnly() {
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT success FROM flyway_schema_history WHERE version = '22'", Boolean.class))
+        .isTrue();
+
+    UUID actorId = UUID.randomUUID();
+    UUID resourceId = UUID.randomUUID();
+    jdbc.update(
+        INSERT,
+        UUID.randomUUID(),
+        "PRODUCT_PRICE",
+        actorId,
+        "PRODUCT",
+        resourceId,
+        "10 CLP",
+        "20 CLP",
+        java.sql.Timestamp.from(Instant.now()));
+
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
+                    "UPDATE admin_audit_entries SET note = 'tampered' WHERE actor_id = ?",
+                    actorId))
+        .isInstanceOf(DataAccessException.class)
+        .hasMessageContaining("admin_audit_entries is append-only");
+    assertThatThrownBy(
+            () -> jdbc.update("DELETE FROM admin_audit_entries WHERE actor_id = ?", actorId))
+        .isInstanceOf(DataAccessException.class)
+        .hasMessageContaining("admin_audit_entries is append-only");
+    assertThatThrownBy(() -> jdbc.execute("TRUNCATE TABLE admin_audit_entries"))
+        .isInstanceOf(DataAccessException.class)
+        .hasMessageContaining("admin_audit_entries is append-only");
   }
 
   private int insert(String changeType, String resourceType, String previous, String current) {

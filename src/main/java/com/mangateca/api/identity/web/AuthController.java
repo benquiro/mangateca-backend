@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -177,10 +178,13 @@ public class AuthController {
                     schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PostMapping("/login")
-  public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
+  public ResponseEntity<TokenResponse> login(
+      @Valid @RequestBody LoginRequest request, HttpServletRequest servletRequest) {
     IssuedTokens tokens =
         authenticationService.login(
-            Objects.requireNonNull(request.email()), Objects.requireNonNull(request.password()));
+            Objects.requireNonNull(request.email()),
+            Objects.requireNonNull(request.password()),
+            servletRequest.getRemoteAddr());
     return ResponseEntity.ok()
         .header(
             HttpHeaders.SET_COOKIE, refreshCookieFactory.create(tokens.refreshToken()).toString())

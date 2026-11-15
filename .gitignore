@@ -67,6 +67,7 @@ out/
 .env.local
 .env.*.local
 deploy/.env
+deploy/certs/
 *.pem
 *.key
 hs_err_pid*

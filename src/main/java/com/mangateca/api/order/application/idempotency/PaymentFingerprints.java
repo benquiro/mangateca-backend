@@ -24,12 +24,12 @@ public class PaymentFingerprints {
 
 	@Autowired
 	public PaymentFingerprints(PaymentProperties properties) {
-		this(properties.webhookSecret());
+		this(properties.fingerprintSecret());
 	}
 
-	public PaymentFingerprints(String webhookSecret) {
-		Objects.requireNonNull(webhookSecret, "webhookSecret");
-		SecretKeySpec masterKey = new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM);
+	public PaymentFingerprints(String fingerprintSecret) {
+		Objects.requireNonNull(fingerprintSecret, "fingerprintSecret");
+		SecretKeySpec masterKey = new SecretKeySpec(fingerprintSecret.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM);
 		byte[] derivedKey = hmac(masterKey, DOMAIN_LABEL);
 		this.fingerprintKey = new SecretKeySpec(derivedKey, HMAC_ALGORITHM);
 	}

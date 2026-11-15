@@ -2,6 +2,8 @@ package com.mangateca.api.identity.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -13,6 +15,7 @@ import com.mangateca.api.identity.application.auth.EmailAlreadyInUseException;
 import com.mangateca.api.identity.application.auth.InvalidCredentialsException;
 import com.mangateca.api.identity.application.auth.InvalidRefreshTokenException;
 import com.mangateca.api.identity.application.auth.IssuedTokens;
+import com.mangateca.api.identity.application.auth.LoginRateLimitedException;
 import com.mangateca.api.identity.application.auth.RefreshTokenService;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
@@ -149,7 +152,7 @@ class AuthControllerTests {
   @Test
   @DisplayName("Escenario 1 / FR-007: login correcto responde 200 con access_token y cookie de refresh")
   void shouldReturn200WithAccessTokenAndRefreshCookieWhenLoginIsValid() {
-    when(authenticationService.login("ana@example.com", PASSWORD))
+    when(authenticationService.login(eq("ana@example.com"), eq(PASSWORD), anyString()))
         .thenReturn(new IssuedTokens("access-jwt", 900L, "refresh-opaque"));
 
     MvcTestResult result = login("{\"email\":\"ana@example.com\",\"password\":\"" + PASSWORD + "\"}");
@@ -172,7 +175,8 @@ class AuthControllerTests {
   @Test
   @DisplayName("FR-009 / FR-020: credenciales invalidas responden 401 con type invalid-credentials")
   void shouldReturn401WhenCredentialsAreInvalid() {
-    when(authenticationService.login(any(), any())).thenThrow(new InvalidCredentialsException());
+    when(authenticationService.login(any(), any(), anyString()))
+        .thenThrow(new InvalidCredentialsException());
 
     MvcTestResult result = login("{\"email\":\"ana@example.com\",\"password\":\"incorrecta\"}");
 
@@ -181,6 +185,19 @@ class AuthControllerTests {
     JsonNode node = MAPPER.readTree(content(result));
     assertThat(node.path("type").asString()).isEqualTo("urn:mangateca:problem:invalid-credentials");
     assertThat(node.path("status").asInt()).isEqualTo(401);
+    assertThat(result.getResponse().getHeaders("Set-Cookie")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("H11: excess pair failures respond 429 with Retry-After header")
+  void shouldReturn429WithRetryAfterWhenPairIsRateLimited() {
+    when(authenticationService.login(any(), any(), anyString()))
+        .thenThrow(new LoginRateLimitedException(300L));
+
+    MvcTestResult result = login("{\"email\":\"ana@example.com\",\"password\":\"incorrecta\"}");
+
+    assertThat(result).hasStatus(429);
+    assertThat(result.getResponse().getHeader("Retry-After")).isEqualTo("300");
     assertThat(result.getResponse().getHeaders("Set-Cookie")).isEmpty();
   }
 

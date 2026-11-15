@@ -24,7 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.identity.domain.Email;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -397,8 +397,8 @@ class SeedDataIT {
 
 	// ------------------------------------------------------------------ US2 (T010)
 
-	private static final List<String> ACCOUNTS = List.of("admin@mangateca.com", "operaciones@mangateca.com",
-			"cliente@mangateca.com", "lectora@example.com", "otaku@example.com", "comiquero@example.com",
+	private static final List<String> ACCOUNTS = List.of("admin@mangateca.example", "operaciones@mangateca.example",
+			"cliente@mangateca.example", "lectora@example.com", "otaku@example.com", "comiquero@example.com",
 			"cliente01@example.com", "cliente02@example.com", "cliente03@example.com", "cliente04@example.com",
 			"cliente05@example.com", "cliente06@example.com", "cliente07@example.com", "cliente08@example.com",
 			"cliente09@example.com", "cliente10@example.com", "cliente11@example.com", "cliente12@example.com",
@@ -425,12 +425,12 @@ class SeedDataIT {
 	@Order(21)
 	@DisplayName("FR-006a: el listado de usuarios y el de productos de administracion paginan; hay DRAFT, PUBLISHED y UNPUBLISHED")
 	void shouldPaginateAdminListsAndCoverPublicationStates() {
-		assertThat(get("/api/v1/admin/users", "admin@mangateca.com").at("/page/totalPages").asInt())
+		assertThat(get("/api/v1/admin/users", "admin@mangateca.example").at("/page/totalPages").asInt())
 			.isGreaterThanOrEqualTo(2);
-		assertThat(get("/api/v1/admin/products", "admin@mangateca.com").at("/page/totalPages").asInt())
+		assertThat(get("/api/v1/admin/products", "admin@mangateca.example").at("/page/totalPages").asInt())
 			.isGreaterThanOrEqualTo(2);
 		for (String status : List.of("DRAFT", "PUBLISHED", "UNPUBLISHED")) {
-			assertThat(get("/api/v1/admin/products?status=" + status, "admin@mangateca.com")
+			assertThat(get("/api/v1/admin/products?status=" + status, "admin@mangateca.example")
 				.at("/page/totalElements")
 				.asInt()).as(status).isGreaterThanOrEqualTo(1);
 		}
@@ -440,8 +440,8 @@ class SeedDataIT {
 	@Order(22)
 	@DisplayName("FR-011: perfiles con y sin telefono y con distinto numero de direcciones")
 	void shouldHaveProfilesWithDifferentCompleteness() {
-		assertThat(get("/api/v1/users/me", "cliente@mangateca.com").get("phone").isNull()).isFalse();
-		JsonNode addresses = get("/api/v1/users/me/addresses", "cliente@mangateca.com");
+		assertThat(get("/api/v1/users/me", "cliente@mangateca.example").get("phone").isNull()).isFalse();
+		JsonNode addresses = get("/api/v1/users/me/addresses", "cliente@mangateca.example");
 		assertThat(addresses.at("/page/totalElements").asInt()).isEqualTo(3);
 		int defaults = 0;
 		for (JsonNode address : addresses.get("content")) {
@@ -469,14 +469,14 @@ class SeedDataIT {
 	@Order(30)
 	@DisplayName("US3-1 / FR-015: el cliente principal tiene 2+ paginas de ordenes con lineas, direccion e historial cronologico")
 	void shouldShowTheMainCustomerOrderHistory() {
-		JsonNode page = get("/api/v1/orders", "cliente@mangateca.com");
+		JsonNode page = get("/api/v1/orders", "cliente@mangateca.example");
 		assertThat(page.at("/page/totalPages").asInt()).isGreaterThanOrEqualTo(2);
 
-		JsonNode all = get("/api/v1/orders?size=100", "cliente@mangateca.com");
+		JsonNode all = get("/api/v1/orders?size=100", "cliente@mangateca.example");
 		Set<String> statuses = new HashSet<>();
 		for (JsonNode summary : all.get("content")) {
 			statuses.add(summary.get("status").asString());
-			JsonNode detail = get("/api/v1/orders/" + summary.get("id").asString(), "cliente@mangateca.com");
+			JsonNode detail = get("/api/v1/orders/" + summary.get("id").asString(), "cliente@mangateca.example");
 			assertThat(detail.get("lines")).isNotEmpty();
 			assertThat(detail.get("shippingAddress").isNull()).isFalse();
 			Instant previous = Instant.MIN;
@@ -495,11 +495,11 @@ class SeedDataIT {
 	@DisplayName("US3-2 / FR-013: el administrador ve 30+ ordenes y al menos una por estado")
 	void shouldShowOrdersInEveryStatusToTheAdministrator() {
 		for (String status : List.of("PENDING_PAYMENT", "PAID", "SHIPPED", "DELIVERED", "CANCELLED")) {
-			assertThat(get("/api/v1/admin/orders?status=" + status, "admin@mangateca.com")
+			assertThat(get("/api/v1/admin/orders?status=" + status, "admin@mangateca.example")
 				.at("/page/totalElements")
 				.asInt()).as(status).isGreaterThanOrEqualTo(1);
 		}
-		JsonNode all = get("/api/v1/admin/orders", "admin@mangateca.com");
+		JsonNode all = get("/api/v1/admin/orders", "admin@mangateca.example");
 		assertThat(all.at("/page/totalElements").asInt()).isGreaterThanOrEqualTo(30);
 		assertThat(all.at("/page/totalPages").asInt()).isGreaterThanOrEqualTo(2);
 	}
@@ -509,9 +509,9 @@ class SeedDataIT {
 	@DisplayName("US3-5 / FR-014: hay canceladas por CUSTOMER, EXPIRED y ADMIN, y la de ADMIN tiene reembolso por el total")
 	void shouldCoverEveryCancellationReason() {
 		Set<String> reasons = new HashSet<>();
-		JsonNode cancelled = get("/api/v1/admin/orders?status=CANCELLED&size=100", "admin@mangateca.com");
+		JsonNode cancelled = get("/api/v1/admin/orders?status=CANCELLED&size=100", "admin@mangateca.example");
 		for (JsonNode summary : cancelled.get("content")) {
-			JsonNode detail = get("/api/v1/admin/orders/" + summary.get("id").asString(), "admin@mangateca.com");
+			JsonNode detail = get("/api/v1/admin/orders/" + summary.get("id").asString(), "admin@mangateca.example");
 			String reason = detail.get("cancellationReason").asString();
 			reasons.add(reason);
 			if ("ADMIN".equals(reason) && !detail.get("refund").isNull()) {
@@ -560,14 +560,14 @@ class SeedDataIT {
 	@Order(36)
 	@DisplayName("US3-6 / FR-009 / FR-016: Berserk, Vol. 1 tiene 2+ paginas de movimientos de todos los motivos")
 	void shouldShowEveryStockMovementReason() {
-		JsonNode movements = get("/api/v1/admin/products/" + BERSERK_1 + "/stock-movements", "admin@mangateca.com");
+		JsonNode movements = get("/api/v1/admin/products/" + BERSERK_1 + "/stock-movements", "admin@mangateca.example");
 		assertThat(movements.at("/page/totalPages").asInt()).isGreaterThanOrEqualTo(2);
 
 		Set<String> reasons = new HashSet<>(this.jdbc.queryForList("SELECT DISTINCT reason FROM stock_movements",
 				String.class));
 		assertThat(reasons).contains("RESTOCK", "CORRECTION", "LOSS", "ORDER", "RELEASE");
 		assertThat(count("SELECT count(*) FROM stock_movements WHERE reason IN ('RESTOCK', 'CORRECTION', 'LOSS') "
-				+ "AND admin_email <> 'operaciones@mangateca.com'")).isZero();
+				+ "AND admin_email <> 'operaciones@mangateca.example'")).isZero();
 	}
 
 	@Test
@@ -585,7 +585,7 @@ class SeedDataIT {
 	@Order(38)
 	@DisplayName("FR-012: carritos para checkout feliz y rechazado, vacio y ausente")
 	void shouldHaveCartScenarios() {
-		assertThat(get("/api/v1/carts/me", "cliente@mangateca.com").get("items")).hasSize(3);
+		assertThat(get("/api/v1/carts/me", "cliente@mangateca.example").get("items")).hasSize(3);
 		JsonNode lectora = get("/api/v1/carts/me", "lectora@example.com").get("items");
 		assertThat(lectora).hasSize(1);
 		Integer stock = this.jdbc.queryForObject("SELECT quantity FROM stock_levels WHERE product_id = ?::uuid",
@@ -659,22 +659,22 @@ class SeedDataIT {
 	void shouldAdvanceAPaidOrder() {
 		String uri = "/api/v1/admin/orders/5eed0000-0008-4000-8000-000000000004/status";
 
-		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.com",
+		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.example",
 				"{\"status\":\"SHIPPED\",\"carrier\":\"CHILEXPRESS\",\"trackingNumber\":\"CHX-SEED-0004\"}")
 			.getStatus()
 			.value())
 			.isEqualTo(200);
-		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.com", "{\"status\":\"DELIVERED\"}").getStatus().value())
+		assertThat(call(HttpMethod.PUT, uri, "admin@mangateca.example", "{\"status\":\"DELIVERED\"}").getStatus().value())
 			.isEqualTo(200);
 	}
 
 	@Test
 	@Order(92)
-	@DisplayName("US3-7: el checkout del carrito de cliente@mangateca.com responde 201 con Location")
+	@DisplayName("US3-7: el checkout del carrito de cliente@mangateca.example responde 201 con Location")
 	void shouldCheckOutTheMainCustomerCart() {
-		long total = get("/api/v1/carts/me", "cliente@mangateca.com").get("total").asLong();
+		long total = get("/api/v1/carts/me", "cliente@mangateca.example").get("total").asLong();
 
-		EntityExchangeResult<String> placed = call(HttpMethod.POST, "/api/v1/orders", "cliente@mangateca.com",
+		EntityExchangeResult<String> placed = call(HttpMethod.POST, "/api/v1/orders", "cliente@mangateca.example",
 				checkoutBody(total));
 
 		assertThat(placed.getStatus().value()).as(placed.getResponseBody()).isEqualTo(201);
@@ -700,15 +700,15 @@ class SeedDataIT {
 	void shouldChangeARoleButKeepTheSelfAdministrationGuard() {
 		String roleUri = "/api/v1/admin/users/" + OPERACIONES_ID + "/role";
 
-		assertThat(call(HttpMethod.PUT, roleUri, "admin@mangateca.com", "{\"role\":\"CUSTOMER\"}").getStatus()
+		assertThat(call(HttpMethod.PUT, roleUri, "admin@mangateca.example", "{\"role\":\"CUSTOMER\"}").getStatus()
 			.value()).isEqualTo(200);
 		EntityExchangeResult<String> self = call(HttpMethod.PUT, "/api/v1/admin/users/" + ADMIN_ID + "/role",
-				"admin@mangateca.com", "{\"role\":\"CUSTOMER\"}");
+				"admin@mangateca.example", "{\"role\":\"CUSTOMER\"}");
 		assertThat(self.getStatus().value()).isEqualTo(409);
 		assertThat(self.getResponseBody()).contains("self-administration");
 
 		// Se restablece el rol para que el resto de las comprobaciones (admin-actor) sigan validas.
-		assertThat(call(HttpMethod.PUT, roleUri, "admin@mangateca.com", "{\"role\":\"ADMIN\"}").getStatus().value())
+		assertThat(call(HttpMethod.PUT, roleUri, "admin@mangateca.example", "{\"role\":\"ADMIN\"}").getStatus().value())
 			.isEqualTo(200);
 	}
 
@@ -816,14 +816,14 @@ class SeedDataIT {
 
 		for (String grouping : List.of("DAY", "WEEK", "MONTH")) {
 			JsonNode totals = get("/api/v1/admin/reports/sales?" + salesRange() + "&groupBy=" + grouping,
-					"admin@mangateca.com")
+					"admin@mangateca.example")
 				.get("totals");
 			assertThat(totals.get("amount").asLong()).as(grouping + " amount").isEqualTo(expectedAmount);
 			assertThat(totals.get("orders").asLong()).as(grouping + " orders").isEqualTo(expectedOrders);
 			assertThat(totals.get("units").asLong()).as(grouping + " units").isEqualTo(expectedUnits);
 		}
 		assertThat(expectedOrders).isPositive();
-		JsonNode daily = get("/api/v1/admin/reports/sales?" + salesRange(), "admin@mangateca.com").get("intervals");
+		JsonNode daily = get("/api/v1/admin/reports/sales?" + salesRange(), "admin@mangateca.example").get("intervals");
 		long daysWithSales = 0;
 		for (JsonNode interval : daily) {
 			if (interval.get("orders").asLong() > 0) {
@@ -860,7 +860,7 @@ class SeedDataIT {
 				""", java.sql.Date.valueOf(today.minusDays(119)), java.sql.Date.valueOf(today));
 
 		JsonNode items = get("/api/v1/admin/reports/best-sellers?" + salesRange() + "&limit=50",
-				"admin@mangateca.com")
+				"admin@mangateca.example")
 			.get("items");
 
 		assertThat(expected).isNotEmpty();
@@ -879,7 +879,7 @@ class SeedDataIT {
 	@Order(3)
 	@DisplayName("021: 7 órdenes PAID pendientes de despacho y las PENDING_PAYMENT coinciden con el conteo SQL")
 	void shouldReportPendingOrders() {
-		JsonNode report = get("/api/v1/admin/reports/pending-orders", "admin@mangateca.com");
+		JsonNode report = get("/api/v1/admin/reports/pending-orders", "admin@mangateca.example");
 
 		long pendingPayment = count("SELECT count(*) FROM orders WHERE status = 'PENDING_PAYMENT'");
 		assertThat(report.get("paidCount").asLong()).isEqualTo(7);
@@ -901,7 +901,7 @@ class SeedDataIT {
 	@Order(4)
 	@DisplayName("021: el stock bajo informa umbral 5, al menos 2 agotados publicados y ningún borrador ni despublicado")
 	void shouldReportLowStockOfPublishedProducts() {
-		JsonNode report = get("/api/v1/admin/reports/low-stock-products", "admin@mangateca.com");
+		JsonNode report = get("/api/v1/admin/reports/low-stock-products", "admin@mangateca.example");
 
 		assertThat(report.get("threshold").asInt()).isEqualTo(5);
 		assertThat(report.get("outOfStockCount").asLong()).isGreaterThanOrEqualTo(2);
@@ -939,13 +939,13 @@ class SeedDataIT {
 				+ "' AND edited_at IS NOT NULL AND edited_at > created_at")).isGreaterThanOrEqualTo(1);
 		assertThat(count("SELECT count(*) FROM reviews r JOIN users a ON a.id = r.hidden_by WHERE r.product_id = '"
 				+ REVIEWED_P + "' AND r.status = 'HIDDEN' AND r.hidden_reason IS NOT NULL"
-				+ " AND r.hidden_at > r.created_at AND lower(a.email) = 'admin@mangateca.com'"))
+				+ " AND r.hidden_at > r.created_at AND lower(a.email) = 'admin@mangateca.example'"))
 			.isEqualTo(1);
 		assertThat(count("SELECT count(*) FROM reviews WHERE product_id = '" + REVIEW_Q + "'")).isZero();
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED' AND id = '" + REVIEW_Q + "'"))
 			.isEqualTo(1);
 
-		JsonNode reviewable = get("/api/v1/users/me/reviewable-products?size=100", "cliente@mangateca.com");
+		JsonNode reviewable = get("/api/v1/users/me/reviewable-products?size=100", "cliente@mangateca.example");
 		List<String> reviewableIds = new ArrayList<>();
 		reviewable.get("content").forEach(item -> reviewableIds.add(item.get("productId").asString()));
 		assertThat(reviewableIds).contains(REVIEW_R);
@@ -1145,14 +1145,14 @@ class SeedDataIT {
 	@DisplayName("029: V11 cubre estados con envío, envío gratis, 4 transportistas, entregada con despacho, corrección con auditoría, reembolso con envío y orden V4 previa")
 	void shouldHaveEveryOrderShippingScenario() {
 		for (String id : List.of("3001", "3002", "3003", "3004", "3005", "3006", "3007", "3009")) {
-			JsonNode order = get("/api/v1/admin/orders/5eed0000-0008-4000-8000-00000000" + id, "admin@mangateca.com");
+			JsonNode order = get("/api/v1/admin/orders/5eed0000-0008-4000-8000-00000000" + id, "admin@mangateca.example");
 			assertThat(order.get("shippingCost").asLong()).as("envío orden " + id).isEqualTo(3990L);
 			assertThat(order.get("total").asLong())
 				.isEqualTo(order.get("productsSubtotal").asLong() + 3990L);
 		}
-		assertThat(get("/api/v1/admin/orders/5eed0000-0008-4000-8000-000000003001", "admin@mangateca.com")
+		assertThat(get("/api/v1/admin/orders/5eed0000-0008-4000-8000-000000003001", "admin@mangateca.example")
 			.get("status").asString()).isEqualTo("PENDING_PAYMENT");
-		assertThat(get("/api/v1/admin/orders/5eed0000-0008-4000-8000-000000003002", "admin@mangateca.com")
+		assertThat(get("/api/v1/admin/orders/5eed0000-0008-4000-8000-000000003002", "admin@mangateca.example")
 			.get("status").asString()).isEqualTo("PAID");
 
 		Set<String> carriers = new HashSet<>();
@@ -1179,7 +1179,7 @@ class SeedDataIT {
 		assertThat(freeShipping.at("/shipment/carrier").asString()).isEqualTo("STARKEN");
 
 		String correctedId = "5eed0000-0008-4000-8000-000000003006";
-		JsonNode corrected = get("/api/v1/admin/orders/" + correctedId, "admin@mangateca.com");
+		JsonNode corrected = get("/api/v1/admin/orders/" + correctedId, "admin@mangateca.example");
 		assertThat(corrected.get("shipmentCorrections")).singleElement().satisfies(entry -> {
 			assertThat(entry.get("previousCarrier").asString()).isEqualTo("CHILEXPRESS");
 			assertThat(entry.get("previousTrackingNumber").asString()).isEqualTo("CHX-3006000");

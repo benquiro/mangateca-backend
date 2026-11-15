@@ -30,17 +30,18 @@ class AccessTokenIssuerTests {
       Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
 
   @Test
-  @DisplayName("FR-010 / Clarify 2 (005): el access token real lleva sub, roles, el claim email y token_version (FR-016)")
-  void shouldIncludeEmailClaim() throws Exception {
+  @DisplayName("FR-010 / H29: el access token lleva sub, roles, aud=mangateca-api y token_version sin claim email")
+  void shouldIncludeAudienceAndExcludeEmailClaim() throws Exception {
     UUID userId = UUID.randomUUID();
     AccessTokenIssuer issuer = new AccessTokenIssuer(jwtEncoder(), identityProperties(), CLOCK);
 
-    String token = issuer.issue(userId, Role.ADMIN, "admin@example.com", 3).value();
+    String token = issuer.issue(userId, Role.ADMIN, 3).value();
 
     JWTClaimsSet claims = SignedJWT.parse(token).getJWTClaimsSet();
     assertThat(claims.getSubject()).isEqualTo(userId.toString());
     assertThat(claims.getStringListClaim("roles")).containsExactly("ADMIN");
-    assertThat(claims.getStringClaim("email")).isEqualTo("admin@example.com");
+    assertThat(claims.getAudience()).containsExactly("mangateca-api");
+    assertThat(claims.getClaim("email")).isNull();
     assertThat(claims.getIntegerClaim("token_version")).isEqualTo(3);
   }
 

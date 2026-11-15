@@ -148,6 +148,8 @@ class RefreshTokenCleanupIT {
         int deleted = this.cleanupService.purgeExpired();
         assertThat(deleted).isZero();
 
+        this.mutableClock.set(this.mutableClock.instant().plusSeconds(16));
+
         EntityExchangeResult<String> replay =
                 this.restClient
                         .post()
@@ -195,6 +197,32 @@ class RefreshTokenCleanupIT {
                 .contains("eliminados=1")
                 .contains("retención=" + Duration.ofDays(7));
         assertThat(newLogs).doesNotContain(userId.toString()).doesNotContain(email);
+    }
+
+    @Test
+    @Order(5)
+    @DisplayName("H24: purga más de 1000 refresh tokens expirados en múltiples lotes preservando vigentes")
+    void purgesMoreThanOneThousandExpiredTokensAcrossBatches() {
+        UUID userId = insertUser("batch-rt-" + UUID.randomUUID() + "@example.com");
+        Instant now = this.mutableClock.instant();
+        Instant expiredAt = now.minus(Duration.ofDays(8));
+        UUID familyId = UUID.randomUUID();
+        UUID prev = null;
+        for (int i = 0; i < 1250; i++) {
+            prev = insertToken(userId, familyId, expiredAt.minusSeconds(i), expiredAt.minusSeconds(i + 1), prev);
+        }
+        UUID activeId = insertToken(userId, familyId, now.plus(Duration.ofDays(5)), null, prev);
+        double before = counterValue();
+
+        int deleted = this.cleanupService.purgeExpired();
+
+        assertThat(deleted).isEqualTo(1250);
+        assertThat(counterValue() - before).isEqualTo(1250.0);
+        List<UUID> remaining = this.jdbc.sql("SELECT id FROM refresh_tokens WHERE user_id = :u")
+                .param("u", userId)
+                .query(UUID.class)
+                .list();
+        assertThat(remaining).containsExactly(activeId);
     }
 
     private double counterValue() {

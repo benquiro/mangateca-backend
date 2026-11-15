@@ -9,7 +9,11 @@ public sealed interface IdempotencyStart
 		permits IdempotencyStart.Proceed, IdempotencyStart.Replay, IdempotencyStart.InProgress,
 		IdempotencyStart.Mismatch {
 
-	record Proceed() implements IdempotencyStart {
+	record Proceed(boolean recoverAbandoned) implements IdempotencyStart {
+
+		public Proceed() {
+			this(false);
+		}
 	}
 
 	record Replay(int status, String body) implements IdempotencyStart {

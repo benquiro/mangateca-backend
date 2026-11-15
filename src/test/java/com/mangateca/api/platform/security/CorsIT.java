@@ -165,10 +165,11 @@ class CorsIT {
 	void shouldExposeRetryAfterWhenTheAccountIsLocked() {
 		Credentials credentials = registerAndLogin();
 		for (int attempt = 0; attempt < 5; attempt++) {
-			this.client.post()
-				.uri("/api/v1/auth/login")
+			this.client.put()
+				.uri("/api/v1/users/me/password")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + credentials.token())
 				.contentType(MediaType.APPLICATION_JSON)
-				.body("{\"email\":\"" + credentials.email() + "\",\"password\":\"Wrong-pass-999\"}")
+				.body("{\"currentPassword\":\"Wrong-pass-999\",\"newPassword\":\"Another-pass-456\"}")
 				.exchange()
 				.returnResult(String.class);
 		}

@@ -47,7 +47,7 @@ FROM (VALUES
 ) AS v(order_id, base, sequence, status, minutes, by_admin, note)
 JOIN orders o ON o.id = v.order_id::uuid
 LEFT JOIN LATERAL (SELECT a.id, a.email FROM users a WHERE a.role = 'ADMIN'
-        ORDER BY (lower(a.email) = 'operaciones@mangateca.com') DESC, a.created_at, a.id LIMIT 1) a ON true;
+        ORDER BY (lower(a.email) = 'operaciones@mangateca.example') DESC, a.created_at, a.id LIMIT 1) a ON true;
 
 INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, attempted_at)
 SELECT v.id::uuid, o.id, 'APPROVED', o.total, 'sim_' || v.id, o.created_at + interval '4 minutes'
@@ -111,7 +111,7 @@ FROM (VALUES
 ) AS v(id, author_id, rating, comment, created_days, edited_days, reason, hidden_days)
 JOIN users u ON u.id = v.author_id::uuid
 JOIN products p ON p.id = '5eed0000-0005-4000-8000-000000000010'::uuid
-JOIN LATERAL (SELECT x.id FROM users x WHERE lower(x.email) = 'admin@mangateca.com') a ON true
+JOIN LATERAL (SELECT x.id FROM users x WHERE lower(x.email) = 'admin@mangateca.example') a ON true
 WHERE EXISTS (SELECT 1 FROM orders o JOIN order_lines l ON l.order_id = o.id
               WHERE o.customer_id = u.id AND o.status = 'DELIVERED' AND l.product_id = p.id);
 

@@ -15,10 +15,14 @@ mangateca:
     expiration:
       enabled: false
   payments:
+    gateway: simulated
     webhook-secret: test-webhook-secret-not-for-production-32b
+    fingerprint-secret: test-fingerprint-secret-not-for-prod-32b
     simulator:
       auto-deliver: false
     idempotency:
+      cleanup-enabled: false
+    notifications:
       cleanup-enabled: false
   observability:
     events:
@@ -43,6 +47,10 @@ spring:
     type: none
   jpa:
     show-sql: false
+  task:
+    execution:
+      shutdown:
+        await-termination-period: 2s
 
 springdoc:
   api-docs:

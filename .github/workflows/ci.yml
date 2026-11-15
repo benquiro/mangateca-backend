@@ -71,6 +71,7 @@ jobs:
             -e MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION="file:/nonexistent/private.pem" \
             -e MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION="file:/nonexistent/public.pem" \
             -e MANGATECA_PAYMENTS_WEBHOOK_SECRET="webhook-secret-smoke-value-at-least-32b" \
+            -e MANGATECA_PAYMENTS_FINGERPRINT_SECRET="fingerprint-secret-smoke-value-at-least-32b" \
             -e SPRING_MAIL_HOST="127.0.0.1" \
             -e MANGATECA_MAIL_FROM="no-reply@mangateca.test" \
             -e MANGATECA_FRONTEND_BASE_URL="https://mangateca.test" \
@@ -80,7 +81,7 @@ jobs:
           set -e
           test "$rc_no_host" -ne 0
           echo "$log_no_host" | grep -q "MANGATECA_REDIS_HOST"
-          for secret in "db-secret-smoke-value" "redis-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b"; do
+          for secret in "db-secret-smoke-value" "redis-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b" "fingerprint-secret-smoke-value-at-least-32b"; do
             if echo "$log_no_host" | grep -qF "$secret"; then
               echo "Secret leaked in startup failure log!" >&2
               exit 1
@@ -98,6 +99,7 @@ jobs:
             -e MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION="file:/nonexistent/private.pem" \
             -e MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION="file:/nonexistent/public.pem" \
             -e MANGATECA_PAYMENTS_WEBHOOK_SECRET="webhook-secret-smoke-value-at-least-32b" \
+            -e MANGATECA_PAYMENTS_FINGERPRINT_SECRET="fingerprint-secret-smoke-value-at-least-32b" \
             -e SPRING_MAIL_HOST="127.0.0.1" \
             -e MANGATECA_MAIL_FROM="no-reply@mangateca.test" \
             -e MANGATECA_FRONTEND_BASE_URL="https://mangateca.test" \
@@ -107,7 +109,7 @@ jobs:
           set -e
           test "$rc_no_pass" -ne 0
           echo "$log_no_pass" | grep -q "MANGATECA_REDIS_PASSWORD"
-          for secret in "db-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b"; do
+          for secret in "db-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b" "fingerprint-secret-smoke-value-at-least-32b"; do
             if echo "$log_no_pass" | grep -qF "$secret"; then
               echo "Secret leaked in startup failure log!" >&2
               exit 1
@@ -127,12 +129,119 @@ jobs:
             exit 1
           fi
 
-          # (4) No db/seed or *.pem in packaged application.jar
+          # (4) No db/seed, application-dev.* or *.pem in packaged application.jar
           docker create --name mangateca-inspect mangateca-api:ci >/dev/null
           trap 'docker rm -f mangateca-inspect >/dev/null 2>&1 || true' EXIT
           docker cp mangateca-inspect:/opt/mangateca/application.jar /tmp/application.jar
           jar_contents=$(unzip -l /tmp/application.jar)
-          if echo "$jar_contents" | grep -Eq '(db/seed|\.pem$)'; then
-            echo "Seed files or PEM keys found inside application.jar!" >&2
+          if echo "$jar_contents" | grep -Eq '(db/seed/|application-dev|\.pem$)'; then
+            echo "Seed files, dev config, or PEM keys found inside application.jar!" >&2
+            exit 1
+          fi
+
+      - name: Scan container image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: mangateca-api:ci
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+
+      - name: Lint deployment manifests and EOL policy
+        run: |
+          set -euo pipefail
+          bash -n scripts/rolling-deploy.sh
+          docker compose -f compose.yaml config -q
+          docker compose --env-file deploy/production.env.example -f deploy/compose.multi-instance.yaml config -q
+          if grep -rn 'nginx:1\.27' Dockerfile compose.yaml deploy/; then
+            echo "Unsupported EOL nginx tag detected!" >&2
+            exit 1
+          fi
+          if grep -rn -- '--requirepass\|redis-cli -a' deploy/compose.multi-instance.yaml; then
+            echo "Plaintext Redis CLI password argument detected!" >&2
+            exit 1
+          fi
+
+  compose-smoke:
+    name: compose-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build local image for compose smoke
+        run: |
+          docker build \
+            --build-arg IMAGE_VERSION="${{ github.sha }}" \
+            --build-arg IMAGE_REVISION="${{ github.sha }}" \
+            -t mangateca-api:ci-smoke .
+
+      - name: Verify multi-instance compose stack behind TLS nginx
+        run: |
+          set -euo pipefail
+          cleanup() {
+            local exit_code=$?
+            if [ "$exit_code" -ne 0 ] && [ -f deploy/.env ]; then
+              docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke ps -a || true
+              docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke logs --no-color --tail=80 || true
+            fi
+            docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke down -v >/dev/null 2>&1 || true
+            rm -rf deploy/.env deploy/jwt-private.pem deploy/jwt-public.pem deploy/certs
+          }
+          trap cleanup EXIT
+
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out deploy/jwt-private.pem
+          openssl rsa -pubout -in deploy/jwt-private.pem -out deploy/jwt-public.pem
+          # OpenSSL 3 writes 0600 owned by runner UID 1001; container USER 10001 (mangateca) must read /run/secrets/jwt-private.pem
+          chmod 644 deploy/jwt-private.pem deploy/jwt-public.pem
+          mkdir -p deploy/certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
+            -keyout deploy/certs/privkey.pem \
+            -out deploy/certs/fullchain.pem
+
+          cp deploy/production.env.example deploy/.env
+          sed -i \
+            -e 's|^IMAGE_TAG=.*|IMAGE_TAG=ci-smoke|' \
+            -e 's|^MANGATECA_PAYMENTS_GATEWAY=.*|MANGATECA_PAYMENTS_GATEWAY=simulated|' \
+            -e 's|^MANGATECA_IDENTITY_JWT_ISSUER=.*|MANGATECA_IDENTITY_JWT_ISSUER=https://localhost:8443|' \
+            -e 's|^MANGATECA_FRONTEND_BASE_URL=.*|MANGATECA_FRONTEND_BASE_URL=https://localhost:8443|' \
+            -e 's|^MANGATECA_CORS_ALLOWEDORIGINS=.*|MANGATECA_CORS_ALLOWEDORIGINS=https://localhost:8443|' \
+            -e 's|^SPRING_MAIL_HOST=.*|SPRING_MAIL_HOST=mailpit|' \
+            -e 's|^SPRING_MAIL_PORT=.*|SPRING_MAIL_PORT=1025|' \
+            -e 's|^SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=.*|SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=false|' \
+            -e 's|^SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=.*|SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=false|' \
+            -e 's|^SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=.*|SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED=false|' \
+            deploy/.env
+
+          set -a
+          . deploy/.env
+          set +a
+          docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke up -d --wait
+
+          # Port 80 -> 301 https redirect
+          http_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/products)
+          test "$http_code" = "301"
+
+          # Nginx blocks external /actuator/* with 404
+          actuator_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/actuator/health)
+          test "$actuator_code" = "404"
+          prom_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/actuator/prometheus)
+          test "$prom_code" = "404"
+
+          # Public catalog served over TLS 443 through app-1/app-2 upstream, and OpenAPI disabled outside dev/test (H05)
+          api_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/api/v1/products)
+          test "$api_code" = "200"
+          docs_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/v3/api-docs)
+          test "$docs_code" = "404"
+
+          # Redis process args must never contain plaintext passwords (H33)
+          redis_ps=$(docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml exec -T redis sh -c 'for p in /proc/[0-9]*/cmdline; do tr "\0" " " < "$p"; echo; done')
+          if echo "$redis_ps" | grep -qF "change-me-redis-password"; then
+            echo "Redis secret leaked in container process args!" >&2
             exit 1
           fi

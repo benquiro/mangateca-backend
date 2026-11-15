@@ -1,5 +1,5 @@
 -- Feature 012 (seed) V9: recuperación de cuenta y correo de reposición.
--- Tokens de recuperación en los tres estados terminales, para cliente@mangateca.com (C) y otaku@example.com (E): usado,
+-- Tokens de recuperación en los tres estados terminales, para cliente@mangateca.example (C) y otaku@example.com (E): usado,
 -- expirado (sin consumir, vencido hace días) e invalidado (reemplazado por otra solicitud). El hash es aleatorio y no
 -- hay valor en claro conocido: son historial, no sirven para restablecer ninguna contraseña. Ninguno está vigente.
 -- cliente02@example.com desea Saga, Vol. 2 (agotado) y tiene el correo de reposición desactivado; cliente01@example.com no

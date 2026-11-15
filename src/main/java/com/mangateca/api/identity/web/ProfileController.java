@@ -1,5 +1,6 @@
 package com.mangateca.api.identity.web;
 
+import com.mangateca.api.identity.application.auth.AccessTokenIssuer;
 import com.mangateca.api.identity.application.password.PasswordChangeService;
 import com.mangateca.api.identity.application.profile.ProfileService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,7 +14,6 @@ import jakarta.validation.Valid;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Perfil propio del usuario autenticado; la identidad sale solo del {@code sub} del token. */
@@ -139,10 +138,11 @@ public class ProfileController {
       summary = "Cambiar la contraseña",
       description =
           "Cambia la contraseña de la cuenta autenticada (roles `CUSTOMER` y `ADMIN`); exige la"
-              + " contraseña actual y que la nueva sea distinta. Revoca todas las sesiones de"
-              + " renovación del usuario, incluida la actual, por lo que habrá que volver a iniciar"
-              + " sesión. El token de acceso vigente sigue siendo válido hasta expirar (máx. 15"
-              + " min). Una contraseña actual incorrecta suma al contador de bloqueo de la cuenta.",
+              + " contraseña actual y que la nueva sea distinta. Revoca de inmediato todos los"
+              + " tokens de acceso previos y todas las sesiones de renovación del usuario, y"
+              + " devuelve un nuevo token de acceso para la sesión actual sin emitir cookie de"
+              + " renovación. Una contraseña actual incorrecta suma al contador de bloqueo de la"
+              + " cuenta.",
       requestBody =
           @io.swagger.v3.oas.annotations.parameters.RequestBody(
               required = true,
@@ -151,7 +151,13 @@ public class ProfileController {
                       mediaType = MediaType.APPLICATION_JSON_VALUE,
                       schema = @Schema(implementation = ChangePasswordRequest.class))),
       responses = {
-        @ApiResponse(responseCode = "204", description = "Contraseña cambiada."),
+        @ApiResponse(
+            responseCode = "200",
+            description = "Contraseña cambiada; incluye nuevo token de acceso Bearer.",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = TokenResponse.class))),
         @ApiResponse(
             responseCode = "400",
             description =
@@ -187,13 +193,14 @@ public class ProfileController {
                     schema = @Schema(implementation = ProblemDetail.class)))
       })
   @PutMapping(path = "/password", consumes = MediaType.APPLICATION_JSON_VALUE)
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void changePassword(
+  public TokenResponse changePassword(
       @AuthenticationPrincipal @Nullable Jwt jwt,
       @Valid @RequestBody ChangePasswordRequest request) {
-    passwordChangeService.change(
-        CurrentUser.id(jwt),
-        Objects.requireNonNull(request.currentPassword()),
-        Objects.requireNonNull(request.newPassword()));
+    AccessTokenIssuer.IssuedAccessToken issued =
+        passwordChangeService.change(
+            CurrentUser.id(jwt),
+            Objects.requireNonNull(request.currentPassword()),
+            Objects.requireNonNull(request.newPassword()));
+    return new TokenResponse(issued.value(), "Bearer", issued.expiresIn());
   }
 }

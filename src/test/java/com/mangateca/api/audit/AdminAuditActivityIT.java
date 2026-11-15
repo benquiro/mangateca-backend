@@ -45,7 +45,7 @@ import tools.jackson.databind.JsonNode;
 @AutoConfigureRestTestClient
 class AdminAuditActivityIT {
 
-	private static final String ADMIN_EMAIL = "ops@mangateca.com";
+	private static final String ADMIN_EMAIL = "ops@mangateca.example";
 
 	@Autowired
 	private RestTestClient restClient;

@@ -499,3 +499,36 @@ Notas de medición:
   de latencia absoluta por el salto adicional de Nginx y el redondeo entero a milisegundos.
 - **Escenario 3 (FR-031, US3-6)**: con `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:43999` (sin colector
   escuchando) `browse_p95_ms = 4 ms` (idéntico al escenario 1, ≤ `4.4 ms`), `gatling_exit = 0` y `0` fallos.
+
+## 8. Remediaciones operativas y umbral de escalado de catálogo/inventario (`H16`, `H24`, `H25`)
+
+- **Prefiltro difuso de catálogo (`H16`, `V26`)**: la tolerancia a errores de `ProductTextSearch.resembles` prefiltra con
+  `catalog_trgm_word_match(title, word)` (`catalog_normalize(title) %> catalog_normalize(word)`, ejecutando
+  `SELECT set_config('pg_trgm.word_similarity_threshold', '0.25', true)` por transacción para preservar coincidencias de
+  distancia Levenshtein ≤ 1 incluso en palabras de 4 letras sin contaminar conexiones del pool) antes de
+  `catalog_title_resembles`, usando `products_title_trgm_idx` (`Bitmap Index Scan`) y limitando el respaldo difuso en
+  `ProductQueryService` a consultas de hasta 5 palabras (`ProductTextSearch.MAX_FUZZY_WORDS`).
+- **Purgas programadas en lotes (`H24`)**: `AbandonedCartCleanupService`, `PaymentIdempotencyCleanupService` y
+  `RefreshTokenCleanupService` ejecutan sus borrados en bucles de `BATCH_SIZE = 1000` mediante `TransactionTemplate`,
+  evitando bloqueos prolongados y picos de WAL.
+- **Umbral diferido `catalog → inventory` (`H25`)**: `ProductRepository.findIdsByStatus(PUBLISHED)` y
+  `StockQueryService` cargan los IDs de productos publicados en memoria para filtrar stock publicado en administración.
+  Esta decisión se mantiene deliberadamente simple mientras el catálogo tenga menos de **100 000 SKUs publicados**.
+  Señal de disparo para migrar: superar **~100 000 productos publicados** o detectar crecimiento sostenido en memoria/latencia
+  al consultar inventario filtrado por publicación; en ese momento se deberá replicar el estado de publicación en
+  `inventory` mediante eventos de dominio según `ADR-001`.
+
+## 9. Evaluación A/B de hilos virtuales y pool Hikari (`H31`)
+
+Comparativa ejecutada el 2026-11-15 sobre `target/api-0.0.1-SNAPSHOT.jar` (commit `9c2dc22`, perfil `dev`, Postgres `18`, Redis `8`, Mailpit `1.33.1`, caché Caffeine activa, `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE=1000000` y `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE=100000`) con `./load-test/run.sh -Dusers=100 -Dduration=2m -DrampUp=30s -Dbuyers=0.2 -Dseed=42`, reiniciando base de datos y Redis entre corridas:
+
+| Variante | `spring.threads.virtual.enabled` | `hikari.maximum-pool-size` | Peticiones `browse` (`KO`) | `browse` req/s | `browse` p50 / p95 / p99 (ms) | Peticiones `purchase` (`KO`) | `purchase` p95 (ms) | Acierto caché (%) | `db_calls` | `stock_problem_rows` | Veredicto `run.sh` |
+|---|---|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| A (defecto actual) | `false` | `10` | `12910` (`0`) | `83.29` | `4 / 18 / 34` | `11737` (`0`) | `403` | `95.5` | `361061` | `0` | `PASS` |
+| B (hilos virtuales) | `true` | `30` | `12851` (`0`) | `82.91` | `4 / 26 / 68` | `11523` (`0`) | `414` | `95.5` | `358110` | `0` | `PASS` |
+
+Observaciones y decisión:
+
+- En ambas corridas `hikaricp_connections_pending` y `hikaricp_connections_timeout_total` permanecieron en `0.0` al finalizar la carga; `purchase` está dominada por trabajo de CPU en `purchase / login` (`p50` de `369 ms` en A y `379 ms` en B), mientras que las lecturas de catálogo responden desde Caffeine (`95.5 %` de acierto).
+- La variante B con hilos virtuales y pool `30` no mejoró el caudal ni la cola de latencia respecto a la variante A (`browse` p95 pasó de `18 ms` a `26 ms`, `browse` p99 de `34 ms` a `68 ms` y `purchase` p95 de `403 ms` a `414 ms`).
+- **Decisión**: mantener `spring.threads.virtual.enabled: false` y `spring.datasource.hikari.maximum-pool-size: 10` como valores explícitos por defecto en `application.yaml`, configurables en operación mediante `SPRING_THREADS_VIRTUAL_ENABLED` y `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` (documentados en `deploy/production.env.example` y `docs/deployment.md`).

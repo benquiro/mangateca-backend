@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,26 +60,20 @@ class AdminAuditQueryIT {
 	void setUp() {
 		this.audit = new AuditTestClient(this.client);
 		this.data = new AuditTestData(this.jdbc);
-		this.adminToken = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "lector@mangateca.com");
-	}
-
-	@AfterEach
-	void cleanUp() {
-		this.data.deleteByActor(this.actorA);
-		this.data.deleteByActor(this.actorB);
+		this.adminToken = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "lector@mangateca.example");
 	}
 
 	@Test
 	@DisplayName("US3-4: actorId + rango devuelve solo lo del autor dentro del rango, de lo más reciente a lo más antiguo")
 	void filtersByActorAndRangeNewestFirst() {
 		UUID product = UUID.randomUUID();
-		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.com", "PRODUCT", product, "1 CLP", "2 CLP", null,
+		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.example", "PRODUCT", product, "1 CLP", "2 CLP", null,
 				null, null, DAY1);
-		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.com", "PRODUCT", product, "2 CLP", "3 CLP", null,
+		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.example", "PRODUCT", product, "2 CLP", "3 CLP", null,
 				null, null, DAY2);
-		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.com", "PRODUCT", product, "3 CLP", "4 CLP", null,
+		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.example", "PRODUCT", product, "3 CLP", "4 CLP", null,
 				null, null, DAY3);
-		this.data.insert("PRODUCT_PRICE", this.actorB, "b@mangateca.com", "PRODUCT", product, "4 CLP", "5 CLP", null,
+		this.data.insert("PRODUCT_PRICE", this.actorB, "b@mangateca.example", "PRODUCT", product, "4 CLP", "5 CLP", null,
 				null, null, DAY2);
 
 		// from inclusivo, to exclusivo: DAY1 entra, DAY3 no
@@ -89,7 +82,7 @@ class AdminAuditQueryIT {
 
 		assertThat(newValues(page)).containsExactly("3 CLP", "2 CLP");
 		assertThat(page.path("content").get(0).path("actor").path("id").asString()).isEqualTo(this.actorA.toString());
-		assertThat(page.path("content").get(0).path("actor").path("email").asString()).isEqualTo("a@mangateca.com");
+		assertThat(page.path("content").get(0).path("actor").path("email").asString()).isEqualTo("a@mangateca.example");
 		assertThat(Instant.parse(page.path("content").get(0).path("occurredAt").asString())).isEqualTo(DAY2);
 	}
 
@@ -98,11 +91,11 @@ class AdminAuditQueryIT {
 	void filtersIndependentlyAndCombined() {
 		UUID product = UUID.randomUUID();
 		UUID order = UUID.randomUUID();
-		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.com", "PRODUCT", product, "1 CLP", "2 CLP", null,
+		this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.example", "PRODUCT", product, "1 CLP", "2 CLP", null,
 				null, null, DAY1);
-		this.data.insert("STOCK_ADJUSTMENT", this.actorB, "b@mangateca.com", "PRODUCT", product, "3", "1", "LOSS",
+		this.data.insert("STOCK_ADJUSTMENT", this.actorB, "b@mangateca.example", "PRODUCT", product, "3", "1", "LOSS",
 				"merma", null, DAY2);
-		this.data.insert("ORDER_STATUS", this.actorB, "b@mangateca.com", "ORDER", order, "PAID", "SHIPPED", null,
+		this.data.insert("ORDER_STATUS", this.actorB, "b@mangateca.example", "ORDER", order, "PAID", "SHIPPED", null,
 				"enviado", null, DAY3);
 
 		assertThat(newValues(this.audit.listOk(this.adminToken, "resourceType=PRODUCT&resourceId=" + product)))
@@ -131,7 +124,7 @@ class AdminAuditQueryIT {
 	void ordersByIdDescendingOnTies() {
 		UUID product = UUID.randomUUID();
 		for (int i = 0; i < 4; i++) {
-			this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.com", "PRODUCT", product, i + "0 CLP",
+			this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.example", "PRODUCT", product, i + "0 CLP",
 					i + "1 CLP", null, null, null, DAY1);
 		}
 
@@ -147,7 +140,7 @@ class AdminAuditQueryIT {
 	void paginates() {
 		UUID product = UUID.randomUUID();
 		for (int i = 0; i < 5; i++) {
-			this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.com", "PRODUCT", product, i + "0 CLP",
+			this.data.insert("PRODUCT_PRICE", this.actorA, "a@mangateca.example", "PRODUCT", product, i + "0 CLP",
 					i + "1 CLP", null, null, null, DAY1.plusSeconds(i));
 		}
 

@@ -3,7 +3,7 @@ package com.mangateca.api.order.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.math.BigDecimal;
+import com.mangateca.api.catalog.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -31,11 +31,11 @@ class OrderPaymentTests {
 
 	private static Order placed() {
 		return Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
-				List.of(OrderLine.of(UUID.randomUUID(), "Uno", BigDecimal.valueOf(1500), 2)), BigDecimal.ZERO, NOW);
+				List.of(OrderLine.of(UUID.randomUUID(), "Uno", Money.clp(1500), 2)), Money.zero(), NOW);
 	}
 
 	private static PaymentAttempt pending(String gatewayRef, String idempotencyKey) {
-		return PaymentAttempt.pending(BigDecimal.valueOf(3000), gatewayRef, idempotencyKey, LATER);
+		return PaymentAttempt.pending(Money.clp(3000), gatewayRef, idempotencyKey, LATER);
 	}
 
 	@Test
@@ -210,5 +210,38 @@ class OrderPaymentTests {
 		assertThatThrownBy(() -> order.startPayment(pending("sim_2", "gk-2")))
 			.isInstanceOf(OrderTransitionException.class);
 		assertThat(order.getPaymentAttempts()).hasSize(1);
+	}
+
+	@Test
+	@DisplayName("H09: requestPayment registra REQUESTED sin referencia externa, completeRequestedPayment pasa a PENDING y OrderDetail oculta REQUESTED")
+	void shouldManageRequestedAttemptLifecycleAndHideFromOrderDetail() {
+		Order order = placed();
+		PaymentAttempt requested = PaymentAttempt.requested(order.getTotal(), "gk-req-1", LATER);
+
+		order.requestPayment(requested);
+
+		assertThat(requested.getResult()).isEqualTo(PaymentAttemptResult.REQUESTED);
+		assertThat(requested.getGatewayReference()).isNull();
+		assertThat(requested.getResolvedAt()).isNull();
+		assertThat(order.activePayment()).contains(requested);
+		assertThat(order.pendingPayment()).isEmpty();
+		assertThat(order.attemptByGatewayIdempotencyKey("gk-req-1")).contains(requested);
+		assertThat(com.mangateca.api.order.application.OrderDetail.of(order).paymentAttempts()).isEmpty();
+		assertThatThrownBy(() -> order.requestPayment(PaymentAttempt.requested(order.getTotal(), "gk-req-2", LATER)))
+			.isInstanceOf(OrderTransitionException.class);
+
+		order.completeRequestedPayment(requested.getId(), "sim_promoted_1");
+
+		assertThat(requested.getResult()).isEqualTo(PaymentAttemptResult.PENDING);
+		assertThat(requested.getGatewayReference()).isEqualTo("sim_promoted_1");
+		assertThat(order.pendingPayment()).contains(requested);
+		assertThat(com.mangateca.api.order.application.OrderDetail.of(order).paymentAttempts()).hasSize(1);
+
+		PaymentAttempt aborted = PaymentAttempt.requested(order.getTotal(), "gk-abort", LATER);
+		Order abortableOrder = placed();
+		abortableOrder.requestPayment(aborted);
+		abortableOrder.removeRequestedAttempt(aborted.getId());
+		assertThat(abortableOrder.activePayment()).isEmpty();
+		assertThat(abortableOrder.getPaymentAttempts()).isEmpty();
 	}
 }

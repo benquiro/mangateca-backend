@@ -1,6 +1,8 @@
 package com.mangateca.api.order.domain;
 
+import com.mangateca.api.catalog.Money;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,7 +12,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -40,8 +41,9 @@ public class Refund {
 	@JoinColumn(name = "payment_attempt_id", nullable = false)
 	private PaymentAttempt paymentAttempt;
 
+	@Convert(converter = AbstractMoneyConverter.Positive.class)
 	@Column(nullable = false, precision = 12, scale = 0)
-	private BigDecimal amount;
+	private Money amount;
 
 	@Column(name = "gateway_reference", nullable = false, length = MAX_REFERENCE_LENGTH)
 	private String gatewayReference;
@@ -57,7 +59,7 @@ public class Refund {
 		// JPA
 	}
 
-	private Refund(Order order, PaymentAttempt paymentAttempt, BigDecimal amount, String gatewayReference,
+	private Refund(Order order, PaymentAttempt paymentAttempt, Money amount, String gatewayReference,
 			RefundReason reason, Instant refundedAt) {
 		this.id = UUID.randomUUID();
 		this.order = order;
@@ -73,13 +75,13 @@ public class Refund {
 	 * total, o referencia en blanco o de más de {@value #MAX_REFERENCE_LENGTH} caracteres →
 	 * {@link IllegalArgumentException}.
 	 */
-	static Refund of(Order order, PaymentAttempt paymentAttempt, BigDecimal amount, String gatewayReference,
+	static Refund of(Order order, PaymentAttempt paymentAttempt, Money amount, String gatewayReference,
 			RefundReason reason, Instant refundedAt) {
 		if (order == null || paymentAttempt == null || amount == null || gatewayReference == null || reason == null
 				|| refundedAt == null) {
 			throw new IllegalArgumentException("todos los campos del reembolso son obligatorios");
 		}
-		if (amount.signum() <= 0 || amount.compareTo(order.getTotal()) != 0) {
+		if (!amount.isPositive() || !amount.equals(order.getTotal())) {
 			throw new IllegalArgumentException("el reembolso debe ser por el total de la orden");
 		}
 		if (gatewayReference.isBlank() || gatewayReference.length() > MAX_REFERENCE_LENGTH) {

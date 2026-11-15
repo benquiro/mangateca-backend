@@ -152,10 +152,12 @@ public class AdminAuditEntry implements Persistable<UUID> {
       throw new IllegalArgumentException("el motivo solo se admite en un ajuste de stock");
     }
     boolean noteAllowed =
-        type == AuditChangeType.STOCK_ADJUSTMENT || type == AuditChangeType.ORDER_STATUS;
+        type == AuditChangeType.STOCK_ADJUSTMENT
+            || type == AuditChangeType.ORDER_STATUS
+            || type == AuditChangeType.REVIEW_STATUS;
     if (context.note() != null && !noteAllowed) {
       throw new IllegalArgumentException(
-          "la nota solo se admite en un ajuste de stock o un estado de orden");
+          "la nota solo se admite en un ajuste de stock, estado de orden o moderación de reseña");
     }
     if (context.note() != null && context.note().length() > MAX_NOTE_LENGTH) {
       throw new IllegalArgumentException("la nota supera los " + MAX_NOTE_LENGTH + " caracteres");

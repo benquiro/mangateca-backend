@@ -167,6 +167,26 @@ class AbandonedCartCleanupIT {
         assertThat(newLogs).doesNotContain(customerId.toString());
     }
 
+    @Test
+    @Order(4)
+    @DisplayName("H24: purga más de 1000 carritos inactivos en múltiples lotes sin perder carritos vigentes")
+    void purgesMoreThanOneThousandAbandonedCartsAcrossBatches() {
+        Instant now = this.mutableClock.instant();
+        Instant staleTs = now.minus(Duration.ofDays(31));
+        for (int i = 0; i < 1250; i++) {
+            insertCartAt(UUID.randomUUID(), staleTs.minusSeconds(i));
+        }
+        UUID activeCustomer = UUID.randomUUID();
+        insertCartAt(activeCustomer, now.minus(Duration.ofDays(1)));
+        double before = counterValue();
+
+        int deleted = this.cleanupService.purgeAbandoned();
+
+        assertThat(deleted).isEqualTo(1250);
+        assertThat(counterValue() - before).isEqualTo(1250.0);
+        assertThat(this.carts.hasCart(activeCustomer)).isTrue();
+    }
+
     private double counterValue() {
         return this.meterRegistry.get("mangateca.cart.abandoned.carts.cleaned").counter().count();
     }

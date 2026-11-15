@@ -21,6 +21,7 @@ import com.mangateca.api.order.application.payment.GatewayPayment;
 import com.mangateca.api.order.application.payment.GatewayPaymentStatus;
 import com.mangateca.api.order.application.payment.PaymentGateway;
 import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.payment.PaymentNotificationCleanupService;
 import com.mangateca.api.order.payment.SimulatedNotification;
 import com.mangateca.api.order.payment.SimulatedNotificationQueue;
 import com.mangateca.api.order.payment.WebhookSigner;
@@ -85,6 +86,9 @@ class PaymentWebhookIT {
 	@Autowired
 	private OrderExpirationService expirationService;
 
+	@Autowired
+	private PaymentNotificationCleanupService notificationCleanupService;
+
 	@MockitoSpyBean
 	private PaymentGateway gateway;
 
@@ -134,6 +138,7 @@ class PaymentWebhookIT {
 		for (int i = 0; i < 5; i++) {
 			EntityExchangeResult<String> res = this.webhooks.deliver(first);
 			assertThat(res.getStatus().value()).isEqualTo(200);
+			this.clock.advance(Duration.ofMillis(1));
 		}
 
 		assertThat(this.orderData.status(orderId)).isEqualTo("PAID");
@@ -163,6 +168,7 @@ class PaymentWebhookIT {
 			doReturn(Optional.of(new GatewayPayment(declinedPaymentId, GatewayPaymentStatus.PENDING))).when(this.gateway)
 				.findPayment(declinedPaymentId);
 
+			this.clock.advance(Duration.ofMillis(1));
 			assertThat(this.webhooks.postSigned(paidPaymentId, "req-stale-paid").getStatus().value()).isEqualTo(200);
 			assertThat(this.webhooks.postSigned(declinedPaymentId, "req-stale-declined").getStatus().value())
 				.isEqualTo(200);
@@ -207,6 +213,7 @@ class PaymentWebhookIT {
 		assertThat(pending.get(0).requestId()).isNotEqualTo(pending.get(1).requestId());
 		for (SimulatedNotification notification : pending) {
 			assertThat(this.webhooks.deliver(notification).getStatus().value()).isEqualTo(200);
+			this.clock.advance(Duration.ofMillis(1));
 		}
 
 		assertThat(this.orderData.status(orderId)).isEqualTo("PAID");
@@ -308,12 +315,12 @@ class PaymentWebhookIT {
 		SimulatedNotification notification = this.notificationQueue.drain().getFirst();
 
 		try {
-			doThrow(new PaymentGatewayUnavailableException()).when(this.gateway).refund(any(), any(), any());
+			doThrow(new PaymentGatewayUnavailableException()).when(this.gateway).refund(any());
 			EntityExchangeResult<String> failed = this.webhooks.deliver(notification);
 			assertThat(failed.getStatus().value()).isEqualTo(503);
 		}
 		finally {
-			doCallRealMethod().when(this.gateway).refund(any(), any(), any());
+			doCallRealMethod().when(this.gateway).refund(any());
 		}
 
 		assertThat(this.orderData.status(orderId)).isEqualTo("CANCELLED");
@@ -409,6 +416,36 @@ class PaymentWebhookIT {
 		assertThat(statusChanges(orderId)).hasSize(2);
 		assertThat(this.orderData.notifications(paymentId).stream().map(n -> n.get("outcome").toString()).toList())
 			.containsExactlyInAnyOrder("APPLIED", "DUPLICATE");
+	}
+
+	@Test
+	@DisplayName("H28: purga en lotes de 1000 notificaciones con más de 30 días conservando las recientes")
+	void purgesNotificationsOlderThanRetentionInBatches() {
+		Instant now = this.clock.instant();
+		java.sql.Timestamp expiredTs = java.sql.Timestamp.from(now.minus(Duration.ofDays(31)));
+		java.sql.Timestamp freshTs = java.sql.Timestamp.from(now.minus(Duration.ofDays(10)));
+
+		this.jdbc.sql("""
+				INSERT INTO payment_notifications
+				  (id, request_id, gateway_payment_id, payment_attempt_id, outcome, received_at)
+				SELECT gen_random_uuid(), 'req-batch-' || g, 'sim_batch_' || g, NULL, 'UNKNOWN', :ts
+				FROM generate_series(1, 1250) AS g
+				""").param("ts", expiredTs).update();
+		this.jdbc.sql("""
+				INSERT INTO payment_notifications
+				  (id, request_id, gateway_payment_id, payment_attempt_id, outcome, received_at)
+				VALUES (gen_random_uuid(), 'req-fresh-keep', 'sim_fresh_keep', NULL, 'UNKNOWN', :ts)
+				""").param("ts", freshTs).update();
+
+		int deleted = this.notificationCleanupService.purgeExpired();
+
+		assertThat(deleted).isEqualTo(1250);
+		assertThat(this.jdbc.sql("SELECT COUNT(*) FROM payment_notifications WHERE request_id LIKE 'req-batch-%'")
+			.query(Integer.class)
+			.single()).isZero();
+		assertThat(this.jdbc.sql("SELECT COUNT(*) FROM payment_notifications WHERE request_id = 'req-fresh-keep'")
+			.query(Integer.class)
+			.single()).isEqualTo(1);
 	}
 
 	// --- helpers ---

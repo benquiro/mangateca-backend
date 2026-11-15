@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.domain;
 
+import com.mangateca.api.catalog.Money;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;

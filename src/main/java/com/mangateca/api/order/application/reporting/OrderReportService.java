@@ -1,6 +1,7 @@
 package com.mangateca.api.order.application.reporting;
 
 import com.mangateca.api.catalog.CatalogProducts;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.ProductSnapshot;
 import com.mangateca.api.order.application.query.OrderSearchCriteria;
 import com.mangateca.api.order.domain.BestSellerRow;
@@ -72,7 +73,7 @@ public class OrderReportService {
 			.collect(Collectors.toMap(ProductSnapshot::id, ProductSnapshot::title));
 		List<BestSeller> items = rows.stream()
 			.map(row -> new BestSeller(row.productId(), currentTitles.getOrDefault(row.productId(), row.lastTitle()),
-					row.units(), row.amount()))
+					row.units(), Money.nonNegative(row.amount())))
 			.toList();
 		return new BestSellersReport(period, items);
 	}
@@ -90,8 +91,8 @@ public class OrderReportService {
 		}
 		List<PendingOrder> orders = reportRepository.findLongestWaiting(PendingOrdersSummary.MAX_ORDERS)
 			.stream()
-			.map(row -> new PendingOrder(row.id(), OrderStatus.valueOf(row.status()), row.total(), row.totalQuantity(),
-					row.waitingSince()))
+			.map(row -> new PendingOrder(row.id(), OrderStatus.valueOf(row.status()), Money.nonNegative(row.total()),
+					row.totalQuantity(), row.waitingSince()))
 			.toList();
 		return new PendingOrdersSummary(paid, pendingPayment, paid + pendingPayment, orders);
 	}

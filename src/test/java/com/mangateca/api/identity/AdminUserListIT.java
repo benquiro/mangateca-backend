@@ -145,7 +145,7 @@ class AdminUserListIT {
   void shouldFlagTemporaryLockWithoutChangingStatus() {
     String email = prefix() + "locked@mail.cl";
     UUID id = identity.register(email, "Bloqueo Temporal");
-    identity.failLogins(email, 5);
+    identity.lockTemporarily(id);
 
     JsonNode item = MAPPER.readTree(get(USERS + "/" + id).getResponseBody());
 

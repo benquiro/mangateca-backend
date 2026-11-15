@@ -1,5 +1,6 @@
 package com.mangateca.api.order.application;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.Order;
@@ -13,7 +14,6 @@ import com.mangateca.api.order.domain.RefundReason;
 import com.mangateca.api.order.domain.Shipment;
 import com.mangateca.api.order.domain.ShipmentCorrection;
 import com.mangateca.api.order.domain.ShippingAddress;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -56,12 +56,15 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 		return new OrderDetail(OrderSummary.of(order), order.getCancellationReason(), order.getPaymentDeadline(),
 				order.getShippingAddress(), order.getLines().stream().map(Line::of).toList(),
 				order.getStatusHistory().stream().map(StatusChange::of).toList(),
-				order.getPaymentAttempts().stream().map(Attempt::of).toList(),
+				order.getPaymentAttempts().stream()
+			.filter(a -> a.getResult() != PaymentAttemptResult.REQUESTED)
+			.map(Attempt::of)
+			.toList(),
 				order.getRefund().map(RefundView::of).orElse(null),
 				shipment == null ? null : ShipmentView.of(shipment), corrections);
 	}
 
-	public record Line(UUID productId, String title, BigDecimal unitPrice, int quantity, BigDecimal subtotal) {
+	public record Line(UUID productId, String title, Money unitPrice, int quantity, Money subtotal) {
 
 		static Line of(OrderLine line) {
 			return new Line(line.getProductId(), line.getTitle(), line.getUnitPrice(), line.getQuantity(),
@@ -82,7 +85,7 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 	}
 
 	/** Reembolso por el total; {@code paymentGatewayReference} es la referencia del pago aprobado reembolsado. */
-	public record RefundView(BigDecimal amount, String gatewayReference, String paymentGatewayReference,
+	public record RefundView(Money amount, String gatewayReference, String paymentGatewayReference,
 			RefundReason reason, Instant refundedAt) {
 
 		static RefundView of(Refund refund) {
@@ -92,7 +95,7 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 
 	}
 
-	public record Attempt(PaymentAttemptResult result, BigDecimal amount, String gatewayReference,
+	public record Attempt(PaymentAttemptResult result, Money amount, String gatewayReference,
 			Instant attemptedAt) {
 
 		static Attempt of(PaymentAttempt attempt) {

@@ -6,6 +6,9 @@ import java.time.Instant;
 
 /** Intento de pago. Sin datos del medio de pago. */
 @Schema(name = "PaymentAttemptResponse", description = "Sin datos del medio de pago.")
-public record PaymentAttemptResponse(PaymentAttemptResult result, long amount, String gatewayReference,
+public record PaymentAttemptResponse(
+		@io.swagger.v3.oas.annotations.media.Schema(
+				allowableValues = { "PENDING", "APPROVED", "DECLINED" }) PaymentAttemptResult result,
+		long amount, String gatewayReference,
 		Instant attemptedAt) {
 }

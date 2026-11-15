@@ -51,7 +51,9 @@ public class ProductQueryService {
 			spec = spec.and(ProductTextSearch.orderedByRelevance(searchText.get()));
 		}
 		Page<Product> page = productRepository.findPage(spec, effectivePageable);
-		if (page.getTotalElements() == 0 && searchText.isPresent()) {
+		if (page.getTotalElements() == 0 && searchText.isPresent()
+				&& ProductTextSearch.supportsFuzzyFallback(searchText.get())) {
+			productRepository.useFuzzyPrefilterThreshold();
 			Specification<Product> fallback = ProductSpecifications.from(criteria.withoutText())
 				.and(ProductTextSearch.resembles(searchText.get()));
 			if (unsorted) {

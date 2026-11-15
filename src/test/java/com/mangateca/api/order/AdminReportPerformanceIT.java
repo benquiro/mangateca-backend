@@ -74,7 +74,7 @@ class AdminReportPerformanceIT {
 		insertOrders();
 		analyzeTables();
 		OrderClient client = new OrderClient(this.restClient);
-		String token = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "perf@mangateca.com");
+		String token = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "perf@mangateca.example");
 		LocalDate today = LocalDate.now(SANTIAGO);
 		Map<String, String[]> reports = new LinkedHashMap<>();
 		reports.put("ventas DAY 366 días", new String[] { "sales", "groupBy=DAY&from=" + today.minusDays(365) });

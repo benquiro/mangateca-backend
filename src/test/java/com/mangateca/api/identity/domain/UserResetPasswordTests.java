@@ -45,16 +45,17 @@ class UserResetPasswordTests {
   }
 
   @Test
-  @DisplayName("FR-016: resetPassword incrementa tokenVersion; changePassword no lo cambia")
-  void resetBumpsTokenVersionButChangeDoesNot() {
+  @DisplayName("FR-016 / H12: tanto resetPassword como changePassword incrementan tokenVersion")
+  void resetAndChangePasswordBothBumpTokenVersion() {
     User reset = lockedUser();
     User changed = lockedUser();
-    int before = reset.getTokenVersion();
+    int beforeReset = reset.getTokenVersion();
+    int beforeChanged = changed.getTokenVersion();
 
     reset.resetPassword("new-hash", NOW);
     changed.changePassword("new-hash", NOW);
 
-    assertThat(reset.getTokenVersion()).isEqualTo(before + 1);
-    assertThat(changed.getTokenVersion()).isEqualTo(before);
+    assertThat(reset.getTokenVersion()).isEqualTo(beforeReset + 1);
+    assertThat(changed.getTokenVersion()).isEqualTo(beforeChanged + 1);
   }
 }

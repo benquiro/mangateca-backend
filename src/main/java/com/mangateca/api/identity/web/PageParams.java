@@ -13,7 +13,7 @@ import org.springframework.data.domain.PageRequest;
 @ParameterObject
 public record PageParams(
     @Min(value = 0, message = "page debe ser mayor o igual que 0")
-        @Max(value = MAX_PAGE, message = "page debe ser menor o igual que 1000000")
+        @Max(value = MAX_PAGE, message = "page debe ser menor o igual que 500")
         Integer page,
     @Min(value = 1, message = "size debe ser mayor o igual que 1")
         @Max(value = MAX_SIZE, message = "size debe ser menor o igual que 100")
@@ -21,7 +21,7 @@ public record PageParams(
 
   public static final int MAX_SIZE = 100;
 
-  public static final int MAX_PAGE = 1_000_000;
+  public static final int MAX_PAGE = 500;
 
   private static final int DEFAULT_SIZE = 20;
 

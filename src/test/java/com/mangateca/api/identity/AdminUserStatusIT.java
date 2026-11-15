@@ -105,7 +105,7 @@ class AdminUserStatusIT {
   void shouldClearTemporaryLockOnUnblock() {
     String email = "t" + UUID.randomUUID() + "@mail.cl";
     UUID id = identity.register(email, "Temporal");
-    identity.failLogins(email, 5);
+    identity.lockTemporarily(id);
     assertThat(identity.login(email, IdentityTestClient.PASSWORD).getStatus().value()).isEqualTo(401);
 
     EntityExchangeResult<String> result = putStatus(id, "ENABLED", admin.accessToken());

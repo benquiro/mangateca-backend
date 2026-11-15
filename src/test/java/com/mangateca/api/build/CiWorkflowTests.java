@@ -21,6 +21,8 @@ class CiWorkflowTests {
 
     private static final Path WORKFLOW = Path.of(".github", "workflows", "ci.yml");
 
+    private static final Path DEPENDENCY_SCAN_WORKFLOW = Path.of(".github", "workflows", "dependency-scan.yml");
+
     private static final Pattern PINNED_SHA = Pattern.compile("^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+@[0-9a-f]{40}$");
 
     private static final String CHECKOUT_ACTION =
@@ -28,6 +30,9 @@ class CiWorkflowTests {
 
     private static final String SETUP_JAVA_ACTION =
             "actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78";
+
+    private static final String TRIVY_ACTION =
+            "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25";
 
     @Test
     @DisplayName("FR-001..FR-004: .github/workflows/ci.yml cumple disparadores, permisos, concurrencia, SHAs y verify")
@@ -85,9 +90,77 @@ class CiWorkflowTests {
                 .noneMatch(cmd -> cmd.contains("-DskipTests") || cmd.contains("-Dmaven.test.skip"));
     }
 
+    @Test
+    @DisplayName("H21: ci.yml y dependency-scan.yml fijan acciones por SHA, escanean imagen con Trivy, lint deploy y smoke Compose TLS")
+    void validatesImageTrivyLintAndComposeSmokeGates() throws IOException {
+        Map<String, Object> ci = loadYaml(WORKFLOW);
+        Map<Object, Object> ciJobs = asMap(ci.get("jobs"));
+
+        assertAllActionsShaPinned(ciJobs);
+
+        Map<Object, Object> imageJob = asMap(ciJobs.get("image"));
+        List<Map<?, ?>> imageSteps = asSteps(imageJob);
+        assertThat(imageSteps)
+                .filteredOn(step -> step.containsKey("uses"))
+                .map(step -> String.valueOf(step.get("uses")))
+                .contains(CHECKOUT_ACTION, TRIVY_ACTION);
+        String imageRunJoined = joinedRuns(imageSteps);
+        assertThat(imageRunJoined)
+                .contains("application-dev")
+                .contains("db/seed")
+                .contains("compose.multi-instance.yaml config -q")
+                .contains("nginx:1\\.27");
+
+        assertThat(ciJobs).containsKey("compose-smoke");
+        Map<Object, Object> smokeJob = asMap(ciJobs.get("compose-smoke"));
+        String smokeRunJoined = joinedRuns(asSteps(smokeJob));
+        assertThat(smokeRunJoined)
+                .contains("compose.multi-instance.yaml")
+                .contains("/actuator/health")
+                .contains("https://")
+                .contains("ps");
+
+        Map<String, Object> depScan = loadYaml(DEPENDENCY_SCAN_WORKFLOW);
+        Map<Object, Object> depJobs = asMap(depScan.get("jobs"));
+        assertAllActionsShaPinned(depJobs);
+        assertThat(depJobs).containsKey("image-scan");
+        List<Map<?, ?>> imageScanSteps = asSteps(asMap(depJobs.get("image-scan")));
+        assertThat(imageScanSteps)
+                .filteredOn(step -> step.containsKey("uses"))
+                .map(step -> String.valueOf(step.get("uses")))
+                .contains(TRIVY_ACTION);
+    }
+
+    private static void assertAllActionsShaPinned(Map<Object, Object> jobs) {
+        for (Object jobValue : jobs.values()) {
+            for (Map<?, ?> step : asSteps(asMap(jobValue))) {
+                if (step.containsKey("uses")) {
+                    assertThat(String.valueOf(step.get("uses"))).matches(PINNED_SHA);
+                }
+            }
+        }
+    }
+
     @SuppressWarnings("unchecked")
+    private static List<Map<?, ?>> asSteps(Map<Object, Object> job) {
+        assertThat(job.get("steps")).isInstanceOf(List.class);
+        return (List<Map<?, ?>>) job.get("steps");
+    }
+
+    private static String joinedRuns(List<Map<?, ?>> steps) {
+        return steps.stream()
+                .filter(step -> step.containsKey("run"))
+                .map(step -> String.valueOf(step.get("run")))
+                .reduce("", (a, b) -> a + "\n" + b);
+    }
+
     private static Map<String, Object> loadWorkflow() throws IOException {
-        String yaml = Files.readString(WORKFLOW, StandardCharsets.UTF_8);
+        return loadYaml(WORKFLOW);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> loadYaml(Path path) throws IOException {
+        String yaml = Files.readString(path, StandardCharsets.UTF_8);
         return new Yaml().load(yaml);
     }
 

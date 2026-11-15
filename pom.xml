@@ -419,6 +419,9 @@
 							<include>**/application*.yaml</include>
 							<include>**/application*.properties</include>
 						</includes>
+						<excludes>
+							<exclude>**/application-dev.*</exclude>
+						</excludes>
 					</resource>
 					<resource>
 						<directory>${basedir}/src/main/resources</directory>
@@ -427,6 +430,8 @@
 							<exclude>**/application*.yml</exclude>
 							<exclude>**/application*.yaml</exclude>
 							<exclude>**/application*.properties</exclude>
+							<exclude>**/application-dev.*</exclude>
+							<exclude>**/*.pem</exclude>
 							<exclude>db/seed/**</exclude>
 						</excludes>
 					</resource>

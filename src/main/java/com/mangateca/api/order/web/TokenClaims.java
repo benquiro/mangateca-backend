@@ -1,16 +1,16 @@
 package com.mangateca.api.order.web;
 
+import com.mangateca.api.identity.AccountEmails;
 import java.util.UUID;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Identidad del usuario desde el access token (research R4 de la 007 y R11 de la 008): {@code sub} con su UUID y el
- * claim {@code email}. Un valor ausente o mal formado responde 401 ({@link OrderTokenException}). La identidad nunca
- * viene del cuerpo ni de la ruta.
+ * Identidad del usuario desde el access token (research R4 de la 007, R11 de la 008 y H29): {@code sub} con su UUID
+ * y resolución de correo actual mediante {@link AccountEmails}. Un valor ausente, mal formado o perteneciente a una
+ * cuenta inexistente/bloqueada responde 401 ({@link OrderTokenException}). La identidad nunca viene del cuerpo ni de la
+ * ruta.
  */
 final class TokenClaims {
-
-	private static final String EMAIL_CLAIM = "email";
 
 	private TokenClaims() {
 	}
@@ -29,13 +29,9 @@ final class TokenClaims {
 		}
 	}
 
-	/** Claim {@code email}; ausente o en blanco → 401. */
-	static String email(Jwt jwt) {
-		String email = jwt.getClaimAsString(EMAIL_CLAIM);
-		if (email == null || email.isBlank()) {
-			throw new OrderTokenException();
-		}
-		return email;
+	/** Correo vigente de la cuenta habilitada asociada a {@code sub}; ausente o deshabilitada → 401 (H29). */
+	static String resolveEmail(UUID userId, AccountEmails accountEmails) {
+		return accountEmails.findEnabledEmailById(userId).orElseThrow(OrderTokenException::new);
 	}
 
 }

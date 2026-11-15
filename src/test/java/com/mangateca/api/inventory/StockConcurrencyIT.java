@@ -156,7 +156,8 @@ class StockConcurrencyIT {
 	}
 
 	private String adminToken() {
-		return this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "admin@example.com");
+		UUID adminId = UUID.randomUUID();
+		return this.tokens.token(adminId.toString(), List.of("ADMIN"), "admin-" + adminId + "@example.com");
 	}
 
 }

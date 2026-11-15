@@ -4,6 +4,7 @@ import com.mangateca.api.ApiApplication;
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.TestcontainersConfiguration.DatabaseCoordinates;
 import com.mangateca.api.TestcontainersConfiguration.RedisCoordinates;
+import com.mangateca.api.identity.application.auth.AccessTokenIssuer;
 import com.mangateca.api.mail.support.RecordingMailSender;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -184,11 +185,11 @@ public final class TwoInstances implements AutoCloseable {
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 			.issuer(issuer)
+			.audience(List.of(AccessTokenIssuer.AUDIENCE))
 			.issuedAt(now)
 			.expiresAt(now.plus(Duration.ofMinutes(15)))
 			.subject(subject)
 			.claim("roles", roles)
-			.claim("email", email)
 			.build();
 		return encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
 	}

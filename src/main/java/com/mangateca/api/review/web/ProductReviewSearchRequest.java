@@ -14,7 +14,7 @@ import org.springframework.data.domain.Sort;
 @ParameterObject
 public record ProductReviewSearchRequest(
 		@Min(value = 0, message = "page debe ser mayor o igual que 0")
-		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 1000000") Integer page,
+		@Max(value = PageParams.MAX_PAGE, message = "page debe ser menor o igual que 500") Integer page,
 		@Min(value = 1, message = "size debe ser mayor o igual que 1")
 		@Max(value = PageParams.MAX_SIZE, message = "size debe ser menor o igual que 100") Integer size,
 		@Schema(allowableValues = { "createdAt,desc", "rating,desc", "rating,asc" }, defaultValue = "createdAt,desc") @Pattern(

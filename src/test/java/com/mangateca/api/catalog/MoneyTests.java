@@ -1,4 +1,4 @@
-package com.mangateca.api.catalog.domain;
+package com.mangateca.api.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -16,7 +16,7 @@ class MoneyTests {
 	}
 
 	@Test
-	@DisplayName("FR-016: monto cero rechazado")
+	@DisplayName("FR-016: monto cero rechazado en constructor directo")
 	void shouldRejectZero() {
 		assertThatIllegalArgumentException().isThrownBy(() -> new Money(BigDecimal.ZERO));
 	}
@@ -64,6 +64,7 @@ class MoneyTests {
 	void shouldCreateFromLong() {
 		assertThat(Money.clp(8990).amount()).isEqualByComparingTo("8990");
 		assertThat(Money.clp(8990).amount().scale()).isZero();
+		assertThat(Money.clp(8990).clpValue()).isEqualTo(8990L);
 	}
 
 	@Test
@@ -71,6 +72,25 @@ class MoneyTests {
 	void shouldRejectNonPositiveFromFactory() {
 		assertThatIllegalArgumentException().isThrownBy(() -> Money.clp(0));
 		assertThatIllegalArgumentException().isThrownBy(() -> Money.clp(-5));
+	}
+
+	@Test
+	@DisplayName("H30: Money.zero() y Money.nonNegative(...) admiten cero para subtotal y envío")
+	void shouldSupportZeroAndNonNegativeAndArithmetic() {
+		assertThat(Money.zero().amount()).isEqualByComparingTo("0");
+		assertThat(Money.zero().amount().scale()).isZero();
+		assertThat(Money.zero().isZero()).isTrue();
+		assertThat(Money.zero().isPositive()).isFalse();
+		assertThat(Money.nonNegative(BigDecimal.ZERO)).isEqualTo(Money.zero());
+		assertThat(Money.nonNegativeClp(0)).isEqualTo(Money.zero());
+		assertThat(Money.nonNegativeClp(3990)).isEqualTo(Money.clp(3990));
+		assertThat(Money.clp(1050).times(2)).isEqualTo(Money.clp(2100));
+		assertThat(Money.zero().plus(Money.clp(1500))).isEqualTo(Money.clp(1500));
+		assertThat(Money.clp(1500).isPositive()).isTrue();
+		assertThatIllegalArgumentException().isThrownBy(() -> Money.nonNegative(null));
+		assertThatIllegalArgumentException().isThrownBy(() -> Money.nonNegative(new BigDecimal("-1")));
+		assertThatIllegalArgumentException().isThrownBy(() -> Money.nonNegative(new BigDecimal("10.5")));
+		assertThatIllegalArgumentException().isThrownBy(() -> Money.clp(1050).times(-1));
 	}
 
 	@Test

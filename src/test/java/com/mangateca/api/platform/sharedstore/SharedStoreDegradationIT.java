@@ -9,7 +9,7 @@ import com.mangateca.api.TestcontainersConfiguration.RedisCoordinates;
 import com.mangateca.api.catalog.application.admin.ProductAdmin;
 import com.mangateca.api.catalog.application.admin.ProductAdminService;
 import com.mangateca.api.catalog.application.admin.ProductCommand;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductType;
 import com.mangateca.api.catalog.support.CatalogTestData;

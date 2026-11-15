@@ -1,7 +1,7 @@
 package com.mangateca.api.catalog.application.admin;
 
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.ProductType;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;

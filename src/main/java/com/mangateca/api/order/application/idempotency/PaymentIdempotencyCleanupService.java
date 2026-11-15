@@ -6,14 +6,17 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Elimina las claves de idempotencia cuya retención expiró (FR-016). Sin {@code @PreAuthorize}: lo invoca la tarea
- * programada.
+ * Elimina en lotes de 1000 las claves de idempotencia cuya retención expiró (FR-016, H24). Sin {@code @PreAuthorize}:
+ * lo invoca la tarea programada.
  */
 @Service
 public class PaymentIdempotencyCleanupService {
+
+	private static final int BATCH_SIZE = 1000;
 
 	private final PaymentIdempotencyKeyRepository repository;
 
@@ -21,17 +24,27 @@ public class PaymentIdempotencyCleanupService {
 
 	private final Clock clock;
 
+	private final TransactionTemplate transaction;
+
 	public PaymentIdempotencyCleanupService(PaymentIdempotencyKeyRepository repository, PaymentProperties properties,
-			Clock clock) {
+			Clock clock, PlatformTransactionManager transactionManager) {
 		this.repository = repository;
 		this.retention = properties.idempotency().retention();
 		this.clock = clock;
+		this.transaction = new TransactionTemplate(transactionManager);
 	}
 
-	@Transactional
 	public int purgeExpired() {
 		Instant cutoff = this.clock.instant().minus(this.retention);
-		return this.repository.deleteCreatedBefore(cutoff);
+		int totalDeleted = 0;
+		int batchDeleted;
+		do {
+			Integer deleted = this.transaction.execute(status -> this.repository.deleteCreatedBeforeBatch(cutoff, BATCH_SIZE));
+			batchDeleted = deleted != null ? deleted : 0;
+			totalDeleted += batchDeleted;
+		}
+		while (batchDeleted == BATCH_SIZE);
+		return totalDeleted;
 	}
 
 }

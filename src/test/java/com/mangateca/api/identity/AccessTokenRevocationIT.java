@@ -8,6 +8,7 @@ import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.identity.domain.UserRepository;
 import com.mangateca.api.identity.support.IdentityTestClient;
 import com.mangateca.api.identity.support.IdentityTestClient.Session;
+import com.nimbusds.jwt.SignedJWT;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -18,9 +19,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -94,6 +98,40 @@ class AccessTokenRevocationIT {
     String token = testTokens.token(UUID.randomUUID().toString(), List.of("CUSTOMER"));
 
     assertThat(me(token).getStatus().value()).isEqualTo(401);
+  }
+
+  @Test
+  @DisplayName("H12: cambiar contrasena rechaza tokens previos inmediatamente y devuelve TokenResponse vigente")
+  void shouldRejectOldTokenAfterPasswordChangeAndReturnFreshToken() throws Exception {
+    Session first = identity.registerAndLogin();
+    Session secondTab = identity.session(first.userId(), first.email(), first.password());
+    assertThat(SignedJWT.parse(first.accessToken()).getHeader().getKeyID()).isNotBlank();
+
+    EntityExchangeResult<String> changed =
+        client
+            .put()
+            .uri("/api/v1/users/me/password")
+            .header("Authorization", "Bearer " + first.accessToken())
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(
+                "{\"currentPassword\":\""
+                    + first.password()
+                    + "\",\"newPassword\":\"Nueva-secreta-22\"}")
+            .exchange()
+            .returnResult(String.class);
+
+    assertThat(changed.getStatus().value()).isEqualTo(200);
+    JsonNode tokenBody = JsonMapper.builder().build().readTree(changed.getResponseBody());
+    String freshToken = tokenBody.path("access_token").asString();
+    assertThat(freshToken).isNotBlank().isNotEqualTo(first.accessToken());
+    assertThat(tokenBody.path("token_type").asString()).isEqualTo("Bearer");
+    assertThat(tokenBody.path("expires_in").asLong()).isPositive();
+
+    assertThat(me(first.accessToken()).getStatus().value()).isEqualTo(401);
+    assertThat(me(secondTab.accessToken()).getStatus().value()).isEqualTo(401);
+    assertThat(me(freshToken).getStatus().value()).isEqualTo(200);
+    assertThat(identity.refresh(first.refreshCookie()).getStatus().value()).isEqualTo(401);
+    assertThat(identity.refresh(secondTab.refreshCookie()).getStatus().value()).isEqualTo(401);
   }
 
   private EntityExchangeResult<String> me(String accessToken) {

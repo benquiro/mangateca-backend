@@ -60,9 +60,8 @@ class HealthProbesIT {
 		assertThat(readiness.getStatus().value()).isEqualTo(200);
 		assertThat(json(liveness).path("status").asString()).isEqualTo("UP");
 		assertThat(json(readiness).path("status").asString()).isEqualTo("UP");
-		assertThat(json(readiness).path("components").has("db")).isTrue();
-		assertThat(json(readiness).path("components").has("readinessState")).isTrue();
-		assertThat(json(liveness).path("components").has("db")).isFalse();
+		assertThat(json(readiness).has("components")).isFalse();
+		assertThat(json(liveness).has("components")).isFalse();
 		assertThat(liveness.getResponseBody()).doesNotContain("details");
 		assertThat(readiness.getResponseBody()).doesNotContain("details");
 	}

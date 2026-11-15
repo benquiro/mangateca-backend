@@ -10,6 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
@@ -25,6 +26,7 @@ public class RefreshTokenService {
 
   private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
   private static final int TOKEN_BYTES = 32;
+  private static final Duration ROTATION_GRACE = Duration.ofSeconds(15);
 
   private final RefreshTokenRepository refreshTokenRepository;
   private final IdentityProperties properties;
@@ -67,11 +69,23 @@ public class RefreshTokenService {
             .findByTokenHashForUpdate(tokenHash)
             .orElseThrow(InvalidRefreshTokenException::new);
     if (current.isRevoked()) {
-      log.warn(
-          "Reutilizacion de refresh token revocado; userId={} familyId={}",
-          current.getUserId(),
-          current.getFamilyId());
-      refreshTokenRepository.revokeFamily(current.getFamilyId(), now);
+      Instant revokedAt = current.getRevokedAt();
+      boolean benignRace =
+          current.getReplacedBy() != null
+              && revokedAt != null
+              && revokedAt.plus(ROTATION_GRACE).isAfter(now);
+      if (benignRace) {
+        log.info(
+            "Reintento concurrente de refresh token recien rotado en ventana de gracia; userId={} familyId={}",
+            current.getUserId(),
+            current.getFamilyId());
+      } else {
+        log.warn(
+            "Reutilizacion de refresh token revocado; userId={} familyId={}",
+            current.getUserId(),
+            current.getFamilyId());
+        refreshTokenRepository.revokeFamily(current.getFamilyId(), now);
+      }
       throw new InvalidRefreshTokenException();
     }
     if (current.isExpired(now)) {
@@ -88,8 +102,7 @@ public class RefreshTokenService {
     refreshTokenRepository.save(next);
     current.rotate(next.getId(), now);
     AccessTokenIssuer.IssuedAccessToken access =
-        accessTokenIssuer.issue(
-            user.getId(), user.getRole(), user.getEmail(), user.getTokenVersion());
+        accessTokenIssuer.issue(user.getId(), user.getRole(), user.getTokenVersion());
     return new IssuedTokens(access.value(), access.expiresIn(), plain);
   }
 

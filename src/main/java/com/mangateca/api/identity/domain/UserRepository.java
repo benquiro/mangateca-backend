@@ -17,6 +17,9 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
   @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
   boolean existsByEmail(@Param("email") String email);
 
+  @Query("select u from User u where lower(u.email) = lower(:email)")
+  Optional<User> findByEmail(@Param("email") String email);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from User u where lower(u.email) = lower(:email)")
   Optional<User> findByEmailForUpdate(@Param("email") String email);
@@ -49,6 +52,10 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
       "select new com.mangateca.api.identity.domain.UserDisplayName(u.id, u.displayName)"
           + " from User u where u.id in :ids")
   List<UserDisplayName> findDisplayNamesByIdIn(@Param("ids") Collection<UUID> ids);
+
+  /** Correo de una cuenta habilitada (cualquier rol), sin cargar la entidad (H29). */
+  @Query("select u.email from User u where u.id = :id and u.enabled = true")
+  Optional<String> findEnabledEmailById(@Param("id") UUID id);
 
   /** Correo de las cuentas habilitadas con rol CUSTOMER entre {@code ids}, en una sola consulta (feature 012, FR-031). */
   @Query(

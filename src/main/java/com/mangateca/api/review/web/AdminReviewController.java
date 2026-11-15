@@ -1,5 +1,6 @@
 package com.mangateca.api.review.web;
 
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.review.application.ReviewModerationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,9 +32,13 @@ public class AdminReviewController {
 
 	private final ReviewMapper mapper;
 
-	public AdminReviewController(ReviewModerationService moderationService, ReviewMapper mapper) {
+	private final AccountEmails accountEmails;
+
+	public AdminReviewController(ReviewModerationService moderationService, ReviewMapper mapper,
+			AccountEmails accountEmails) {
 		this.moderationService = moderationService;
 		this.mapper = mapper;
+		this.accountEmails = accountEmails;
 	}
 
 	@GetMapping
@@ -67,7 +73,10 @@ public class AdminReviewController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminReviewResponse changeStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID reviewId,
 			@Valid @RequestBody ReviewStatusRequest request) {
-		return mapper.toResponse(moderationService.changeStatus(CurrentUser.id(jwt), reviewId,
+		UUID adminId = CurrentUser.id(jwt);
+		String adminEmail = this.accountEmails.findEnabledEmailById(adminId)
+			.orElseThrow(() -> new InvalidBearerTokenException("El token no identifica a un usuario."));
+		return mapper.toResponse(moderationService.changeStatus(adminId, adminEmail, reviewId,
 				Objects.requireNonNull(request.status()), request.reason()));
 	}
 

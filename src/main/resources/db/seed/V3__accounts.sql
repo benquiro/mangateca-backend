@@ -2,12 +2,12 @@
 -- Cuentas con ON CONFLICT DO NOTHING (FR-018): una cuenta existente con el mismo id o correo se conserva.
 
 INSERT INTO users (id, email, display_name, password_hash, role, enabled, phone, created_at, updated_at) VALUES
-  ('5eed0000-0006-4000-8000-000000000001', 'admin@mangateca.com', 'Administración Mangateca', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'ADMIN', true, NULL, now() - interval '119 days', now() - interval '119 days'),
-  ('5eed0000-0006-4000-8000-000000000002', 'cliente@mangateca.com', 'Cliente Demo', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', true, '+56911111111', now() - interval '118 days', now() - interval '118 days'),
+  ('5eed0000-0006-4000-8000-000000000001', 'admin@mangateca.example', 'Administración Mangateca', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'ADMIN', true, NULL, now() - interval '119 days', now() - interval '119 days'),
+  ('5eed0000-0006-4000-8000-000000000002', 'cliente@mangateca.example', 'Cliente Demo', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', true, '+56911111111', now() - interval '118 days', now() - interval '118 days'),
   ('5eed0000-0006-4000-8000-000000000003', 'lectora@example.com', 'Valentina Rojas', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', true, '+56922222222', now() - interval '100 days', now() - interval '100 days'),
   ('5eed0000-0006-4000-8000-000000000004', 'otaku@example.com', 'Matías González', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', true, NULL, now() - interval '80 days', now() - interval '80 days'),
   ('5eed0000-0006-4000-8000-000000000005', 'comiquero@example.com', 'Camila Muñoz', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', true, NULL, now() - interval '60 days', now() - interval '60 days'),
-  ('5eed0000-0006-4000-8000-000000001001', 'operaciones@mangateca.com', 'Operaciones Mangateca', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'ADMIN', true, NULL, now() - interval '117 days', now() - interval '117 days'),
+  ('5eed0000-0006-4000-8000-000000001001', 'operaciones@mangateca.example', 'Operaciones Mangateca', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'ADMIN', true, NULL, now() - interval '117 days', now() - interval '117 days'),
   ('5eed0000-0006-4000-8000-000000001002', 'bloqueado@example.com', 'Cuenta Bloqueada', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', false, NULL, now() - interval '40 days', now() - interval '40 days'),
   ('5eed0000-0006-4000-8000-000000001003', 'cliente01@example.com', 'Sofía Cliente', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', true, NULL, now() - interval '91 days', now() - interval '91 days'),
   ('5eed0000-0006-4000-8000-000000001004', 'cliente02@example.com', 'Mateo Cliente', '{bcrypt}$2a$10$kjJ3DfVFI4IE4XckKLCrquShHi7W38SnJSifIC2FO/b.r4NQlfNLm', 'CUSTOMER', true, NULL, now() - interval '87 days', now() - interval '87 days'),

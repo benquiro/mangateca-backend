@@ -86,7 +86,7 @@ class AdminAuditPriceIT {
 		assertThat(change.path("resource").path("type").asString()).isEqualTo("PRODUCT");
 		assertThat(change.path("resource").path("id").asString()).isEqualTo(id.toString());
 		assertThat(change.path("actor").path("id").asString()).isEqualTo(this.adminA.toString());
-		assertThat(change.path("actor").path("email").asString()).isEqualTo("a@mangateca.com");
+		assertThat(change.path("actor").path("email").asString()).isEqualTo("a@mangateca.example");
 		assertThat(change.path("previousValue").asString()).isEqualTo("12990 CLP");
 		assertThat(change.path("newValue").asString()).isEqualTo("14990 CLP");
 		assertThat(Instant.parse(change.path("occurredAt").asString())).isBetween(before, after);
@@ -172,8 +172,12 @@ class AdminAuditPriceIT {
 
 		assertThat(deleted.getStatus().value()).isEqualTo(204);
 		JsonNode entries = entriesOf(id);
-		assertThat(entries.path("content")).hasSize(1);
-		assertThat(entries.path("content").get(0).path("newValue").asString()).isEqualTo("5990 CLP");
+		assertThat(entries.path("content")).hasSize(2);
+		assertThat(entries.path("content").get(0).path("changeType").asString()).isEqualTo("PRODUCT_STATUS");
+		assertThat(entries.path("content").get(0).path("previousValue").asString()).isEqualTo("DRAFT");
+		assertThat(entries.path("content").get(0).path("newValue").asString()).isEqualTo("DELETED");
+		assertThat(entries.path("content").get(1).path("changeType").asString()).isEqualTo("PRODUCT_PRICE");
+		assertThat(entries.path("content").get(1).path("newValue").asString()).isEqualTo("5990 CLP");
 	}
 
 	@Test
@@ -189,11 +193,11 @@ class AdminAuditPriceIT {
 	}
 
 	@Test
-	@DisplayName("Sin claim email en el token, reemplazar un producto responde 401 y no deja entrada ni cambia el precio")
+	@DisplayName("Sin cuenta habilitada en AccountEmails, reemplazar un producto responde 401 y no deja entrada ni cambia el precio")
 	void replaceWithoutEmailClaimIsRejected() {
 		JsonNode product = createProduct("Producto sin correo PUT", 9990);
 		UUID id = UUID.fromString(product.path("id").asString());
-		String tokenWithoutEmail = this.tokens.token(this.adminA.toString(), List.of("ADMIN"));
+		String tokenWithoutEmail = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"));
 
 		EntityExchangeResult<String> replaced = replace(id, product.path("version").asLong(),
 				"Producto sin correo PUT", 19990, tokenWithoutEmail);
@@ -244,11 +248,11 @@ class AdminAuditPriceIT {
 	}
 
 	private String tokenA() {
-		return this.tokens.token(this.adminA.toString(), List.of("ADMIN"), "a@mangateca.com");
+		return this.tokens.token(this.adminA.toString(), List.of("ADMIN"), "a@mangateca.example");
 	}
 
 	private String tokenB() {
-		return this.tokens.token(this.adminB.toString(), List.of("ADMIN"), "b@mangateca.com");
+		return this.tokens.token(this.adminB.toString(), List.of("ADMIN"), "b@mangateca.example");
 	}
 
 	private static void await(CountDownLatch latch) {

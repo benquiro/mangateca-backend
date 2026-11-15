@@ -6,10 +6,10 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -37,7 +37,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.ErrorResponseException;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.order.application.OrderDetail;
@@ -73,7 +75,8 @@ import tools.jackson.databind.json.JsonMapper;
 @ActiveProfiles("test")
 @Import({ SecurityConfiguration.class, IdentitySecurityConfiguration.class, JwtKeyConfiguration.class,
 		ProblemDetailsResponseWriter.class, ProblemDetailsAuthenticationEntryPoint.class,
-		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, OrderMapperImpl.class })
+		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, OrderMapperImpl.class,
+		OrderPaymentCoordinator.class })
 class OrderControllerTests {
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -115,10 +118,14 @@ class OrderControllerTests {
 	@MockitoBean
 	private PaymentIdempotency idempotency;
 
+	@MockitoBean
+	private AccountEmails accountEmails;
+
 	@BeforeEach
 	void setUpIdempotency() {
 		given(this.fingerprints.fingerprint(any(), any())).willReturn(new byte[32]);
 		given(this.idempotency.begin(any(), any(), any())).willReturn(new IdempotencyStart.Proceed());
+		Mockito.lenient().when(this.accountEmails.findEnabledEmailById(CUSTOMER_ID)).thenReturn(Optional.of(EMAIL));
 	}
 
 	// --- US1 «Datos de la orden inválidos» ---
@@ -188,7 +195,7 @@ class OrderControllerTests {
 		Mockito.verify(this.checkoutService).place(command.capture());
 		assertThat(command.getValue().customerId()).isEqualTo(CUSTOMER_ID);
 		assertThat(command.getValue().customerEmail()).isEqualTo(EMAIL);
-		assertThat(command.getValue().expectedTotal()).isEqualByComparingTo("2100");
+		assertThat(command.getValue().expectedTotal()).isEqualTo(Money.clp(2100));
 		assertThat(command.getValue().address()).isEqualTo(new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742",
 				"Depto 5", "Providencia", "Metropolitana", "+56911111111"));
 	}
@@ -198,13 +205,10 @@ class OrderControllerTests {
 	static Stream<Arguments> invalidTokens() {
 		return Stream.of(
 				Arguments.of("sub no UUID",
-						jwt().jwt(j -> j.subject("no-es-uuid").claim("email", EMAIL))
+						jwt().jwt(j -> j.subject("no-es-uuid"))
 							.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))),
-				Arguments.of("sin email",
-						jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()))
-							.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))),
-				Arguments.of("email en blanco",
-						jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()).claim("email", "  "))
+				Arguments.of("cuenta inexistente en AccountEmails",
+						jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))
 							.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
 	}
 
@@ -460,7 +464,8 @@ class OrderControllerTests {
 
 	static Stream<Arguments> invalidListQueries() {
 		return Stream.of(Arguments.of("estado desconocido", "?status=FOO", "status"),
-				Arguments.of("size 101", "?size=101", "size"), Arguments.of("page -1", "?page=-1", "page"));
+				Arguments.of("size 101", "?size=101", "size"), Arguments.of("page -1", "?page=-1", "page"),
+				Arguments.of("page 501", "?page=501", "page"));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -594,19 +599,19 @@ class OrderControllerTests {
 	}
 
 	private static JwtRequestPostProcessor customer() {
-		return jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()).claim("email", EMAIL))
+		return jwt().jwt(j -> j.subject(CUSTOMER_ID.toString()))
 			.authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
 	}
 
 	/** Orden PENDING_PAYMENT de P 1050 × 2 (subtotal 2100, envío 0, total 2100). */
 	private static OrderDetail detail() {
-		BigDecimal total = new BigDecimal("2100");
-		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.PENDING_PAYMENT, total, BigDecimal.ZERO,
+		Money total = Money.clp(2100);
+		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.PENDING_PAYMENT, total, Money.zero(),
 				total, 2, CUSTOMER_ID, EMAIL);
 		return new OrderDetail(summary, null, NOW.plusSeconds(1800),
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
-				List.of(new OrderDetail.Line(PRODUCT_ID, "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
+				List.of(new OrderDetail.Line(PRODUCT_ID, "One Piece Vol. 1", Money.clp(1050), 2, total)),
 				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null)), List.of(),
 				null, null, List.of());
 	}

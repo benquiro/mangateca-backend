@@ -138,6 +138,18 @@ public final class IdentityTestClient {
     return userRepository.findById(userId).orElseThrow().getTokenVersion();
   }
 
+  /** Temporarily locks an account via domain logic reaching global login limit (H11 setup). */
+  public void lockTemporarily(UUID userId) {
+    Instant now = Instant.now();
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          User user = userRepository.findById(userId).orElseThrow();
+          for (int i = 0; i < User.GLOBAL_LOGIN_MAX_FAILED_ATTEMPTS; i++) {
+            user.registerFailedLogin(now, User.GLOBAL_LOGIN_MAX_FAILED_ATTEMPTS);
+          }
+        });
+  }
+
   /** Provoca {@code times} logins fallidos (contrasena incorrecta) para el correo dado. */
   public void failLogins(String email, int times) {
     for (int i = 0; i < times; i++) {

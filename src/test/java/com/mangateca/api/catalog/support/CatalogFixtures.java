@@ -13,7 +13,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductType;
 import com.mangateca.api.catalog.domain.PublicationStatus;

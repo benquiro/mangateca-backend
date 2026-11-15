@@ -1,0 +1,159 @@
+services:
+  postgres:
+    image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: '1.0'
+    environment:
+      POSTGRES_DB: mangateca
+      POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${SPRING_DATASOURCE_USERNAME} -d mangateca']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres-prod-data:/var/lib/postgresql
+    networks:
+      - mangateca_net
+
+  redis:
+    image: redis:8@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: '0.5'
+    secrets:
+      - redis_password
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        printf 'requirepass %s\n' "$$(cat /run/secrets/redis_password)" > /tmp/redis.conf
+        exec redis-server /tmp/redis.conf
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mangateca_net
+
+  mailpit:
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    profiles: [local-smoke]
+    restart: 'no'
+    mem_limit: 128m
+    cpus: '0.25'
+    networks:
+      - mangateca_net
+
+  app-1: &api-instance
+    image: mangateca-api:${IMAGE_TAG:-local}
+    build:
+      context: ..
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: '1.0'
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    secrets:
+      - source: jwt_private
+        target: /run/secrets/jwt-private.pem
+      - source: jwt_public
+        target: /run/secrets/jwt-public.pem
+    ports:
+      - '127.0.0.1:8081:8080'
+    stop_grace_period: 45s
+    networks:
+      - mangateca_net
+
+  app-2:
+    <<: *api-instance
+    ports:
+      - '127.0.0.1:8082:8080'
+
+  nginx:
+    image: nginx:1.30-alpine-slim@sha256:e2355aa95529a7999dad94ddcb45a8768abf6fb0b204c93b1a3ffce477d7b893
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: '0.5'
+    depends_on:
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    ports:
+      - '127.0.0.1:${NGINX_HTTP_PORT:-8080}:80'
+      - '127.0.0.1:${NGINX_HTTPS_PORT:-8443}:443'
+    networks:
+      - mangateca_net
+
+  tempo:
+    image: grafana/tempo:2.7.2@sha256:4b0277a9b572a4b1fa43b01468e58911ec214dd69d033f2cd476596d14de9fe3
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: '0.5'
+    command:
+      - -config.file=/etc/tempo.yaml
+    volumes:
+      - ../observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-prod-data:/var/tempo
+    ports:
+      - '127.0.0.1:3200:3200'
+    networks:
+      - mangateca_net
+
+  prometheus:
+    image: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: '0.5'
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    secrets:
+      - metrics_password
+    ports:
+      - '127.0.0.1:9090:9090'
+    networks:
+      - mangateca_net
+
+secrets:
+  jwt_private:
+    file: ./jwt-private.pem
+  jwt_public:
+    file: ./jwt-public.pem
+  postgres_password:
+    environment: SPRING_DATASOURCE_PASSWORD
+  redis_password:
+    environment: MANGATECA_REDIS_PASSWORD
+  metrics_password:
+    environment: MANGATECA_OBSERVABILITY_METRICS_PASSWORD
+
+networks:
+  mangateca_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  postgres-prod-data:
+  tempo-prod-data:

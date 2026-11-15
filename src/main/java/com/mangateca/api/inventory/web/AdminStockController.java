@@ -1,5 +1,6 @@
 package com.mangateca.api.inventory.web;
 
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.inventory.application.StockAdjustmentService;
 import com.mangateca.api.inventory.application.StockQueryService;
 import com.mangateca.api.inventory.domain.AdminRef;
@@ -35,11 +36,14 @@ public class AdminStockController {
 
 	private final InventoryMapper mapper;
 
+	private final AccountEmails accountEmails;
+
 	public AdminStockController(StockQueryService queryService, StockAdjustmentService adjustmentService,
-			InventoryMapper mapper) {
+			InventoryMapper mapper, AccountEmails accountEmails) {
 		this.queryService = queryService;
 		this.adjustmentService = adjustmentService;
 		this.mapper = mapper;
+		this.accountEmails = accountEmails;
 	}
 
 	@GetMapping("/stock")
@@ -96,19 +100,21 @@ public class AdminStockController {
 		return PageResponse.from(queryService.history(id, params.toPageRequest()).map(mapper::toResponse));
 	}
 
-	/** Identidad del administrador desde el token: {@code sub} UUID y claim {@code email} (research R10). */
-	private static AdminRef adminFrom(Jwt jwt) {
-		String email = jwt.getClaimAsString("email");
+	/** Identidad del administrador: {@code sub} UUID y correo resuelto desde {@link AccountEmails} (H29). */
+	private AdminRef adminFrom(Jwt jwt) {
 		String subject = jwt.getSubject();
-		if (email == null || email.isBlank() || subject == null) {
+		if (subject == null) {
 			throw new AdminTokenException();
 		}
+		UUID adminId;
 		try {
-			return new AdminRef(UUID.fromString(subject), email);
+			adminId = UUID.fromString(subject);
 		}
 		catch (IllegalArgumentException ex) {
 			throw new AdminTokenException();
 		}
+		String email = this.accountEmails.findEnabledEmailById(adminId).orElseThrow(AdminTokenException::new);
+		return new AdminRef(adminId, email);
 	}
 
 }

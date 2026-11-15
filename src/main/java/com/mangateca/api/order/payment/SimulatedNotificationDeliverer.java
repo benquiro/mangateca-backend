@@ -9,7 +9,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.AllNestedConditions;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.TaskScheduler;
@@ -20,11 +22,28 @@ import org.springframework.web.client.RestClientException;
 
 /**
  * Entrega automática en local de las notificaciones encoladas por la pasarela simulada (FR-032, FR-033, FR-035, R3).
- * Activo salvo que {@code mangateca.payments.simulator.auto-deliver=false}.
+ * Activo únicamente con {@code mangateca.payments.gateway=simulated} y salvo que
+ * {@code mangateca.payments.simulator.auto-deliver=false} (H01).
  */
 @Component
-@ConditionalOnProperty(name = "mangateca.payments.simulator.auto-deliver", havingValue = "true", matchIfMissing = true)
+@Conditional(SimulatedNotificationDeliverer.EnabledCondition.class)
 public class SimulatedNotificationDeliverer implements SmartInitializingSingleton {
+
+	static final class EnabledCondition extends AllNestedConditions {
+
+		EnabledCondition() {
+			super(ConfigurationPhase.REGISTER_BEAN);
+		}
+
+		@ConditionalOnProperty(name = "mangateca.payments.gateway", havingValue = "simulated")
+		static final class SimulatedGatewayEnabled {
+		}
+
+		@ConditionalOnProperty(name = "mangateca.payments.simulator.auto-deliver", havingValue = "true", matchIfMissing = true)
+		static final class AutoDeliverEnabled {
+		}
+
+	}
 
 	private static final Logger log = LoggerFactory.getLogger(SimulatedNotificationDeliverer.class);
 
@@ -46,6 +65,14 @@ public class SimulatedNotificationDeliverer implements SmartInitializingSingleto
 
 	private final @Nullable ObjectProvider<SimulatedNotificationDeliverer> selfProvider;
 
+	private static org.springframework.http.client.SimpleClientHttpRequestFactory timeoutRequestFactory(
+			PaymentProperties properties) {
+		org.springframework.http.client.SimpleClientHttpRequestFactory factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(properties.timeouts().connectTimeout());
+		factory.setReadTimeout(properties.timeouts().readTimeout());
+		return factory;
+	}
+
 	@Autowired
 	public SimulatedNotificationDeliverer(SimulatedNotificationQueue queue, WebhookSigner signer,
 			PaymentProperties properties, TaskScheduler scheduler, ObjectProvider<RestClient.Builder> restClientBuilder,
@@ -54,7 +81,10 @@ public class SimulatedNotificationDeliverer implements SmartInitializingSingleto
 		this.signer = signer;
 		this.properties = properties;
 		this.scheduler = scheduler;
-		this.restClient = restClientBuilder.getIfAvailable(RestClient::builder).build();
+		this.restClient = restClientBuilder.getIfAvailable(RestClient::builder)
+			.clone()
+			.requestFactory(timeoutRequestFactory(properties))
+			.build();
 		this.environment = environment;
 		this.clock = clock;
 		this.selfProvider = selfProvider;

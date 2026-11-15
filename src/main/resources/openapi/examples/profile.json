@@ -6,7 +6,7 @@
           "summary": "Perfil de la cuenta autenticada",
           "value": {
             "id": "5eed0000-0006-4000-8000-000000000002",
-            "email": "cliente@mangateca.com",
+            "email": "cliente@mangateca.example",
             "displayName": "Cliente Demo",
             "phone": "+56911111111",
             "role": "CUSTOMER"
@@ -37,7 +37,7 @@
           "summary": "Perfil con el nombre y el teléfono nuevos",
           "value": {
             "id": "5eed0000-0006-4000-8000-000000000002",
-            "email": "cliente@mangateca.com",
+            "email": "cliente@mangateca.example",
             "displayName": "Ana Pérez",
             "phone": "+56912345678",
             "role": "CUSTOMER"
@@ -47,7 +47,7 @@
           "summary": "Perfil sin teléfono (phone es null)",
           "value": {
             "id": "5eed0000-0006-4000-8000-000000000002",
-            "email": "cliente@mangateca.com",
+            "email": "cliente@mangateca.example",
             "displayName": "Ana Pérez",
             "phone": null,
             "role": "CUSTOMER"
@@ -85,6 +85,16 @@
       }
     },
     "responses": {
+      "200": {
+        "cambiar-contrasena": {
+          "summary": "Contraseña cambiada; incluye nuevo token de acceso Bearer sin cookie de renovación",
+          "value": {
+            "access_token": "<token-de-acceso>",
+            "token_type": "Bearer",
+            "expires_in": 900
+          }
+        }
+      },
       "400": {
         "contrasena-nueva-invalida": {
           "summary": "Contraseña nueva fuera de la política de 8 a 64 caracteres",

@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,11 +46,6 @@ class AdminAuditPerformanceIT {
 
 	private final UUID otherActor = UUID.randomUUID();
 
-	@AfterEach
-	void cleanUp() {
-		new AuditTestData(this.jdbc).deleteByActor(this.actor);
-		new AuditTestData(this.jdbc).deleteByActor(this.otherActor);
-	}
 
 	@Test
 	@DisplayName("SC-003: con 100.000 entradas, cada consulta de la primera página tarda menos de 1 s")
@@ -62,7 +56,7 @@ class AdminAuditPerformanceIT {
 		data.insertMany(ENTRIES / 100, this.otherActor, UUID.randomUUID());
 		jdbc.sql("ANALYZE admin_audit_entries").update();
 		AuditTestClient audit = new AuditTestClient(this.client);
-		String token = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "perf@mangateca.com");
+		String token = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "perf@mangateca.example");
 		Instant from = Instant.now().minusSeconds(3600);
 		Instant to = Instant.now();
 		audit.list(token, "size=20"); // calentamiento

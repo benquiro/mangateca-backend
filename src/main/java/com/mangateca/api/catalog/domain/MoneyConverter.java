@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.domain;
 
+import com.mangateca.api.catalog.Money;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 import java.math.BigDecimal;

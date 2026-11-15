@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -121,6 +122,42 @@ class RefreshTokenServiceTests {
   void shouldRevokeFamilyAndThrowWhenAlreadyRotatedTokenIsReused() {
     service.rotate(PLAIN_TOKEN);
     clock.advance(Duration.ofMinutes(5));
+
+    assertThatThrownBy(() -> service.rotate(PLAIN_TOKEN))
+        .isInstanceOf(InvalidRefreshTokenException.class);
+
+    verify(refreshTokenRepository).revokeFamily(familyId, clock.instant());
+  }
+
+  @Test
+  @DisplayName("H03: reintento de token recién rotado dentro de la ventana de gracia (10s) no revoca la familia")
+  void shouldNotRevokeFamilyWhenRotatedTokenIsRetriedWithinGraceWindow() {
+    service.rotate(PLAIN_TOKEN);
+    clock.advance(Duration.ofSeconds(10));
+
+    assertThatThrownBy(() -> service.rotate(PLAIN_TOKEN))
+        .isInstanceOf(InvalidRefreshTokenException.class);
+
+    verify(refreshTokenRepository, never()).revokeFamily(any(), any());
+  }
+
+  @Test
+  @DisplayName("H03: reutilizar un token rotado en el borde o fuera de la ventana de gracia (>=15s) sí revoca la familia")
+  void shouldRevokeFamilyWhenRotatedTokenIsReusedAtOrAfterGraceWindow() {
+    service.rotate(PLAIN_TOKEN);
+    clock.advance(Duration.ofSeconds(15));
+
+    assertThatThrownBy(() -> service.rotate(PLAIN_TOKEN))
+        .isInstanceOf(InvalidRefreshTokenException.class);
+
+    verify(refreshTokenRepository).revokeFamily(familyId, clock.instant());
+  }
+
+  @Test
+  @DisplayName("H03: si el token fue revocado sin rotación (replacedBy == null), incluso 1s después sí revoca la familia")
+  void shouldRevokeFamilyImmediatelyWhenTokenWasRevokedWithoutRotation() {
+    service.revoke(PLAIN_TOKEN);
+    clock.advance(Duration.ofSeconds(1));
 
     assertThatThrownBy(() -> service.rotate(PLAIN_TOKEN))
         .isInstanceOf(InvalidRefreshTokenException.class);

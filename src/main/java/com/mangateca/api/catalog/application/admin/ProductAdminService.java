@@ -2,6 +2,7 @@ package com.mangateca.api.catalog.application.admin;
 
 import com.mangateca.api.catalog.ProductCreated;
 import com.mangateca.api.catalog.ProductPriceChanged;
+import com.mangateca.api.catalog.ProductStatusChanged;
 import com.mangateca.api.catalog.application.CatalogCache;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.domain.Author;
@@ -9,7 +10,7 @@ import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.GenreRepository;
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductData;
 import com.mangateca.api.catalog.domain.ProductRepository;
@@ -143,7 +144,7 @@ public class ProductAdminService {
 		return saved;
 	}
 
-	public Product changeStatus(UUID id, PublicationStatus target, long version) {
+	public Product changeStatus(UUID id, PublicationStatus target, long version, ProductAdmin by) {
 		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
 		catalogCache.invalidateAfterCommit();
 		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
@@ -151,7 +152,8 @@ public class ProductAdminService {
 		if (current == null || current != version) {
 			throw new StaleProductVersionException();
 		}
-		if (!product.getStatus().canTransitionTo(target)) {
+		PublicationStatus previousStatus = product.getStatus();
+		if (!previousStatus.canTransitionTo(target)) {
 			throw new StatusTransitionNotAllowedException();
 		}
 		switch (target) {
@@ -161,14 +163,17 @@ public class ProductAdminService {
 			case DRAFT -> throw new StatusTransitionNotAllowedException();
 		}
 		try {
-			return productRepository.saveAndFlush(product);
+			Product saved = productRepository.saveAndFlush(product);
+			events.publishEvent(new ProductStatusChanged(saved.getId(), previousStatus.name(),
+					saved.getStatus().name(), by.id(), by.email(), clock.instant()));
+			return saved;
 		}
 		catch (ObjectOptimisticLockingFailureException ex) {
 			throw new StaleProductVersionException();
 		}
 	}
 
-	public void delete(UUID id, long version) {
+	public void delete(UUID id, long version, ProductAdmin by) {
 		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
 		catalogCache.invalidateAfterCommit();
 		Product product = productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
@@ -179,9 +184,12 @@ public class ProductAdminService {
 		if (!product.isDeletable()) {
 			throw new ProductNotDeletableException();
 		}
+		String previousStatus = product.getStatus().name();
 		try {
 			productRepository.delete(product);
 			productRepository.flush();
+			events.publishEvent(new ProductStatusChanged(id, previousStatus, "DELETED", by.id(), by.email(),
+					clock.instant()));
 		}
 		catch (ObjectOptimisticLockingFailureException ex) {
 			throw new StaleProductVersionException();

@@ -74,9 +74,11 @@ class DevProfileIsolationTests {
         assertThat(dev.getProperty("mangateca.observability.metrics.password")).isEqualTo("mangateca-local");
         assertThat(dev.getProperty("mangateca.rate-limit.auth-requests-per-minute")).isEqualTo("60");
         assertThat(dev.getProperty("mangateca.rate-limit.general-requests-per-minute")).isEqualTo("600");
+        assertThat(dev.getProperty("mangateca.payments.gateway")).isEqualTo("simulated");
 
         Properties base = loadYaml("application.yaml");
         assertThat(base.getProperty("mangateca.observability.metrics.password")).isNull();
+        assertThat(base.getProperty("mangateca.payments.gateway")).isNull();
         assertThat(base.getProperty("mangateca.rate-limit.auth-requests-per-minute")).isEqualTo("10");
         assertThat(base.getProperty("mangateca.rate-limit.general-requests-per-minute")).isEqualTo("120");
     }

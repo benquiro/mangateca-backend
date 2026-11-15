@@ -89,7 +89,6 @@ class ShipmentCorrectionIT {
 		this.client = new OrderClient(this.restClient);
 		this.orders = new OrderTestData(this.jdbc);
 		this.orders.clear();
-		this.jdbc.sql("DELETE FROM admin_audit_entries").update();
 		this.customerId = UUID.randomUUID();
 		this.customerToken = this.tokens.token(this.customerId.toString(), List.of("CUSTOMER"), "cliente@example.com");
 		this.adminXId = UUID.randomUUID();

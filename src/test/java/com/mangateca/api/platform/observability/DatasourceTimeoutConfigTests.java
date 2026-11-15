@@ -29,8 +29,10 @@ class DatasourceTimeoutConfigTests {
 
 		assertThat(hikari.getConnectionTimeout()).isEqualTo(5000);
 		assertThat(hikari.getValidationTimeout()).isEqualTo(2000);
+		assertThat(hikari.getMaximumPoolSize()).isEqualTo(10);
 		assertThat(hikari.getDataSourceProperties()).containsEntry("cancelSignalTimeout", "2")
 			.doesNotContainKey("socketTimeout");
+		assertThat(binder.bind("spring.threads.virtual.enabled", Boolean.class).get()).isFalse();
 	}
 
 }
