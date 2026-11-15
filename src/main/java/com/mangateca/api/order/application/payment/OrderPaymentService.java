@@ -13,7 +13,7 @@ import com.mangateca.api.order.domain.OrderStatus;
 import com.mangateca.api.order.domain.OrderTransitionException;
 import com.mangateca.api.order.domain.PaymentAttempt;
 import com.mangateca.api.order.domain.PaymentAttemptResult;
-import java.math.BigDecimal;
+import com.mangateca.api.catalog.Money;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -177,7 +177,7 @@ public class OrderPaymentService {
 		record InProgress() implements Reservation {
 		}
 
-		record Reserved(UUID orderId, UUID attemptId, BigDecimal amount, String chargeKey) implements Reservation {
+		record Reserved(UUID orderId, UUID attemptId, Money amount, String chargeKey) implements Reservation {
 		}
 
 	}

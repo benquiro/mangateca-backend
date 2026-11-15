@@ -1,5 +1,6 @@
 package com.mangateca.api.order.domain;
 
+import com.mangateca.api.catalog.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -18,7 +19,7 @@ import java.util.Map;
  * se calculan en Java con la zona de la tienda; la consulta solo agrega por {@code width_bucket} (research R4).
  */
 public record SalesSeries(LocalDate from, LocalDate to, SalesGrouping groupBy, List<SalesInterval> intervals,
-		BigDecimal totalAmount, long totalOrders, long totalUnits, BigDecimal averageTicket) {
+		Money totalAmount, long totalOrders, long totalUnits, Money averageTicket) {
 
 	public SalesSeries {
 		intervals = List.copyOf(intervals);
@@ -48,22 +49,22 @@ public record SalesSeries(LocalDate from, LocalDate to, SalesGrouping groupBy, L
 			byBucket.put(row.bucket(), row);
 		}
 		List<SalesInterval> intervals = new ArrayList<>();
-		BigDecimal totalAmount = BigDecimal.ZERO;
+		Money totalAmount = Money.zero();
 		long totalOrders = 0;
 		long totalUnits = 0;
 		for (int i = 0; i < starts.size(); i++) {
 			LocalDate end = i + 1 < starts.size() ? starts.get(i + 1).minusDays(1) : to;
 			SalesBucketRow row = byBucket.get(i + 1);
-			BigDecimal amount = row == null ? BigDecimal.ZERO : row.amount();
+			Money amount = row == null ? Money.zero() : Money.nonNegative(row.amount());
 			long orders = row == null ? 0 : row.orders();
 			long units = row == null ? 0 : row.units();
 			intervals.add(new SalesInterval(starts.get(i), end, amount, orders, units));
-			totalAmount = totalAmount.add(amount);
+			totalAmount = totalAmount.plus(amount);
 			totalOrders += orders;
 			totalUnits += units;
 		}
-		BigDecimal averageTicket = totalOrders == 0 ? BigDecimal.ZERO
-				: totalAmount.divide(BigDecimal.valueOf(totalOrders), 0, RoundingMode.HALF_UP);
+		Money averageTicket = totalOrders == 0 ? Money.zero()
+				: Money.nonNegative(totalAmount.amount().divide(BigDecimal.valueOf(totalOrders), 0, RoundingMode.HALF_UP));
 		return new SalesSeries(from, to, groupBy, intervals, totalAmount, totalOrders, totalUnits, averageTicket);
 	}
 

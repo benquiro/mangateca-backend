@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -37,6 +36,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
@@ -464,13 +464,13 @@ class AdminOrderControllerTests {
 
 	/** Orden de P 1050 × 2 (subtotal 2100, envío 0, total 2100) en {@code status}, con historial PENDING_PAYMENT → status. */
 	private static OrderDetail detail(OrderStatus status) {
-		BigDecimal total = new BigDecimal("2100");
-		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, status, total, BigDecimal.ZERO, total, 2, CUSTOMER_ID,
+		Money total = Money.clp(2100);
+		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, status, total, Money.zero(), total, 2, CUSTOMER_ID,
 				CUSTOMER_EMAIL);
 		return new OrderDetail(summary, null, NOW.plusSeconds(1800),
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
-				List.of(new OrderDetail.Line(UUID.randomUUID(), "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
+				List.of(new OrderDetail.Line(UUID.randomUUID(), "One Piece Vol. 1", Money.clp(1050), 2, total)),
 				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null),
 						new OrderDetail.StatusChange(status, null, NOW, null, null)),
 				List.of(), null, null, List.of());

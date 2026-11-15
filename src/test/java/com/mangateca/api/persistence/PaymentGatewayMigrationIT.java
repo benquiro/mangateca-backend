@@ -213,6 +213,21 @@ class PaymentGatewayMigrationIT {
 		assertThat(insertNotification("req-4", "sim_notif_" + attemptId, attemptId, "APPLIED")).isEqualTo(1);
 	}
 
+	@Test
+	@DisplayName("H28: V27 crea índices CONCURRENTLY en payment_notifications (received_at y payment_attempt_id)")
+	void createsNotificationIndexesInV27() {
+		Boolean success = contextJdbc.queryForObject(
+				"SELECT success FROM flyway_schema_history WHERE version = '27'", Boolean.class);
+		java.util.List<String> indexes = jdbc.queryForList(
+				"SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'payment_notifications'",
+				String.class);
+
+		assertThat(success).isTrue();
+		assertThat(indexes).contains(
+				"payment_notifications_received_at_idx",
+				"payment_notifications_attempt_idx");
+	}
+
 	private UUID insertOrder(String status, String cancellationReason) {
 		UUID id = UUID.randomUUID();
 		jdbc.update("""

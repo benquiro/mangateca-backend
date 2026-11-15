@@ -1,9 +1,9 @@
 package com.mangateca.api.order.web;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.OrderSummary;
 import com.mangateca.api.order.domain.ShippingAddress;
-import java.math.BigDecimal;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -51,8 +51,8 @@ public interface OrderMapper {
 
 	PaymentAttemptResponse toResponse(OrderDetail.Attempt attempt);
 
-	default long amount(BigDecimal amount) {
-		return amount.longValueExact();
+	default long amount(Money amount) {
+		return amount.clpValue();
 	}
 
 }

@@ -40,7 +40,7 @@ import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.catalog.domain.ProductType;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.catalog.support.QueryCounter;

@@ -15,7 +15,7 @@ import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.domain.Series;

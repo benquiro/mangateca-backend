@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.domain;
 
+import com.mangateca.api.catalog.Money;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.util.UUID;

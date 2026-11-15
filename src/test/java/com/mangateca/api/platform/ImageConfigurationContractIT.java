@@ -69,6 +69,7 @@ class ImageConfigurationContractIT {
 
 		String issuer = "https://issuer.mangateca.test";
 		String webhookSecret = "webhook-secret-with-at-least-thirty-two-bytes";
+		String fingerprintSecret = "fingerprint-secret-at-least-thirty-two-bytes";
 		String mailHost = "smtp.mangateca.test";
 		String mailFrom = "no-reply@mangateca.test";
 		String frontendBaseUrl = "https://mangateca.test";
@@ -76,8 +77,8 @@ class ImageConfigurationContractIT {
 		String metricsPassword = "metrics-password-123";
 		String shutdownTimeout = "42s";
 
-		Map<String, Object> env = baseProdEnv(db, redis, keys, issuer, webhookSecret, mailHost, mailFrom,
-				frontendBaseUrl, corsOrigin, metricsPassword, shutdownTimeout);
+		Map<String, Object> env = baseProdEnv(db, redis, keys, issuer, webhookSecret, fingerprintSecret, mailHost,
+				mailFrom, frontendBaseUrl, corsOrigin, metricsPassword, shutdownTimeout);
 		env.put("MANGATECA_PAYMENTS_GATEWAY", "simulated");
 
 		try (ConfigurableApplicationContext context = new SpringApplicationBuilder(ApiApplication.class)
@@ -104,6 +105,7 @@ class ImageConfigurationContractIT {
 
 			PaymentProperties paymentProperties = context.getBean(PaymentProperties.class);
 			assertThat(paymentProperties.webhookSecret()).isEqualTo(webhookSecret);
+			assertThat(paymentProperties.fingerprintSecret()).isEqualTo(fingerprintSecret);
 
 			assertThat(environment.getProperty("spring.mail.host")).isEqualTo(mailHost);
 			assertThat(context.getBean(MailProperties.class).from()).isEqualTo(mailFrom);
@@ -160,7 +162,8 @@ class ImageConfigurationContractIT {
 		RedisCoordinates redis = TestcontainersConfiguration.redisCoordinates();
 		KeyPaths keys = writeRsaKeyPair(this.tempDir);
 		Map<String, Object> env = baseProdEnv(db, redis, keys, "https://issuer.mangateca.test",
-				"webhook-secret-with-at-least-thirty-two-bytes", "smtp.mangateca.test", "no-reply@mangateca.test",
+				"webhook-secret-with-at-least-thirty-two-bytes", "fingerprint-secret-at-least-thirty-two-bytes",
+				"smtp.mangateca.test", "no-reply@mangateca.test",
 				"https://mangateca.test", "https://mangateca.test", "metrics-password-123", "42s");
 
 		Throwable thrown = catchThrowable(() -> {
@@ -188,8 +191,8 @@ class ImageConfigurationContractIT {
 	}
 
 	private static Map<String, Object> baseProdEnv(DatabaseCoordinates db, RedisCoordinates redis, KeyPaths keys,
-			String issuer, String webhookSecret, String mailHost, String mailFrom, String frontendBaseUrl,
-			String corsOrigin, String metricsPassword, String shutdownTimeout) {
+			String issuer, String webhookSecret, String fingerprintSecret, String mailHost, String mailFrom,
+			String frontendBaseUrl, String corsOrigin, String metricsPassword, String shutdownTimeout) {
 		Map<String, Object> env = new LinkedHashMap<>();
 		env.put("SPRING_DATASOURCE_URL", db.jdbcUrl());
 		env.put("SPRING_DATASOURCE_USERNAME", db.username());
@@ -202,6 +205,7 @@ class ImageConfigurationContractIT {
 		env.put("MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION", keys.privateKey().toUri().toString());
 		env.put("MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION", keys.publicKey().toUri().toString());
 		env.put("MANGATECA_PAYMENTS_WEBHOOK_SECRET", webhookSecret);
+		env.put("MANGATECA_PAYMENTS_FINGERPRINT_SECRET", fingerprintSecret);
 		env.put("SPRING_MAIL_HOST", mailHost);
 		env.put("MANGATECA_MAIL_FROM", mailFrom);
 		env.put("MANGATECA_FRONTEND_BASE_URL", frontendBaseUrl);

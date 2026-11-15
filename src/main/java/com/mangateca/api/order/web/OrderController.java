@@ -1,5 +1,6 @@
 package com.mangateca.api.order.web;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.checkout.OrderCheckoutService;
@@ -19,7 +20,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.math.BigDecimal;
 import java.net.URI;
 import java.util.Objects;
 import java.util.UUID;
@@ -192,7 +192,7 @@ public class OrderController {
 		UUID customerId = TokenClaims.subject(jwt);
 		PlaceOrderCommand command = new PlaceOrderCommand(customerId,
 				TokenClaims.resolveEmail(customerId, accountEmails),
-				BigDecimal.valueOf(Objects.requireNonNull(request.expectedTotal())),
+				Money.nonNegativeClp(Objects.requireNonNull(request.expectedTotal())),
 				Objects.requireNonNull(request.shippingAddress()).toAddress());
 		OrderDetail order = checkoutService.place(command);
 		return ResponseEntity.created(URI.create("/api/v1/orders/" + order.summary().id()))

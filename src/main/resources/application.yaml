@@ -124,6 +124,7 @@ mangateca:
   payments:
     # H01 / ADR-014: sin valor por defecto en gateway; fuera de dev y test requiere adaptador real de PaymentGateway.
     webhook-secret: ${MANGATECA_PAYMENTS_WEBHOOK_SECRET:}
+    fingerprint-secret: ${MANGATECA_PAYMENTS_FINGERPRINT_SECRET:}
     simulator:
       auto-deliver: true
       delivery-delay: PT2S
@@ -133,6 +134,10 @@ mangateca:
       in-progress-timeout: PT30S
       cleanup-enabled: true
       cleanup-cron: "0 30 3 * * *"
+    notifications:
+      retention: P30D
+      cleanup-enabled: true
+      cleanup-cron: "0 45 3 * * *"
     timeouts:
       connect-timeout: PT2S
       read-timeout: PT5S

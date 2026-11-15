@@ -2,7 +2,7 @@ package com.mangateca.api.catalog.web;
 
 import com.mangateca.api.catalog.application.admin.ProductCommand;
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductType;
 import jakarta.validation.constraints.NotBlank;

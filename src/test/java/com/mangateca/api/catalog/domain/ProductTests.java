@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
+import com.mangateca.api.catalog.Money;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

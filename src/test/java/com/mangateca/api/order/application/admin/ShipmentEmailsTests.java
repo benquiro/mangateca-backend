@@ -2,6 +2,7 @@ package com.mangateca.api.order.application.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.mail.EmailType;
 import com.mangateca.api.mail.OutgoingEmail;
 import com.mangateca.api.order.domain.AdminActor;
@@ -11,7 +12,6 @@ import com.mangateca.api.order.domain.OrderLine;
 import com.mangateca.api.order.domain.Shipment;
 import com.mangateca.api.order.domain.ShippingAddress;
 import com.mangateca.api.order.domain.TrackingNumber;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -30,8 +30,8 @@ class ShipmentEmailsTests {
 	void buildsShippedEmailWithPlainTextAndEscapedHtml() {
 		Order order = Order.place(UUID.randomUUID(), UUID.randomUUID(), "compradora@example.com",
 				new ShippingAddress("Ana Pérez", "Av. Providencia 123", null, "Providencia", "RM", "+56911112222"),
-				List.of(OrderLine.of(UUID.randomUUID(), "Manga 1", new BigDecimal("9990"), 1)),
-				new BigDecimal("3990"), T0);
+				List.of(OrderLine.of(UUID.randomUUID(), "Manga 1", Money.clp(9990), 1)),
+				Money.clp(3990), T0);
 		order.markPaid(T0.plusSeconds(20));
 		Shipment shipment = Shipment.of(Carrier.CORREOS_CHILE, new TrackingNumber("CC-998877"), T0.plusSeconds(30));
 		order.ship(new AdminActor(UUID.randomUUID(), "admin@example.com"), shipment, null, T0.plusSeconds(30));

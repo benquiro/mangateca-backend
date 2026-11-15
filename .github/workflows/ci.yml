@@ -71,6 +71,7 @@ jobs:
             -e MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION="file:/nonexistent/private.pem" \
             -e MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION="file:/nonexistent/public.pem" \
             -e MANGATECA_PAYMENTS_WEBHOOK_SECRET="webhook-secret-smoke-value-at-least-32b" \
+            -e MANGATECA_PAYMENTS_FINGERPRINT_SECRET="fingerprint-secret-smoke-value-at-least-32b" \
             -e SPRING_MAIL_HOST="127.0.0.1" \
             -e MANGATECA_MAIL_FROM="no-reply@mangateca.test" \
             -e MANGATECA_FRONTEND_BASE_URL="https://mangateca.test" \
@@ -80,7 +81,7 @@ jobs:
           set -e
           test "$rc_no_host" -ne 0
           echo "$log_no_host" | grep -q "MANGATECA_REDIS_HOST"
-          for secret in "db-secret-smoke-value" "redis-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b"; do
+          for secret in "db-secret-smoke-value" "redis-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b" "fingerprint-secret-smoke-value-at-least-32b"; do
             if echo "$log_no_host" | grep -qF "$secret"; then
               echo "Secret leaked in startup failure log!" >&2
               exit 1
@@ -98,6 +99,7 @@ jobs:
             -e MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION="file:/nonexistent/private.pem" \
             -e MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION="file:/nonexistent/public.pem" \
             -e MANGATECA_PAYMENTS_WEBHOOK_SECRET="webhook-secret-smoke-value-at-least-32b" \
+            -e MANGATECA_PAYMENTS_FINGERPRINT_SECRET="fingerprint-secret-smoke-value-at-least-32b" \
             -e SPRING_MAIL_HOST="127.0.0.1" \
             -e MANGATECA_MAIL_FROM="no-reply@mangateca.test" \
             -e MANGATECA_FRONTEND_BASE_URL="https://mangateca.test" \
@@ -107,7 +109,7 @@ jobs:
           set -e
           test "$rc_no_pass" -ne 0
           echo "$log_no_pass" | grep -q "MANGATECA_REDIS_PASSWORD"
-          for secret in "db-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b"; do
+          for secret in "db-secret-smoke-value" "webhook-secret-smoke-value-at-least-32b" "fingerprint-secret-smoke-value-at-least-32b"; do
             if echo "$log_no_pass" | grep -qF "$secret"; then
               echo "Secret leaked in startup failure log!" >&2
               exit 1

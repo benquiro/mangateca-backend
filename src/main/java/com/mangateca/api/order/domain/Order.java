@@ -1,7 +1,9 @@
 package com.mangateca.api.order.domain;
 
+import com.mangateca.api.catalog.Money;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,7 +16,6 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -64,15 +65,18 @@ public class Order implements Persistable<UUID> {
 	@Column(name = "cancellation_reason", length = 10)
 	private @Nullable CancellationReason cancellationReason;
 
+	@Convert(converter = AbstractMoneyConverter.Positive.class)
 	@Column(nullable = false, precision = 12, scale = 0)
-	private BigDecimal total;
+	private Money total;
 
+	@Convert(converter = AbstractMoneyConverter.NonNegative.class)
 	@Column(name = "shipping_cost", nullable = false, precision = 12, scale = 0)
-	private BigDecimal shippingCost;
+	private Money shippingCost;
 
+	@Convert(converter = AbstractMoneyConverter.NonNegative.class)
 	@Column(name = "products_subtotal", nullable = false, insertable = false, updatable = false,
 			precision = 12, scale = 0)
-	private BigDecimal productsSubtotal;
+	private Money productsSubtotal;
 
 	@Column(name = "total_quantity", nullable = false)
 	private int totalQuantity;
@@ -143,11 +147,11 @@ public class Order implements Persistable<UUID> {
 	 * un producto repetido o con envío negativo/con decimales → {@link IllegalArgumentException}.
 	 */
 	public static Order place(UUID id, UUID customerId, String customerEmail, ShippingAddress shippingAddress,
-			List<OrderLine> lines, BigDecimal shippingCost, Instant now) {
+			List<OrderLine> lines, Money shippingCost, Instant now) {
 		if (lines.isEmpty()) {
 			throw new IllegalArgumentException("la orden necesita al menos una línea");
 		}
-		if (shippingCost == null || shippingCost.signum() < 0 || shippingCost.stripTrailingZeros().scale() > 0) {
+		if (shippingCost == null) {
 			throw new IllegalArgumentException("el costo de envío debe ser un entero CLP mayor o igual a 0");
 		}
 		Set<UUID> products = new HashSet<>();
@@ -157,19 +161,18 @@ public class Order implements Persistable<UUID> {
 			}
 		}
 		Order order = new Order(id, customerId, customerEmail, shippingAddress, now);
-		BigDecimal subtotal = BigDecimal.ZERO;
+		Money subtotal = Money.zero();
 		int totalQuantity = 0;
 		int position = 1;
 		for (OrderLine line : lines) {
 			line.attach(order, position++);
 			order.lines.add(line);
-			subtotal = subtotal.add(line.getSubtotal());
+			subtotal = subtotal.plus(line.getSubtotal());
 			totalQuantity += line.getQuantity();
 		}
-		BigDecimal normalizedShipping = shippingCost.setScale(0);
 		order.productsSubtotal = subtotal;
-		order.shippingCost = normalizedShipping;
-		order.total = subtotal.add(normalizedShipping);
+		order.shippingCost = shippingCost;
+		order.total = subtotal.plus(shippingCost);
 		order.totalQuantity = totalQuantity;
 		order.statusHistory.add(OrderStatusChange.of(order, 1, OrderStatus.PENDING_PAYMENT, null, now));
 		return order;

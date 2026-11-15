@@ -32,9 +32,11 @@ peticiones, y ninguna debe provocar un cobro doble ni cambiar una orden dos vece
    "id:<data.id>;request-id:<x-request-id>;ts:<ts>;")`, `javax.crypto.Mac` y `MessageDigest.isEqual`,
    ventana de 5 minutos con el `Clock` del sistema. Sin firma, firma incorrecta o fuera de la ventana →
    401.
-2. **Secreto** `MANGATECA_PAYMENTS_WEBHOOK_SECRET` (≥ 32 caracteres), validado al arrancar: sin él la
-   aplicación no arranca. Solo `application-dev.yaml` y el perfil de pruebas fijan un valor local no
-   secreto.
+2. **Secretos** `MANGATECA_PAYMENTS_WEBHOOK_SECRET` (firma de webhooks) y
+   `MANGATECA_PAYMENTS_FINGERPRINT_SECRET` (huellas HMAC de idempotencia, H28), ambos de ≥ 32 caracteres y
+   validados al arrancar: sin ellos la aplicación no arranca en producción. Solo `application-dev.yaml` y
+   el perfil de pruebas fijan valores locales no secretos; rotar el secreto de webhooks no invalida huellas
+   almacenadas.
 3. **La notificación no es fuente del resultado**: solo identifica el pago; la API consulta su estado
    con `PaymentGateway.findPayment` y actúa bajo el bloqueo de la orden. Un intento final no cambia.
 4. **Pasarela simulada** (`order.payment`), única implementación del puerto: estado en memoria,
@@ -45,7 +47,7 @@ peticiones, y ninguna debe provocar un cobro doble ni cambiar una orden dos vece
    la misma ruta, con retraso y hasta 3 reintentos; en pruebas, la cola se drena a mano y se entrega
    con `MockMvc`.
 5. **Idempotencia cliente → API**: tabla `payment_idempotency_keys` (cliente, clave), respuesta JSON
-   exacta guardada 24 h, huella HMAC con una clave derivada del secreto (sin medio de pago en claro).
+   exacta guardada 24 h, huella HMAC con una clave derivada de `fingerprintSecret` (sin medio de pago en claro).
    **API → pasarela**: tanto el cobro (`ChargeRequest`) como el reembolso (`RefundRequest`, H02)
    envían una clave de idempotencia determinista (`chargeKey` o `UUID.nameUUIDFromBytes("refund:" + attemptId)`).
 

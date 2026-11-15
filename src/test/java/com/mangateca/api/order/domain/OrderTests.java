@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 
-import java.math.BigDecimal;
+import com.mangateca.api.catalog.Money;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -38,9 +38,9 @@ class OrderTests {
 
 	private static Order placed() {
 		return Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
-				List.of(OrderLine.of(P1, "Uno", BigDecimal.valueOf(1050), 2),
-						OrderLine.of(P2, "Dos", BigDecimal.valueOf(300), 3)),
-				BigDecimal.ZERO, NOW);
+				List.of(OrderLine.of(P1, "Uno", Money.clp(1050), 2),
+						OrderLine.of(P2, "Dos", Money.clp(300), 3)),
+				Money.zero(), NOW);
 	}
 
 	private static Order inStatus(OrderStatus status) {
@@ -72,7 +72,7 @@ class OrderTests {
 	}
 
 	private static PaymentAttempt pendingAttempt(String gatewayReference) {
-		return PaymentAttempt.pending(BigDecimal.valueOf(3000), gatewayReference, "gk-" + gatewayReference, LATER);
+		return PaymentAttempt.pending(Money.clp(3000), gatewayReference, "gk-" + gatewayReference, LATER);
 	}
 
 	@Nested
@@ -85,15 +85,15 @@ class OrderTests {
 			UUID customer = UUID.randomUUID();
 
 			Order order = Order.place(id, customer, "c@example.com", ADDRESS,
-					List.of(OrderLine.of(P1, "Uno", BigDecimal.valueOf(1050), 2),
-							OrderLine.of(P2, "Dos", BigDecimal.valueOf(300), 3)),
-					BigDecimal.ZERO, NOW);
+					List.of(OrderLine.of(P1, "Uno", Money.clp(1050), 2),
+							OrderLine.of(P2, "Dos", Money.clp(300), 3)),
+					Money.zero(), NOW);
 
 			assertThat(order.getId()).isEqualTo(id);
 			assertThat(order.getCustomerId()).isEqualTo(customer);
 			assertThat(order.getCustomerEmail()).isEqualTo("c@example.com");
 			assertThat(order.getShippingAddress()).isEqualTo(ADDRESS);
-			assertThat(order.getTotal()).isEqualTo(BigDecimal.valueOf(3000));
+			assertThat(order.getTotal()).isEqualTo(Money.clp(3000));
 			assertThat(order.getTotalQuantity()).isEqualTo(5);
 			assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
 			assertThat(order.getCancellationReason()).isNull();
@@ -117,11 +117,11 @@ class OrderTests {
 		void shouldRejectEmptyOrDuplicatedLines() {
 			assertThatThrownBy(
 					() -> Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS, List.of(),
-							BigDecimal.ZERO, NOW))
+							Money.zero(), NOW))
 				.isInstanceOf(IllegalArgumentException.class);
 			assertThatThrownBy(() -> Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
-					List.of(OrderLine.of(P1, "Uno", BigDecimal.ONE, 1), OrderLine.of(P1, "Uno", BigDecimal.ONE, 2)),
-					BigDecimal.ZERO, NOW))
+					List.of(OrderLine.of(P1, "Uno", Money.clp(1), 1), OrderLine.of(P1, "Uno", Money.clp(1), 2)),
+					Money.zero(), NOW))
 				.isInstanceOf(IllegalArgumentException.class);
 		}
 
@@ -249,7 +249,7 @@ class OrderTests {
 			assertThat(order.getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
 			assertThat(order.getPaymentAttempts()).singleElement().satisfies(a -> {
 				assertThat(a.getResult()).isEqualTo(PaymentAttemptResult.DECLINED);
-				assertThat(a.getAmount()).isEqualTo(BigDecimal.valueOf(3000));
+				assertThat(a.getAmount()).isEqualTo(Money.clp(3000));
 				assertThat(a.getGatewayReference()).isEqualTo("ref-DECLINED");
 				assertThat(a.getAttemptedAt()).isEqualTo(LATER);
 			});

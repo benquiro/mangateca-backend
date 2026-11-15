@@ -24,7 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.domain.Money;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.identity.domain.Email;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

@@ -12,6 +12,7 @@ import com.mangateca.api.TestSecurityConfiguration;
 import com.mangateca.api.TestSecurityConfiguration.TestTokens;
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.cart.support.CartTestData;
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.InventoryReservations;
 import com.mangateca.api.inventory.support.InventoryTestData;
@@ -24,7 +25,6 @@ import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
 import com.mangateca.api.order.support.PaymentNotificationClient;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -118,7 +118,7 @@ class AdminOrderRefundIdempotencyIT {
 
 		UUID attemptId = (UUID) this.orders.attempts(orderId).getFirst().get("id");
 		String expectedKey = RefundRequest
-			.forAttempt(orderId, attemptId, "sim_dummy", BigDecimal.ONE)
+			.forAttempt(orderId, attemptId, "sim_dummy", Money.clp(1))
 			.idempotencyKey();
 
 		InventoryReservations targetReservations = AopTestUtils.getTargetObject(this.inventoryReservations);

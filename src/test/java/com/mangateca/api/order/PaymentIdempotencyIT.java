@@ -377,7 +377,7 @@ class PaymentIdempotencyIT {
 
 		String firstGatewayId = json(first).path("paymentAttempts").get(0).path("gatewayReference").asString();
 		assertThat(this.gateway
-			.charge(new ChargeRequest(orderOne, java.math.BigDecimal.valueOf(1500), "tok_visa", chargeKey))
+			.charge(new ChargeRequest(orderOne, com.mangateca.api.catalog.Money.clp(1500), "tok_visa", chargeKey))
 			.paymentId()).isEqualTo(firstGatewayId);
 		assertThat(this.gateway.chargeCount(chargeKey)).isEqualTo(1);
 	}

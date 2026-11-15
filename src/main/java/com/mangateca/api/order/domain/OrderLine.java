@@ -1,13 +1,14 @@
 package com.mangateca.api.order.domain;
 
+import com.mangateca.api.catalog.Money;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -41,26 +42,28 @@ public class OrderLine {
 	@Column(nullable = false, length = MAX_TITLE_LENGTH)
 	private String title;
 
+	@Convert(converter = AbstractMoneyConverter.Positive.class)
 	@Column(name = "unit_price", nullable = false, precision = 12, scale = 0)
-	private BigDecimal unitPrice;
+	private Money unitPrice;
 
 	@Column(nullable = false)
 	private int quantity;
 
+	@Convert(converter = AbstractMoneyConverter.Positive.class)
 	@Column(nullable = false, precision = 12, scale = 0)
-	private BigDecimal subtotal;
+	private Money subtotal;
 
 	protected OrderLine() {
 		// JPA
 	}
 
-	private OrderLine(UUID productId, String title, BigDecimal unitPrice, int quantity) {
+	private OrderLine(UUID productId, String title, Money unitPrice, int quantity) {
 		this.id = UUID.randomUUID();
 		this.productId = productId;
 		this.title = title;
 		this.unitPrice = unitPrice;
 		this.quantity = quantity;
-		this.subtotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
+		this.subtotal = unitPrice.times(quantity);
 	}
 
 	/**
@@ -68,17 +71,17 @@ public class OrderLine {
 	 * {@value #MAX_QUANTITY}, precio no positivo o con decimales, o título en blanco o de más de
 	 * {@value #MAX_TITLE_LENGTH} caracteres → {@link IllegalArgumentException}.
 	 */
-	public static OrderLine of(UUID productId, String title, BigDecimal unitPrice, int quantity) {
+	public static OrderLine of(UUID productId, String title, Money unitPrice, int quantity) {
 		if (quantity < 1 || quantity > MAX_QUANTITY) {
 			throw new IllegalArgumentException("la cantidad de la línea debe estar entre 1 y 10");
 		}
-		if (unitPrice.signum() <= 0 || unitPrice.stripTrailingZeros().scale() > 0) {
+		if (unitPrice == null || !unitPrice.isPositive()) {
 			throw new IllegalArgumentException("el precio unitario debe ser un entero positivo");
 		}
 		if (title.isBlank() || title.length() > MAX_TITLE_LENGTH) {
 			throw new IllegalArgumentException("el título es obligatorio y tiene un máximo de 300 caracteres");
 		}
-		return new OrderLine(productId, title, unitPrice.setScale(0), quantity);
+		return new OrderLine(productId, title, unitPrice, quantity);
 	}
 
 	void attach(Order order, int position) {

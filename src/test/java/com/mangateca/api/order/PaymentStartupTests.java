@@ -24,6 +24,8 @@ class PaymentStartupTests {
 
 	private static final String VALID_WEBHOOK_SECRET = "0123456789abcdef0123456789abcdef";
 
+	private static final String VALID_FINGERPRINT_SECRET = "fedcba9876543210fedcba9876543210";
+
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
 		.withUserConfiguration(PaymentConfiguration.class);
 
@@ -35,29 +37,58 @@ class PaymentStartupTests {
 	@Test
 	@DisplayName("Sin mangateca.payments.webhook-secret el contexto falla al arrancar")
 	void failsWithoutWebhookSecret() {
-		this.runner.run(context -> {
-			assertThat(context).hasFailed();
-			assertThat(context.getStartupFailure()).hasStackTraceContaining("webhookSecret");
-		});
+		this.runner.withPropertyValues("mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET)
+			.run(context -> {
+				assertThat(context).hasFailed();
+				assertThat(context.getStartupFailure()).hasStackTraceContaining("webhookSecret");
+			});
+	}
+
+	@Test
+	@DisplayName("Sin mangateca.payments.fingerprint-secret el contexto falla al arrancar (H28)")
+	void failsWithoutFingerprintSecret() {
+		this.runner.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET)
+			.run(context -> {
+				assertThat(context).hasFailed();
+				assertThat(context.getStartupFailure()).hasStackTraceContaining("fingerprintSecret");
+			});
 	}
 
 	@Test
 	@DisplayName("Con mangateca.payments.webhook-secret menor a 32 caracteres el contexto falla")
 	void failsWithShortWebhookSecret() {
-		this.runner.withPropertyValues("mangateca.payments.webhook-secret=short-secret-31-chars-only-1234")
+		this.runner
+			.withPropertyValues("mangateca.payments.webhook-secret=short-secret-31-chars-only-1234",
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET)
 			.run(context -> assertThat(context).hasFailed());
 	}
 
 	@Test
-	@DisplayName("Con secreto de al menos 32 caracteres el contexto arranca con los valores por defecto")
+	@DisplayName("Con mangateca.payments.fingerprint-secret menor a 32 caracteres el contexto falla (H28)")
+	void failsWithShortFingerprintSecret() {
+		this.runner
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=short-secret-31-chars-only-1234")
+			.run(context -> assertThat(context).hasFailed());
+	}
+
+	@Test
+	@DisplayName("Con secretos de al menos 32 caracteres el contexto arranca con los valores por defecto")
 	void startsWithValidWebhookSecret() {
-		this.runner.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET)
+		this.runner
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET)
 			.run(context -> {
 				assertThat(context).hasNotFailed();
 				PaymentProperties props = context.getBean(PaymentProperties.class);
+				assertThat(props.webhookSecret()).isEqualTo(VALID_WEBHOOK_SECRET);
+				assertThat(props.fingerprintSecret()).isEqualTo(VALID_FINGERPRINT_SECRET);
 				assertThat(props.simulator().autoDeliver()).isTrue();
 				assertThat(props.simulator().maxRedeliveries()).isEqualTo(3);
 				assertThat(props.idempotency().retention().toHours()).isEqualTo(24);
+				assertThat(props.notifications().retention()).isEqualTo(java.time.Duration.ofDays(30));
+				assertThat(props.notifications().cleanupEnabled()).isTrue();
+				assertThat(props.notifications().cleanupCron()).isEqualTo("0 45 3 * * *");
 			});
 	}
 
@@ -65,8 +96,11 @@ class PaymentStartupTests {
 	@DisplayName("H01: sin mangateca.payments.gateway=simulated no se registra ningún bean del simulador y el consumidor falla al arrancar")
 	void failsWhenGatewayPropertyMissingOrNotSimulated() {
 		for (String[] props : new String[][] {
-				{ "mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET },
-				{ "mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET, "mangateca.payments.gateway=other" } }) {
+				{ "mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+						"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET },
+				{ "mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+						"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET,
+						"mangateca.payments.gateway=other" } }) {
 			this.simulatorRunner.withPropertyValues(props).run(context -> {
 				assertThat(context).hasNotFailed();
 				assertThat(context).doesNotHaveBean(PaymentGateway.class);
@@ -89,6 +123,7 @@ class PaymentStartupTests {
 	void registersSimulatorOnlyWhenExplicitlyConfigured() {
 		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
 			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET,
 					"mangateca.payments.gateway=simulated")
 			.run(context -> {
 				assertThat(context).hasNotFailed();
@@ -100,6 +135,7 @@ class PaymentStartupTests {
 
 		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
 			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET,
 					"mangateca.payments.gateway=simulated", "mangateca.payments.simulator.auto-deliver=false")
 			.run(context -> {
 				assertThat(context).hasNotFailed();
@@ -110,10 +146,11 @@ class PaymentStartupTests {
 	}
 
 	@Test
-	@DisplayName("H09: timeouts HTTP de pagos usan defaults PT2S / PT5S y rechazan duraciones no positivas")
+	@DisplayName("H09 / H28: timeouts HTTP y retención de notificaciones rechazan duraciones no positivas")
 	void shouldConfigureDefaultHttpTimeoutsAndRejectNonPositiveValues() {
 		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
 			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET,
 					"mangateca.payments.gateway=simulated")
 			.run(context -> {
 				assertThat(context).hasNotFailed();
@@ -125,12 +162,20 @@ class PaymentStartupTests {
 
 		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
 			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET,
 					"mangateca.payments.gateway=simulated", "mangateca.payments.timeouts.connect-timeout=0s")
 			.run(context -> assertThat(context).hasFailed());
 
 		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
 			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET,
 					"mangateca.payments.gateway=simulated", "mangateca.payments.timeouts.read-timeout=-1s")
+			.run(context -> assertThat(context).hasFailed());
+
+		this.runner
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.fingerprint-secret=" + VALID_FINGERPRINT_SECRET,
+					"mangateca.payments.notifications.retention=0s")
 			.run(context -> assertThat(context).hasFailed());
 	}
 

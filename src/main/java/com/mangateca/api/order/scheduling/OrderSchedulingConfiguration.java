@@ -2,6 +2,7 @@ package com.mangateca.api.order.scheduling;
 
 import com.mangateca.api.order.application.idempotency.PaymentIdempotencyCleanupService;
 import com.mangateca.api.order.application.lifecycle.OrderExpirationService;
+import com.mangateca.api.order.application.payment.PaymentNotificationCleanupService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,6 +28,13 @@ public class OrderSchedulingConfiguration {
 			matchIfMissing = true)
 	PaymentIdempotencyCleanupJob paymentIdempotencyCleanupJob(PaymentIdempotencyCleanupService service) {
 		return new PaymentIdempotencyCleanupJob(service);
+	}
+
+	@Bean
+	@ConditionalOnBooleanProperty(name = "mangateca.payments.notifications.cleanup-enabled", havingValue = true,
+			matchIfMissing = true)
+	PaymentNotificationCleanupJob paymentNotificationCleanupJob(PaymentNotificationCleanupService service) {
+		return new PaymentNotificationCleanupJob(service);
 	}
 
 }

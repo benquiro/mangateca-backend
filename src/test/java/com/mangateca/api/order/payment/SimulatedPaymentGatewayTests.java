@@ -3,6 +3,7 @@ package com.mangateca.api.order.payment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.order.application.payment.ChargeAccepted;
 import com.mangateca.api.order.application.payment.ChargeRequest;
 import com.mangateca.api.order.application.payment.GatewayPayment;
@@ -10,7 +11,6 @@ import com.mangateca.api.order.application.payment.GatewayPaymentStatus;
 import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
 import com.mangateca.api.order.application.payment.RefundRequest;
 import com.mangateca.api.order.web.WebhookSignatureVerifier;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -38,7 +38,7 @@ class SimulatedPaymentGatewayTests {
 	@Test
 	@DisplayName("FR-031: tok_ok (otro token) → sim_<uuid>, APPROVED al consultar, 1 notificación verificable")
 	void approvesDefaultTokenAndQueuesOneSignedNotification() {
-		ChargeAccepted accepted = gateway.charge(new ChargeRequest(UUID.randomUUID(), BigDecimal.valueOf(3000), "tok_ok", "k-ok"));
+		ChargeAccepted accepted = gateway.charge(new ChargeRequest(UUID.randomUUID(), Money.clp(3000), "tok_ok", "k-ok"));
 
 		assertThat(accepted.paymentId()).startsWith("sim_").hasSizeLessThanOrEqualTo(64);
 		assertThat(gateway.findPayment(accepted.paymentId()))
@@ -57,7 +57,7 @@ class SimulatedPaymentGatewayTests {
 	@DisplayName("FR-031: tok_declined → DECLINED al consultar y 1 notificación")
 	void declinesTokDeclined() {
 		ChargeAccepted accepted = gateway.charge(
-				new ChargeRequest(UUID.randomUUID(), BigDecimal.valueOf(3000), "tok_declined", "k-dec"));
+				new ChargeRequest(UUID.randomUUID(), Money.clp(3000), "tok_declined", "k-dec"));
 
 		assertThat(gateway.findPayment(accepted.paymentId()))
 			.contains(new GatewayPayment(accepted.paymentId(), GatewayPaymentStatus.DECLINED));
@@ -68,7 +68,7 @@ class SimulatedPaymentGatewayTests {
 	@DisplayName("FR-031: tok_timeout → PaymentGatewayUnavailableException sin registrar cobro ni notificaciones")
 	void timesOutWithoutRecordingCharge() {
 		assertThatThrownBy(() -> gateway.charge(
-				new ChargeRequest(UUID.randomUUID(), BigDecimal.valueOf(3000), "tok_timeout", "k-to")))
+				new ChargeRequest(UUID.randomUUID(), Money.clp(3000), "tok_timeout", "k-to")))
 			.isInstanceOf(PaymentGatewayUnavailableException.class);
 		assertThat(gateway.chargeCount("k-to")).isZero();
 		assertThat(queue.drain()).isEmpty();
@@ -78,7 +78,7 @@ class SimulatedPaymentGatewayTests {
 	@DisplayName("FR-031: tok_pending → PENDING siempre y 0 notificaciones")
 	void keepsTokPendingWithoutNotifications() {
 		ChargeAccepted accepted = gateway.charge(
-				new ChargeRequest(UUID.randomUUID(), BigDecimal.valueOf(3000), "tok_pending", "k-pend"));
+				new ChargeRequest(UUID.randomUUID(), Money.clp(3000), "tok_pending", "k-pend"));
 
 		assertThat(gateway.findPayment(accepted.paymentId()))
 			.contains(new GatewayPayment(accepted.paymentId(), GatewayPaymentStatus.PENDING));
@@ -89,7 +89,7 @@ class SimulatedPaymentGatewayTests {
 	@DisplayName("FR-031: tok_duplicate_webhook → APPROVED y 2 notificaciones con x-request-id distintos")
 	void queuesTwoDistinctNotificationsForDuplicateWebhookToken() {
 		ChargeAccepted accepted = gateway.charge(
-				new ChargeRequest(UUID.randomUUID(), BigDecimal.valueOf(3000), "tok_duplicate_webhook", "k-dup"));
+				new ChargeRequest(UUID.randomUUID(), Money.clp(3000), "tok_duplicate_webhook", "k-dup"));
 
 		assertThat(gateway.findPayment(accepted.paymentId()))
 			.contains(new GatewayPayment(accepted.paymentId(), GatewayPaymentStatus.APPROVED));
@@ -108,10 +108,10 @@ class SimulatedPaymentGatewayTests {
 	@DisplayName("FR-019: clave de cobro repetida devuelve mismo paymentId, sin nuevo cobro ni notificación")
 	void deduplicatesByChargeIdempotencyKey() {
 		UUID orderId = UUID.randomUUID();
-		ChargeAccepted first = gateway.charge(new ChargeRequest(orderId, BigDecimal.valueOf(3000), "tok_ok", "k-same"));
+		ChargeAccepted first = gateway.charge(new ChargeRequest(orderId, Money.clp(3000), "tok_ok", "k-same"));
 		List<SimulatedNotification> firstBatch = queue.drain();
 
-		ChargeAccepted second = gateway.charge(new ChargeRequest(orderId, BigDecimal.valueOf(3000), "tok_ok", "k-same"));
+		ChargeAccepted second = gateway.charge(new ChargeRequest(orderId, Money.clp(3000), "tok_ok", "k-same"));
 
 		assertThat(second).isEqualTo(first);
 		assertThat(gateway.chargeCount("k-same")).isEqualTo(1);
@@ -124,11 +124,11 @@ class SimulatedPaymentGatewayTests {
 	void handlesUnknownPaymentAndIdempotentRefund() {
 		assertThat(gateway.findPayment("sim_unknown")).isEmpty();
 		UUID orderId = UUID.randomUUID();
-		RefundRequest request = new RefundRequest(orderId, "sim_1", BigDecimal.valueOf(3000), "ref-key-1");
+		RefundRequest request = new RefundRequest(orderId, "sim_1", Money.clp(3000), "ref-key-1");
 
 		String first = gateway.refund(request);
 		String retry = gateway.refund(request);
-		String other = gateway.refund(new RefundRequest(orderId, "sim_1", BigDecimal.valueOf(3000), "ref-key-2"));
+		String other = gateway.refund(new RefundRequest(orderId, "sim_1", Money.clp(3000), "ref-key-2"));
 
 		assertThat(first).startsWith("sim_");
 		assertThat(retry).isEqualTo(first);

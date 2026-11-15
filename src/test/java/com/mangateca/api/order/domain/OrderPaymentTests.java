@@ -3,7 +3,7 @@ package com.mangateca.api.order.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.math.BigDecimal;
+import com.mangateca.api.catalog.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -31,11 +31,11 @@ class OrderPaymentTests {
 
 	private static Order placed() {
 		return Order.place(UUID.randomUUID(), UUID.randomUUID(), "c@example.com", ADDRESS,
-				List.of(OrderLine.of(UUID.randomUUID(), "Uno", BigDecimal.valueOf(1500), 2)), BigDecimal.ZERO, NOW);
+				List.of(OrderLine.of(UUID.randomUUID(), "Uno", Money.clp(1500), 2)), Money.zero(), NOW);
 	}
 
 	private static PaymentAttempt pending(String gatewayRef, String idempotencyKey) {
-		return PaymentAttempt.pending(BigDecimal.valueOf(3000), gatewayRef, idempotencyKey, LATER);
+		return PaymentAttempt.pending(Money.clp(3000), gatewayRef, idempotencyKey, LATER);
 	}
 
 	@Test

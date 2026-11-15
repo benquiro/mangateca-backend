@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +37,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.ErrorResponseException;
 
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
@@ -195,7 +195,7 @@ class OrderControllerTests {
 		Mockito.verify(this.checkoutService).place(command.capture());
 		assertThat(command.getValue().customerId()).isEqualTo(CUSTOMER_ID);
 		assertThat(command.getValue().customerEmail()).isEqualTo(EMAIL);
-		assertThat(command.getValue().expectedTotal()).isEqualByComparingTo("2100");
+		assertThat(command.getValue().expectedTotal()).isEqualTo(Money.clp(2100));
 		assertThat(command.getValue().address()).isEqualTo(new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742",
 				"Depto 5", "Providencia", "Metropolitana", "+56911111111"));
 	}
@@ -604,13 +604,13 @@ class OrderControllerTests {
 
 	/** Orden PENDING_PAYMENT de P 1050 × 2 (subtotal 2100, envío 0, total 2100). */
 	private static OrderDetail detail() {
-		BigDecimal total = new BigDecimal("2100");
-		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.PENDING_PAYMENT, total, BigDecimal.ZERO,
+		Money total = Money.clp(2100);
+		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.PENDING_PAYMENT, total, Money.zero(),
 				total, 2, CUSTOMER_ID, EMAIL);
 		return new OrderDetail(summary, null, NOW.plusSeconds(1800),
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
-				List.of(new OrderDetail.Line(PRODUCT_ID, "One Piece Vol. 1", new BigDecimal("1050"), 2, total)),
+				List.of(new OrderDetail.Line(PRODUCT_ID, "One Piece Vol. 1", Money.clp(1050), 2, total)),
 				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null)), List.of(),
 				null, null, List.of());
 	}

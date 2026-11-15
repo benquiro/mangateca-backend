@@ -47,7 +47,8 @@ Los secretos se reciben únicamente por entorno. Ningún fallo de arranque impri
 | `MANGATECA_IDENTITY_JWT_ISSUER` | Sí | `mangateca.identity.jwt.issuer` | Emisor del token JWT (p. ej. `https://api.mangateca.example`) |
 | `MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION` | Sí | `mangateca.identity.jwt.private-key-location` | Recurso PEM PKCS#8 (`file:/run/secrets/jwt-private.pem`) |
 | `MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION` | Sí | `mangateca.identity.jwt.public-key-location` | Recurso PEM X.509 (`file:/run/secrets/jwt-public.pem`) |
-| `MANGATECA_PAYMENTS_WEBHOOK_SECRET` | Sí | `mangateca.payments.webhook-secret` | Secreto de firma HMAC, mínimo 32 caracteres |
+| `MANGATECA_PAYMENTS_WEBHOOK_SECRET` | Sí | `mangateca.payments.webhook-secret` | Secreto de firma HMAC para webhooks, mínimo 32 caracteres |
+| `MANGATECA_PAYMENTS_FINGERPRINT_SECRET` | Sí | `mangateca.payments.fingerprint-secret` | Secreto independiente para huellas HMAC de tokens de pago (H28), mínimo 32 caracteres |
 | `SPRING_MAIL_HOST` | Sí | `spring.mail.host` | Host SMTP |
 | `MANGATECA_MAIL_FROM` | Sí | `mangateca.mail.from` | Dirección remitente |
 | `MANGATECA_FRONTEND_BASE_URL` | Sí | `mangateca.frontend.base-url` | URL base absoluta `http(s)` del frontend para enlaces en correos |
