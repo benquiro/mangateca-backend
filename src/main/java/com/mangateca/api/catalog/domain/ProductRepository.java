@@ -55,6 +55,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	@Query("select p.id from Product p where p.status = :status")
 	Set<UUID> findIdsByStatus(@Param("status") PublicationStatus status);
 
+	/** Fija el umbral local de {@code pg_trgm.word_similarity_threshold} para el respaldo difuso (H16). */
+	@Query(nativeQuery = true, value = "SELECT set_config('pg_trgm.word_similarity_threshold', '0.25', true)")
+	String useFuzzyPrefilterThreshold();
+
 	/**
 	 * Página de productos en dos pasos: primero la página de IDs (orden y total en BD) y después las entidades con su
 	 * grafo, reordenadas según la página de IDs. Sin IDs no hay segunda consulta.

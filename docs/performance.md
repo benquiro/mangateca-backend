@@ -499,3 +499,21 @@ Notas de medición:
   de latencia absoluta por el salto adicional de Nginx y el redondeo entero a milisegundos.
 - **Escenario 3 (FR-031, US3-6)**: con `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:43999` (sin colector
   escuchando) `browse_p95_ms = 4 ms` (idéntico al escenario 1, ≤ `4.4 ms`), `gatling_exit = 0` y `0` fallos.
+
+## 8. Remediaciones operativas y umbral de escalado de catálogo/inventario (`H16`, `H24`, `H25`)
+
+- **Prefiltro difuso de catálogo (`H16`, `V26`)**: la tolerancia a errores de `ProductTextSearch.resembles` prefiltra con
+  `catalog_trgm_word_match(title, word)` (`catalog_normalize(title) %> catalog_normalize(word)`, ejecutando
+  `SELECT set_config('pg_trgm.word_similarity_threshold', '0.25', true)` por transacción para preservar coincidencias de
+  distancia Levenshtein ≤ 1 incluso en palabras de 4 letras sin contaminar conexiones del pool) antes de
+  `catalog_title_resembles`, usando `products_title_trgm_idx` (`Bitmap Index Scan`) y limitando el respaldo difuso en
+  `ProductQueryService` a consultas de hasta 5 palabras (`ProductTextSearch.MAX_FUZZY_WORDS`).
+- **Purgas programadas en lotes (`H24`)**: `AbandonedCartCleanupService`, `PaymentIdempotencyCleanupService` y
+  `RefreshTokenCleanupService` ejecutan sus borrados en bucles de `BATCH_SIZE = 1000` mediante `TransactionTemplate`,
+  evitando bloqueos prolongados y picos de WAL.
+- **Umbral diferido `catalog → inventory` (`H25`)**: `ProductRepository.findIdsByStatus(PUBLISHED)` y
+  `StockQueryService` cargan los IDs de productos publicados en memoria para filtrar stock publicado en administración.
+  Esta decisión se mantiene deliberadamente simple mientras el catálogo tenga menos de **100 000 SKUs publicados**.
+  Señal de disparo para migrar: superar **~100 000 productos publicados** o detectar crecimiento sostenido en memoria/latencia
+  al consultar inventario filtrado por publicación; en ese momento se deberá replicar el estado de publicación en
+  `inventory` mediante eventos de dominio según `ADR-001`.

@@ -19,6 +19,8 @@ public final class ProductTextSearch {
 
 	static final char LIKE_ESCAPE = '\\';
 
+	public static final int MAX_FUZZY_WORDS = 5;
+
 	private static final int FUZZY_WORD_MIN_LENGTH = 4;
 
 	private ProductTextSearch() {
@@ -57,10 +59,14 @@ public final class ProductTextSearch {
 		};
 	}
 
+	public static boolean supportsFuzzyFallback(SearchText search) {
+		return search.words().size() <= MAX_FUZZY_WORDS;
+	}
+
 	/**
 	 * Tolerancia a errores de escritura (FR-009): cada palabra debe coincidir en el título — las de menos de 4 letras
-	 * por fragmento ({@code LIKE}) y las de 4 o más por fragmento o distancia de Levenshtein ≤ 1 mediante
-	 * {@code catalog_title_resembles}.
+	 * por fragmento ({@code LIKE}) y las de 4 o más por fragmento o prefiltro {@code pg_trgm} ({@code %>}) antes de
+	 * evaluar la distancia de Levenshtein ≤ 1 mediante {@code catalog_title_resembles}.
 	 */
 	public static Specification<Product> resembles(SearchText search) {
 		return (root, query, cb) -> {
@@ -69,17 +75,24 @@ public final class ProductTextSearch {
 			for (String word : search.words()) {
 				Expression<String> pattern = normalized(cb, param(cb, "%" + escapeLike(word) + "%"));
 				Predicate fragment = cb.like(normalizedTitle, pattern, LIKE_ESCAPE);
-				if (word.length() < FUZZY_WORD_MIN_LENGTH) {
+				if (word.length() < FUZZY_WORD_MIN_LENGTH || !canMatchAlphanumericToken(word)) {
 					perWord.add(fragment);
 				}
 				else {
-					Predicate fuzzy = cb.isTrue(
-							cb.function("catalog_title_resembles", Boolean.class, root.get("title"), param(cb, word)));
+					Predicate trgmPrefilter = cb.isTrue(
+							cb.function("catalog_trgm_word_match", Boolean.class, root.get("title"), param(cb, word)));
+					Predicate fuzzy = cb.and(trgmPrefilter, cb.isTrue(
+							cb.function("catalog_title_resembles", Boolean.class, root.get("title"), param(cb, word))));
 					perWord.add(cb.or(fragment, fuzzy));
 				}
 			}
 			return cb.and(perWord.toArray(new Predicate[0]));
 		};
+	}
+
+	private static boolean canMatchAlphanumericToken(String word) {
+		// Un token de título solo contiene caracteres alfanuméricos; ≥2 separadores impiden Levenshtein ≤ 1.
+		return word.codePoints().filter(cp -> !Character.isLetterOrDigit(cp)).count() <= 1;
 	}
 
 	/**

@@ -390,6 +390,41 @@ class PaymentIdempotencyIT {
 		assertThat(this.context.getBeanNamesForType(PaymentIdempotencyCleanupJob.class)).isEmpty();
 	}
 
+	@Test
+	@DisplayName("H24: purga más de 1000 claves expiradas en múltiples lotes preservando claves vigentes")
+	void shouldPurgeMoreThanOneThousandExpiredKeysAcrossBatches() {
+		UUID customerId = UUID.randomUUID();
+		Instant now = this.clock.instant();
+		java.sql.Timestamp staleTs = java.sql.Timestamp.from(now.minus(Duration.ofDays(2)));
+		byte[] fp = new byte[32];
+		for (int i = 0; i < 1250; i++) {
+			this.jdbc.sql("""
+					INSERT INTO payment_idempotency_keys
+					  (customer_id, idempotency_key, fingerprint, status, response_status, response_body, created_at, locked_at)
+					VALUES (:c, :k, :fp, 'COMPLETED', 202, '{}', :ts, :ts)
+					""")
+				.param("c", customerId)
+				.param("k", "batch-key-" + i)
+				.param("fp", fp)
+				.param("ts", staleTs)
+				.update();
+		}
+		this.jdbc.sql("""
+				INSERT INTO payment_idempotency_keys
+				  (customer_id, idempotency_key, fingerprint, status, response_status, response_body, created_at, locked_at)
+				VALUES (:c, 'active-key', :fp, 'COMPLETED', 202, '{}', :ts, :ts)
+				""")
+			.param("c", customerId)
+			.param("fp", fp)
+			.param("ts", java.sql.Timestamp.from(now.minus(Duration.ofHours(1))))
+			.update();
+
+		int deleted = this.cleanupService.purgeExpired();
+
+		assertThat(deleted).isEqualTo(1250);
+		assertThat(idempotencyKeyCount("active-key")).isEqualTo(1);
+	}
+
 	// --- helpers ---
 
 	private UUID placedOrder(UUID buyerId, String buyerToken, int stock) {
