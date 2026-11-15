@@ -1,6 +1,7 @@
 package com.mangateca.api.order.config;
 
 import com.mangateca.api.order.application.PaymentIdempotencyCleanupService;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
@@ -16,6 +17,7 @@ public class PaymentIdempotencyCleanupJob {
 	}
 
 	@Scheduled(cron = "${mangateca.payments.idempotency.cleanup-cron:0 30 3 * * *}")
+	@SchedulerLock(name = "payment-idempotency-cleanup", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
 	public void purgeExpired() {
 		this.service.purgeExpired();
 	}

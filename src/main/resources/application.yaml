@@ -47,17 +47,24 @@ spring:
       jdbc:
         schema-initialization:
           enabled: false
-      republish-outstanding-events-on-restart: true
+      republish-outstanding-events-on-restart: false
       completion-mode: update
+      staleness:
+        published: PT5M
+        processing: PT10M
+        resubmitted: PT10M
   lifecycle:
     timeout-per-shutdown-phase: ${MANGATECA_SHUTDOWN_TIMEOUT:30s}
 
 server:
   shutdown: graceful
-  # FR-004 / research R4: X-Forwarded-* se ignoran por defecto (Spring Boot activa NATIVE en plataformas cloud
+  # FR-004 / research R4 / 032: X-Forwarded-* se ignoran por defecto (Spring Boot activa NATIVE en plataformas cloud
   # detectadas y la lista por defecto de Tomcat confia en todas las redes privadas). Solo detras de un proxy de
-  # confianza: SERVER_FORWARD_HEADERS_STRATEGY=native y SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES=<regex del proxy>.
-  forward-headers-strategy: none
+  # confianza: MANGATECA_FORWARD_HEADERS_STRATEGY=native y MANGATECA_TRUSTED_PROXIES=<regex del proxy>.
+  forward-headers-strategy: ${MANGATECA_FORWARD_HEADERS_STRATEGY:none}
+  tomcat:
+    remoteip:
+      internal-proxies: ${MANGATECA_TRUSTED_PROXIES:}
 
 mangateca:
   # FR-022 / FR-025 / research R8, R9: sin valor por defecto; fuera de local llegan por entorno.
@@ -84,6 +91,10 @@ mangateca:
     free-threshold: ${MANGATECA_SHIPPING_FREE_THRESHOLD:50000}
   inventory:
     low-stock-threshold: 5
+  observability:
+    events:
+      resubmission:
+        max-attempts: ${MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS:5}
   orders:
     expiration:
       enabled: true

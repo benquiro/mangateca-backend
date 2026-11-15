@@ -1,6 +1,7 @@
 package com.mangateca.api.order.config;
 
 import com.mangateca.api.order.application.OrderExpirationService;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
@@ -15,7 +16,8 @@ public class OrderExpirationJob {
 		this.service = service;
 	}
 
-	@Scheduled(fixedDelayString = "PT30S")
+	@Scheduled(fixedDelayString = "PT30S", initialDelayString = "PT30S")
+	@SchedulerLock(name = "order-expiration", lockAtMostFor = "PT5M", lockAtLeastFor = "PT25S")
 	public void expireDue() {
 		service.expireDue();
 	}

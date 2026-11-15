@@ -38,6 +38,7 @@
 		<gatling-maven-plugin.version>4.21.12</gatling-maven-plugin.version>
 		<!-- ADR-012: validacion de ejemplos contra el esquema OpenAPI 3.1. Ultima estable con mas de 2 semanas. -->
 		<json-schema-validator.version>2.0.8</json-schema-validator.version>
+		<shedlock.version>7.11.0</shedlock.version>
 		<test.forkCount>3</test.forkCount>
 	</properties>
 	<dependencyManagement>
@@ -118,6 +119,16 @@
 		<dependency>
 			<groupId>org.springframework.modulith</groupId>
 			<artifactId>spring-modulith-starter-jdbc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-spring</artifactId>
+			<version>${shedlock.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-provider-jdbc-template</artifactId>
+			<version>${shedlock.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>io.micrometer</groupId>

@@ -96,3 +96,31 @@ Al recibir `SIGTERM`:
 4. Finaliza el proceso.
 
 Configure el plazo de gracia del orquestador (`terminationGracePeriodSeconds` en Kubernetes o `stop_grace_period` en Compose) por encima de `MANGATECA_SHUTDOWN_TIMEOUT`: **45 s** con el valor por defecto de `30s`.
+
+## Varias instancias
+
+La pila [`deploy/compose.production.yaml`](../deploy/compose.production.yaml) levanta PostgreSQL 18, Redis 8, dos réplicas de la API (`app-1`, `app-2`), Nginx en `:8080`, Mailpit y Prometheus (`:9090`).
+
+### Requisitos compartidos y seguridad
+
+- **Claves JWT compartidas**: ambas réplicas montan exactamente las mismas claves `jwt-private.pem` y `jwt-public.pem` (`/run/secrets/`) para emitir y validar tokens sin afinidad de sesión.
+- **Almacén compartido (Redis)**: coordina las generaciones de caché (`CATALOG`, `RATINGS`) y las cuotas deslizantes de tasa (`AUTH`, `GENERAL`, `PASSWORD_RECOVERY`).
+- **Bloqueos ShedLock en PostgreSQL**: aseguran que cada tarea programada (`order-expiration`, limpiezas y reenvío de eventos fallidos) se ejecute una sola vez por disparo; las ejecuciones omitidas se reflejan en `mangateca.scheduler.skipped{task=...}`.
+- **Cabeceras reenviadas detrás de proxy**: mantenga `MANGATECA_FORWARD_HEADERS_STRATEGY=none` si la API recibe tráfico directo de clientes. Active `native` **únicamente** detrás de un balanceador de confianza junto con `MANGATECA_TRUSTED_PROXIES` restringido a la subred o IP del proxy; de lo contrario un cliente podría falsificar `X-Forwarded-For` para eludir la cuota por IP o manipular `X-Forwarded-Proto`.
+- **Pasarela simulada de pagos**: el adaptador simulado conserva estado local únicamente cuando no hay un proveedor externo HTTP; en pruebas locales multi-instancia los reintentos deben dirigirse contra un proveedor externo real o ejecutarse con la pasarela compartida configurada.
+
+### Arranque y comprobación manual
+
+```bash
+cp deploy/production.env.example deploy/.env
+# Editar secretos en deploy/.env y generar deploy/jwt-private.pem + deploy/jwt-public.pem
+docker build -t mangateca-api:local .
+docker compose --env-file deploy/.env -f deploy/compose.production.yaml up -d
+docker compose --env-file deploy/.env -f deploy/compose.production.yaml ps
+
+curl -s localhost:8080/actuator/health/readiness   # -> {"status":"UP"}
+curl -s localhost:8080/actuator/info               # -> build.version y git.commit.id
+
+# Al finalizar:
+docker compose --env-file deploy/.env -f deploy/compose.production.yaml down -v
+```

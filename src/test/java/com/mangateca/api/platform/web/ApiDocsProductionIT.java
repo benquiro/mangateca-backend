@@ -50,7 +50,9 @@ class ApiDocsProductionIT {
 		PropertySource<?> production = load("application.yaml");
 		assertThat(production.getProperty("springdoc.api-docs.enabled")).isEqualTo(false);
 		assertThat(production.getProperty("springdoc.swagger-ui.enabled")).isEqualTo(false);
-		assertThat(production.getProperty("server.forward-headers-strategy")).isEqualTo("none");
+		String rawForwardStrategy = String.valueOf(production.getProperty("server.forward-headers-strategy"));
+		assertThat(new org.springframework.mock.env.MockEnvironment().resolvePlaceholders(rawForwardStrategy))
+			.isEqualTo("none");
 
 		PropertySource<?> dev = load("application-dev.yaml");
 		assertThat(dev.getProperty("springdoc.api-docs.enabled")).isEqualTo(true);
