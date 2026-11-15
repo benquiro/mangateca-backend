@@ -5,6 +5,9 @@ import io.micrometer.observation.ObservationPredicate;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.observation.ClientRequestObservationContext;
+import org.springframework.http.client.observation.ClientRequestObservationConvention;
+import org.springframework.http.client.observation.DefaultClientRequestObservationConvention;
 import org.springframework.http.server.observation.DefaultServerRequestObservationConvention;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.http.server.observation.ServerRequestObservationConvention;
@@ -24,6 +27,17 @@ public class TracingConfiguration {
 			@Override
 			public KeyValues getHighCardinalityKeyValues(ServerRequestObservationContext context) {
 				// Elimina http.url (FR-026): metodo, plantilla uri, estado y resultado siguen en baja cardinalidad.
+				return KeyValues.empty();
+			}
+		};
+	}
+
+	@Bean
+	ClientRequestObservationConvention clientRequestObservationConvention() {
+		return new DefaultClientRequestObservationConvention() {
+			@Override
+			public KeyValues getHighCardinalityKeyValues(ClientRequestObservationContext context) {
+				// Elimina http.url concreto (incl. query params) en llamadas RestClient salientes (FR-026).
 				return KeyValues.empty();
 			}
 		};

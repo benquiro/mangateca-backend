@@ -9,6 +9,7 @@ import com.mangateca.api.TestcontainersConfiguration.RedisCoordinates;
 import com.mangateca.api.identity.config.IdentityProperties;
 import com.mangateca.api.mail.config.MailProperties;
 import com.mangateca.api.order.config.PaymentProperties;
+import com.mangateca.api.platform.observability.ObservabilityProperties;
 import com.mangateca.api.platform.security.CorsProperties;
 import com.mangateca.api.platform.security.MetricsCollectorProperties;
 import java.io.IOException;
@@ -87,6 +88,12 @@ class ImageConfigurationContractIT {
 		env.put("MANGATECA_CORS_ALLOWEDORIGINS", corsOrigin);
 		env.put("MANGATECA_OBSERVABILITY_METRICS_PASSWORD", metricsPassword);
 		env.put("MANGATECA_SHUTDOWN_TIMEOUT", shutdownTimeout);
+		env.put("MANGATECA_FORWARD_HEADERS_STRATEGY", "native");
+		env.put("MANGATECA_TRUSTED_PROXIES", "10\\.0\\.0\\.1");
+		env.put("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4318");
+		env.put("MANGATECA_TRACING_SAMPLING_PROBABILITY", "0.25");
+		env.put("MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS", "7");
+		env.put("HOSTNAME", "contract-node-1");
 
 		try (ConfigurableApplicationContext context = new SpringApplicationBuilder(ApiApplication.class)
 			.web(WebApplicationType.SERVLET)
@@ -124,6 +131,14 @@ class ImageConfigurationContractIT {
 			assertThat(environment.getProperty("server.shutdown")).isEqualTo("graceful");
 			assertThat(environment.getProperty("spring.lifecycle.timeout-per-shutdown-phase"))
 				.isEqualTo(shutdownTimeout);
+			assertThat(environment.getProperty("server.forward-headers-strategy")).isEqualTo("native");
+			assertThat(environment.getProperty("server.tomcat.remoteip.internal-proxies")).isEqualTo("10\\.0\\.0\\.1");
+			assertThat(environment.getProperty("OTEL_EXPORTER_OTLP_ENDPOINT")).isEqualTo("http://127.0.0.1:4318");
+			assertThat(environment.getProperty("management.tracing.sampling.probability")).isEqualTo("0.25");
+			assertThat(context.getBean(ObservabilityProperties.class).events().resubmission().maxAttempts())
+				.isEqualTo(7);
+			assertThat(environment.getProperty("management.opentelemetry.resource-attributes.service.instance.id"))
+				.isEqualTo("contract-node-1");
 
 			String port = environment.getProperty("local.server.port");
 			HttpResponse<String> response = HttpClient.newHttpClient()
@@ -137,6 +152,7 @@ class ImageConfigurationContractIT {
 			assertThat(info.has("env")).isFalse();
 			assertThat(info.has("os")).isFalse();
 			assertThat(info.has("java")).isFalse();
+			assertThat(info.has("process")).isFalse();
 		}
 	}
 

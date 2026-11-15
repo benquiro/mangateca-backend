@@ -503,3 +503,15 @@ T045 TraceLogCorrelationIT | T046 TracingExporterUnavailableIT | T047 TracingExc
 | SC-008, SC-008a | T061 (medición manual registrada) |
 | FR-033 | T001–T003, T056–T058 |
 | Semilla (CLAUDE.md) | T060 `SeedDataIT` |
+
+
+---
+
+## Phase 7: Convergence
+
+- [X] T063 Add HTTP 5xx observation error tagging (`ServerHttpObservationFilter.findObservationContext(...).ifPresent(c -> c.setError(ex))`) to `handleExceptionInternal` when `statusCode.is5xxServerError()` in `GlobalExceptionHandler.java` per FR-027 / plan: advice global (partial)
+- [X] T064 Switch `SimulatedNotificationDeliverer.deliver` in `SimulatedNotificationDeliverer.java` to pass a parameterized URI template (without exposing raw query string in trace attributes) and assert the outbound webhook client span in `TraceStructureIT` / `TraceDataHygieneIT` per FR-023, FR-026 (partial)
+- [X] T065 Update `docs/deployment.md` (and check `deploy/production.env.example` / `deploy/compose.production.yaml` notes) to include `tempo` in the multi-instance stack description, align the `/actuator/info` fields description with `pom.xml`, and list the missing configurable environment variables (`MANGATECA_SHIPPING_FLAT_RATE`, `MANGATECA_SHIPPING_FREE_THRESHOLD`, `SPRING_MAIL_PORT`, `MANGATECA_RATE_LIMIT_*`, `MANGATECA_CACHE_TIME_TO_LIVE`) per FR-002, FR-006, FR-008 (partial)
+- [X] T066 Configure upstream `keepalive` in `deploy/nginx.conf` and re-evaluate `SC-008a` under `load-test/run.sh` (aligning or recording `2m` vs `025` `10m` reference parameters cleanly in `docs/performance.md` and `specs/032-production-scaling-tracing/quickstart.md`) per SC-008a, T061 (contradicts)
+- [X] T067 Extend `ImageConfigurationContractIT` to bind and assert the 6 optional feature-032 environment variables (`MANGATECA_FORWARD_HEADERS_STRATEGY`, `MANGATECA_TRUSTED_PROXIES`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `MANGATECA_TRACING_SAMPLING_PROBABILITY`, `MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS`, `HOSTNAME`) and `info.has("process") == false` per `plan: configuration contract` / FR-002, FR-006 (partial)
+- [X] T068 Assert per-operation `mangateca.shared_store.failures` tags (`cache_generation`, `cache_invalidation`, `rate_limit`) in `SharedStoreDegradationIT`, assert scheduled root span name `tasks.scheduled.execution` in `TraceStructureIT`, and remove the obsolete `platform`-dependency comment in `RatingCache.java` per FR-021, FR-024, T022, T042 (partial)

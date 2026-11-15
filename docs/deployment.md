@@ -16,7 +16,7 @@ docker build \
 La compilación activa el perfil Maven `-Pcontainer-image`, que excluye `db/seed/**` del artefacto final (`application.jar`). La etapa de ejecución parte de `eclipse-temurin:25-jre`, instala la aplicación en `/opt/mangateca` con el usuario de sistema `mangateca` (**UID `10001`**, no superusuario) y expone:
 
 - Etiquetas OCI: `org.opencontainers.image.version` y `org.opencontainers.image.revision`.
-- `GET /actuator/info`: devuelve únicamente `build.version` y `git.commit.id` (sin `env`, `os`, `java` ni `process`).
+- `GET /actuator/info`: devuelve únicamente metadatos de compilación y Git (`build.*` y `git.*`: versión, nombre, `git.commit.id`, `git.branch`, `git.commit.time`, sin `env`, `os`, `java` ni `process`).
 - Logs estructurados en formato ECS JSON por `stdout`.
 
 ## Claves JWT (RS256) locales o de pruebas
@@ -59,6 +59,13 @@ Los secretos se reciben únicamente por entorno. Ningún fallo de arranque impri
 |---|---|---|---|
 | `MANGATECA_REDIS_PORT` | No | `6379` | Puerto de Redis |
 | `MANGATECA_REDIS_SSL_ENABLED` | No | `false` | Activa TLS hacia Redis |
+| `SPRING_MAIL_PORT` | No | `25` | Puerto SMTP saliente (`1025` con Mailpit en Compose) |
+| `MANGATECA_SHIPPING_FLAT_RATE` | No | `3990` | Tarifa plana de envío en CLP |
+| `MANGATECA_SHIPPING_FREE_THRESHOLD` | No | `50000` | Umbral en CLP para envío gratuito |
+| `MANGATECA_CACHE_TIME_TO_LIVE` | No | `10m` | Caducidad máxima por entrada de caché local (la frescura depende de la generación en Redis) |
+| `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | No | `10` | Cuota por minuto para endpoints `/api/v1/auth/**` |
+| `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | No | `120` | Cuota general por minuto por cliente autenticador/IP |
+| `MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR` | No | `10` | Cuota por hora de recuperación de contraseña por origen |
 | `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` | No | *(sin valor)* | Si no se define, `/actuator/prometheus` permanece cerrado |
 | `MANGATECA_SHUTDOWN_TIMEOUT` | No | `30s` | Plazo máximo para completar peticiones en curso al recibir `SIGTERM` |
 | `MANGATECA_FORWARD_HEADERS_STRATEGY` | No | `none` | Usar `native` solo detrás de un balanceador de confianza |
@@ -99,7 +106,7 @@ Configure el plazo de gracia del orquestador (`terminationGracePeriodSeconds` en
 
 ## Varias instancias
 
-La pila [`deploy/compose.production.yaml`](../deploy/compose.production.yaml) levanta PostgreSQL 18, Redis 8, dos réplicas de la API (`app-1`, `app-2`), Nginx en `:8080`, Mailpit y Prometheus (`:9090`).
+La pila [`deploy/compose.production.yaml`](../deploy/compose.production.yaml) levanta PostgreSQL 18, Redis 8, dos réplicas de la API (`app-1`, `app-2`), Nginx en `:8080`, Mailpit, Tempo (`:3200` / OTLP `:4318`) y Prometheus (`:9090`); Grafana se levanta aparte con el perfil `observability` de `compose.yaml`.
 
 ### Requisitos compartidos y seguridad
 

@@ -16,9 +16,8 @@ import com.mangateca.api.catalog.ProductRating;
 
 /**
  * Caché del resumen de calificaciones por producto, con la misma semántica de <em>generaciones</em> que la del
- * catálogo (R3, R4): toda escritura de reseñas confirmada incrementa la generación después del commit; una
- * transacción revertida no incrementa. Se duplica a propósito (~30 líneas): {@code review} no puede depender de
- * {@code platform} ni de {@code catalog.application} (R5).
+ * catálogo (ADR-016): toda escritura de reseñas confirmada incrementa la generación compartida en
+ * {@link SharedGenerations} después del commit; una transacción revertida no incrementa.
  */
 @Component
 public class RatingCache {

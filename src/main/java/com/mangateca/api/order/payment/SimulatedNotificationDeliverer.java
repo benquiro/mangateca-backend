@@ -1,7 +1,6 @@
 package com.mangateca.api.order.payment;
 
 import com.mangateca.api.order.config.PaymentProperties;
-import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Entrega automática en local de las notificaciones encoladas por la pasarela simulada (FR-032, FR-033, FR-035, R3).
@@ -102,8 +100,10 @@ public class SimulatedNotificationDeliverer implements SmartInitializingSingleto
 
 	/** Envía una notificación por HTTP POST y retorna solo tras recibir respuesta 2xx. */
 	public void deliver(SimulatedNotification notification) {
+		String base = webhookBaseUri();
+		String separator = base.contains("?") ? "&" : "?";
 		this.restClient.post()
-			.uri(targetUri(notification.paymentId()))
+			.uri(base + separator + "data.id={paymentId}&type={type}", notification.paymentId(), "payment")
 			.header("x-signature", notification.signature())
 			.header("x-request-id", notification.requestId())
 			.contentType(MediaType.APPLICATION_JSON)
@@ -131,16 +131,10 @@ public class SimulatedNotificationDeliverer implements SmartInitializingSingleto
 				original.body());
 	}
 
-	private URI targetUri(String paymentId) {
+	private String webhookBaseUri() {
 		String configured = this.properties.simulator().webhookUrl();
-		String base = configured != null ? configured
+		return configured != null ? configured
 				: "http://localhost:" + requireLocalPort() + "/api/v1/webhooks/payments";
-		return UriComponentsBuilder.fromUriString(base)
-			.queryParam("data.id", paymentId)
-			.queryParam("type", "payment")
-			.build()
-			.encode()
-			.toUri();
 	}
 
 	private String requireLocalPort() {
