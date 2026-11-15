@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.DispatcherType;
 
 import com.mangateca.api.platform.observability.CorrelationId;
+import com.mangateca.api.platform.sharedstore.SharedStoreAvailability;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -15,6 +16,7 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -87,6 +89,14 @@ public class SecurityConfiguration {
 		return new RateLimiter(properties, clock.getIfAvailable(Clock::systemUTC), registry.getIfAvailable());
 	}
 
+	@Bean
+	SharedRateLimiter sharedRateLimiter(RateLimiter fallback, RateLimitProperties properties,
+			ObjectProvider<StringRedisTemplate> redisTemplate, ObjectProvider<SharedStoreAvailability> availability,
+			ObjectProvider<MeterRegistry> registry) {
+		return new SharedRateLimiter(fallback, properties, redisTemplate.getIfAvailable(),
+				availability.getIfAvailable(), registry.getIfAvailable());
+	}
+
 	/**
 	 * Spring Security aplica todo bean {@code Customizer<HttpSecurity>} a cada cadena (principal, metricas,
 	 * identity, catalog, inventory y review) sin que ningun modulo importe {@code platform.security} (research R3, R6):
@@ -94,7 +104,7 @@ public class SecurityConfiguration {
 	 * exactamente {@code Customizer<HttpSecurity>}.
 	 */
 	@Bean
-	Customizer<HttpSecurity> httpSecurityHardening(RateLimiter limiter, ProblemDetailsResponseWriter writer) {
+	Customizer<HttpSecurity> httpSecurityHardening(SharedRateLimiter limiter, ProblemDetailsResponseWriter writer) {
 		return http -> {
 			http.addFilterAfter(new RateLimitFilter(limiter, writer), BearerTokenAuthenticationFilter.class);
 			http.headers(new SecurityHeaders());
@@ -114,7 +124,7 @@ public class SecurityConfiguration {
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationConverter jwtAuthenticationConverter,
 			ProblemDetailsAuthenticationEntryPoint entryPoint, ProblemDetailsAccessDeniedHandler accessDeniedHandler,
-			RateLimiter limiter, ProblemDetailsResponseWriter writer) {
+			SharedRateLimiter limiter, ProblemDetailsResponseWriter writer) {
 		http.cors(Customizer.withDefaults())
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

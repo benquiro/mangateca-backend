@@ -65,7 +65,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "mangateca_events_pending",
+          "expr": "max(mangateca_events_pending)",
           "legendFormat": "pendientes"
         }
       ],
@@ -96,7 +96,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "mangateca_events_pending_oldest_age_seconds",
+          "expr": "max(mangateca_events_pending_oldest_age_seconds)",
           "legendFormat": "antigüedad"
         }
       ],

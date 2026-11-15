@@ -9,6 +9,8 @@ carritos) para visualizar y probar el frontend sin crear nada a mano. Especifica
 - Solo en local: el perfil `dev` (el que activa `./mvnw spring-boot:run`) define
   `mangateca.seed.enabled: true` en `application-dev.yaml`. Con la propiedad ausente (producción, tests
   de otras features) no existe el cargador, no se lee `db/seed` y no hay ningún registro semilla.
+- **Imagen de contenedor**: el perfil Maven `container-image` (usado por `Dockerfile`, feature 032) excluye
+  por completo `db/seed/**` del artefacto compilado; la semilla nunca viaja en la imagen de producción.
 - Al arrancar, `SeedDataRunner` aplica las versiones pendientes de `src/main/resources/db/seed/` con una
   segunda instancia de Flyway y su propio historial (`flyway_seed_history`), todas en una transacción.
   Una versión ya aplicada no se vuelve a aplicar: reiniciar no duplica ni sobrescribe nada.

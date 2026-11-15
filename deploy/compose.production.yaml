@@ -1,0 +1,99 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: mangateca
+      POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME}
+      POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${SPRING_DATASOURCE_USERNAME} -d mangateca']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres-prod-data:/var/lib/postgresql
+
+  redis:
+    image: redis:8
+    command: ['redis-server', '--requirepass', '${MANGATECA_REDIS_PASSWORD}']
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "${MANGATECA_REDIS_PASSWORD}" ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+
+  app-1: &api-instance
+    image: mangateca-api:${IMAGE_TAG:-local}
+    build:
+      context: ..
+    env_file:
+      - .env
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    secrets:
+      - source: jwt_private
+        target: /run/secrets/jwt-private.pem
+      - source: jwt_public
+        target: /run/secrets/jwt-public.pem
+    ports:
+      - '127.0.0.1:8081:8080'
+    stop_grace_period: 45s
+
+  app-2:
+    <<: *api-instance
+    ports:
+      - '127.0.0.1:8082:8080'
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - '127.0.0.1:8080:8080'
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    command:
+      - -config.file=/etc/tempo.yaml
+    volumes:
+      - ../observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-prod-data:/var/tempo
+    ports:
+      - '127.0.0.1:3200:3200'
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    secrets:
+      - metrics_password
+    ports:
+      - '127.0.0.1:9090:9090'
+
+secrets:
+  jwt_private:
+    file: ./jwt-private.pem
+  jwt_public:
+    file: ./jwt-public.pem
+  metrics_password:
+    environment: MANGATECA_OBSERVABILITY_METRICS_PASSWORD
+
+volumes:
+  postgres-prod-data:
+  tempo-prod-data:

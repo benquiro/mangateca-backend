@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.filter.ServerHttpObservationFilter;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -93,6 +94,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		if (statusCode.is5xxServerError()) {
 			// handleUnexpected no delega aqui, asi que no hay doble registro de la misma excepcion.
 			log.error("Fallo inesperado ({}) al procesar {}", ex.getClass().getName(), requestPath(request), ex);
+			if (request instanceof ServletWebRequest servletRequest) {
+				ServerHttpObservationFilter.findObservationContext(servletRequest.getRequest())
+					.ifPresent(context -> context.setError(ex));
+			}
 		}
 		Object effectiveBody = body;
 		if (effectiveBody == null && ex instanceof ErrorResponse errorResponse) {
@@ -185,6 +190,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		}
 		String path = request.getRequestURI();
 		log.error("Fallo inesperado ({}) al procesar {}", ex.getClass().getName(), path, ex);
+		ServerHttpObservationFilter.findObservationContext(request).ifPresent(context -> context.setError(ex));
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
 			.body(problemDetail(HttpStatus.INTERNAL_SERVER_ERROR, path));
 	}

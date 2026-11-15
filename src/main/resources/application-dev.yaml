@@ -33,3 +33,8 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0

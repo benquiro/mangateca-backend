@@ -18,6 +18,9 @@ spring:
         jdbc:
           batch_size: 50
         order_inserts: true
+        criteria:
+          # FR-026: evita literales en SQL (por ejemplo en busqueda de catalogo) para que no aparezcan en trazas.
+          value_handling_mode: bind
   web:
     error:
       include-stacktrace: never
@@ -29,19 +32,42 @@ spring:
     # Lista vacia (forma [], verificada con SchemaDriftIT caso 2): Flyway ignora por defecto
     # '*:future', y una migracion aplicada que no existe localmente no haria fallar el arranque.
     ignore-migration-patterns: []
+  data:
+    redis:
+      host: ${MANGATECA_REDIS_HOST:}
+      port: ${MANGATECA_REDIS_PORT:6379}
+      password: ${MANGATECA_REDIS_PASSWORD:}
+      ssl:
+        enabled: ${MANGATECA_REDIS_SSL_ENABLED:false}
+      timeout: 250ms
+      connect-timeout: 500ms
+      repositories:
+        enabled: false
+  cache:
+    type: caffeine
   modulith:
     events:
       jdbc:
         schema-initialization:
           enabled: false
-      republish-outstanding-events-on-restart: true
+      republish-outstanding-events-on-restart: false
       completion-mode: update
+      staleness:
+        published: PT5M
+        processing: PT10M
+        resubmitted: PT10M
+  lifecycle:
+    timeout-per-shutdown-phase: ${MANGATECA_SHUTDOWN_TIMEOUT:30s}
 
 server:
-  # FR-004 / research R4: X-Forwarded-* se ignoran por defecto (Spring Boot activa NATIVE en plataformas cloud
+  shutdown: graceful
+  # FR-004 / research R4 / 032: X-Forwarded-* se ignoran por defecto (Spring Boot activa NATIVE en plataformas cloud
   # detectadas y la lista por defecto de Tomcat confia en todas las redes privadas). Solo detras de un proxy de
-  # confianza: SERVER_FORWARD_HEADERS_STRATEGY=native y SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES=<regex del proxy>.
-  forward-headers-strategy: none
+  # confianza: MANGATECA_FORWARD_HEADERS_STRATEGY=native y MANGATECA_TRUSTED_PROXIES=<regex del proxy>.
+  forward-headers-strategy: ${MANGATECA_FORWARD_HEADERS_STRATEGY:none}
+  tomcat:
+    remoteip:
+      internal-proxies: ${MANGATECA_TRUSTED_PROXIES:}
 
 mangateca:
   # FR-022 / FR-025 / research R8, R9: sin valor por defecto; fuera de local llegan por entorno.
@@ -68,6 +94,10 @@ mangateca:
     free-threshold: ${MANGATECA_SHIPPING_FREE_THRESHOLD:50000}
   inventory:
     low-stock-threshold: 5
+  observability:
+    events:
+      resubmission:
+        max-attempts: ${MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS:5}
   orders:
     expiration:
       enabled: true
@@ -126,6 +156,9 @@ management:
     # 012: el correo saliente no es una dependencia de salud (FR-023); sin esto el starter de correo pondria /health en 503.
     mail:
       enabled: false
+    # 032: Redis es opcional para readiness; perderlo degrada el servicio sin sacarlo de rotacion (FR-013).
+    redis:
+      enabled: false
     livenessstate:
       enabled: true
     readinessstate:
@@ -142,6 +175,31 @@ management:
     git:
       enabled: true
       mode: simple
+  tracing:
+    sampling:
+      probability: ${MANGATECA_TRACING_SAMPLING_PROBABILITY:0.1}
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  opentelemetry:
+    resource-attributes:
+      service.name: mangateca-api
+      service.instance.id: ${HOSTNAME:local}
+  observations:
+    enable:
+      spring:
+        security: false
+
+jdbc:
+  # FR-026: solo pasos de consulta y sin valores de parametros en los atributos.
+  includes: QUERY
+  datasource-proxy:
+    include-parameter-values: false
 
 logging:
   level:

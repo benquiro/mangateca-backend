@@ -2,6 +2,7 @@ package com.mangateca.api.identity.config;
 
 import com.mangateca.api.identity.application.RefreshTokenCleanupService;
 import java.util.UUID;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.MDC;
 import org.springframework.scheduling.annotation.Scheduled;
 
@@ -20,6 +21,7 @@ public class RefreshTokenCleanupJob {
     }
 
     @Scheduled(cron = "${mangateca.identity.refresh-tokens.cleanup-cron:0 30 3 * * *}")
+    @SchedulerLock(name = "refresh-token-cleanup", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
     public void run() {
         String previous = MDC.get(REQUEST_ID_KEY);
         boolean added = previous == null || previous.isBlank();

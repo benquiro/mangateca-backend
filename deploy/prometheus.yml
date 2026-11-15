@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: mangateca-api
+    metrics_path: /actuator/prometheus
+    scrape_protocols:
+      - OpenMetricsText1.0.0
+      - OpenMetricsText0.0.1
+      - PrometheusText1.0.0
+      - PrometheusText0.0.4
+    basic_auth:
+      username: metrics
+      password_file: /run/secrets/metrics_password
+    static_configs:
+      - targets: ['app-1:8080', 'app-2:8080']

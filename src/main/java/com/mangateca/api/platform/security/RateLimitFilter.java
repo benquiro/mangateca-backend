@@ -30,11 +30,11 @@ final class RateLimitFilter extends OncePerRequestFilter {
 
 	private static final Logger REJECTIONS = LoggerFactory.getLogger("com.mangateca.api.ratelimit");
 
-	private final RateLimiter limiter;
+	private final SharedRateLimiter limiter;
 
 	private final ProblemDetailsResponseWriter writer;
 
-	RateLimitFilter(RateLimiter limiter, ProblemDetailsResponseWriter writer) {
+	RateLimitFilter(SharedRateLimiter limiter, ProblemDetailsResponseWriter writer) {
 		this.limiter = limiter;
 		this.writer = writer;
 	}

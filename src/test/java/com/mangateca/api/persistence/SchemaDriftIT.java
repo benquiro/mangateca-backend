@@ -30,7 +30,11 @@ import org.testcontainers.utility.DockerImageName;
 
 import com.mangateca.api.ApiApplication;
 import com.mangateca.api.TestSecurityConfiguration;
+import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.drift.DriftEntityConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisConnectionDetails;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 
 @Testcontainers
 class SchemaDriftIT {
@@ -130,7 +134,8 @@ class SchemaDriftIT {
 	}
 
 	private ConfigurableApplicationContext start(String jdbcUrl, List<Class<?>> extraSources) {
-		List<Class<?>> sources = new ArrayList<>(List.of(ApiApplication.class, TestSecurityConfiguration.class));
+		List<Class<?>> sources = new ArrayList<>(
+				List.of(ApiApplication.class, TestSecurityConfiguration.class, RedisSupportConfiguration.class));
 		sources.addAll(extraSources);
 		return new SpringApplicationBuilder(sources.toArray(Class<?>[]::new))
 			.web(WebApplicationType.NONE)
@@ -140,6 +145,16 @@ class SchemaDriftIT {
 					"spring.datasource.hikari.connection-timeout=1000",
 					"spring.docker.compose.enabled=false")
 			.run();
+	}
+
+	@TestConfiguration(proxyBeanMethods = false)
+	static class RedisSupportConfiguration {
+
+		@Bean
+		DataRedisConnectionDetails redisConnectionDetails() {
+			return TestcontainersConfiguration.redisConnectionDetails(TestcontainersConfiguration.nextRedisDatabase());
+		}
+
 	}
 
 	private static Connection connect() throws SQLException {

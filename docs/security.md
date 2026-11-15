@@ -11,7 +11,8 @@ al controlador ni cuenta como inicio de sesión fallido.
 
 | Cuota | Rutas | Clave del cliente | Defecto |
 |---|---|---|---|
-| `auth` | `POST /api/v1/auth/register`, `/login`, `/refresh` y `/logout` (una cuota compartida) | siempre la dirección de red | 10/min |
+| `auth` | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`, `/password-recovery-requests` y `/password-resets` | siempre la dirección de red | 10/min |
+| `password_recovery` | cuota adicional en `POST /api/v1/auth/password-recovery-requests` | siempre la dirección de red | 10/h |
 | `general` | cualquier otra petición | `sub` del JWT válido; si no hay token válido, la dirección | 120/min |
 
 - Las rutas anónimas de identity, catálogo, inventario y reseñas (`GET /api/v1/products/{id}/reviews`) cuentan **siempre por dirección**, aunque la petición
@@ -20,14 +21,23 @@ al controlador ni cuenta como inicio de sesión fallido.
 - **Exentas**: `/actuator/**` (`health`, `info` y `prometheus`) y las comprobaciones previas CORS (`OPTIONS` con
   `Origin` y `Access-Control-Request-Method`).
 - Respuesta al excederla: `429 Too Many Requests` en Problem Details con `Retry-After` (segundos enteros ≥ 1).
-- **Una sola instancia**: los contadores viven en la memoria del proceso. Con varias instancias cada una
-  cuenta por separado y el límite efectivo se multiplica. Al reiniciar, los contadores se pierden.
-- La memoria es proporcional a los clientes activos: las ventanas inactivas 60 s se descartan.
+- **Cuota conjunta en Redis (feature 032)**: `SharedRateLimiter` evalúa la ventana deslizante de forma
+  atómica en Redis mediante script Lua con reloj del servidor Redis (`redis.call('TIME')`), bajo claves
+  con el identificador hasheado (`mangateca:ratelimit:{quota}:{sha256Hex(clientKey)}`). Nunca guarda IPs,
+  `sub` ni tokens en claro en Redis.
+- **Degradación si Redis no está disponible**: `RateLimitFilter` y `RateLimitedAuthenticationEntryPoint`
+  respaldan automáticamente al limitador local en memoria por instancia para **todas** las cuotas (incluida
+  `auth`), sin responder `503` y conservando el contrato de respuesta `429` + `Retry-After`. El estado se
+  prueba periódicamente cada 5 s para recuperarse automáticamente al volver Redis.
+- La conexión a Redis fuera del perfil `dev` exige contraseña (`MANGATECA_REDIS_PASSWORD`) y admite cifrado
+  TLS activable con `MANGATECA_REDIS_SSL_ENABLED=true`.
+- La memoria del respaldo local es proporcional a los clientes activos: las ventanas inactivas 60 s se descartan.
 
 | Variable | Propiedad | Defecto |
 |---|---|---|
 | `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.auth-requests-per-minute` | `10` (`60` en `dev`) |
 | `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.general-requests-per-minute` | `120` (`600` en `dev`) |
+| `MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR` | `mangateca.rate-limit.password-recovery-requests-per-hour` | `10` |
 
 Un valor menor que 1 impide arrancar. Los tests usan `100000` en el perfil `test`.
 
@@ -39,13 +49,13 @@ La dirección del cliente es la de la conexión TCP. Por defecto `server.forward
 Detrás de un proxy o balanceador que controlas:
 
 ```bash
-SERVER_FORWARD_HEADERS_STRATEGY=native
-SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES='10\.0\.0\.5'   # regex con las direcciones del proxy
+MANGATECA_FORWARD_HEADERS_STRATEGY=native
+MANGATECA_TRUSTED_PROXIES='10\.0\.0\.5'   # regex con las direcciones del proxy de confianza
 ```
 
-> **Aviso**: si activas `native` sin `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`, Tomcat confía por defecto en
+> **Aviso**: si activas `native` sin `MANGATECA_TRUSTED_PROXIES`, Tomcat confía por defecto en
 > todas las redes privadas (10/8, 172.16/12, 192.168/16…) y cualquier equipo de esa red podría falsificar la
-> dirección. Define siempre la lista.
+> dirección. Define siempre la lista de proxies de confianza en producción.
 
 ## 3. Producción por defecto y aislamiento de perfiles
 

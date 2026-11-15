@@ -52,3 +52,9 @@ springdoc:
 
 server:
   shutdown: immediate
+
+management:
+  tracing:
+    sampling:
+      # T060: 0.0 en pruebas generales para no penalizar la suite; las ITs de trazas fijan 1.0.
+      probability: 0.0

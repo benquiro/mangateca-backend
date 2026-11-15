@@ -1,0 +1,133 @@
+# Despliegue en contenedor
+
+Guía de empaquetado, configuración en tiempo de ejecución, sondas de salud y ciclo de vida de la imagen OCI de la API. Referencias de arquitectura: [`ADR-015`](adr/ADR-015-container-image.md).
+
+## Construcción de la imagen
+
+Desde un clon limpio del repositorio (solo requiere Docker; el directorio `.git` es necesario para incluir el identificador de commit en `/actuator/info` y no se copia a la imagen final):
+
+```bash
+docker build \
+  --build-arg IMAGE_VERSION=0.1.0 \
+  --build-arg IMAGE_REVISION="$(git rev-parse HEAD)" \
+  -t mangateca-api:0.1.0 .
+```
+
+La compilación activa el perfil Maven `-Pcontainer-image`, que excluye `db/seed/**` del artefacto final (`application.jar`). La etapa de ejecución parte de `eclipse-temurin:25-jre`, instala la aplicación en `/opt/mangateca` con el usuario de sistema `mangateca` (**UID `10001`**, no superusuario) y expone:
+
+- Etiquetas OCI: `org.opencontainers.image.version` y `org.opencontainers.image.revision`.
+- `GET /actuator/info`: devuelve únicamente metadatos de compilación y Git (`build.*` y `git.*`: versión, nombre, `git.commit.id`, `git.branch`, `git.commit.time`, sin `env`, `os`, `java` ni `process`).
+- Logs estructurados en formato ECS JSON por `stdout`.
+
+## Claves JWT (RS256) locales o de pruebas
+
+Todas las instancias de un mismo despliegue deben compartir el mismo par de claves RSA. Para generar un par PKCS#8 / X.509 local:
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
+openssl pkey -in jwt-private.pem -pubout -out jwt-public.pem
+chmod 600 jwt-private.pem
+```
+
+No incluya ficheros `*.pem` en la imagen ni en el repositorio; móntelos como secreto/volumen y apunte las variables `MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION` y `MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION` a `file:/ruta/al/fichero.pem`.
+
+## Variables de entorno
+
+Los secretos se reciben únicamente por entorno. Ningún fallo de arranque imprime el valor de una variable de configuración. Los nombres siguen la regla de enlace relajado de Spring Boot (eliminar guiones, sustituir puntos por `_`, mayúsculas).
+
+### Obligatorias en todo entorno
+
+| Variable | Obligatoria | Propiedad destino | Notas |
+|---|---|---|---|
+| `SPRING_DATASOURCE_URL` | Sí | `spring.datasource.url` | JDBC PostgreSQL (`jdbc:postgresql://host:5432/db`) |
+| `SPRING_DATASOURCE_USERNAME` | Sí | `spring.datasource.username` | Usuario de base de datos |
+| `SPRING_DATASOURCE_PASSWORD` | Sí | `spring.datasource.password` | Secreto |
+| `MANGATECA_REDIS_HOST` | Sí | `spring.data.redis.host` | Obligatoria si no se define `SPRING_DATA_REDIS_URL` |
+| `MANGATECA_REDIS_PASSWORD` | Sí | `spring.data.redis.password` | Obligatoria fuera del perfil `dev`; nunca se registra en logs |
+| `MANGATECA_IDENTITY_JWT_ISSUER` | Sí | `mangateca.identity.jwt.issuer` | Emisor del token JWT (p. ej. `https://api.mangateca.example`) |
+| `MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION` | Sí | `mangateca.identity.jwt.private-key-location` | Recurso PEM PKCS#8 (`file:/run/secrets/jwt-private.pem`) |
+| `MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION` | Sí | `mangateca.identity.jwt.public-key-location` | Recurso PEM X.509 (`file:/run/secrets/jwt-public.pem`) |
+| `MANGATECA_PAYMENTS_WEBHOOK_SECRET` | Sí | `mangateca.payments.webhook-secret` | Secreto de firma HMAC, mínimo 32 caracteres |
+| `SPRING_MAIL_HOST` | Sí | `spring.mail.host` | Host SMTP |
+| `MANGATECA_MAIL_FROM` | Sí | `mangateca.mail.from` | Dirección remitente |
+| `MANGATECA_FRONTEND_BASE_URL` | Sí | `mangateca.frontend.base-url` | URL base absoluta `http(s)` del frontend para enlaces en correos |
+| `MANGATECA_CORS_ALLOWEDORIGINS` | Sí | `mangateca.cors.allowed-origins` | Lista separada por comas de orígenes `https://...` (nunca `*` fuera de `dev`) |
+
+### Opcionales
+
+| Variable | Obligatoria | Valor por defecto | Notas |
+|---|---|---|---|
+| `MANGATECA_REDIS_PORT` | No | `6379` | Puerto de Redis |
+| `MANGATECA_REDIS_SSL_ENABLED` | No | `false` | Activa TLS hacia Redis |
+| `SPRING_MAIL_PORT` | No | `25` | Puerto SMTP saliente (`1025` con Mailpit en Compose) |
+| `MANGATECA_SHIPPING_FLAT_RATE` | No | `3990` | Tarifa plana de envío en CLP |
+| `MANGATECA_SHIPPING_FREE_THRESHOLD` | No | `50000` | Umbral en CLP para envío gratuito |
+| `MANGATECA_CACHE_TIME_TO_LIVE` | No | `10m` | Caducidad máxima por entrada de caché local (la frescura depende de la generación en Redis) |
+| `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | No | `10` | Cuota por minuto para endpoints `/api/v1/auth/**` |
+| `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | No | `120` | Cuota general por minuto por cliente autenticador/IP |
+| `MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR` | No | `10` | Cuota por hora de recuperación de contraseña por origen |
+| `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` | No | *(sin valor)* | Si no se define, `/actuator/prometheus` permanece cerrado |
+| `MANGATECA_SHUTDOWN_TIMEOUT` | No | `30s` | Plazo máximo para completar peticiones en curso al recibir `SIGTERM` |
+| `MANGATECA_FORWARD_HEADERS_STRATEGY` | No | `none` | Usar `native` solo detrás de un balanceador de confianza |
+| `MANGATECA_TRUSTED_PROXIES` | No | *(vacío)* | Expresión regular de IPs del proxy cuyo `X-Forwarded-For` se acepta |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | *(sin definir)* | URL base OTLP/HTTP (`http://tempo:4318`). Sin ella no se exporta, pero los logs conservan `traceId`/`spanId` |
+| `MANGATECA_TRACING_SAMPLING_PROBABILITY` | No | `0.1` | Probabilidad de muestreo de trazas (`1.0` en `dev`) |
+| `MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS` | No | `5` | Reintentos automáticos máximos de una publicación de evento fallida |
+| `HOSTNAME` | No | *(runtime)* | Identificador de instancia emitido como `service.instance.id` en trazas |
+
+## Mensajes de arranque estables
+
+Las comprobaciones previas a conectar con bases de datos o Redis emiten mensajes estables que nombran la variable faltante y nunca imprimen secretos:
+
+| Condición | Texto estable en el error |
+|---|---|
+| Sin conexión a Redis configurada | `MANGATECA_REDIS_HOST` |
+| Contraseña de Redis ausente fuera de `dev` | `MANGATECA_REDIS_PASSWORD` |
+| Claves JWT ausentes fuera de `dev`/`test` | mensaje existente de `JwtKeyConfiguration` |
+| Secreto de webhook ausente o < 32 caracteres | mensaje existente de `PaymentProperties` |
+
+## Sondas de salud y ciclo de vida
+
+| Sonda | Endpoint | Componentes | Notas |
+|---|---|---|---|
+| Liveness (`HEALTHCHECK`) | `GET /actuator/health/liveness` | `livenessState` | Ejecutada por `/opt/mangateca/healthcheck.sh` con `bash` y `/dev/tcp` |
+| Readiness | `GET /actuator/health/readiness` | `readinessState`, `db` | **Excluye Redis**: perder Redis degrada caché y límite sin sacar la instancia de rotación |
+
+### Apagado ordenado (`SIGTERM`)
+
+Al recibir `SIGTERM`:
+
+1. La instancia pasa el readiness a `OUT_OF_SERVICE`.
+2. Deja de aceptar nuevas conexiones HTTP.
+3. Completa las peticiones en curso hasta un máximo de `MANGATECA_SHUTDOWN_TIMEOUT` (por defecto `30s`).
+4. Finaliza el proceso.
+
+Configure el plazo de gracia del orquestador (`terminationGracePeriodSeconds` en Kubernetes o `stop_grace_period` en Compose) por encima de `MANGATECA_SHUTDOWN_TIMEOUT`: **45 s** con el valor por defecto de `30s`.
+
+## Varias instancias
+
+La pila [`deploy/compose.production.yaml`](../deploy/compose.production.yaml) levanta PostgreSQL 18, Redis 8, dos réplicas de la API (`app-1`, `app-2`), Nginx en `:8080`, Mailpit, Tempo (`:3200` / OTLP `:4318`) y Prometheus (`:9090`); Grafana se levanta aparte con el perfil `observability` de `compose.yaml`.
+
+### Requisitos compartidos y seguridad
+
+- **Claves JWT compartidas**: ambas réplicas montan exactamente las mismas claves `jwt-private.pem` y `jwt-public.pem` (`/run/secrets/`) para emitir y validar tokens sin afinidad de sesión.
+- **Almacén compartido (Redis)**: coordina las generaciones de caché (`CATALOG`, `RATINGS`) y las cuotas deslizantes de tasa (`AUTH`, `GENERAL`, `PASSWORD_RECOVERY`).
+- **Bloqueos ShedLock en PostgreSQL**: aseguran que cada tarea programada (`order-expiration`, limpiezas y reenvío de eventos fallidos) se ejecute una sola vez por disparo; las ejecuciones omitidas se reflejan en `mangateca.scheduler.skipped{task=...}`.
+- **Cabeceras reenviadas detrás de proxy**: mantenga `MANGATECA_FORWARD_HEADERS_STRATEGY=none` si la API recibe tráfico directo de clientes. Active `native` **únicamente** detrás de un balanceador de confianza junto con `MANGATECA_TRUSTED_PROXIES` restringido a la subred o IP del proxy; de lo contrario un cliente podría falsificar `X-Forwarded-For` para eludir la cuota por IP o manipular `X-Forwarded-Proto`.
+- **Pasarela simulada de pagos**: el adaptador simulado conserva estado local únicamente cuando no hay un proveedor externo HTTP; en pruebas locales multi-instancia los reintentos deben dirigirse contra un proveedor externo real o ejecutarse con la pasarela compartida configurada.
+
+### Arranque y comprobación manual
+
+```bash
+cp deploy/production.env.example deploy/.env
+# Editar secretos en deploy/.env y generar deploy/jwt-private.pem + deploy/jwt-public.pem
+docker build -t mangateca-api:local .
+docker compose --env-file deploy/.env -f deploy/compose.production.yaml up -d
+docker compose --env-file deploy/.env -f deploy/compose.production.yaml ps
+
+curl -s localhost:8080/actuator/health/readiness   # -> {"status":"UP"}
+curl -s localhost:8080/actuator/info               # -> build.version y git.commit.id
+
+# Al finalizar:
+docker compose --env-file deploy/.env -f deploy/compose.production.yaml down -v
+```

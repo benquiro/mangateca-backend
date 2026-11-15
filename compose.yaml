@@ -8,6 +8,13 @@ services:
     ports:
       - '127.0.0.1::5432'
 
+  # Almacen compartido en desarrollo (feature 032, ADR-016): sin contrasena en dev (FR-012b);
+  # Spring Boot Docker Compose crea la ServiceConnection de Redis automaticamente.
+  redis:
+    image: redis:8
+    ports:
+      - '127.0.0.1::6379'
+
   # Buzon de pruebas local (feature 012, ADR-004): captura el correo saliente y nunca lo reenvia.
   # Spring Boot 4.1 no trae conexion de servicio para SMTP, de ahi los puertos fijos en loopback.
   mailpit:
@@ -24,6 +31,7 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=7d
+      - --enable-feature=exemplar-storage
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -34,11 +42,24 @@ services:
     ports:
       - '127.0.0.1:9090:9090'
 
+  tempo:
+    image: grafana/tempo:2.7.2
+    profiles: [observability]
+    command:
+      - -config.file=/etc/tempo.yaml
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - '127.0.0.1:3200:3200'
+      - '127.0.0.1:4318:4318'
+
   grafana:
     image: grafana/grafana:12.1.0
     profiles: [observability]
     depends_on:
       - prometheus
+      - tempo
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: 'true'
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
@@ -58,4 +79,5 @@ secrets:
 
 volumes:
   prometheus-data:
+  tempo-data:
   grafana-data:

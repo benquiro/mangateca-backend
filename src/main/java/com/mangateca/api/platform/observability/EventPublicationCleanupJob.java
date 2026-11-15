@@ -1,5 +1,6 @@
 package com.mangateca.api.platform.observability;
 
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
  * (7 dias por defecto). Nunca borra las pendientes: lo garantiza el API de Modulith.
  */
 @Component
-class EventPublicationCleanupJob {
+public class EventPublicationCleanupJob {
 
 	private static final Logger log = LoggerFactory.getLogger(EventPublicationCleanupJob.class);
 
@@ -26,6 +27,7 @@ class EventPublicationCleanupJob {
 	}
 
 	@Scheduled(cron = "0 15 3 * * *")
+	@SchedulerLock(name = "event-publication-cleanup", lockAtMostFor = "PT30M", lockAtLeastFor = "PT5M")
 	public void run() {
 		// El API de Modulith devuelve void: el log no puede decir cuantas filas borro (T041 pedia el numero).
 		this.completed.deletePublicationsOlderThan(this.properties.events().retention());

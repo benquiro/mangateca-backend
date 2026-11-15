@@ -4,12 +4,15 @@ import com.mangateca.api.mail.config.MailConfiguration;
 import com.mangateca.api.mail.config.MailProperties;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import jakarta.mail.internet.MimeMessage;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -29,9 +32,12 @@ public class EmailSender {
 
   private static final Logger log = LoggerFactory.getLogger(EmailSender.class);
 
+  private static final String SEND_OBSERVATION = "mangateca.mail.send";
+
   private final JavaMailSender mailSender;
   private final MailProperties properties;
   private final Executor executor;
+  private final ObservationRegistry observations;
   private final Map<EmailType, Counter> sent = new EnumMap<>(EmailType.class);
   private final Map<EmailType, Counter> failures = new EnumMap<>(EmailType.class);
 
@@ -40,9 +46,20 @@ public class EmailSender {
       MailProperties properties,
       MeterRegistry registry,
       @Qualifier("applicationTaskExecutor") Executor executor) {
+    this(mailSender, properties, registry, executor, ObservationRegistry.NOOP);
+  }
+
+  @Autowired
+  EmailSender(
+      JavaMailSender mailSender,
+      MailProperties properties,
+      MeterRegistry registry,
+      @Qualifier("applicationTaskExecutor") Executor executor,
+      ObservationRegistry observations) {
     this.mailSender = mailSender;
     this.properties = properties;
     this.executor = executor;
+    this.observations = observations;
     for (EmailType type : EmailType.values()) {
       sent.put(
           type,
@@ -83,6 +100,11 @@ public class EmailSender {
   }
 
   private void deliver(OutgoingEmail email) {
+    Observation observation =
+        Observation.createNotStarted(SEND_OBSERVATION, observations)
+            .lowCardinalityKeyValue("type", email.type().metricTag())
+            .start();
+    Observation.Scope scope = observation.openScope();
     try {
       MimeMessage message = mailSender.createMimeMessage();
       MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -93,7 +115,11 @@ public class EmailSender {
       mailSender.send(message);
       sent.get(email.type()).increment();
     } catch (Exception ex) {
+      observation.error(ex);
       recordFailure(email.type(), ex);
+    } finally {
+      scope.close();
+      observation.stop();
     }
   }
 
