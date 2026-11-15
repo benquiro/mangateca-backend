@@ -105,7 +105,8 @@ public class PaymentNotificationService {
 					order.approvePayment(paymentId, now);
 				}
 				else {
-					String refundReference = this.gateway.refund(order.getId(), paymentId, attempt.getAmount());
+					String refundReference = this.gateway.refund(
+							RefundRequest.forAttempt(order.getId(), attempt.getId(), paymentId, attempt.getAmount()));
 					order.approveLatePayment(paymentId, refundReference, now);
 				}
 				this.metrics.payment(PaymentAttemptResult.APPROVED);

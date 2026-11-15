@@ -308,12 +308,12 @@ class PaymentWebhookIT {
 		SimulatedNotification notification = this.notificationQueue.drain().getFirst();
 
 		try {
-			doThrow(new PaymentGatewayUnavailableException()).when(this.gateway).refund(any(), any(), any());
+			doThrow(new PaymentGatewayUnavailableException()).when(this.gateway).refund(any());
 			EntityExchangeResult<String> failed = this.webhooks.deliver(notification);
 			assertThat(failed.getStatus().value()).isEqualTo(503);
 		}
 		finally {
-			doCallRealMethod().when(this.gateway).refund(any(), any(), any());
+			doCallRealMethod().when(this.gateway).refund(any());
 		}
 
 		assertThat(this.orderData.status(orderId)).isEqualTo("CANCELLED");

@@ -2,17 +2,35 @@ package com.mangateca.api.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mangateca.api.order.application.payment.PaymentGateway;
 import com.mangateca.api.order.config.PaymentConfiguration;
 import com.mangateca.api.order.config.PaymentProperties;
+import com.mangateca.api.order.payment.SimulatedNotificationDeliverer;
+import com.mangateca.api.order.payment.SimulatedNotificationQueue;
+import com.mangateca.api.order.payment.SimulatedPaymentGateway;
+import com.mangateca.api.order.payment.WebhookSigner;
+import io.micrometer.observation.ObservationRegistry;
+import java.time.Clock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
 
-/** FR-029 / Edge Case «Secreto de firma no configurado»: sin secreto válido la aplicación no arranca. */
+/** FR-029 / Edge Case «Secreto de firma no configurado» y H01: sin secreto válido o sin pasarela explícita no arranca. */
 class PaymentStartupTests {
+
+	private static final String VALID_WEBHOOK_SECRET = "0123456789abcdef0123456789abcdef";
 
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
 		.withUserConfiguration(PaymentConfiguration.class);
+
+	private final ApplicationContextRunner simulatorRunner = new ApplicationContextRunner()
+		.withUserConfiguration(PaymentConfiguration.class, SimulatorSupportConfiguration.class,
+				WebhookSigner.class, SimulatedNotificationQueue.class, SimulatedPaymentGateway.class,
+				SimulatedNotificationDeliverer.class);
 
 	@Test
 	@DisplayName("Sin mangateca.payments.webhook-secret el contexto falla al arrancar")
@@ -33,7 +51,7 @@ class PaymentStartupTests {
 	@Test
 	@DisplayName("Con secreto de al menos 32 caracteres el contexto arranca con los valores por defecto")
 	void startsWithValidWebhookSecret() {
-		this.runner.withPropertyValues("mangateca.payments.webhook-secret=0123456789abcdef0123456789abcdef")
+		this.runner.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET)
 			.run(context -> {
 				assertThat(context).hasNotFailed();
 				PaymentProperties props = context.getBean(PaymentProperties.class);
@@ -41,6 +59,87 @@ class PaymentStartupTests {
 				assertThat(props.simulator().maxRedeliveries()).isEqualTo(3);
 				assertThat(props.idempotency().retention().toHours()).isEqualTo(24);
 			});
+	}
+
+	@Test
+	@DisplayName("H01: sin mangateca.payments.gateway=simulated no se registra ningún bean del simulador y el consumidor falla al arrancar")
+	void failsWhenGatewayPropertyMissingOrNotSimulated() {
+		for (String[] props : new String[][] {
+				{ "mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET },
+				{ "mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET, "mangateca.payments.gateway=other" } }) {
+			this.simulatorRunner.withPropertyValues(props).run(context -> {
+				assertThat(context).hasNotFailed();
+				assertThat(context).doesNotHaveBean(PaymentGateway.class);
+				assertThat(context).doesNotHaveBean(SimulatedPaymentGateway.class);
+				assertThat(context).doesNotHaveBean(SimulatedNotificationQueue.class);
+				assertThat(context).doesNotHaveBean(SimulatedNotificationDeliverer.class);
+			});
+
+			this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
+				.withPropertyValues(props)
+				.run(context -> {
+					assertThat(context).hasFailed();
+					assertThat(context.getStartupFailure()).hasMessageContaining("PaymentGateway");
+				});
+		}
+	}
+
+	@Test
+	@DisplayName("H01: con mangateca.payments.gateway=simulated el simulador arranca y respeta auto-deliver")
+	void registersSimulatorOnlyWhenExplicitlyConfigured() {
+		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.gateway=simulated")
+			.run(context -> {
+				assertThat(context).hasNotFailed();
+				assertThat(context).hasSingleBean(PaymentGateway.class);
+				assertThat(context).hasSingleBean(SimulatedPaymentGateway.class);
+				assertThat(context).hasSingleBean(SimulatedNotificationQueue.class);
+				assertThat(context).hasSingleBean(SimulatedNotificationDeliverer.class);
+			});
+
+		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.gateway=simulated", "mangateca.payments.simulator.auto-deliver=false")
+			.run(context -> {
+				assertThat(context).hasNotFailed();
+				assertThat(context).hasSingleBean(SimulatedPaymentGateway.class);
+				assertThat(context).hasSingleBean(SimulatedNotificationQueue.class);
+				assertThat(context).doesNotHaveBean(SimulatedNotificationDeliverer.class);
+			});
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class SimulatorSupportConfiguration {
+
+		@Bean
+		Clock testClock() {
+			return Clock.systemUTC();
+		}
+
+		@Bean
+		TaskScheduler testTaskScheduler() {
+			return new SimpleAsyncTaskScheduler();
+		}
+
+		@Bean
+		ObservationRegistry testObservationRegistry() {
+			return ObservationRegistry.NOOP;
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	static class GatewayConsumerConfiguration {
+
+		@Bean
+		PaymentGatewayConsumer gatewayConsumer(PaymentGateway gateway) {
+			return new PaymentGatewayConsumer(gateway);
+		}
+
+	}
+
+	record PaymentGatewayConsumer(PaymentGateway gateway) {
 	}
 
 }

@@ -102,6 +102,7 @@ mangateca:
     expiration:
       enabled: true
   payments:
+    # H01 / ADR-014: sin valor por defecto en gateway; fuera de dev y test requiere adaptador real de PaymentGateway.
     webhook-secret: ${MANGATECA_PAYMENTS_WEBHOOK_SECRET:}
     simulator:
       auto-deliver: true

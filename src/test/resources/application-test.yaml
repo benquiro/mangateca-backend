@@ -15,6 +15,7 @@ mangateca:
     expiration:
       enabled: false
   payments:
+    gateway: simulated
     webhook-secret: test-webhook-secret-not-for-production-32b
     simulator:
       auto-deliver: false

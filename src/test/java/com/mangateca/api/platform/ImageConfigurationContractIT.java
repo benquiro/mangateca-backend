@@ -1,6 +1,7 @@
 package com.mangateca.api.platform;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.mangateca.api.ApiApplication;
 import com.mangateca.api.TestcontainersConfiguration;
@@ -75,37 +76,9 @@ class ImageConfigurationContractIT {
 		String metricsPassword = "metrics-password-123";
 		String shutdownTimeout = "42s";
 
-		Map<String, Object> env = new LinkedHashMap<>();
-		env.put("SPRING_DATASOURCE_URL", db.jdbcUrl());
-		env.put("SPRING_DATASOURCE_USERNAME", db.username());
-		env.put("SPRING_DATASOURCE_PASSWORD", db.password());
-		env.put("MANGATECA_REDIS_HOST", redis.host());
-		env.put("MANGATECA_REDIS_PASSWORD", redis.password());
-		env.put("MANGATECA_REDIS_PORT", String.valueOf(redis.port()));
-		env.put("MANGATECA_REDIS_SSL_ENABLED", "false");
-		env.put("MANGATECA_IDENTITY_JWT_ISSUER", issuer);
-		env.put("MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION", keys.privateKey().toUri().toString());
-		env.put("MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION", keys.publicKey().toUri().toString());
-		env.put("MANGATECA_PAYMENTS_WEBHOOK_SECRET", webhookSecret);
-		env.put("SPRING_MAIL_HOST", mailHost);
-		env.put("MANGATECA_MAIL_FROM", mailFrom);
-		env.put("MANGATECA_FRONTEND_BASE_URL", frontendBaseUrl);
-		env.put("MANGATECA_CORS_ALLOWEDORIGINS", corsOrigin);
-		env.put("MANGATECA_OBSERVABILITY_METRICS_PASSWORD", metricsPassword);
-		env.put("MANGATECA_SHUTDOWN_TIMEOUT", shutdownTimeout);
-		env.put("MANGATECA_FORWARD_HEADERS_STRATEGY", "native");
-		env.put("MANGATECA_TRUSTED_PROXIES", "10\\.0\\.0\\.1");
-		env.put("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4318");
-		env.put("MANGATECA_TRACING_SAMPLING_PROBABILITY", "0.25");
-		env.put("MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS", "7");
-		env.put("HOSTNAME", "contract-node-1");
-		env.put("SPRING_MAIL_PORT", "2525");
-		env.put("MANGATECA_SHIPPING_FLAT_RATE", "4500");
-		env.put("MANGATECA_SHIPPING_FREE_THRESHOLD", "60000");
-		env.put("MANGATECA_CACHE_TIME_TO_LIVE", "15m");
-		env.put("MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE", "20");
-		env.put("MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE", "240");
-		env.put("MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR", "15");
+		Map<String, Object> env = baseProdEnv(db, redis, keys, issuer, webhookSecret, mailHost, mailFrom,
+				frontendBaseUrl, corsOrigin, metricsPassword, shutdownTimeout);
+		env.put("MANGATECA_PAYMENTS_GATEWAY", "simulated");
 
 		try (ConfigurableApplicationContext context = new SpringApplicationBuilder(ApiApplication.class)
 			.web(WebApplicationType.SERVLET)
@@ -178,6 +151,77 @@ class ImageConfigurationContractIT {
 			assertThat(info.has("java")).isFalse();
 			assertThat(info.has("process")).isFalse();
 		}
+	}
+
+	@Test
+	@DisplayName("H01: sin MANGATECA_PAYMENTS_GATEWAY ni adaptador real en producción la aplicación falla al arrancar")
+	void shouldFailStartupWithoutPaymentGatewayInProductionDefaults() throws Exception {
+		DatabaseCoordinates db = TestcontainersConfiguration.createIsolatedDatabase();
+		RedisCoordinates redis = TestcontainersConfiguration.redisCoordinates();
+		KeyPaths keys = writeRsaKeyPair(this.tempDir);
+		Map<String, Object> env = baseProdEnv(db, redis, keys, "https://issuer.mangateca.test",
+				"webhook-secret-with-at-least-thirty-two-bytes", "smtp.mangateca.test", "no-reply@mangateca.test",
+				"https://mangateca.test", "https://mangateca.test", "metrics-password-123", "42s");
+
+		Throwable thrown = catchThrowable(() -> {
+			try (ConfigurableApplicationContext context = new SpringApplicationBuilder(ApiApplication.class)
+				.web(WebApplicationType.NONE)
+				.listeners(new IsolatedSystemEnvironmentListener(env))
+				.properties("spring.docker.compose.enabled=false")
+				.run()) {
+				assertThat(context.isActive()).isFalse();
+			}
+		});
+
+		assertThat(thrown).isNotNull();
+		assertThat(fullCauseMessage(thrown)).contains("PaymentGateway");
+	}
+
+	private static String fullCauseMessage(Throwable throwable) {
+		StringBuilder messages = new StringBuilder();
+		for (Throwable current = throwable; current != null; current = current.getCause()) {
+			if (current.getMessage() != null) {
+				messages.append(current.getMessage()).append('\n');
+			}
+		}
+		return messages.toString();
+	}
+
+	private static Map<String, Object> baseProdEnv(DatabaseCoordinates db, RedisCoordinates redis, KeyPaths keys,
+			String issuer, String webhookSecret, String mailHost, String mailFrom, String frontendBaseUrl,
+			String corsOrigin, String metricsPassword, String shutdownTimeout) {
+		Map<String, Object> env = new LinkedHashMap<>();
+		env.put("SPRING_DATASOURCE_URL", db.jdbcUrl());
+		env.put("SPRING_DATASOURCE_USERNAME", db.username());
+		env.put("SPRING_DATASOURCE_PASSWORD", db.password());
+		env.put("MANGATECA_REDIS_HOST", redis.host());
+		env.put("MANGATECA_REDIS_PASSWORD", redis.password());
+		env.put("MANGATECA_REDIS_PORT", String.valueOf(redis.port()));
+		env.put("MANGATECA_REDIS_SSL_ENABLED", "false");
+		env.put("MANGATECA_IDENTITY_JWT_ISSUER", issuer);
+		env.put("MANGATECA_IDENTITY_JWT_PRIVATEKEYLOCATION", keys.privateKey().toUri().toString());
+		env.put("MANGATECA_IDENTITY_JWT_PUBLICKEYLOCATION", keys.publicKey().toUri().toString());
+		env.put("MANGATECA_PAYMENTS_WEBHOOK_SECRET", webhookSecret);
+		env.put("SPRING_MAIL_HOST", mailHost);
+		env.put("MANGATECA_MAIL_FROM", mailFrom);
+		env.put("MANGATECA_FRONTEND_BASE_URL", frontendBaseUrl);
+		env.put("MANGATECA_CORS_ALLOWEDORIGINS", corsOrigin);
+		env.put("MANGATECA_OBSERVABILITY_METRICS_PASSWORD", metricsPassword);
+		env.put("MANGATECA_SHUTDOWN_TIMEOUT", shutdownTimeout);
+		env.put("MANGATECA_FORWARD_HEADERS_STRATEGY", "native");
+		env.put("MANGATECA_TRUSTED_PROXIES", "10\\.0\\.0\\.1");
+		env.put("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4318");
+		env.put("MANGATECA_TRACING_SAMPLING_PROBABILITY", "0.25");
+		env.put("MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS", "7");
+		env.put("HOSTNAME", "contract-node-1");
+		env.put("SPRING_MAIL_PORT", "2525");
+		env.put("MANGATECA_SHIPPING_FLAT_RATE", "4500");
+		env.put("MANGATECA_SHIPPING_FREE_THRESHOLD", "60000");
+		env.put("MANGATECA_CACHE_TIME_TO_LIVE", "15m");
+		env.put("MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE", "20");
+		env.put("MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE", "240");
+		env.put("MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR", "15");
+		return env;
 	}
 
 	private record KeyPaths(Path privateKey, Path publicKey) {

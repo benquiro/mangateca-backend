@@ -105,7 +105,7 @@ class AdminOrderRefundIT {
 		given(this.gateway.charge(any())).willReturn(new ChargeAccepted("pay-ref-1"));
 		given(this.gateway.findPayment("pay-ref-1"))
 			.willReturn(Optional.of(new GatewayPayment("pay-ref-1", GatewayPaymentStatus.APPROVED)));
-		given(this.gateway.refund(any(), any(), any())).willThrow(new PaymentGatewayUnavailableException());
+		given(this.gateway.refund(any())).willThrow(new PaymentGatewayUnavailableException());
 		UUID customer = UUID.randomUUID();
 		String customerToken = this.tokens.token(customer.toString(), List.of("CUSTOMER"), "ana@example.com");
 		String adminToken = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "x-admin@example.com");

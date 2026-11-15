@@ -1,8 +1,6 @@
 package com.mangateca.api.order.application.payment;
 
-import java.math.BigDecimal;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Puerto de la pasarela de pago (research R1, FR-037). La única implementación es la simulada; un adaptador real se
@@ -24,11 +22,11 @@ public interface PaymentGateway {
 	Optional<GatewayPayment> findPayment(String paymentId);
 
 	/**
-	 * Reembolsa {@code amount} (CLP, el total de la orden) del pago con referencia {@code paymentReference} (research
-	 * R4 de la 008, FR-036). La pasarela aprueba todo reembolso.
+	 * Reembolsa {@code amount} (CLP, el total de la orden) de forma idempotente según {@code idempotencyKey}
+	 * (research R4 de la 008, FR-036, H02). La pasarela aprueba todo reembolso.
 	 * @return la referencia del reembolso
 	 * @throws PaymentGatewayUnavailableException si la pasarela no responde o falla
 	 */
-	String refund(UUID orderId, String paymentReference, BigDecimal amount);
+	String refund(RefundRequest request);
 
 }

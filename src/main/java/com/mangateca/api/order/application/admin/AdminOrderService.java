@@ -12,6 +12,7 @@ import com.mangateca.api.order.application.OrderSummary;
 import com.mangateca.api.order.application.lifecycle.OrderCancellationService;
 import com.mangateca.api.order.application.payment.PaymentGateway;
 import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.payment.RefundRequest;
 import com.mangateca.api.order.application.query.OrderSearchCriteria;
 import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.Order;
@@ -142,7 +143,9 @@ public class AdminOrderService {
 		if (order.getStatus() == OrderStatus.PAID) {
 			PaymentAttempt approved = order.approvedPayment()
 				.orElseThrow(() -> new IllegalStateException("orden pagada sin pago aprobado"));
-			refundReference = paymentGateway.refund(order.getId(), approved.getGatewayReference(), order.getTotal());
+			refundReference = paymentGateway.refund(
+					RefundRequest.forAttempt(order.getId(), approved.getId(), approved.getGatewayReference(),
+							order.getTotal()));
 		}
 		try {
 			order.cancelByAdmin(command.by(), note, refundReference, now);
