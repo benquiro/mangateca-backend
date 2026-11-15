@@ -30,12 +30,16 @@ petición falló, el error. Cada ejecución programada recibe su propio `request
 | Campo | Cuándo |
 |---|---|
 | `requestId` | Toda línea emitida durante una petición, una ejecución programada o una tarea asíncrona |
+| `traceId` | Identificador de traza OTel (32 hex) en peticiones, tareas programadas y oyentes asíncronos |
+| `spanId` | Identificador de paso OTel (16 hex) activo al emitir la línea |
 | `userId` | Peticiones autenticadas con JWT; es el `sub` (UUID), nunca el correo |
 | `http.method`, `http.route`, `http.status`, `duration_ms` | Línea de acceso (logger `com.mangateca.api.access`), una por petición fuera de `/actuator/**`. `http.route` es la plantilla (`/api/v1/products/{id}`) o `UNKNOWN` si ninguna ruta coincide |
 | `eventType`, `module`, `exceptionClass` | Línea ERROR de un oyente de eventos que falla |
 
 Nunca se registran: query string, cuerpos, cabeceras `Authorization` o `Cookie`, correos, contraseñas,
 tokens, contenido de eventos ni mensajes de excepciones de oyentes.
+
+**De una línea de log a la traza (SC-009)**: copie el valor de `traceId` del JSON ECS y búsquelo en Grafana → **Explore** → **Tempo** (*TraceQL* / *Search by Trace ID*).
 
 ## 3. Sondas de salud
 
@@ -95,6 +99,16 @@ curl -u "metrics:$MANGATECA_OBSERVABILITY_METRICS_PASSWORD" http://localhost:808
 | `mangateca_events_pending_oldest_age_seconds` | — | Antigüedad de la más vieja pendiente |
 | `mangateca_identity_refresh_tokens_cleaned_total` | — | Tokens de renovación expirados eliminados por limpieza programada |
 | `mangateca_cart_abandoned_carts_cleaned_total` | — | Carritos inactivos eliminados por limpieza programada |
+| `mangateca_shared_store_available` | — | `1` si la instancia ve Redis disponible; `0` si está degradada a memoria/BD |
+| `mangateca_shared_store_transitions_total` | `state` = `down`/`up` | Transiciones de disponibilidad del almacén compartido |
+| `mangateca_shared_store_failures_total` | `operation` = `cache_generation`/`cache_invalidation`/`rate_limit` | Fallos de acceso a Redis por operación |
+| `mangateca_scheduler_skipped_total` | `task` | Ejecuciones programadas omitidas porque otra instancia obtuvo el bloqueo ShedLock |
+
+> **Agregación multi-instancia**: las métricas siguen siendo por instancia (etiqueta `instance` en Prometheus). Para `mangateca_events_pending` y `mangateca_events_pending_oldest_age_seconds` (que leen de la tabla compartida `event_publication`) **use `max()` y nunca `sum()`** en consultas o alertas: `sum()` multiplicaría el total real por el número de instancias.
+>
+> **Nota sobre `http_server_requests_seconds_*`**: la exclusión de trazas en `/actuator/**`, `/v3/api-docs/**` y `/swagger-ui/**` aplica a nivel de `ObservationPredicate`, por lo que tampoco se registran métricas `http_server_requests_seconds_*` para esas rutas operativas.
+>
+> **De un pico de métrica a la traza**: Prometheus recolecta exemplars OpenMetrics (`trace_id`, `--enable-feature=exemplar-storage`) en histogramas con traza muestreada; en los paneles de latencia de Grafana, haga clic en el exemplar para saltar directamente a la traza en Tempo.
 
 Los tags salen solo de enumeraciones y plantillas de ruta: nunca correos, ids ni datos personales.
 
@@ -139,12 +153,9 @@ acierto medida: [`performance.md`](performance.md).
   `requestId` de origen, sin contenido del evento ni mensaje de la excepción (con `DEBUG` se añade la traza).
   Cualquier otro método `@Async` que falle deja una línea ERROR «Fallo en la tarea asíncrona» con `task`
   (clase y método) en lugar de `eventType`, con la misma política.
-- **Reinicio**: las publicaciones pendientes se republican al arrancar
-  (`spring.modulith.events.republish-outstanding-events-on-restart`). Pensado para **una sola instancia**.
-  Una publicación reprocesada recibe un `requestId` nuevo, no el de la petición original.
-  **Antes del primer despliegue** con este ajuste, revisar las pendientes viejas
-  (`SELECT listener_id, event_type, publication_date FROM event_publication WHERE completion_date IS NULL`):
-  todas se reprocesarán al arrancar, así que su oyente debe ser idempotente o la fila debe borrarse a mano.
+- **Reenvío periódico entre instancias (antes: al reiniciar)**: `spring.modulith.events.republish-outstanding-events-on-restart` está en `false`. En su lugar, `EventPublicationResubmissionJob` (bloqueado con ShedLock `event-publication-resubmission`) revisa periódicamente las publicaciones pendientes/vencidas e intenta reenviarlas hasta `mangateca.observability.events.resubmission.max-attempts` (`MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS`, `5` por defecto), evitando que dos instancias reenvíen la misma publicación a la vez. Una publicación reprocesada recibe un `requestId` nuevo y hereda un contexto válido.
+  **Antes del primer despliegue** o tras una caída prolongada, las pendientes viejas se revisan en
+  `event_publication`; cada oyente sigue siendo idempotente para no duplicar efectos ante reintentos.
 - **Limpieza**: cada día a las 03:15 se borran las publicaciones **completadas** con más de 7 días
   (`mangateca.observability.events.retention`, `P7D` por defecto). Las pendientes nunca se borran.
 - **Limpieza de tokens y carritos**: `RefreshTokenCleanupJob` (`0 30 3 * * *`) y `AbandonedCartCleanupJob`
@@ -172,10 +183,23 @@ excepciones.
 | `mangateca.cart.cleanup.retention` | `P30D` | Retención tras `updated_at` de `carts` (estrictamente positiva) |
 | `mangateca.cart.cleanup.cron` | `0 45 3 * * *` | Expresión cron de limpieza de `carts` |
 
-## 7. Paneles locales (Prometheus y Grafana, solo desarrollo)
+## 7. Trazas distribuidas (OpenTelemetry)
 
-`compose.yaml` incluye Prometheus y Grafana en el perfil `observability`. Spring Boot no los arranca
-con la aplicación; se levantan aparte y no hace falta instalar nada salvo Docker.
+Exportación OTLP/HTTP únicamente de **trazas** (`OTEL_EXPORTER_OTLP_ENDPOINT`, al que Boot añade `/v1/traces`; sin endpoint configurado no se crea exportador y las métricas/logs por OTLP permanecen desactivados). Atributos de recurso: `service.name=mangateca-api` y `service.instance.id=${HOSTNAME:local}`.
+
+| Propiedad / Variable | Defecto | Efecto |
+|---|---|---|
+| `management.tracing.sampling.probability` / `MANGATECA_TRACING_SAMPLING_PROBABILITY` | `0.1` (`1.0` en `dev`; `0.0` en `test` salvo las ITs de trazas) | Probabilidad de muestreo en raíz (los hijos y `@Async` heredan la decisión) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | (vacío) | Endpoint base OTLP/HTTP (p. ej. `http://tempo:4318`) |
+| `management.observations.enable.spring.security` | `false` | Desactiva pasos de filtros de Spring Security |
+
+- **Pasos emitidos**: raíz HTTP (`<METHOD> <plantilla>` sin `http.url`), consultas JDBC (`datasource-micrometer` con `jdbc.includes: QUERY`, sin `jdbc.params[*]`), comandos Redis/Lettuce sin argumentos, pasarela de pago (`mangateca.payment.gateway{operation=charge|find|refund}`), correo (`mangateca.mail.send{type}`) y tareas programadas (`<clase>.<método>` / `tasks.scheduled.execution`). Los oyentes `@ApplicationModuleListener` y tareas `@Async` continúan el mismo `traceId` mediante `CompositeTaskDecorator` (`ContextPropagatingTaskDecorator` + `CorrelationTaskDecorator`).
+- **Propagación y resiliencia**: respeta cabecera W3C `traceparent` entrante. Si el recolector no responde o la cola se llena, los lotes se descartan en segundo plano sin devolver error al cliente.
+- **Higiene y errores**: excluidos `/actuator/**`, `/v3/api-docs/**` y `/swagger-ui/**`. Nunca se exportan `http.url`, query strings, `jdbc.params[*]`, argumentos Redis, cuerpos, tokens, contraseñas, correos, mensajes de excepción ni pilas (`stacktrace`). En un error `500` gestionado por `GlobalExceptionHandler` (`RedactingTracingAutoConfiguration`), el paso pasa a `ERROR` con solo `exception.type`.
+
+## 8. Paneles y trazas locales (Prometheus, Tempo y Grafana, solo desarrollo)
+
+`compose.yaml` incluye Prometheus, Tempo (`grafana/tempo:2.7.2`, OTLP HTTP `4318`) y Grafana en el perfil `observability`. Spring Boot no los arranca con la aplicación; se levantan aparte y no hace falta instalar nada salvo Docker.
 
 ```bash
 # Una sola vez, en ~/.zshrc o en cada terminal: aplicación y Prometheus deben ver el mismo valor
@@ -190,8 +214,9 @@ aleatorio (§4).
 
 | Herramienta | URL | Qué hace |
 |---|---|---|
-| Prometheus | <http://localhost:9090> | Lee `/actuator/prometheus` cada 15 s (`host.docker.internal:8080`) y guarda 7 días |
-| Grafana | <http://localhost:3000> | Abre directamente el panel **Mangateca API**, sin login (acceso anónimo como admin, solo en `127.0.0.1`) |
+| Prometheus | <http://localhost:9090> | Lee `/actuator/prometheus` en OpenMetrics cada 15 s con `--enable-feature=exemplar-storage` |
+| Tempo | <http://localhost:3200> (OTLP HTTP `4318`) | Recibe y almacena las trazas OTLP locales |
+| Grafana | <http://localhost:3000> | Panel **Mangateca API** y **Explore → Tempo**, con salto desde exemplars a trazas |
 
 - La contraseña llega a Prometheus como *secret* de Compose desde la variable de entorno y nunca se escribe
   en el repositorio. Si cambia, reinicia Prometheus: `docker compose --profile observability restart prometheus`.
@@ -199,9 +224,9 @@ aleatorio (§4).
   distinta a la de la aplicación; `DOWN` con *connection refused*, que la aplicación no está arrancada.
 - Los paneles de eventos publicados y completados aparecen vacíos hasta el primer evento de dominio:
   esas series se crean con el primer evento de cada tipo.
-- Configuración: `observability/prometheus/prometheus.yml`, `observability/grafana/provisioning/` y el
+- Configuración: `observability/prometheus/prometheus.yml`, `observability/tempo/tempo.yaml`, `observability/grafana/provisioning/` y el
   panel `observability/grafana/dashboards/mangateca.json`. Los cambios hechos en la interfaz de Grafana se
   pierden al borrar el volumen; para conservarlos, exporta el JSON y reemplaza ese archivo.
-- Parar: `docker compose --profile observability stop prometheus grafana`. Borrar también los datos:
+- Parar: `docker compose --profile observability stop prometheus tempo grafana`. Borrar también los datos:
   `docker compose --profile observability down -v`. Ojo: `down` elimina también el contenedor de Postgres,
   que no tiene volumen, así que la base local se recrea desde las migraciones y la semilla.

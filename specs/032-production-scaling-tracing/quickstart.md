@@ -98,3 +98,18 @@ Prueba de carga de referencia de la feature 025 (`load-test/run.sh`, `docs/perfo
 2. Misma carga total contra el balanceador con dos instancias → p95 ≤ resultado del paso 1 × 1,10.
 
 Los resultados se anotan en `docs/performance.md`.
+
+## 6. Registro de verificación (T062, 2026-11-15)
+
+| Sección / Criterio | Escenario verificado | Resultado observado | Estado |
+|--------------------|----------------------|---------------------|--------|
+| §2 Imagen | `docker build -t mangateca-api:local .`, UID `10001`, healthcheck `/opt/mangateca/healthcheck.sh`, JAR sin `db/seed` ni `.pem`, fallo sin `MANGATECA_REDIS_HOST` con secretos redactados | Arranque sin Redis falla nombrando `MANGATECA_REDIS_HOST` y redactando valores; JAR y `/opt/mangateca` cumplen | PASS |
+| §3 Arranque (`SC-001`) | `deploy/compose.production.yaml` completo (8 servicios: `postgres`, `redis`, `mailpit`, `app-1`, `app-2`, `nginx`, `tempo`, `prometheus`) | Todos saludables en `17.4s` (< 60 s); `/actuator/health/readiness` `UP`; `/actuator/info` muestra commit y versión | PASS |
+| §3 Caché (`SC-003`) | Alta/actualización en catálogo + 1000 lecturas alternas en `8081` y `8082` | `non200=0`, `stale=0` de `1000` | PASS |
+| §3 Cuota conjunta (`SC-004`) | 12 `POST /api/v1/auth/login` alternos entre instancias con mismo `X-Forwarded-For` | 10 respuestas `401` seguidas de 2 respuestas `429` (`Retry-After: 60`) | PASS |
+| §3 Sesiones sin estado (`SC-006`) | Login en `app-2`, `docker compose kill app-2`, `refresh` + `GET /api/v1/orders` en `app-1` | `refresh=200`, `orders=200` | PASS |
+| §3 Degradación Redis (`SC-007`) | `docker compose pause redis` → catálogo + readiness; `unpause redis` → recuperación | Durante pausa: catálogo `200`, readiness `UP`; logs ECS de degradación y recuperación tras `unpause` | PASS |
+| §3 Apagado bajo carga (`SC-002`) | Lecturas continuas a `http://127.0.0.1:8080/api/v1/products` durante `docker compose stop app-1` | `511` peticiones completadas con `0` respuestas no-200 | PASS |
+| §3 Scheduler (`SC-005`) | Bloqueo ShedLock + Prometheus | Fila `order-expiration` bloqueada en PostgreSQL (`3acc5efd3005`); `mangateca_scheduler_skipped_total{instance="app-2:8080",task="order-expiration"}=1` | PASS |
+| §3/§4 Trazas y exemplars (`SC-009`, `FR-032`) | Flujo local (`dev`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`) login → carrito → orden (`201`) → pago (`202`), consulta Tempo y Prometheus vía proxy Grafana | Traza en Tempo vía Grafana `< 6s` (< 2 min) con spans HTTP, JDBC, Redis y pasarela sin datos sensibles (`sensitive_leaks=[]`); 21 exemplars en Grafana→Prometheus con resolución `HTTP 200` hacia Tempo | PASS |
+| §5 Rendimiento (`SC-008`, `SC-008a`, `FR-031`) | Tres corridas Gatling (`-Dusers=100 -Dduration=2m -DrampUp=30s -Dbuyers=0.2 -Dseed=42`) | 1 inst. + Tempo: `browse_p95=4ms`; 2 inst. Nginx: `browse_p95=5ms` (+1 ms por Nginx y redondeo entero ms; ≤ `9ms × 1.10`); OTLP caído: `browse_p95=4ms`, `0` errores | PASS |
