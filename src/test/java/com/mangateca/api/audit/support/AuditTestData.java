@@ -62,8 +62,5 @@ public final class AuditTestData {
 	}
 
 	/** Borra las entradas de un actor propio del test (solo desde tests; la aplicación nunca borra). */
-	public void deleteByActor(UUID actorId) {
-		this.jdbc.sql("DELETE FROM admin_audit_entries WHERE actor_id = :actorId").param("actorId", actorId).update();
-	}
 
 }

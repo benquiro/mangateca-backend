@@ -72,7 +72,6 @@ class OrderShipmentSecurityIT {
 		this.client = new OrderClient(this.restClient);
 		this.orders = new OrderTestData(this.jdbc);
 		this.orders.clear();
-		this.jdbc.sql("DELETE FROM admin_audit_entries").update();
 		this.ownerId = UUID.randomUUID();
 		this.ownerToken = this.tokens.token(this.ownerId.toString(), List.of("CUSTOMER"), "owner@example.com");
 		this.otherCustomerToken = this.tokens.token(UUID.randomUUID().toString(), List.of("CUSTOMER"),

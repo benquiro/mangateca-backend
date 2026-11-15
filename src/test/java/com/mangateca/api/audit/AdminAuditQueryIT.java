@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,12 +61,6 @@ class AdminAuditQueryIT {
 		this.audit = new AuditTestClient(this.client);
 		this.data = new AuditTestData(this.jdbc);
 		this.adminToken = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "lector@mangateca.com");
-	}
-
-	@AfterEach
-	void cleanUp() {
-		this.data.deleteByActor(this.actorA);
-		this.data.deleteByActor(this.actorB);
 	}
 
 	@Test

@@ -74,6 +74,8 @@ Los secretos se reciben únicamente por entorno. Ningún fallo de arranque impri
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | No | *(sin definir)* | URL base OTLP/HTTP (`http://tempo:4318`). Sin ella no se exporta, pero los logs conservan `traceId`/`spanId` |
 | `MANGATECA_TRACING_SAMPLING_PROBABILITY` | No | `0.1` | Probabilidad de muestreo de trazas (`1.0` en `dev`) |
 | `MANGATECA_EVENTS_RESUBMISSION_MAX_ATTEMPTS` | No | `5` | Reintentos automáticos máximos de una publicación de evento fallida |
+| `SPRING_FLYWAY_USER` | No | *(usa `SPRING_DATASOURCE_USERNAME`)* | Usuario propietario opcional para migraciones Flyway cuando la API corre con un rol restringido (`deploy/db/create-runtime-role.sql`; ver [política de migraciones](migrations.md)) |
+| `SPRING_FLYWAY_PASSWORD` | No | *(usa `SPRING_DATASOURCE_PASSWORD`)* | Contraseña correspondiente a `SPRING_FLYWAY_USER` (definir ambos si se separan roles) |
 | `HOSTNAME` | No | *(runtime)* | Identificador de instancia emitido como `service.instance.id` en trazas |
 
 ## Mensajes de arranque estables

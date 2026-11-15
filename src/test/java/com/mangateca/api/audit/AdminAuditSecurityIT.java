@@ -87,7 +87,6 @@ class AdminAuditSecurityIT {
 		ProblemDetailsAssertions.assertProblemDetails(onCollection, 405, AuditTestClient.PATH);
 		ProblemDetailsAssertions.assertProblemDetails(onEntry, 404, AuditTestClient.PATH + "/" + entryId);
 		assertThat(audit.listOk(admin, "actorId=" + actor)).isEqualTo(before);
-		data.deleteByActor(actor);
 	}
 
 	@Test

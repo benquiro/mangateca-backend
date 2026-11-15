@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,11 +46,6 @@ class AdminAuditPerformanceIT {
 
 	private final UUID otherActor = UUID.randomUUID();
 
-	@AfterEach
-	void cleanUp() {
-		new AuditTestData(this.jdbc).deleteByActor(this.actor);
-		new AuditTestData(this.jdbc).deleteByActor(this.otherActor);
-	}
 
 	@Test
 	@DisplayName("SC-003: con 100.000 entradas, cada consulta de la primera página tarda menos de 1 s")
