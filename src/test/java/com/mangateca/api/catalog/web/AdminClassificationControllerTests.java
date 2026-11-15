@@ -19,7 +19,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-import com.mangateca.api.catalog.application.ClassificationAdminService;
+import com.mangateca.api.catalog.application.admin.ClassificationAdminService;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;

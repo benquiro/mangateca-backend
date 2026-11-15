@@ -1,6 +1,6 @@
 package com.mangateca.api.identity.web;
 
-import com.mangateca.api.identity.application.PasswordRecoveryService;
+import com.mangateca.api.identity.application.password.PasswordRecoveryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;

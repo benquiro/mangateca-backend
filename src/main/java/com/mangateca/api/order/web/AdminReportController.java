@@ -1,6 +1,6 @@
 package com.mangateca.api.order.web;
 
-import com.mangateca.api.order.application.OrderReportService;
+import com.mangateca.api.order.application.reporting.OrderReportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

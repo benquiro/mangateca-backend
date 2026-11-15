@@ -26,7 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-import com.mangateca.api.catalog.application.ProductAdminService;
+import com.mangateca.api.catalog.application.admin.ProductAdminService;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;

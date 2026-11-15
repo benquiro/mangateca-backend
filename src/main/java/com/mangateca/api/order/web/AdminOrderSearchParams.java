@@ -1,6 +1,6 @@
 package com.mangateca.api.order.web;
 
-import com.mangateca.api.order.application.OrderSearchCriteria;
+import com.mangateca.api.order.application.query.OrderSearchCriteria;
 import com.mangateca.api.order.domain.OrderStatus;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.constraints.Size;

@@ -8,12 +8,12 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.mangateca.api.identity.Role;
-import com.mangateca.api.identity.application.AuthenticationService;
-import com.mangateca.api.identity.application.EmailAlreadyInUseException;
-import com.mangateca.api.identity.application.InvalidCredentialsException;
-import com.mangateca.api.identity.application.InvalidRefreshTokenException;
-import com.mangateca.api.identity.application.IssuedTokens;
-import com.mangateca.api.identity.application.RefreshTokenService;
+import com.mangateca.api.identity.application.auth.AuthenticationService;
+import com.mangateca.api.identity.application.auth.EmailAlreadyInUseException;
+import com.mangateca.api.identity.application.auth.InvalidCredentialsException;
+import com.mangateca.api.identity.application.auth.InvalidRefreshTokenException;
+import com.mangateca.api.identity.application.auth.IssuedTokens;
+import com.mangateca.api.identity.application.auth.RefreshTokenService;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.identity.domain.Email;

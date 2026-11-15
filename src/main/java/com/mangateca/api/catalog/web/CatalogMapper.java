@@ -8,10 +8,10 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.mangateca.api.catalog.ProductRating;
-import com.mangateca.api.catalog.application.NamedView;
-import com.mangateca.api.catalog.application.ProductCard;
-import com.mangateca.api.catalog.application.ProductDetails;
-import com.mangateca.api.catalog.application.SeriesView;
+import com.mangateca.api.catalog.application.query.NamedView;
+import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.ProductDetails;
+import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Isbn;

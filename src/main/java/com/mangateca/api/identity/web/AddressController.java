@@ -1,6 +1,6 @@
 package com.mangateca.api.identity.web;
 
-import com.mangateca.api.identity.application.AddressService;
+import com.mangateca.api.identity.application.profile.AddressService;
 import com.mangateca.api.identity.domain.ShippingAddress;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;

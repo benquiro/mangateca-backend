@@ -1,6 +1,6 @@
 package com.mangateca.api.identity.web;
 
-import com.mangateca.api.identity.application.UserAdministrationService;
+import com.mangateca.api.identity.application.admin.UserAdministrationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

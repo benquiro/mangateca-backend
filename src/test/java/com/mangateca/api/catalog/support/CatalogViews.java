@@ -7,12 +7,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
-import com.mangateca.api.catalog.application.CatalogPage;
-import com.mangateca.api.catalog.application.CatalogViewMapperImpl;
-import com.mangateca.api.catalog.application.NamedView;
-import com.mangateca.api.catalog.application.ProductCard;
-import com.mangateca.api.catalog.application.ProductDetails;
-import com.mangateca.api.catalog.application.SeriesView;
+import com.mangateca.api.catalog.application.query.CatalogViewMapperImpl;
+import com.mangateca.api.catalog.application.query.CatalogPage;
+import com.mangateca.api.catalog.application.query.NamedView;
+import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.ProductDetails;
+import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Product;

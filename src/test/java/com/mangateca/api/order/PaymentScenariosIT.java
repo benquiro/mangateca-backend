@@ -10,7 +10,7 @@ import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
-import com.mangateca.api.order.application.OrderExpirationService;
+import com.mangateca.api.order.application.lifecycle.OrderExpirationService;
 import com.mangateca.api.order.payment.SimulatedNotification;
 import com.mangateca.api.order.payment.SimulatedNotificationQueue;
 import com.mangateca.api.order.payment.WebhookSigner;

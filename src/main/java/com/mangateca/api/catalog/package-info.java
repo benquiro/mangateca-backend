@@ -1,5 +1,5 @@
 @NullMarked
-@ApplicationModule(displayName = "Catalog")
+@ApplicationModule(displayName = "Catalog", allowedDependencies = "platform")
 package com.mangateca.api.catalog;
 
 import org.jspecify.annotations.NullMarked;

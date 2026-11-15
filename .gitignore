@@ -80,3 +80,6 @@ Claude outputs/
 .atl/
 # Agent task logbooks (local, mirrored in the agent memory)
 odd/
+
+# Archify diagrams
+.archify/

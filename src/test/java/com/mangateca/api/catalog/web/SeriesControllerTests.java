@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
-import com.mangateca.api.catalog.application.CatalogReads;
+import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.Series;

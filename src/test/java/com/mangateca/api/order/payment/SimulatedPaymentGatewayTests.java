@@ -3,11 +3,11 @@ package com.mangateca.api.order.payment;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.mangateca.api.order.application.ChargeAccepted;
-import com.mangateca.api.order.application.ChargeRequest;
-import com.mangateca.api.order.application.GatewayPayment;
-import com.mangateca.api.order.application.GatewayPaymentStatus;
-import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.payment.ChargeAccepted;
+import com.mangateca.api.order.application.payment.ChargeRequest;
+import com.mangateca.api.order.application.payment.GatewayPayment;
+import com.mangateca.api.order.application.payment.GatewayPaymentStatus;
+import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
 import com.mangateca.api.order.web.WebhookSignatureVerifier;
 import java.math.BigDecimal;
 import java.time.Clock;

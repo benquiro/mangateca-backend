@@ -1,10 +1,10 @@
 package com.mangateca.api.catalog.web;
 
 import com.mangateca.api.catalog.ProductRating;
-import com.mangateca.api.catalog.application.CatalogPage;
-import com.mangateca.api.catalog.application.CatalogReads;
-import com.mangateca.api.catalog.application.ProductCard;
-import com.mangateca.api.catalog.application.ProductDetails;
+import com.mangateca.api.catalog.application.query.CatalogPage;
+import com.mangateca.api.catalog.application.query.CatalogReads;
+import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.ProductDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

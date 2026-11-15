@@ -1,11 +1,11 @@
 package com.mangateca.api.order.payment;
 
-import com.mangateca.api.order.application.ChargeAccepted;
-import com.mangateca.api.order.application.ChargeRequest;
-import com.mangateca.api.order.application.GatewayPayment;
-import com.mangateca.api.order.application.GatewayPaymentStatus;
-import com.mangateca.api.order.application.PaymentGateway;
-import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.payment.ChargeAccepted;
+import com.mangateca.api.order.application.payment.ChargeRequest;
+import com.mangateca.api.order.application.payment.GatewayPayment;
+import com.mangateca.api.order.application.payment.GatewayPaymentStatus;
+import com.mangateca.api.order.application.payment.PaymentGateway;
+import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.math.BigDecimal;

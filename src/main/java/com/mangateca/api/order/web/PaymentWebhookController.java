@@ -1,7 +1,7 @@
 package com.mangateca.api.order.web;
 
 import com.mangateca.api.order.application.OrderMetrics;
-import com.mangateca.api.order.application.PaymentNotificationService;
+import com.mangateca.api.order.application.payment.PaymentNotificationService;
 import com.mangateca.api.order.domain.NotificationOutcome;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

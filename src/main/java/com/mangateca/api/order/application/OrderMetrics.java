@@ -62,19 +62,19 @@ public class OrderMetrics {
 			.register(registry);
 	}
 
-	void orderPlaced() {
+	public void orderPlaced() {
 		incrementAfterCommit(this.placed);
 	}
 
-	void payment(PaymentAttemptResult result) {
+	public void payment(PaymentAttemptResult result) {
 		incrementAfterCommit(this.payments.get(result));
 	}
 
-	void cancelled(CancellationReason reason) {
+	public void cancelled(CancellationReason reason) {
 		incrementAfterCommit(this.cancelled.get(reason));
 	}
 
-	void notification(NotificationOutcome outcome) {
+	public void notification(NotificationOutcome outcome) {
 		incrementAfterCommit(this.notifications.get(outcome));
 	}
 

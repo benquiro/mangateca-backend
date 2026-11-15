@@ -34,7 +34,7 @@ import com.mangateca.api.identity.domain.UserRepository;
 import com.mangateca.api.identity.support.IdentityTestClient;
 import com.mangateca.api.identity.support.IdentityTestClient.Session;
 import com.mangateca.api.inventory.support.InventoryTestData;
-import com.mangateca.api.order.application.OrderExpirationService;
+import com.mangateca.api.order.application.lifecycle.OrderExpirationService;
 import com.mangateca.api.order.domain.OrderStatus;
 import com.mangateca.api.order.payment.SimulatedNotificationQueue;
 import com.mangateca.api.order.payment.WebhookSigner;

@@ -1,7 +1,7 @@
 package com.mangateca.api.identity.web;
 
-import com.mangateca.api.identity.application.PasswordChangeService;
-import com.mangateca.api.identity.application.ProfileService;
+import com.mangateca.api.identity.application.password.PasswordChangeService;
+import com.mangateca.api.identity.application.profile.ProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;

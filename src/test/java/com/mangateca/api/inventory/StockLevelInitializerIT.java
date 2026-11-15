@@ -23,9 +23,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.catalog.ProductCreated;
-import com.mangateca.api.catalog.application.ProductAdmin;
-import com.mangateca.api.catalog.application.ProductAdminService;
-import com.mangateca.api.catalog.application.ProductCommand;
+import com.mangateca.api.catalog.application.admin.ProductAdmin;
+import com.mangateca.api.catalog.application.admin.ProductAdminService;
+import com.mangateca.api.catalog.application.admin.ProductCommand;
 import com.mangateca.api.catalog.domain.Money;
 import com.mangateca.api.catalog.domain.ProductType;
 import com.mangateca.api.catalog.support.CatalogTestData;
