@@ -102,7 +102,7 @@ public class Order implements Persistable<UUID> {
 	@Getter(AccessLevel.NONE)
 	private List<OrderStatusChange> statusHistory = new ArrayList<>();
 
-	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	@OrderBy("attemptedAt")
 	@Getter(AccessLevel.NONE)
 	private List<PaymentAttempt> paymentAttempts = new ArrayList<>();
@@ -206,6 +206,21 @@ public class Order implements Persistable<UUID> {
 		return paymentAttempts.stream().filter(a -> a.getResult() == PaymentAttemptResult.PENDING).findFirst();
 	}
 
+	/** Intento activo ({@code REQUESTED} o {@code PENDING}), como máximo uno por orden. */
+	public Optional<PaymentAttempt> activePayment() {
+		return paymentAttempts.stream()
+			.filter(a -> a.getResult() == PaymentAttemptResult.REQUESTED || a.getResult() == PaymentAttemptResult.PENDING)
+			.findFirst();
+	}
+
+	/** Intento previamente registrado para una clave idempotente de pasarela ({@code gateway_idempotency_key}). */
+	public Optional<PaymentAttempt> attemptByGatewayIdempotencyKey(String key) {
+		if (key == null) {
+			return Optional.empty();
+		}
+		return paymentAttempts.stream().filter(a -> key.equals(a.getGatewayIdempotencyKey())).findFirst();
+	}
+
 	/** Verdadero si la orden sigue pendiente de pago y {@code now} alcanzó el plazo. */
 	public boolean isPaymentOverdue(Instant now) {
 		return status == OrderStatus.PENDING_PAYMENT && !now.isBefore(paymentDeadline);
@@ -301,7 +316,7 @@ public class Order implements Persistable<UUID> {
 	 * {@link OrderTransitionException} sin registrarlo).
 	 */
 	public void startPayment(PaymentAttempt pending) {
-		if (status != OrderStatus.PENDING_PAYMENT || pendingPayment().isPresent()) {
+		if (status != OrderStatus.PENDING_PAYMENT || activePayment().isPresent()) {
 			throw new OrderTransitionException();
 		}
 		if (pending.getResult() != PaymentAttemptResult.PENDING) {
@@ -309,6 +324,38 @@ public class Order implements Persistable<UUID> {
 		}
 		pending.attach(this);
 		paymentAttempts.add(pending);
+	}
+
+	/** Reserva un intento {@code REQUESTED} antes de invocar la pasarela fuera de bloqueo en BD (H09). */
+	public void requestPayment(PaymentAttempt requested) {
+		if (status != OrderStatus.PENDING_PAYMENT || activePayment().isPresent()) {
+			throw new OrderTransitionException();
+		}
+		if (requested.getResult() != PaymentAttemptResult.REQUESTED) {
+			throw new IllegalArgumentException("el intento reservado debe estar REQUESTED");
+		}
+		requested.attach(this);
+		paymentAttempts.add(requested);
+	}
+
+	/** Promueve un intento {@code REQUESTED} a {@code PENDING} una vez aceptado el cobro por la pasarela (H09). */
+	public void completeRequestedPayment(UUID attemptId, String gatewayReference) {
+		PaymentAttempt attempt = paymentAttempts.stream()
+			.filter(a -> a.getId().equals(attemptId))
+			.findFirst()
+			.orElseThrow(() -> new IllegalStateException("intento de pago reservado inexistente: " + attemptId));
+		attempt.markPending(gatewayReference);
+	}
+
+	/** Elimina un intento solo si sigue en estado {@code REQUESTED} (aborto tras fallo de pasarela o recuperación). */
+	public boolean removeRequestedAttempt(UUID attemptId) {
+		return paymentAttempts
+			.removeIf(a -> a.getId().equals(attemptId) && a.getResult() == PaymentAttemptResult.REQUESTED);
+	}
+
+	/** Descarta cualquier intento {@code REQUESTED} sin referencia externa al expirar la orden. */
+	public boolean clearRequestedAttempts() {
+		return paymentAttempts.removeIf(a -> a.getResult() == PaymentAttemptResult.REQUESTED);
 	}
 
 	/**
@@ -356,7 +403,7 @@ public class Order implements Persistable<UUID> {
 
 	private PaymentAttempt requireAttempt(String paymentId) {
 		return paymentAttempts.stream()
-			.filter(a -> a.getGatewayReference().equals(paymentId))
+			.filter(a -> paymentId.equals(a.getGatewayReference()))
 			.findFirst()
 			.orElseThrow(() -> new IllegalArgumentException("intento de pago inexistente: " + paymentId));
 	}

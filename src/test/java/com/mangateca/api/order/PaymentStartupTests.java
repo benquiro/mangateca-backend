@@ -109,6 +109,31 @@ class PaymentStartupTests {
 			});
 	}
 
+	@Test
+	@DisplayName("H09: timeouts HTTP de pagos usan defaults PT2S / PT5S y rechazan duraciones no positivas")
+	void shouldConfigureDefaultHttpTimeoutsAndRejectNonPositiveValues() {
+		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.gateway=simulated")
+			.run(context -> {
+				assertThat(context).hasNotFailed();
+				com.mangateca.api.order.config.PaymentProperties properties = context
+					.getBean(com.mangateca.api.order.config.PaymentProperties.class);
+				assertThat(properties.timeouts().connectTimeout()).isEqualTo(java.time.Duration.ofSeconds(2));
+				assertThat(properties.timeouts().readTimeout()).isEqualTo(java.time.Duration.ofSeconds(5));
+			});
+
+		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.gateway=simulated", "mangateca.payments.timeouts.connect-timeout=0s")
+			.run(context -> assertThat(context).hasFailed());
+
+		this.simulatorRunner.withUserConfiguration(GatewayConsumerConfiguration.class)
+			.withPropertyValues("mangateca.payments.webhook-secret=" + VALID_WEBHOOK_SECRET,
+					"mangateca.payments.gateway=simulated", "mangateca.payments.timeouts.read-timeout=-1s")
+			.run(context -> assertThat(context).hasFailed());
+	}
+
 	@Configuration(proxyBeanMethods = false)
 	static class SimulatorSupportConfiguration {
 

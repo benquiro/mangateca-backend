@@ -85,7 +85,11 @@ class OrderMigrationIT {
 		UUID previousOrderId = insertOrder("PENDING_PAYMENT", null);
 		previousStatusChangeId = insertStatusChange(previousOrderId, 1);
 
-		Flyway.configure().dataSource(dataSource).load().migrate();
+		Flyway.configure()
+			.dataSource(dataSource)
+			.configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
+			.load()
+			.migrate();
 	}
 
 	private UUID insertOrder(String status, String cancellationReason) {

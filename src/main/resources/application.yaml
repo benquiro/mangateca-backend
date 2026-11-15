@@ -133,6 +133,9 @@ mangateca:
       in-progress-timeout: PT30S
       cleanup-enabled: true
       cleanup-cron: "0 30 3 * * *"
+    timeouts:
+      connect-timeout: PT2S
+      read-timeout: PT5S
   cache:
     # FR-009 / R6: caducidad maxima por entrada; la frescura la da la generacion (R3), no el tiempo.
     time-to-live: 10m

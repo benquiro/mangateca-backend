@@ -17,8 +17,9 @@ import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Intento de pago de una orden (data-model §1). Nace {@code PENDING} y pasa una sola vez a {@code APPROVED} o
- * {@code DECLINED} vía {@link Order}. Sin datos del medio de pago: el token nunca se guarda (FR-017).
+ * Intento de pago de una orden (data-model §1). Puede nacer como {@code REQUESTED} mientras la pasarela responde fuera
+ * de bloqueo en BD y pasar a {@code PENDING}, o bien directo {@code PENDING}; termina una sola vez en {@code APPROVED}
+ * o {@code DECLINED} vía {@link Order}. Sin datos del medio de pago: el token nunca se guarda (FR-017).
  */
 @Entity
 @Table(name = "payment_attempts")
@@ -42,8 +43,8 @@ public class PaymentAttempt {
 	@Column(nullable = false, precision = 12, scale = 0)
 	private BigDecimal amount;
 
-	@Column(name = "gateway_reference", nullable = false, length = MAX_REFERENCE_LENGTH)
-	private String gatewayReference;
+	@Column(name = "gateway_reference", length = MAX_REFERENCE_LENGTH)
+	private @Nullable String gatewayReference;
 
 	@Column(name = "gateway_idempotency_key", length = MAX_REFERENCE_LENGTH)
 	private @Nullable String gatewayIdempotencyKey;
@@ -58,7 +59,7 @@ public class PaymentAttempt {
 		// JPA
 	}
 
-	private PaymentAttempt(PaymentAttemptResult result, BigDecimal amount, String gatewayReference,
+	private PaymentAttempt(PaymentAttemptResult result, BigDecimal amount, @Nullable String gatewayReference,
 			String gatewayIdempotencyKey, Instant attemptedAt) {
 		this.id = UUID.randomUUID();
 		this.result = result;
@@ -70,17 +71,27 @@ public class PaymentAttempt {
 	}
 
 	/**
+	 * Reserva previa {@code REQUESTED} sin referencia externa mientras corre el cobro HTTP fuera del bloqueo en BD (H09).
+	 */
+	public static PaymentAttempt requested(BigDecimal amount, String gatewayIdempotencyKey, Instant at) {
+		validateBase(amount, gatewayIdempotencyKey, at);
+		return new PaymentAttempt(PaymentAttemptResult.REQUESTED, amount, null, gatewayIdempotencyKey, at);
+	}
+
+	/**
 	 * Intento inicial {@code PENDING} sin orden asignada ({@link Order#startPayment} lo asocia). Monto no positivo o
 	 * referencia/clave en blanco o de más de {@value #MAX_REFERENCE_LENGTH} caracteres → {@link IllegalArgumentException}.
 	 */
 	public static PaymentAttempt pending(BigDecimal amount, String reference, String gatewayIdempotencyKey,
 			Instant at) {
+		validateBase(amount, gatewayIdempotencyKey, at);
+		validateReference(reference);
+		return new PaymentAttempt(PaymentAttemptResult.PENDING, amount, reference, gatewayIdempotencyKey, at);
+	}
+
+	private static void validateBase(BigDecimal amount, String gatewayIdempotencyKey, Instant at) {
 		if (amount == null || amount.signum() <= 0) {
 			throw new IllegalArgumentException("el monto del intento debe ser positivo");
-		}
-		if (reference == null || reference.isBlank() || reference.length() > MAX_REFERENCE_LENGTH) {
-			throw new IllegalArgumentException(
-					"la referencia de la pasarela es obligatoria y tiene un máximo de 64 caracteres");
 		}
 		if (gatewayIdempotencyKey == null || gatewayIdempotencyKey.isBlank()
 				|| gatewayIdempotencyKey.length() > MAX_REFERENCE_LENGTH) {
@@ -90,11 +101,26 @@ public class PaymentAttempt {
 		if (at == null) {
 			throw new IllegalArgumentException("el instante del intento es obligatorio");
 		}
-		return new PaymentAttempt(PaymentAttemptResult.PENDING, amount, reference, gatewayIdempotencyKey, at);
+	}
+
+	private static void validateReference(String reference) {
+		if (reference == null || reference.isBlank() || reference.length() > MAX_REFERENCE_LENGTH) {
+			throw new IllegalArgumentException(
+					"la referencia de la pasarela es obligatoria y tiene un máximo de 64 caracteres");
+		}
 	}
 
 	void attach(Order order) {
 		this.order = order;
+	}
+
+	void markPending(String reference) {
+		if (this.result != PaymentAttemptResult.REQUESTED) {
+			throw new PaymentAttemptTransitionException();
+		}
+		validateReference(reference);
+		this.result = PaymentAttemptResult.PENDING;
+		this.gatewayReference = reference;
 	}
 
 	void approve(Instant now) {

@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
@@ -20,7 +21,17 @@ import org.springframework.validation.annotation.Validated;
 public record PaymentProperties(
 		@NotBlank @Size(min = 32) String webhookSecret,
 		@Valid @DefaultValue Simulator simulator,
-		@Valid @DefaultValue Idempotency idempotency) {
+		@Valid @DefaultValue Idempotency idempotency,
+		@Valid @DefaultValue Timeouts timeouts) {
+
+	@ConstructorBinding
+	public PaymentProperties {
+	}
+
+	public PaymentProperties(String webhookSecret, Simulator simulator, Idempotency idempotency) {
+		this(webhookSecret, simulator, idempotency,
+				new Timeouts(java.time.Duration.ofSeconds(2), java.time.Duration.ofSeconds(5)));
+	}
 
 	@Override
 	public String toString() {
@@ -57,6 +68,23 @@ public record PaymentProperties(
 		private static void requirePositive(@Nullable Duration value, String name) {
 			if (value != null && (value.isZero() || value.isNegative())) {
 				throw new IllegalArgumentException("mangateca.payments.idempotency." + name + " debe ser positivo");
+			}
+		}
+	}
+
+	/** Timeouts HTTP hacia pasarela/webhook para evitar bloqueo de hilos de aplicación (H09). */
+	public record Timeouts(
+			@NotNull @DefaultValue("PT2S") Duration connectTimeout,
+			@NotNull @DefaultValue("PT5S") Duration readTimeout) {
+
+		public Timeouts {
+			requirePositiveTimeout(connectTimeout, "connect-timeout");
+			requirePositiveTimeout(readTimeout, "read-timeout");
+		}
+
+		private static void requirePositiveTimeout(@Nullable Duration value, String name) {
+			if (value != null && (value.isZero() || value.isNegative())) {
+				throw new IllegalArgumentException("mangateca.payments.timeouts." + name + " debe ser positivo");
 			}
 		}
 	}

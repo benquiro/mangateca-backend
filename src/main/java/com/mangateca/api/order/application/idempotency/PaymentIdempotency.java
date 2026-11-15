@@ -72,7 +72,7 @@ public class PaymentIdempotency {
 				if (lockedFor.compareTo(this.inProgressTimeout) > 0) {
 					int taken = this.repository.takeOverExpired(customerId, idempotencyKey, row.getLockedAt(), now);
 					if (taken == 1) {
-						return new IdempotencyStart.Proceed();
+						return new IdempotencyStart.Proceed(true);
 					}
 				}
 				return new IdempotencyStart.InProgress();

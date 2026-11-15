@@ -56,7 +56,10 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 		return new OrderDetail(OrderSummary.of(order), order.getCancellationReason(), order.getPaymentDeadline(),
 				order.getShippingAddress(), order.getLines().stream().map(Line::of).toList(),
 				order.getStatusHistory().stream().map(StatusChange::of).toList(),
-				order.getPaymentAttempts().stream().map(Attempt::of).toList(),
+				order.getPaymentAttempts().stream()
+			.filter(a -> a.getResult() != PaymentAttemptResult.REQUESTED)
+			.map(Attempt::of)
+			.toList(),
 				order.getRefund().map(RefundView::of).orElse(null),
 				shipment == null ? null : ShipmentView.of(shipment), corrections);
 	}

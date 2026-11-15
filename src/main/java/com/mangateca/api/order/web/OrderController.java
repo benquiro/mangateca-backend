@@ -2,19 +2,10 @@ package com.mangateca.api.order.web;
 
 import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.order.application.OrderDetail;
-import com.mangateca.api.order.application.OrderNotFoundException;
-import com.mangateca.api.order.application.OrderStatusConflictException;
 import com.mangateca.api.order.application.checkout.OrderCheckoutService;
 import com.mangateca.api.order.application.checkout.PlaceOrderCommand;
-import com.mangateca.api.order.application.idempotency.IdempotencyKeyInProgressException;
-import com.mangateca.api.order.application.idempotency.IdempotencyKeyReusedException;
-import com.mangateca.api.order.application.idempotency.IdempotencyStart;
 import com.mangateca.api.order.application.idempotency.InvalidIdempotencyKeyException;
-import com.mangateca.api.order.application.idempotency.PaymentFingerprints;
-import com.mangateca.api.order.application.idempotency.PaymentIdempotency;
 import com.mangateca.api.order.application.lifecycle.OrderCancellationService;
-import com.mangateca.api.order.application.payment.OrderPaymentService;
-import com.mangateca.api.order.application.payment.PayOrderCommand;
 import com.mangateca.api.order.application.query.OrderQueryService;
 import com.mangateca.api.order.domain.OrderStatus;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +31,6 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,7 +41,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Órdenes del cliente autenticado. El cliente sale siempre del {@code sub} del token y su correo del claim
@@ -68,7 +57,7 @@ public class OrderController {
 
 	private final OrderCheckoutService checkoutService;
 
-	private final OrderPaymentService paymentService;
+	private final OrderPaymentCoordinator paymentCoordinator;
 
 	private final OrderQueryService queryService;
 
@@ -76,26 +65,16 @@ public class OrderController {
 
 	private final OrderMapper mapper;
 
-	private final PaymentFingerprints fingerprints;
-
-	private final PaymentIdempotency idempotency;
-
-	private final JsonMapper jsonMapper;
-
 	private final AccountEmails accountEmails;
 
-	public OrderController(OrderCheckoutService checkoutService, OrderPaymentService paymentService,
+	public OrderController(OrderCheckoutService checkoutService, OrderPaymentCoordinator paymentCoordinator,
 			OrderQueryService queryService, OrderCancellationService cancellationService, OrderMapper mapper,
-			PaymentFingerprints fingerprints, PaymentIdempotency idempotency, JsonMapper jsonMapper,
 			AccountEmails accountEmails) {
 		this.checkoutService = checkoutService;
-		this.paymentService = paymentService;
+		this.paymentCoordinator = paymentCoordinator;
 		this.queryService = queryService;
 		this.cancellationService = cancellationService;
 		this.mapper = mapper;
-		this.fingerprints = fingerprints;
-		this.idempotency = idempotency;
-		this.jsonMapper = jsonMapper;
 		this.accountEmails = accountEmails;
 	}
 
@@ -173,54 +152,7 @@ public class OrderController {
 		}
 		UUID customerId = TokenClaims.subject(jwt);
 		String paymentToken = Objects.requireNonNull(request.paymentToken());
-		byte[] fingerprint = fingerprints.fingerprint(orderId, paymentToken);
-		IdempotencyStart start = idempotency.begin(customerId, idempotencyKey, fingerprint);
-		return switch (start) {
-			case IdempotencyStart.Replay(int status, String body) -> ResponseEntity.status(status)
-				.contentType(HttpStatus.valueOf(status).is2xxSuccessful() ? MediaType.APPLICATION_JSON
-						: MediaType.APPLICATION_PROBLEM_JSON)
-				.header("Idempotent-Replayed", "true")
-				.body(body);
-			case IdempotencyStart.Mismatch() -> throw new IdempotencyKeyReusedException();
-			case IdempotencyStart.InProgress() -> throw new IdempotencyKeyInProgressException();
-			case IdempotencyStart.Proceed() -> executePay(customerId, orderId, paymentToken, idempotencyKey, httpRequest);
-		};
-	}
-
-	private ResponseEntity<String> executePay(UUID customerId, UUID orderId, String paymentToken, String idempotencyKey,
-			HttpServletRequest httpRequest) {
-		try {
-			OrderDetailResponse detail = mapper
-				.toResponse(paymentService.pay(new PayOrderCommand(customerId, orderId, paymentToken, idempotencyKey)));
-			String body = jsonMapper.writeValueAsString(detail);
-			idempotency.complete(customerId, idempotencyKey, HttpStatus.ACCEPTED.value(), body);
-			return ResponseEntity.status(HttpStatus.ACCEPTED).contentType(MediaType.APPLICATION_JSON).body(body);
-		}
-		catch (OrderNotFoundException | OrderStatusConflictException ex) {
-			return recordDefinitiveProblem(customerId, idempotencyKey, httpRequest, ex);
-		}
-		catch (RuntimeException | Error ex) {
-			idempotency.release(customerId, idempotencyKey);
-			throw ex;
-		}
-	}
-
-	private ResponseEntity<String> recordDefinitiveProblem(UUID customerId, String idempotencyKey,
-			HttpServletRequest httpRequest, ErrorResponseException ex) {
-		ProblemDetail problem = ex.getBody();
-		int status = ex.getStatusCode().value();
-		if (problem.getTitle() == null) {
-			HttpStatus resolved = HttpStatus.resolve(status);
-			if (resolved != null) {
-				problem.setTitle(resolved.getReasonPhrase());
-			}
-		}
-		if (problem.getInstance() == null) {
-			problem.setInstance(URI.create(httpRequest.getRequestURI()));
-		}
-		String body = jsonMapper.writeValueAsString(problem);
-		idempotency.complete(customerId, idempotencyKey, status, body);
-		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
+		return paymentCoordinator.pay(customerId, orderId, paymentToken, idempotencyKey, httpRequest.getRequestURI());
 	}
 
 	@PutMapping("/{orderId}/status")

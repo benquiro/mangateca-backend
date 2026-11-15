@@ -71,7 +71,11 @@ class PaymentGatewayMigrationIT {
 				VALUES (?, ?, ?, 2100, 'ref_prev_1', ?)
 				""", previousRefundId, previousOrderId, previousAttemptId, Timestamp.from(NOW.plusSeconds(60)));
 
-		Flyway.configure().dataSource(dataSource).load().migrate();
+		Flyway.configure()
+			.dataSource(dataSource)
+			.configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
+			.load()
+			.migrate();
 	}
 
 	@Test

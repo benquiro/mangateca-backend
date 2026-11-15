@@ -65,6 +65,14 @@ public class SimulatedNotificationDeliverer implements SmartInitializingSingleto
 
 	private final @Nullable ObjectProvider<SimulatedNotificationDeliverer> selfProvider;
 
+	private static org.springframework.http.client.SimpleClientHttpRequestFactory timeoutRequestFactory(
+			PaymentProperties properties) {
+		org.springframework.http.client.SimpleClientHttpRequestFactory factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(properties.timeouts().connectTimeout());
+		factory.setReadTimeout(properties.timeouts().readTimeout());
+		return factory;
+	}
+
 	@Autowired
 	public SimulatedNotificationDeliverer(SimulatedNotificationQueue queue, WebhookSigner signer,
 			PaymentProperties properties, TaskScheduler scheduler, ObjectProvider<RestClient.Builder> restClientBuilder,
@@ -73,7 +81,10 @@ public class SimulatedNotificationDeliverer implements SmartInitializingSingleto
 		this.signer = signer;
 		this.properties = properties;
 		this.scheduler = scheduler;
-		this.restClient = restClientBuilder.getIfAvailable(RestClient::builder).build();
+		this.restClient = restClientBuilder.getIfAvailable(RestClient::builder)
+			.clone()
+			.requestFactory(timeoutRequestFactory(properties))
+			.build();
 		this.environment = environment;
 		this.clock = clock;
 		this.selfProvider = selfProvider;

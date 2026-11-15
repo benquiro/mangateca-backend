@@ -75,7 +75,8 @@ import tools.jackson.databind.json.JsonMapper;
 @ActiveProfiles("test")
 @Import({ SecurityConfiguration.class, IdentitySecurityConfiguration.class, JwtKeyConfiguration.class,
 		ProblemDetailsResponseWriter.class, ProblemDetailsAuthenticationEntryPoint.class,
-		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, OrderMapperImpl.class })
+		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, OrderMapperImpl.class,
+		OrderPaymentCoordinator.class })
 class OrderControllerTests {
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();

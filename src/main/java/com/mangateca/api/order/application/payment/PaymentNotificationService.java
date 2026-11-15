@@ -77,7 +77,7 @@ public class PaymentNotificationService {
 				.orElseThrow(() -> new IllegalStateException("orden inexistente para el intento: " + paymentId));
 			PaymentAttempt attempt = order.getPaymentAttempts()
 				.stream()
-				.filter(a -> a.getGatewayReference().equals(paymentId))
+				.filter(a -> paymentId.equals(a.getGatewayReference()))
 				.findFirst()
 				.orElseThrow(() -> new IllegalStateException("intento inexistente en la orden: " + paymentId));
 
