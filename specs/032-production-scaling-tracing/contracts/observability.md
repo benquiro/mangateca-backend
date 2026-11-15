@@ -44,8 +44,8 @@ Every ECS log line emitted while a request, listener or scheduled task is runnin
 | Field | Source | Notes |
 |---|---|---|
 | `requestId` | existing (feature 016) | Unchanged |
-| trace ID | Micrometer Tracing MDC `traceId` | The exact ECS field name is pinned by `TraceLogCorrelationIT` and copied here when implemented |
-| span ID | Micrometer Tracing MDC `spanId` | Same |
+| `traceId` | Micrometer Tracing MDC `traceId` | 32-character hex trace ID, pinned by `TraceLogCorrelationIT` |
+| `spanId` | Micrometer Tracing MDC `spanId` | 16-character hex span ID, pinned by `TraceLogCorrelationIT` |
 
 **From a log line to its trace**: copy the trace ID, then open Grafana → Explore → Tempo → *TraceQL* and
 search by trace ID (SC-009).

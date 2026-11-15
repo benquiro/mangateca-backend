@@ -317,49 +317,49 @@ Grafana Tempo desde el `traceId` del log).
 
 ### Tests for User Story 3
 
-- [ ] T040 [US3] [CODE] Añadir `spring-boot-starter-opentelemetry`,
+- [X] T040 [US3] [CODE] Añadir `spring-boot-starter-opentelemetry`,
   `net.ttddyy.observation:datasource-micrometer-spring-boot` 2.2.x y, con `scope test`,
   `io.opentelemetry:opentelemetry-sdk-testing` (versión del BOM de Boot) — **Modifica** `pom.xml` — FR-022, FR-031,
   R11
-- [ ] T041 [US3] [TEST] `TracingTestSupport`: configuración de prueba con un bean `InMemorySpanExporter` y helpers
+- [X] T041 [US3] [TEST] `TracingTestSupport`: configuración de prueba con un bean `InMemorySpanExporter` y helpers
   para buscar trazas por nombre de paso y atributo — `tplatform/observability/TracingTestSupport.java` — R11
-- [ ] T042 [P] [US3] [TEST] `TraceStructureIT`: un checkout con pago simulado produce una traza con paso raíz
+- [X] T042 [P] [US3] [TEST] `TraceStructureIT`: un checkout con pago simulado produce una traza con paso raíz
   `<METHOD> <plantilla>` (método, `uri` plantilla, `status`, `outcome`), hijos JDBC `query`,
   `mangateca.payment.gateway{operation}`, comandos Redis y, en la **misma** traza, el oyente asíncrono con
   `mangateca.mail.send{type}`; una tarea programada produce su propia traza raíz `tasks.scheduled.execution` con sus
   consultas; una petición con `traceparent` entrante continúa ese `traceId`; el recurso lleva
   `service.name=mangateca-api` y `service.instance.id` — `tplatform/observability/TraceStructureIT.java` — US3-1,
   US3-2, US3-5, US3-7, FR-022, FR-023, FR-024, FR-029
-- [ ] T043 [P] [US3] [TEST] `TraceErrorIT`: un `500` gestionado por `GlobalExceptionHandler` (usar `ProbeController`
+- [X] T043 [P] [US3] [TEST] `TraceErrorIT`: un `500` gestionado por `GlobalExceptionHandler` (usar `ProbeController`
   existente) marca el paso raíz como `ERROR` con `exception.type` = nombre completo de la clase, sin mensaje, sin
   evento con traza de pila — `tplatform/observability/TraceErrorIT.java` — US3-4, FR-027
-- [ ] T044 [P] [US3] [TEST] `TraceDataHygieneIT`: flujo completo de registro, login, checkout y pago; ningún atributo
+- [X] T044 [P] [US3] [TEST] `TraceDataHygieneIT`: flujo completo de registro, login, checkout y pago; ningún atributo
   ni evento de ningún paso contiene valores de parámetros (`jdbc.params[*]`), `http.url`, cadena de consulta,
   cuerpos, `Authorization`, cookies, tokens, contraseñas ni correos (buscar los valores concretos usados en la
   prueba); los pasos Redis no llevan argumentos — `tplatform/observability/TraceDataHygieneIT.java` — FR-026,
   SC-010, edge «trazas con datos sensibles»
-- [ ] T045 [P] [US3] [TEST] `TraceLogCorrelationIT`: cada línea de log ECS de una petición lleva `requestId` (sin
+- [X] T045 [P] [US3] [TEST] `TraceLogCorrelationIT`: cada línea de log ECS de una petición lleva `requestId` (sin
   cambios) y los campos de traza y de paso, y el de traza coincide con el `traceId` exportado; fija el nombre exacto
   de los campos ECS — `tplatform/observability/TraceLogCorrelationIT.java` — US3-3, FR-025
-- [ ] T046 [P] [US3] [TEST] `TracingExporterUnavailableIT`: con `OTEL_EXPORTER_OTLP_ENDPOINT` apuntando a un puerto
+- [X] T046 [P] [US3] [TEST] `TracingExporterUnavailableIT`: con `OTEL_EXPORTER_OTLP_ENDPOINT` apuntando a un puerto
   cerrado, las peticiones responden igual y sin errores hacia el cliente; sin endpoint configurado no se crea
   exportador y los logs siguen llevando el `traceId`; no se exportan métricas ni logs por OTLP —
   `tplatform/observability/TracingExporterUnavailableIT.java` — US3-6, FR-031
-- [ ] T047 [P] [US3] [TEST] `TracingExclusionIT`: peticiones a `/actuator/health`, `/actuator/prometheus`,
+- [X] T047 [P] [US3] [TEST] `TracingExclusionIT`: peticiones a `/actuator/health`, `/actuator/prometheus`,
   `/v3/api-docs` y `/swagger-ui/index.html` no producen pasos; no hay pasos de filtros de Spring Security; con
   muestreo 0 una petición que publica un evento no exporta ni la raíz ni el oyente (decisión de traza completa) —
   `tplatform/observability/TracingExclusionIT.java` — FR-028, FR-030, edge «muestreo»
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] [CODE] Configuración de trazas: `management.tracing.sampling.probability:
+- [X] T048 [US3] [CODE] Configuración de trazas: `management.tracing.sampling.probability:
   ${MANGATECA_TRACING_SAMPLING_PROBABILITY:0.1}`; exportación OTLP/HTTP de trazas desde
   `${OTEL_EXPORTER_OTLP_ENDPOINT}` (`/v1/traces`); `management.otlp.metrics.export.enabled: false` y sin exportación
   de logs; datasource-micrometer con `jdbc.includes: QUERY` y sin valores de parámetros;
   `management.observations.enable.spring.security: false`; atributos de recurso `service.name=mangateca-api` y
   `service.instance.id=${HOSTNAME:local}`; muestreo `1.0` en `dev` y `test` — **Modifica** `res/application.yaml`,
   `res/application-dev.yaml`, `src/test/resources/application-test.yaml` — FR-025, FR-026, FR-028, FR-031
-- [ ] T049 [US3] [CODE] `TracingConfiguration` con: `ServerRequestObservationConvention` propia que elimina
+- [X] T049 [US3] [CODE] `TracingConfiguration` con: `ServerRequestObservationConvention` propia que elimina
   `http.url` (queda método, plantilla, estado, resultado); `ObservationPredicate` que deniega las observaciones de
   servidor de `/actuator/**`, `/v3/api-docs/**` y `/swagger-ui/**`; registro de `RedactingTracingObservationHandler`
   (subclase de `DefaultTracingObservationHandler`) que registra en el paso un error sintético con solo el nombre de la
@@ -368,26 +368,26 @@ Grafana Tempo desde el `traceId` del log).
   `LettuceClientConfigurationBuilderCustomizer`, sin argumentos de comandos —
   `platform/observability/TracingConfiguration.java`,
   `platform/observability/RedactingTracingObservationHandler.java` — FR-022, FR-023, FR-026, FR-027, FR-030
-- [ ] T050 [US3] [CODE] Componer `CorrelationTaskDecorator` con `ContextPropagatingTaskDecorator` (`CompositeTaskDecorator`
+- [X] T050 [US3] [CODE] Componer `CorrelationTaskDecorator` con `ContextPropagatingTaskDecorator` (`CompositeTaskDecorator`
   de Spring Framework 7; si no existe, composición a mano) para que los oyentes asíncronos continúen la traza y
   mantengan `requestId` — **Modifica (016)** `platform/observability/ObservabilityConfiguration.java` — FR-024,
   FR-025, FR-028
-- [ ] T051 [US3] [CODE] En el manejo de errores no controlados (`500`), marcar la observación de servidor con
+- [X] T051 [US3] [CODE] En el manejo de errores no controlados (`500`), marcar la observación de servidor con
   `ServerHttpObservationFilter.findObservationContext(request).ifPresent(c -> c.setError(ex))`; respuestas sin
   cambios — **Modifica** `platform/web/GlobalExceptionHandler.java` — FR-027, US3-4
-- [ ] T052 [P] [US3] [CODE] Observación `mangateca.mail.send` con la etiqueta `type` (enum del tipo de correo) alrededor
+- [X] T052 [P] [US3] [CODE] Observación `mangateca.mail.send` con la etiqueta `type` (enum del tipo de correo) alrededor
   del envío, sin destinatario, asunto ni cuerpo; `mangateca.mail.sent` y `mangateca.mail.failures` sin cambios —
   **Modifica** `api/mail/EmailSender.java` — FR-023
-- [ ] T053 [P] [US3] [CODE] Observación `mangateca.payment.gateway` con `operation` = `charge` | `find` | `refund` en
+- [X] T053 [P] [US3] [CODE] Observación `mangateca.payment.gateway` con `operation` = `charge` | `find` | `refund` en
   cobro, consulta y reembolso, sin token, importes ni referencias — **Modifica (028)**
   `api/order/payment/SimulatedPaymentGateway.java` — FR-023
-- [ ] T054 [US3] [INFRA] Stack local de trazas: servicio Tempo (OTLP en 4318) en el perfil `observability` de
+- [X] T054 [US3] [INFRA] Stack local de trazas: servicio Tempo (OTLP en 4318) en el perfil `observability` de
   `compose.yaml` y en `deploy/compose.production.yaml` (con `OTEL_EXPORTER_OTLP_ENDPOINT` en `app-1`/`app-2`);
   `observability/tempo/tempo.yaml`; Prometheus con `--enable-feature=exemplar-storage` (y en `deploy/prometheus.yml`);
   fuente de datos Tempo en Grafana con enlace exemplar → traza — **Modifica** `compose.yaml`,
   `deploy/compose.production.yaml`, `observability/prometheus/prometheus.yml`, `deploy/prometheus.yml`,
   `observability/grafana/provisioning/datasources/`; nuevo `observability/tempo/tempo.yaml` — FR-032, SC-009
-- [ ] T055 [US3] [DOC] Copiar a `contracts/observability.md` los nombres exactos de los campos ECS de traza y de paso
+- [X] T055 [US3] [DOC] Copiar a `contracts/observability.md` los nombres exactos de los campos ECS de traza y de paso
   fijados por T045 — **Modifica** `specs/032-production-scaling-tracing/contracts/observability.md` — FR-025
 
 **Checkpoint**: T041–T047 en verde; `./mvnw -B verify` en verde; quickstart §4 ejecutado a mano (< 2 min de log a
