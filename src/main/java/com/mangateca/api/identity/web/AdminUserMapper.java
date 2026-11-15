@@ -1,6 +1,6 @@
 package com.mangateca.api.identity.web;
 
-import com.mangateca.api.identity.application.ManagedUser;
+import com.mangateca.api.identity.application.admin.ManagedUser;
 import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")

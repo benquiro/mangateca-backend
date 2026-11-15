@@ -14,7 +14,7 @@ import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
-import com.mangateca.api.order.application.PaymentGateway;
+import com.mangateca.api.order.application.payment.PaymentGateway;
 import com.mangateca.api.order.payment.SimulatedNotificationQueue;
 import com.mangateca.api.order.payment.WebhookSigner;
 import com.mangateca.api.order.support.MutableClock;

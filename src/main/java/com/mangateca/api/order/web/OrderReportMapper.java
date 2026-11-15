@@ -1,9 +1,9 @@
 package com.mangateca.api.order.web;
 
-import com.mangateca.api.order.application.BestSeller;
-import com.mangateca.api.order.application.BestSellersReport;
-import com.mangateca.api.order.application.PendingOrder;
-import com.mangateca.api.order.application.PendingOrdersSummary;
+import com.mangateca.api.order.application.reporting.BestSeller;
+import com.mangateca.api.order.application.reporting.BestSellersReport;
+import com.mangateca.api.order.application.reporting.PendingOrder;
+import com.mangateca.api.order.application.reporting.PendingOrdersSummary;
 import com.mangateca.api.order.domain.SalesInterval;
 import com.mangateca.api.order.domain.SalesSeries;
 import java.math.BigDecimal;

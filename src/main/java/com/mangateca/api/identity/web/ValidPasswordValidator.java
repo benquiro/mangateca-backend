@@ -1,6 +1,6 @@
 package com.mangateca.api.identity.web;
 
-import com.mangateca.api.identity.application.PasswordPolicy;
+import com.mangateca.api.identity.application.password.PasswordPolicy;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.jspecify.annotations.Nullable;

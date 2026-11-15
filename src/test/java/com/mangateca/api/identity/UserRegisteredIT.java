@@ -3,7 +3,7 @@ package com.mangateca.api.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mangateca.api.TestcontainersConfiguration;
-import com.mangateca.api.identity.application.AuthenticationService;
+import com.mangateca.api.identity.application.auth.AuthenticationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

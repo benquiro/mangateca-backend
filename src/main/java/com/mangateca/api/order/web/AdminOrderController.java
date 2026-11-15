@@ -1,9 +1,9 @@
 package com.mangateca.api.order.web;
 
-import com.mangateca.api.order.application.AdminOrderService;
-import com.mangateca.api.order.application.AdminStatusChangeCommand;
-import com.mangateca.api.order.application.CorrectShipmentCommand;
-import com.mangateca.api.order.application.ShipmentData;
+import com.mangateca.api.order.application.admin.AdminOrderService;
+import com.mangateca.api.order.application.admin.AdminStatusChangeCommand;
+import com.mangateca.api.order.application.admin.CorrectShipmentCommand;
+import com.mangateca.api.order.application.admin.ShipmentData;
 import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.OrderStatus;

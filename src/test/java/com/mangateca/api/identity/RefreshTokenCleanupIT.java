@@ -3,8 +3,8 @@ package com.mangateca.api.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mangateca.api.TestcontainersConfiguration;
-import com.mangateca.api.identity.application.RefreshTokenCleanupService;
-import com.mangateca.api.identity.config.RefreshTokenCleanupJob;
+import com.mangateca.api.identity.application.auth.RefreshTokenCleanupService;
+import com.mangateca.api.identity.scheduling.RefreshTokenCleanupJob;
 import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import io.micrometer.core.instrument.MeterRegistry;

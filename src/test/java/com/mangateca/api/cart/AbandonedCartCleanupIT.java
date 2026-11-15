@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.cart.application.AbandonedCartCleanupService;
-import com.mangateca.api.cart.config.AbandonedCartCleanupJob;
+import com.mangateca.api.cart.scheduling.AbandonedCartCleanupJob;
 import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;

@@ -1,5 +1,5 @@
 @NullMarked
-@ApplicationModule(displayName = "Identity")
+@ApplicationModule(displayName = "Identity", allowedDependencies = "mail")
 package com.mangateca.api.identity;
 
 import org.jspecify.annotations.NullMarked;

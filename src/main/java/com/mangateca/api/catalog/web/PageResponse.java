@@ -3,7 +3,7 @@ package com.mangateca.api.catalog.web;
 import java.util.List;
 import org.springframework.data.domain.Page;
 
-import com.mangateca.api.catalog.application.CatalogPage;
+import com.mangateca.api.catalog.application.query.CatalogPage;
 
 /**
  * Respuesta paginada común a todos los listados del catálogo.

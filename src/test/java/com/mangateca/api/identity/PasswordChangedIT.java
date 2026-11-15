@@ -3,8 +3,8 @@ package com.mangateca.api.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mangateca.api.TestcontainersConfiguration;
-import com.mangateca.api.identity.application.AuthenticationService;
-import com.mangateca.api.identity.application.PasswordChangeService;
+import com.mangateca.api.identity.application.auth.AuthenticationService;
+import com.mangateca.api.identity.application.password.PasswordChangeService;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
 import java.util.UUID;

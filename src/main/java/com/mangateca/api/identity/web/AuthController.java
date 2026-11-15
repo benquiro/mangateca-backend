@@ -1,9 +1,9 @@
 package com.mangateca.api.identity.web;
 
-import com.mangateca.api.identity.application.AuthenticationService;
-import com.mangateca.api.identity.application.InvalidRefreshTokenException;
-import com.mangateca.api.identity.application.IssuedTokens;
-import com.mangateca.api.identity.application.RefreshTokenService;
+import com.mangateca.api.identity.application.auth.AuthenticationService;
+import com.mangateca.api.identity.application.auth.InvalidRefreshTokenException;
+import com.mangateca.api.identity.application.auth.IssuedTokens;
+import com.mangateca.api.identity.application.auth.RefreshTokenService;
 import com.mangateca.api.identity.domain.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

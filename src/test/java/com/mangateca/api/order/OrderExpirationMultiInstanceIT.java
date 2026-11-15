@@ -6,7 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.mangateca.api.cart.support.CartTestData;
 import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.inventory.support.InventoryTestData;
-import com.mangateca.api.order.config.OrderExpirationJob;
+import com.mangateca.api.order.scheduling.OrderExpirationJob;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestData;
 import com.mangateca.api.review.support.ReviewTestData;

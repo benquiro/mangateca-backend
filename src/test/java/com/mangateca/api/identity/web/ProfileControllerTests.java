@@ -12,11 +12,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.mangateca.api.identity.Role;
-import com.mangateca.api.identity.application.AccountLockedException;
-import com.mangateca.api.identity.application.InvalidCurrentPasswordException;
-import com.mangateca.api.identity.application.PasswordChangeService;
-import com.mangateca.api.identity.application.ProfileService;
-import com.mangateca.api.identity.application.SamePasswordException;
+import com.mangateca.api.identity.application.auth.AccountLockedException;
+import com.mangateca.api.identity.application.password.InvalidCurrentPasswordException;
+import com.mangateca.api.identity.application.password.PasswordChangeService;
+import com.mangateca.api.identity.application.password.SamePasswordException;
+import com.mangateca.api.identity.application.profile.ProfileService;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
 import com.mangateca.api.identity.domain.Email;

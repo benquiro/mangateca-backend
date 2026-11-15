@@ -3,10 +3,10 @@ package com.mangateca.api.platform.scheduling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.mangateca.api.cart.config.AbandonedCartCleanupJob;
-import com.mangateca.api.identity.config.RefreshTokenCleanupJob;
-import com.mangateca.api.order.config.OrderExpirationJob;
-import com.mangateca.api.order.config.PaymentIdempotencyCleanupJob;
+import com.mangateca.api.cart.scheduling.AbandonedCartCleanupJob;
+import com.mangateca.api.identity.scheduling.RefreshTokenCleanupJob;
+import com.mangateca.api.order.scheduling.OrderExpirationJob;
+import com.mangateca.api.order.scheduling.PaymentIdempotencyCleanupJob;
 import com.mangateca.api.platform.observability.EventPublicationCleanupJob;
 import com.mangateca.api.platform.observability.EventPublicationResubmissionJob;
 import com.mangateca.api.support.TwoInstances;

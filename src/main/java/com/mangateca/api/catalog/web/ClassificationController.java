@@ -1,6 +1,6 @@
 package com.mangateca.api.catalog.web;
 
-import com.mangateca.api.catalog.application.CatalogReads;
+import com.mangateca.api.catalog.application.query.CatalogReads;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

@@ -3,9 +3,9 @@ package com.mangateca.api.platform.observability;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.mangateca.api.catalog.application.ProductAdmin;
-import com.mangateca.api.catalog.application.ProductAdminService;
-import com.mangateca.api.catalog.application.ProductCommand;
+import com.mangateca.api.catalog.application.admin.ProductAdmin;
+import com.mangateca.api.catalog.application.admin.ProductAdminService;
+import com.mangateca.api.catalog.application.admin.ProductCommand;
 import com.mangateca.api.catalog.domain.Money;
 import com.mangateca.api.catalog.domain.ProductType;
 import com.mangateca.api.catalog.support.CatalogTestData;

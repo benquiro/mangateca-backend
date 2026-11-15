@@ -1,6 +1,6 @@
 package com.mangateca.api.identity.config;
 
-import com.mangateca.api.identity.application.AccessTokenStateValidator;
+import com.mangateca.api.identity.application.auth.AccessTokenStateValidator;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;

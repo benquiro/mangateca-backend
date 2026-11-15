@@ -38,15 +38,15 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
 import com.mangateca.api.identity.config.JwtKeyConfiguration;
-import com.mangateca.api.order.application.AdminOrderService;
-import com.mangateca.api.order.application.AdminStatusChangeCommand;
-import com.mangateca.api.order.application.CorrectShipmentCommand;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.OrderNotFoundException;
-import com.mangateca.api.order.application.OrderSearchCriteria;
 import com.mangateca.api.order.application.OrderStatusConflictException;
 import com.mangateca.api.order.application.OrderSummary;
-import com.mangateca.api.order.application.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.admin.AdminOrderService;
+import com.mangateca.api.order.application.admin.AdminStatusChangeCommand;
+import com.mangateca.api.order.application.admin.CorrectShipmentCommand;
+import com.mangateca.api.order.application.payment.PaymentGatewayUnavailableException;
+import com.mangateca.api.order.application.query.OrderSearchCriteria;
 import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.OrderStatus;
@@ -293,7 +293,7 @@ class AdminOrderControllerTests {
 		ArgumentCaptor<AdminStatusChangeCommand> command = ArgumentCaptor.forClass(AdminStatusChangeCommand.class);
 		Mockito.verify(this.adminOrderService).changeStatus(command.capture());
 		assertThat(command.getValue()).isEqualTo(new AdminStatusChangeCommand.Advance(ORDER_ID, OrderStatus.SHIPPED,
-				null, new com.mangateca.api.order.application.ShipmentData(
+				null, new com.mangateca.api.order.application.admin.ShipmentData(
 						com.mangateca.api.order.domain.Carrier.CHILEXPRESS,
 						new com.mangateca.api.order.domain.TrackingNumber("99123456789")),
 				new AdminActor(ADMIN_ID, ADMIN_EMAIL)));
@@ -348,7 +348,7 @@ class AdminOrderControllerTests {
 		ArgumentCaptor<AdminStatusChangeCommand> command = ArgumentCaptor.forClass(AdminStatusChangeCommand.class);
 		Mockito.verify(this.adminOrderService).changeStatus(command.capture());
 		assertThat(command.getValue()).isEqualTo(new AdminStatusChangeCommand.Advance(ORDER_ID, OrderStatus.SHIPPED,
-				"nota", new com.mangateca.api.order.application.ShipmentData(
+				"nota", new com.mangateca.api.order.application.admin.ShipmentData(
 						com.mangateca.api.order.domain.Carrier.STARKEN,
 						new com.mangateca.api.order.domain.TrackingNumber("ST-1234")),
 				new AdminActor(ADMIN_ID, ADMIN_EMAIL)));

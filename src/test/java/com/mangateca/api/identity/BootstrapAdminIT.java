@@ -3,7 +3,7 @@ package com.mangateca.api.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mangateca.api.TestcontainersConfiguration;
-import com.mangateca.api.identity.application.BootstrapAdminRunner;
+import com.mangateca.api.identity.application.admin.BootstrapAdminRunner;
 import com.mangateca.api.identity.domain.RefreshTokenRepository;
 import com.mangateca.api.identity.domain.UserRepository;
 import org.junit.jupiter.api.AfterAll;

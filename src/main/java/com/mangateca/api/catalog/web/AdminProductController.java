@@ -1,7 +1,7 @@
 package com.mangateca.api.catalog.web;
 
-import com.mangateca.api.catalog.application.ProductAdmin;
-import com.mangateca.api.catalog.application.ProductAdminService;
+import com.mangateca.api.catalog.application.admin.ProductAdmin;
+import com.mangateca.api.catalog.application.admin.ProductAdminService;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
