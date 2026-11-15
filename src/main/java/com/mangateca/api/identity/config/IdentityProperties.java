@@ -40,14 +40,23 @@ public record IdentityProperties(
         }
     }
 
-    /** Emisor y ubicaciones PEM del par RSA. */
+    /** Emisor, par RSA vigente y clave publica anterior opcional para rotacion (H13). */
     public record Jwt(
             @Nullable String issuer,
             @Nullable Resource privateKeyLocation,
-            @Nullable Resource publicKeyLocation) {
+            @Nullable Resource publicKeyLocation,
+            @Nullable Resource previousPublicKeyLocation) {
 
+        @ConstructorBinding
         public Jwt {
             issuer = issuer == null || issuer.isBlank() ? null : issuer;
+        }
+
+        public Jwt(
+                @Nullable String issuer,
+                @Nullable Resource privateKeyLocation,
+                @Nullable Resource publicKeyLocation) {
+            this(issuer, privateKeyLocation, publicKeyLocation, null);
         }
     }
 

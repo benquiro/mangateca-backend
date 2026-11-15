@@ -85,6 +85,16 @@
       }
     },
     "responses": {
+      "200": {
+        "cambiar-contrasena": {
+          "summary": "Contraseña cambiada; incluye nuevo token de acceso Bearer sin cookie de renovación",
+          "value": {
+            "access_token": "<token-de-acceso>",
+            "token_type": "Bearer",
+            "expires_in": 900
+          }
+        }
+      },
       "400": {
         "contrasena-nueva-invalida": {
           "summary": "Contraseña nueva fuera de la política de 8 a 64 caracteres",

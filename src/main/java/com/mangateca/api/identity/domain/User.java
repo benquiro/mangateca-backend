@@ -112,7 +112,10 @@ public class User {
     this.updatedAt = now;
   }
 
-  /** Reemplaza el hash de la contrasena y reinicia el contador de fallos y el bloqueo. */
+  /**
+   * Reemplaza el hash de la contrasena, reinicia el contador de fallos y bloqueo e incrementa
+   * {@code tokenVersion} para invalidar de inmediato los tokens de acceso previos (H12).
+   */
   public void changePassword(String newHash, Instant now) {
     if (newHash == null || newHash.isBlank()) {
       throw new IllegalArgumentException("Password hash must not be blank");
@@ -120,17 +123,17 @@ public class User {
     this.passwordHash = newHash;
     this.failedLoginAttempts = 0;
     this.lockedUntil = null;
+    this.tokenVersion++;
     this.updatedAt = now;
   }
 
   /**
-   * Restablece la contrasena por recuperacion de cuenta (feature 012): como {@link #changePassword}, hash nuevo y
-   * sin fallos ni bloqueo temporal, y ademas incrementa {@code tokenVersion} para que los tokens de acceso ya
-   * emitidos se rechacen de inmediato (FR-016; el cambio desde el perfil conserva los suyos).
+   * Restablece la contrasena por recuperacion de cuenta (feature 012): delega en
+   * {@link #changePassword}, dejando hash nuevo, sin bloqueo e incrementando {@code tokenVersion}
+   * para rechazar tokens previos de inmediato (FR-016).
    */
   public void resetPassword(String newHash, Instant now) {
     changePassword(newHash, now);
-    this.tokenVersion++;
   }
 
   public static final int MAX_FAILED_ATTEMPTS = 5;

@@ -132,7 +132,7 @@ Un usuario autenticado cambia su contraseña indicando la actual y la nueva. Tra
 - **FR-015**: Un usuario autenticado MUST poder cambiar su contraseña indicando la contraseña actual y la nueva.
 - **FR-016**: Si la contraseña actual es incorrecta, el cambio MUST rechazarse sin modificar nada. Cada fallo MUST sumar al contador de intentos fallidos de la cuenta, y la cuenta MUST bloquearse con las mismas reglas que el inicio de sesión (feature 002, FR-010); un cambio exitoso MUST reiniciar el contador.
 - **FR-017**: La nueva contraseña MUST cumplir la misma política que el registro (8 a 64 caracteres, sin reglas de composición), MUST ser distinta de la actual y MUST almacenarse protegida como en la feature 002 (FR-004).
-- **FR-018**: Tras un cambio exitoso, el sistema MUST invalidar todas las sesiones de renovación del usuario, incluida la sesión desde la que se hizo el cambio; el usuario MUST volver a iniciar sesión cuando expire su token de acceso. Los tokens de acceso ya emitidos expiran por sí solos (máx. 15 minutos).
+- **FR-018**: Tras un cambio exitoso, el sistema MUST invalidar todas las sesiones de renovación del usuario, incluida la sesión desde la que se hizo el cambio, e incrementar la versión de token (`tokenVersion`) para rechazar de inmediato todos los tokens de acceso previos; la respuesta `200` MUST entregar un nuevo token de acceso Bearer para la sesión que realizó el cambio sin reabrir sesiones de renovación en otras pestañas.
 - **FR-019**: Las respuestas y los registros MUST NOT contener la contraseña actual, la nueva ni sus hashes.
 
 **Transversales**

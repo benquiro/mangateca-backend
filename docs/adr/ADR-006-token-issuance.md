@@ -40,11 +40,7 @@ Higiene Operacional prohíbe versionar claves de firma y exige inyectarlas por e
 1. **Emisión propia** del token de acceso: JWT RS256 firmado con `NimbusJwtEncoder`, con los
    claims `sub` (UUID del usuario), `roles`, `iss`, `iat` y `exp` (15 minutos). Se entrega en el
    cuerpo de la respuesta de login como `access_token`, `token_type` y `expires_in`.
-2. **Un único par RSA en `identity`** (`JwtKeyConfiguration`) alimenta el `JwtEncoder` y el
-   `JwtDecoder`. El decoder se construye con `NimbusJwtDecoder.withPublicKey(...)` y
-   `JwtValidators.createDefaultWithIssuer(issuer)`, de modo que valida firma, `exp`/`nbf` e `iss`.
-   La cadena de la plataforma toma el `JwtDecoder` del contexto por tipo. Se retiran
-   `DevJwtDecoderConfiguration` y la propiedad `spring.security.oauth2.resourceserver.jwt.public-key-location`.
+2. **Rotación gradual de claves RSA y `kid` en `identity`** (`JwtKeyConfiguration`, H13): alimenta el `JwtEncoder` con el par vigente identificado por `kid` (thumbprint SHA-256 RFC 7638 del JWK) y construye `JwtDecoder` con `NimbusJwtDecoder.withJwkSource(...)` sobre un `JWKSet` que combina la clave pública vigente y, opcionalmente, `mangateca.identity.jwt.previous-public-key-location` (`MANGATECA_IDENTITY_JWT_PREVIOUS_PUBLIC_KEY_LOCATION`). Los validadores comprueban algoritmo `RS256`, firma por `kid`, `exp`/`nbf`, `iss` y estado/versión de cuenta (`tokenVersion`). Se retiran `DevJwtDecoderConfiguration` y la propiedad `spring.security.oauth2.resourceserver.jwt.public-key-location`.
 3. **Origen de las claves**:
    - Con `mangateca.identity.jwt.private-key-location` y `mangateca.identity.jwt.public-key-location`
      definidas, se cargan los PEM (PKCS#8 la privada, X.509 la pública) y se comprueba que forman
@@ -93,9 +89,8 @@ Nimbus JOSE + JWT, que llega de forma transitiva con el starter.
   arrancaría. Es aceptable porque `identity` es la autoridad de tokens del sistema.
 - **Fallo de arranque** en un despliegue sin claves o con claves inconsistentes (fail-fast).
 - **Tokens de dev/test efímeros**: no sobreviven a un reinicio salvo que se definan las rutas.
-- **El access token no se revoca**: dura como máximo 15 minutos. La revocación aplica al refresh
-  token y a su familia.
-- **Rotación de claves**: fuera del alcance de esta feature.
+- **El access token se invalida por estado (`tokenVersion`)**: ante bloqueo, cambio de rol (feature 010), restablecimiento por recuperación (feature 012) o cambio de contraseña en perfil (H12). La revocación de sesión además invalida el refresh token y su familia.
+- **Rotación de claves (H13)**: soportada sin corte mediante `kid` en encabezado JWS y `previous-public-key-location` en `JwtKeyConfiguration` (ver `MANGATECA_IDENTITY_JWT_PREVIOUS_PUBLIC_KEY_LOCATION`).
 - **Deuda de ADR-003 resuelta en parte**: el endpoint de refresh usa cookie con `SameSite=Strict` por
   defecto y CSRF desactivado en la cadena stateless; con `SameSite=None` (frontend y API en sitios
   distintos) hará falta CSRF en `/refresh` (research R19).

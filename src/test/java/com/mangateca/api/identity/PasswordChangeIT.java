@@ -55,8 +55,8 @@ class PasswordChangeIT {
     EntityExchangeResult<String> result =
         change(session.accessToken(), session.password(), NEW_PASSWORD);
 
-    assertThat(result.getStatus().value()).isEqualTo(204);
-    assertThat(result.getResponseBody()).isNullOrEmpty();
+    assertThat(result.getStatus().value()).isEqualTo(200);
+    assertThat(MAPPER.readTree(result.getResponseBody()).path("access_token").asString()).isNotBlank();
     assertThat(identity.login(session.email(), NEW_PASSWORD).getStatus().value()).isEqualTo(200);
     assertThat(identity.login(session.email(), session.password()).getStatus().value())
         .isEqualTo(401);
@@ -119,7 +119,7 @@ class PasswordChangeIT {
     EntityExchangeResult<String> result =
         change(first.accessToken(), first.password(), NEW_PASSWORD);
 
-    assertThat(result.getStatus().value()).isEqualTo(204);
+    assertThat(result.getStatus().value()).isEqualTo(200);
     assertThat(identity.refresh(first.refreshCookie()).getStatus().value()).isEqualTo(401);
     assertThat(identity.refresh(second.refreshCookie()).getStatus().value()).isEqualTo(401);
     List<Boolean> revoked =
@@ -166,7 +166,7 @@ class PasswordChangeIT {
     EntityExchangeResult<String> result =
         change(session.accessToken(), session.password(), NEW_PASSWORD);
 
-    assertThat(result.getStatus().value()).isEqualTo(204);
+    assertThat(result.getStatus().value()).isEqualTo(200);
     assertThat(failedAttempts(session.userId())).isZero();
   }
 

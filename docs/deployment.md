@@ -59,6 +59,7 @@ Los secretos se reciben únicamente por entorno. Ningún fallo de arranque impri
 |---|---|---|---|
 | `MANGATECA_REDIS_PORT` | No | `6379` | Puerto de Redis |
 | `MANGATECA_REDIS_SSL_ENABLED` | No | `false` | Activa TLS hacia Redis |
+| `MANGATECA_IDENTITY_JWT_PREVIOUS_PUBLIC_KEY_LOCATION` | No | *(sin definir)* | Clave pública RSA X.509 PEM previa para validar tokens antiguos por `kid` durante una rotación gradual (`file:/run/secrets/jwt-public-prev.pem`, H13) |
 | `SPRING_MAIL_PORT` | No | `25` | Puerto SMTP saliente (`1025` con Mailpit en Compose) |
 | `MANGATECA_SHIPPING_FLAT_RATE` | No | `3990` | Tarifa plana de envío en CLP |
 | `MANGATECA_SHIPPING_FREE_THRESHOLD` | No | `50000` | Umbral en CLP para envío gratuito |

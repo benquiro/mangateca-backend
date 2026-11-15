@@ -2,6 +2,7 @@ package com.mangateca.api.identity.application.password;
 
 import com.mangateca.api.identity.PasswordChanged;
 import com.mangateca.api.identity.application.UserNotFoundException;
+import com.mangateca.api.identity.application.auth.AccessTokenIssuer;
 import com.mangateca.api.identity.application.auth.AccountLockedException;
 import com.mangateca.api.identity.domain.PasswordRecoveryTokenRepository;
 import com.mangateca.api.identity.domain.RefreshTokenRepository;
@@ -32,6 +33,7 @@ public class PasswordChangeService {
   private final RefreshTokenRepository refreshTokenRepository;
   private final PasswordRecoveryTokenRepository recoveryTokenRepository;
   private final PasswordEncoder passwordEncoder;
+  private final AccessTokenIssuer accessTokenIssuer;
   private final ApplicationEventPublisher events;
   private final Clock clock;
 
@@ -40,22 +42,27 @@ public class PasswordChangeService {
       RefreshTokenRepository refreshTokenRepository,
       PasswordRecoveryTokenRepository recoveryTokenRepository,
       PasswordEncoder passwordEncoder,
+      AccessTokenIssuer accessTokenIssuer,
       ApplicationEventPublisher events,
       Clock clock) {
     this.userRepository = userRepository;
     this.refreshTokenRepository = refreshTokenRepository;
     this.recoveryTokenRepository = recoveryTokenRepository;
     this.passwordEncoder = passwordEncoder;
+    this.accessTokenIssuer = accessTokenIssuer;
     this.events = events;
     this.clock = clock;
   }
 
   /**
    * Cambia la contrasena con la fila del usuario bloqueada (R5). Un fallo de la actual confirma el
-   * contador ({@code noRollbackFor}); un cambio exitoso revoca todas las sesiones de renovacion.
+   * contador ({@code noRollbackFor}); un cambio exitoso revoca todas las sesiones de renovacion e
+   * invalida de inmediato los tokens de acceso previos devolviendo uno vigente para quien ejecuto
+   * el cambio (H12).
    */
   @Transactional(noRollbackFor = InvalidCurrentPasswordException.class)
-  public void change(UUID userId, String currentPassword, String newPassword) {
+  public AccessTokenIssuer.IssuedAccessToken change(
+      UUID userId, String currentPassword, String newPassword) {
     User user =
         userRepository
             .findByIdForUpdate(userId)
@@ -82,5 +89,7 @@ public class PasswordChangeService {
     // FR-017 (feature 012): un enlace de recuperacion emitido antes del cambio deja de servir; sin aviso por correo.
     recoveryTokenRepository.invalidateLiveByUser(userId, now);
     events.publishEvent(new PasswordChanged(userId, now));
+    return accessTokenIssuer.issue(
+        user.getId(), user.getRole(), user.getEmail(), user.getTokenVersion());
   }
 }

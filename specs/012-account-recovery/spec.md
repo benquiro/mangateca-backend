@@ -190,7 +190,7 @@ Un desarrollador levanta el entorno local con los demás servicios de siempre. L
 **Sesiones**
 
 - **FR-015**: Un restablecimiento exitoso MUST invalidar todas las sesiones de renovación de la cuenta en la misma operación.
-- **FR-016**: Los tokens de acceso emitidos antes del restablecimiento MUST rechazarse de inmediato, con el mismo mecanismo que la feature 010 (FR-016) usa al bloquear una cuenta o cambiar su rol.
+- **FR-016**: Los tokens de acceso emitidos antes del restablecimiento MUST rechazarse de inmediato, con el mismo mecanismo (`tokenVersion`) que la feature 010 (FR-016) y el cambio de contraseña de la feature 009 (FR-018, H12) usan al bloquear una cuenta, cambiar su rol o cambiar su contraseña.
 - **FR-017**: Un cambio de contraseña desde el perfil (feature 009) MUST invalidar el token de recuperación vigente de la cuenta.
 
 **Seguridad y registros**
@@ -243,7 +243,7 @@ Un desarrollador levanta el entorno local con los demás servicios de siempre. L
 
 - La expiración del token es de 30 minutos y el límite es de 3 mensajes por cuenta y hora móvil; son valores habituales y no se exponen como configuración del usuario.
 - Las cuentas bloqueadas temporalmente por intentos fallidos pueden recuperarse: la recuperación es la salida natural de ese bloqueo. Las bloqueadas por un administrador no, porque el bloqueo es una decisión de administración (feature 010).
-- A diferencia del cambio de contraseña de la feature 009, el restablecimiento rechaza de inmediato los tokens de acceso ya emitidos (FR-016): recuperar una cuenta suele indicar que pudo verse comprometida.
+- Tanto el cambio de contraseña desde el perfil (feature 009 FR-018, enmienda H12) como el restablecimiento por recuperación (FR-016) incrementan `tokenVersion` para rechazar de inmediato los tokens de acceso emitidos previamente; el cambio desde el perfil devuelve además un token de acceso nuevo en `200 OK` sin cookie de renovación para quien ejecutó el cambio.
 - No se exige que la contraseña nueva sea distinta de la actual, porque el usuario no la recuerda.
 - El restablecimiento no inicia sesión automáticamente; el usuario inicia sesión con la contraseña nueva.
 - El buzón de pruebas local forma parte del entorno de desarrollo, junto a los demás servicios locales; en otros entornos el servidor de correo saliente lo provee la infraestructura de despliegue.
