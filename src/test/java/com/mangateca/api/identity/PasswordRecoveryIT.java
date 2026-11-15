@@ -128,7 +128,7 @@ class PasswordRecoveryIT {
   @DisplayName("US1-4: cuenta bloqueada temporalmente por intentos fallidos → recibe token y correo")
   void shouldServeATemporarilyLockedAccount() {
     Account account = newAccount();
-    identity.failLogins(account.email(), 5);
+    identity.lockTemporarily(account.userId());
 
     EntityExchangeResult<String> result = request(account.email());
 
@@ -362,7 +362,7 @@ class PasswordRecoveryIT {
   @DisplayName("US2-7 / FR-012: cuenta bloqueada temporalmente → tras restablecer inicia sesión de inmediato")
   void shouldLiftTheTemporaryLockOnReset() {
     Account account = newAccount();
-    identity.failLogins(account.email(), 5);
+    identity.lockTemporarily(account.userId());
     assertThat(
             count(
                 "select count(*) from users where id = ? and locked_until is not null",

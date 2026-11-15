@@ -46,4 +46,26 @@ class IdentityPropertiesTests {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> new IdentityProperties.RefreshTokens(true, Duration.ofDays(7), "   "));
     }
+
+    @Test
+    @DisplayName("H11: default values and validation for IdentityProperties.Login")
+    void bindsDefaultLoginProtectionValuesAndValidatesPositiveBounds() {
+        IdentityProperties properties = Binder.get(new MockEnvironment())
+                .bindOrCreate("mangateca.identity", IdentityProperties.class);
+
+        IdentityProperties.Login login = properties.login();
+        assertThat(login.pairMaxFailedAttempts()).isEqualTo(5);
+        assertThat(login.pairWindow()).isEqualTo(Duration.ofMinutes(15));
+        assertThat(login.globalMaxFailedAttempts()).isEqualTo(20);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new IdentityProperties.Login(0, Duration.ofMinutes(15), 20))
+                .withMessageContaining("pair-max-failed-attempts");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new IdentityProperties.Login(5, Duration.ZERO, 20))
+                .withMessageContaining("pair-window");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new IdentityProperties.Login(5, Duration.ofMinutes(15), 0))
+                .withMessageContaining("global-max-failed-attempts");
+    }
 }

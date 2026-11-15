@@ -347,7 +347,9 @@ class RateLimitIT {
 				login(second, email, WRONG_PASSWORD);
 			}
 			Map<String, Object> before = lockState(email);
-			assertThat(before.get("locked_until")).as("la cuenta queda bloqueada tras 5 fallos").isNotNull();
+			assertThat(before.get("failed_login_attempts"))
+					.as("los 5 fallos previos se registran sin bloqueo global prematuro")
+					.isEqualTo(5);
 
 			String third = newAddress();
 			exhaustAuth(third);

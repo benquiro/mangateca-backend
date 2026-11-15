@@ -93,7 +93,7 @@ class ProfileConcurrencyIT {
             "select failed_login_attempts, locked_until, display_name, phone from users where id = ?",
             session.userId());
     assertThat(row.get("failed_login_attempts")).isEqualTo(EACH);
-    assertThat(row.get("locked_until")).isNotNull();
+    assertThat(row.get("locked_until")).isNull();
     String displayName = (String) row.get("display_name");
     assertThat(names).contains(displayName);
     assertThat(row.get("phone")).isEqualTo("+5691234567" + displayName.charAt(7));

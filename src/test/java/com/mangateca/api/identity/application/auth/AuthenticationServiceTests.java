@@ -174,9 +174,9 @@ class AuthenticationServiceTests {
       IdentityProperties properties = identityProperties();
       user =
           User.register(new Email(EMAIL), "Ana", encoder.encode(PASSWORD), Role.CUSTOMER, clock);
-      lenient().when(userRepository.findByEmailForUpdate(EMAIL)).thenReturn(Optional.of(user));
+      lenient().when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
       lenient()
-          .when(userRepository.findByEmailForUpdate("nadie@example.com"))
+          .when(userRepository.findByEmail("nadie@example.com"))
           .thenReturn(Optional.empty());
       lenient().when(refreshTokenRepository.save(any())).thenAnswer(i -> i.getArgument(0));
       loginService =
@@ -199,9 +199,10 @@ class AuthenticationServiceTests {
     @DisplayName("US2 Escenario 2 / FR-009: contrasena erronea y correo inexistente son indistinguibles")
     void shouldThrowSameInvalidCredentialsWhenPasswordIsWrongOrEmailDoesNotExist() {
       InvalidCredentialsException wrongPassword =
-          catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+          catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, "198.51.100.1"));
       InvalidCredentialsException unknownEmail =
-          catchInvalidCredentials(() -> loginService.login("nadie@example.com", PASSWORD));
+          catchInvalidCredentials(
+              () -> loginService.login("nadie@example.com", PASSWORD, "198.51.100.1"));
 
       ProblemDetail a = wrongPassword.getBody();
       ProblemDetail b = unknownEmail.getBody();
@@ -214,16 +215,17 @@ class AuthenticationServiceTests {
     }
 
     @Test
-    @DisplayName("US2 Escenario 3 / FR-010 / SC-004: cinco fallos bloquean y el acceso vuelve a los 15 min")
+    @DisplayName("US2 Escenario 3 / H11: veinte fallos distribuidos bloquean y el acceso vuelve a los 15 min")
     void shouldRejectCorrectPasswordWhileLockedAndAcceptItAfterFifteenMinutes() {
-      for (int i = 0; i < User.MAX_FAILED_ATTEMPTS; i++) {
-        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+      for (int i = 0; i < User.GLOBAL_LOGIN_MAX_FAILED_ATTEMPTS; i++) {
+        String origin = "198.51.100." + (i / 4 + 1);
+        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, origin));
       }
 
-      catchInvalidCredentials(() -> loginService.login(EMAIL, PASSWORD));
+      catchInvalidCredentials(() -> loginService.login(EMAIL, PASSWORD, "203.0.113.10"));
 
       clock.advance(User.LOCK_DURATION);
-      IssuedTokens tokens = loginService.login(EMAIL, PASSWORD);
+      IssuedTokens tokens = loginService.login(EMAIL, PASSWORD, "203.0.113.10");
 
       assertThat(tokens).isNotNull();
       assertThat(tokens.accessToken()).isNotBlank();
@@ -234,31 +236,32 @@ class AuthenticationServiceTests {
     }
 
     @Test
-    @DisplayName("FR-018 / US3-5: el quinto fallo bloquea y cuenta un bloqueo; los fallos con la cuenta ya bloqueada no")
+    @DisplayName("FR-018 / H11: el vigesimo fallo bloquea y cuenta un bloqueo; los fallos con la cuenta ya bloqueada no")
     void shouldCountLockoutOnlyOnceWhenLockedAccountKeepsFailing() {
-      for (int i = 0; i < User.MAX_FAILED_ATTEMPTS; i++) {
-        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+      for (int i = 0; i < User.GLOBAL_LOGIN_MAX_FAILED_ATTEMPTS; i++) {
+        String origin = "198.51.100." + (i / 4 + 1);
+        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, origin));
       }
       assertThat(user.isLocked(clock.instant())).isTrue();
       assertThat(meterRegistry.get("mangateca.auth.lockouts").counter().count()).isEqualTo(1);
 
-      catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
-      catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+      catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, "203.0.113.11"));
+      catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, "203.0.113.11"));
 
       assertThat(meterRegistry.get("mangateca.auth.lockouts").counter().count()).isEqualTo(1);
       assertThat(meterRegistry.get("mangateca.auth.login.failures").counter().count())
-          .isEqualTo(User.MAX_FAILED_ATTEMPTS + 2);
+          .isEqualTo(User.GLOBAL_LOGIN_MAX_FAILED_ATTEMPTS + 2);
     }
 
     @Test
     @DisplayName("US2 Escenario 4: un login correcto con 4 fallos reinicia el contador")
     void shouldResetFailedAttemptsWhenLoginSucceedsAfterFourFailures() {
       for (int i = 0; i < User.MAX_FAILED_ATTEMPTS - 1; i++) {
-        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, "198.51.100.5"));
       }
       assertThat(user.getFailedLoginAttempts()).isEqualTo(4);
 
-      IssuedTokens tokens = loginService.login(EMAIL, PASSWORD);
+      IssuedTokens tokens = loginService.login(EMAIL, PASSWORD, "198.51.100.5");
 
       assertThat(tokens).isNotNull();
       assertThat(user.getFailedLoginAttempts()).isZero();
@@ -269,7 +272,7 @@ class AuthenticationServiceTests {
     void shouldRehashLegacyBcryptOnLoginWithoutIncrementingTokenVersion() {
       String legacyHash = "{bcrypt}" + new BCryptPasswordEncoder(10).encode(PASSWORD);
       User legacyUser = User.register(new Email(EMAIL), "Ana", legacyHash, Role.CUSTOMER, clock);
-      when(userRepository.findByEmailForUpdate(EMAIL)).thenReturn(Optional.of(legacyUser));
+      when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(legacyUser));
 
       PasswordEncoder upgradedEncoder =
           new DelegatingPasswordEncoder("bcrypt", Map.of("bcrypt", new BCryptPasswordEncoder(12)));
@@ -289,7 +292,7 @@ class AuthenticationServiceTests {
                   clock),
               meterRegistry);
 
-      IssuedTokens tokens = upgradingLoginService.login(EMAIL, PASSWORD);
+      IssuedTokens tokens = upgradingLoginService.login(EMAIL, PASSWORD, "198.51.100.6");
 
       assertThat(tokens.accessToken()).isNotBlank();
       assertThat(legacyUser.getPasswordHash()).startsWith("{bcrypt}$2a$12$");
@@ -303,9 +306,10 @@ class AuthenticationServiceTests {
       user.disable(clock.instant());
 
       InvalidCredentialsException disabled =
-          catchInvalidCredentials(() -> loginService.login(EMAIL, PASSWORD));
+          catchInvalidCredentials(() -> loginService.login(EMAIL, PASSWORD, "198.51.100.7"));
       InvalidCredentialsException wrongPassword =
-          catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+          catchInvalidCredentials(
+              () -> loginService.login(EMAIL, WRONG_PASSWORD, "198.51.100.8"));
 
       assertThat(disabled.getBody().getStatus()).isEqualTo(401);
       assertThat(disabled.getBody().getType()).isEqualTo(wrongPassword.getBody().getType());
@@ -318,9 +322,9 @@ class AuthenticationServiceTests {
     void shouldThrowSameInvalidCredentialsWithoutQueryingRepositoryWhenEmailIsMalformed(
         String malformed) {
       InvalidCredentialsException wrongPassword =
-          catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD));
+          catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, "198.51.100.9"));
       InvalidCredentialsException malformedEmail =
-          catchInvalidCredentials(() -> loginService.login(malformed, PASSWORD));
+          catchInvalidCredentials(() -> loginService.login(malformed, PASSWORD, "198.51.100.9"));
 
       ProblemDetail a = wrongPassword.getBody();
       ProblemDetail b = malformedEmail.getBody();
@@ -330,7 +334,7 @@ class AuthenticationServiceTests {
       assertThat(b.getDetail()).isEqualTo(a.getDetail());
       assertThat(b.getProperties()).isEqualTo(a.getProperties());
       // solo la llamada del intento con contrasena erronea (correo valido) llega al repositorio
-      verify(userRepository).findByEmailForUpdate(EMAIL);
+      verify(userRepository).findByEmail(EMAIL);
       verifyNoMoreInteractions(userRepository);
     }
 
@@ -338,8 +342,8 @@ class AuthenticationServiceTests {
     @DisplayName("US2 / FR-015: el refresh token se persiste solo como SHA-256 y cada login abre otra familia")
     void shouldPersistOnlySha256OfRefreshTokenAndUseDistinctFamiliesPerLogin()
         throws NoSuchAlgorithmException {
-      IssuedTokens first = loginService.login(EMAIL, PASSWORD);
-      IssuedTokens second = loginService.login(EMAIL, PASSWORD);
+      IssuedTokens first = loginService.login(EMAIL, PASSWORD, "198.51.100.10");
+      IssuedTokens second = loginService.login(EMAIL, PASSWORD, "198.51.100.10");
 
       ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
       verify(refreshTokenRepository, times(2)).save(captor.capture());
@@ -356,6 +360,32 @@ class AuthenticationServiceTests {
           .isEqualTo(sha256.digest(second.refreshToken().getBytes(StandardCharsets.UTF_8)));
       assertThat(first.refreshToken()).isNotEqualTo(second.refreshToken());
       assertThat(firstSaved.getFamilyId()).isNotEqualTo(secondSaved.getFamilyId());
+    }
+
+    @Test
+    @DisplayName("H10 / H11: login reads unlocked before bcrypt and throttles (emailHash, clientIp) at 5")
+    void shouldReadUnlockedAndThrottlePairWithoutForUpdateLock() {
+      when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+      when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
+      String attackerIp = "198.51.100.10";
+
+      for (int i = 0; i < 5; i++) {
+        catchInvalidCredentials(() -> loginService.login(EMAIL, WRONG_PASSWORD, attackerIp));
+      }
+
+      assertThatThrownBy(() -> loginService.login(EMAIL, PASSWORD, attackerIp))
+          .isInstanceOf(LoginRateLimitedException.class)
+          .satisfies(
+              e -> {
+                LoginRateLimitedException ex = (LoginRateLimitedException) e;
+                assertThat(ex.getStatusCode().value()).isEqualTo(429);
+                assertThat(ex.getHeaders().getFirst("Retry-After")).isEqualTo("900");
+              });
+
+      verify(userRepository, times(5)).findByEmail(EMAIL);
+      verify(userRepository, never()).findByEmailForUpdate(anyString());
+      IssuedTokens legit = loginService.login(EMAIL, PASSWORD, "203.0.113.20");
+      assertThat(legit.accessToken()).isNotBlank();
     }
 
     private InvalidCredentialsException catchInvalidCredentials(Runnable action) {

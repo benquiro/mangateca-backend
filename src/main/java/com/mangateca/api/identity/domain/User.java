@@ -149,6 +149,7 @@ public class User {
   }
 
   public static final int MAX_FAILED_ATTEMPTS = 5;
+  public static final int GLOBAL_LOGIN_MAX_FAILED_ATTEMPTS = 20;
   public static final Duration LOCK_DURATION = Duration.ofMinutes(15);
 
   public boolean isLocked(Instant now) {
@@ -156,6 +157,13 @@ public class User {
   }
 
   public void registerFailedLogin(Instant now) {
+    registerFailedLogin(now, MAX_FAILED_ATTEMPTS);
+  }
+
+  public void registerFailedLogin(Instant now, int maxFailedAttempts) {
+    if (maxFailedAttempts <= 0) {
+      throw new IllegalArgumentException("maxFailedAttempts debe ser positivo");
+    }
     if (isLocked(now)) {
       this.updatedAt = now;
       return;
@@ -166,7 +174,7 @@ public class User {
       this.lockedUntil = null;
     }
     this.failedLoginAttempts++;
-    if (failedLoginAttempts >= MAX_FAILED_ATTEMPTS) {
+    if (failedLoginAttempts >= maxFailedAttempts) {
       this.lockedUntil = now.plus(LOCK_DURATION);
     }
     this.updatedAt = now;

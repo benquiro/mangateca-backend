@@ -42,6 +42,8 @@ import com.mangateca.api.order.support.MutableClock;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestClockConfiguration;
 import com.mangateca.api.order.support.OrderTestData;
+import com.mangateca.api.identity.application.auth.AuthenticationService;
+import com.mangateca.api.identity.application.auth.InvalidCredentialsException;
 import com.mangateca.api.order.support.PaymentNotificationClient;
 
 /** Feature 016 US3: metricas de negocio y cardinalidad acotada de las HTTP (lee el MeterRegistry). */
@@ -72,6 +74,9 @@ class BusinessMetricsIT {
 
 	@Autowired
 	private UserRepository userRepository;
+
+	@Autowired
+	private AuthenticationService authenticationService;
 
 	@Autowired
 	private TransactionTemplate transactionTemplate;
@@ -230,7 +235,7 @@ class BusinessMetricsIT {
 	}
 
 	@Test
-	@DisplayName("US3-5: los inicios fallidos y el bloqueo de cuenta se cuentan, el bloqueo exactamente una vez")
+	@DisplayName("US3-5 / H11: 5 fallos no bloquean globalmente; 20 distribuidos bloquean y cuentan una vez")
 	void shouldCountLoginFailuresAndLockoutOnce() {
 		IdentityTestClient identity = new IdentityTestClient(this.restClient, this.userRepository,
 				this.transactionTemplate);
@@ -239,8 +244,24 @@ class BusinessMetricsIT {
 		double lockouts = count("mangateca.auth.lockouts");
 
 		identity.failLogins(session.email(), 5);
-
 		assertThat(count("mangateca.auth.login.failures")).isEqualTo(failures + 5);
+		assertThat(count("mangateca.auth.lockouts")).isEqualTo(lockouts);
+
+		for (int i = 0; i < 15; i++) {
+			String origin = "198.51.100." + (i / 4 + 1);
+			org.assertj.core.api.Assertions.assertThatThrownBy(
+					() -> this.authenticationService.login(session.email(), "wrong-" + origin, origin))
+				.isInstanceOf(InvalidCredentialsException.class);
+		}
+		// Fallos posteriores con la cuenta ya bloqueada cuentan failure pero no vuelven a contar lockout
+		for (int i = 0; i < 2; i++) {
+			String origin = "203.0.113." + (50 + i);
+			org.assertj.core.api.Assertions.assertThatThrownBy(
+					() -> this.authenticationService.login(session.email(), "wrong-" + origin, origin))
+				.isInstanceOf(InvalidCredentialsException.class);
+		}
+
+		assertThat(count("mangateca.auth.login.failures")).isEqualTo(failures + 22);
 		assertThat(count("mangateca.auth.lockouts")).isEqualTo(lockouts + 1);
 	}
 

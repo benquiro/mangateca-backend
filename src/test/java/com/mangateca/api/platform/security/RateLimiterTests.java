@@ -269,6 +269,32 @@ class RateLimiterTests {
 		assertThat(allowed).isEqualTo(3);
 	}
 
+	@Test
+	@DisplayName("H11: checkWindow does not consume quota; consumeWindow counts failures and clearWindow resets")
+	void shouldSupportCheckConsumeAndClearForScopedWindows() {
+		RateLimiter limiter = limiter();
+		Duration window = Duration.ofMinutes(15);
+
+		for (int i = 0; i < 10; i++) {
+			assertThat(limiter.checkWindow("login-pair", "a@example.com|198.51.100.1", window, 5))
+				.isInstanceOf(Allowed.class);
+		}
+		for (int i = 0; i < 5; i++) {
+			assertThat(limiter.consumeWindow("login-pair", "a@example.com|198.51.100.1", window, 5))
+				.isInstanceOf(Allowed.class);
+		}
+
+		RateLimitDecision blocked = limiter.checkWindow("login-pair", "a@example.com|198.51.100.1", window, 5);
+		assertThat(blocked).isInstanceOf(Rejected.class);
+		assertThat(((Rejected) blocked).retryAfterSeconds()).isEqualTo(900);
+		assertThat(limiter.checkWindow("login-pair", "a@example.com|203.0.113.2", window, 5))
+			.isInstanceOf(Allowed.class);
+
+		limiter.clearWindow("login-pair", "a@example.com|198.51.100.1");
+		assertThat(limiter.checkWindow("login-pair", "a@example.com|198.51.100.1", window, 5))
+			.isInstanceOf(Allowed.class);
+	}
+
 	/** Reloj controlado por el test; el único mock permitido (Constitución VI). */
 	static final class MutableClock extends Clock {
 
