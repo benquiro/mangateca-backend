@@ -476,9 +476,9 @@ Verificación sobre el conjunto de carga de 10 500 productos (10 000 publicados)
 - La carga de datos usa 100.000 unidades de stock inicial por producto (no 1.000.000): `stock_movements`
   limita cada movimiento a ±100.000 y `cantidad = suma de movimientos`.
 
-## 7. Imagen, multi-instancia y trazas (feature 032, T061)
+## 7. Imagen, multi-instancia y trazas (feature 032, T061 / T066)
 
-Corridas ejecutadas el 2026-11-15 sobre `mangateca-api:local` (commit base `4c3900a`, Postgres `18`,
+Corridas ejecutadas el 2026-11-15 sobre `mangateca-api:local` (Postgres `18`,
 Redis `8`, `MANGATECA_TRACING_SAMPLING_PROBABILITY=0.1`, `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE=1000000`
 y `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE=100000`) con
 `./load-test/run.sh -Dusers=100 -Dduration=2m -DrampUp=30s -Dbuyers=0.2 -Dseed=42`:
@@ -486,14 +486,14 @@ y `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE=100000`) con
 | Escenario | Instancias | Colector OTLP | Peticiones `browse` (`KO`) | `browse` p50 / p95 / p99 (ms) | `purchase` (`KO`, p95 ms) | Acierto caché (%) | `db_calls` | Veredicto `run.sh` |
 |-----------|------------|---------------|----------------------------|-------------------------------|--------------------------|-------------------|------------|--------------------|
 | Referencia previa (§5.5) | 1 (JVM local) | desactivado | — (`0`) | `— / 9 / —` | — | `95.5` | `341509` | `PASS` |
-| 1. Imagen + Redis + Tempo | 1 (`load-app-1`) | Tempo (`4318`) activo | `12970` (`0`) | `1 / 4 / 7` | `17189` (`0`, `70`) | `95.6` | `414300` | `PASS` |
-| 2. Nginx → 2 instancias | 2 (`app-1`, `app-2`) | Tempo (`4318`) activo | `13012` (`0`) | `2 / 5 / 9` | `16952` (`0`, `71`) | `92.6` | `636657` | `PASS` |
-| 3. Imagen + OTLP inaccesible | 1 (`load-app-1`) | Puerto cerrado `43999` | `12947` (`0`) | `1 / 4 / 7` | `17008` (`0`, `70`) | `95.6` | `464380` | `PASS` |
+| 1. Imagen + Redis + Tempo (`T066`) | 1 (`load-app-1`) | Tempo (`4318`) activo | `12985` (`0`) | `1 / 4 / 7` | `17073` (`0`, `70`) | `95.6` | `412473` | `PASS` |
+| 2. Nginx `keepalive 32` → 2 instancias (`T066`) | 2 (`app-1`, `app-2`) | Tempo (`4318`) activo | `12925` (`0`) | `2 / 5 / 9` | `16967` (`0`, `71`) | `92.3` | `592091` | `PASS` |
+| 3. Imagen + OTLP inaccesible (`T061`) | 1 (`load-app-1`) | Puerto cerrado `43999` | `12947` (`0`) | `1 / 4 / 7` | `17008` (`0`, `70`) | `95.6` | `464380` | `PASS` |
 
 Notas de medición:
 
 - **Escenario 1 (SC-008)**: `browse_p95_ms = 4 ms` frente a `9 ms` de la referencia previa (§5.5, límite ≤ `9.9 ms`).
-- **Escenario 2 (SC-008a)**: detrás de Nginx (`deploy/nginx.conf`) las lecturas de catálogo marcaron
+- **Escenario 2 (SC-008a)**: detrás de Nginx (`deploy/nginx.conf`, HTTP/1.1 `keepalive 32` hacia el upstream) las lecturas de catálogo marcaron
   `browse_p95_ms = 5 ms` (`0` errores, `stock_problem_rows = 0`); frente a la referencia previa (`9 ms`)
   queda ampliamente debajo de `9.9 ms` y frente al escenario 1 (`4 ms`, donde `4 × 1.10 = 4.4 ms`) refleja `+1 ms`
   de latencia absoluta por el salto adicional de Nginx y el redondeo entero a milisegundos.

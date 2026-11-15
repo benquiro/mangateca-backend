@@ -94,6 +94,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		if (statusCode.is5xxServerError()) {
 			// handleUnexpected no delega aqui, asi que no hay doble registro de la misma excepcion.
 			log.error("Fallo inesperado ({}) al procesar {}", ex.getClass().getName(), requestPath(request), ex);
+			if (request instanceof ServletWebRequest servletRequest) {
+				ServerHttpObservationFilter.findObservationContext(servletRequest.getRequest())
+					.ifPresent(context -> context.setError(ex));
+			}
 		}
 		Object effectiveBody = body;
 		if (effectiveBody == null && ex instanceof ErrorResponse errorResponse) {

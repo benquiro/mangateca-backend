@@ -24,7 +24,7 @@
 | HTTP client (simulated webhook delivery) | delivery task | method, `uri` template, status | signature headers, body |
 | Redis command | current span | command name | command arguments (keys and values) |
 | Async event listener | the span that published the event (FR-024) | listener/observation name | event payload |
-| `tasks.scheduled.execution` | none (new trace) | `code.function` (class and method) | — |
+| `tasks.scheduled.execution` (`task <bean>.<method>`) | none (new trace) | `code.function` (class and method) | — |
 
 - **Errors** (FR-027): the span status is `ERROR` and the attribute `exception.type` holds the fully
   qualified class name. The span carries no exception message and no stack trace.

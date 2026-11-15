@@ -44,7 +44,9 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * pasarela de pago, oyentes asíncronos con correo, tareas programadas, traceparent entrante y atributos de recurso.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-		properties = "management.tracing.sampling.probability=1.0")
+		properties = { "management.tracing.sampling.probability=1.0",
+				"mangateca.payments.simulator.auto-deliver=true",
+				"mangateca.payments.simulator.delivery-delay=PT0.1S" })
 @AutoConfigureRestTestClient
 @Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class, TracingTestSupport.class })
 class TraceStructureIT {
@@ -122,6 +124,22 @@ class TraceStructureIT {
 		assertThat(payTrace).anyMatch(span -> "mangateca.payment.gateway".equals(span.getName())
 				&& "charge".equals(SpanInspector.attr(span, "operation")));
 		assertThat(payTrace).anyMatch(TraceStructureIT::isRedisCommandSpan);
+
+		// Paso HTTP cliente de entrega de webhook simulada (FR-023, FR-026, contracts/observability.md)
+		await().atMost(Duration.ofSeconds(6)).untilAsserted(() -> {
+			SpanData webhookClient = this.spans.all()
+				.stream()
+				.filter(span -> span.getKind() == SpanKind.CLIENT
+						&& "POST".equals(SpanInspector.attr(span, "method"))
+						&& String.valueOf(SpanInspector.attr(span, "uri")).contains("/api/v1/webhooks/payments"))
+				.findFirst()
+				.orElse(null);
+			assertThat(webhookClient).isNotNull();
+			assertThat(SpanInspector.attr(webhookClient, "status")).isEqualTo("200");
+			assertThat(SpanInspector.attr(webhookClient, "uri")).contains("data.id={paymentId}");
+			assertThat(SpanInspector.attr(webhookClient, "http.url")).isNull();
+			assertThat(webhookClient.getAttributes().asMap().toString()).doesNotContain("tok_visa");
+		});
 
 		// Flujo asíncrono con oyente (@ApplicationModuleListener) y envio de correo en la misma traza
 		UUID soldOutId = catalog.product("Manga Reponer", publisherId)
@@ -219,6 +237,7 @@ class TraceStructureIT {
 					.toList();
 				assertThat(scheduledSpans).isNotEmpty();
 				SpanData root = scheduledSpans.getFirst();
+				assertThat(root.getName()).isEqualTo("task scheduledTraceProbe.pingDatabase");
 				assertThat(this.nestedSpans.byTraceId(root.getTraceId()))
 					.anyMatch(child -> "query".equals(child.getName()));
 			});

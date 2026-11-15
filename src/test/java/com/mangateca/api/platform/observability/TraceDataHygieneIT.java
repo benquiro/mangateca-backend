@@ -11,10 +11,13 @@ import com.mangateca.api.inventory.support.InventoryTestData;
 import com.mangateca.api.order.support.OrderClient;
 import com.mangateca.api.order.support.OrderTestData;
 import com.mangateca.api.platform.observability.TracingTestSupport.SpanInspector;
+import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.trace.data.EventData;
 import io.opentelemetry.sdk.trace.data.SpanData;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +34,9 @@ import tools.jackson.databind.JsonNode;
 
 /** FR-026 / SC-010: ninguna traza exporta PII, tokens, contraseñas, http.url, parámetros SQL ni argumentos Redis. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-		properties = "management.tracing.sampling.probability=1.0")
+		properties = { "management.tracing.sampling.probability=1.0",
+				"mangateca.payments.simulator.auto-deliver=true",
+				"mangateca.payments.simulator.delivery-delay=PT0.1S" })
 @AutoConfigureRestTestClient
 @Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class, TracingTestSupport.class })
 class TraceDataHygieneIT {
@@ -117,6 +122,13 @@ class TraceDataHygieneIT {
 		UUID orderId = UUID.fromString(OrderClient.json(placed).path("id").asString());
 		EntityExchangeResult<String> paid = orderClient.pay(orderId, PAYMENT_TOKEN, accessToken);
 		assertThat(paid.getStatus().value()).isEqualTo(202);
+
+		Awaitility.await()
+			.atMost(Duration.ofSeconds(6))
+			.until(() -> this.spans.all()
+				.stream()
+				.anyMatch(span -> span.getKind() == SpanKind.CLIENT
+						&& String.valueOf(SpanInspector.attr(span, "uri")).contains("/api/v1/webhooks/payments")));
 
 		List<SpanData> recorded = this.spans.all();
 		assertThat(recorded).isNotEmpty();

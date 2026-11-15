@@ -152,12 +152,18 @@ class SharedStoreDegradationIT {
 				assertThat(registry.get("mangateca.shared_store.available").gauge().value()).isZero();
 				assertThat(registry.get("mangateca.shared_store.transitions").tag("state", "down").counter().count())
 					.isEqualTo(1.0);
-				double totalFailures = registry.find("mangateca.shared_store.failures")
-					.counters()
-					.stream()
-					.mapToDouble(io.micrometer.core.instrument.Counter::count)
-					.sum();
-				assertThat(totalFailures).isPositive();
+				assertThat(registry.get("mangateca.shared_store.failures")
+					.tag("operation", "cache_generation")
+					.counter()
+					.count()).isPositive();
+				assertThat(registry.get("mangateca.shared_store.failures")
+					.tag("operation", "cache_invalidation")
+					.counter()
+					.count()).isPositive();
+				assertThat(registry.get("mangateca.shared_store.failures")
+					.tag("operation", "rate_limit")
+					.counter()
+					.count()).isPositive();
 
 				List<JsonNode> downWarnings = parseJsonLogs(output)
 					.stream()
