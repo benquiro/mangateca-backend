@@ -70,8 +70,7 @@ class PublicContractTests {
 
 	private static final Pattern SECRET_PROPERTY = Pattern.compile("(?i)^(apiKey|api_key|secret|clientSecret)$");
 
-	private static final Set<String> ALLOWED_EMAIL_DOMAINS = Set.of("mangateca.com", "example.com", "example.org",
-			"example.net");
+	private static final Set<String> ALLOWED_EMAIL_DOMAINS = Set.of("example.com", "example.org", "example.net");
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
@@ -333,7 +332,8 @@ class PublicContractTests {
 				+ " " + card.substring(12) + "\"}")).as("con espacios").hasSize(1);
 		assertThat(findings("{\"isbn\":\"" + isbnLuhn + "\"}")).as("ISBN-13 válido que pasa Luhn").isEmpty();
 		assertThat(findings("{\"e\":\"ana@gmail.com\"}")).singleElement().asString().contains("correo");
-		assertThat(findings("{\"e\":[\"a@mangateca.com\",\"b@example.com\",\"c@example.org\",\"d@example.net\",\"e@lector.example\",\"f@lector.test\"]}"))
+		assertThat(findings("{\"e\":\"cliente@mangateca.com\"}")).singleElement().asString().contains("correo");
+		assertThat(findings("{\"e\":[\"a@mangateca.example\",\"b@example.com\",\"c@example.org\",\"d@example.net\",\"e@lector.example\",\"f@lector.test\"]}"))
 			.as("dominios reservados").isEmpty();
 		assertThat(findings("{\"k\":\"" + "AKIA" + "ABCDEFGHIJKLMNOP\"}")).singleElement().asString().contains("clave");
 		assertThat(findings("{\"k\":\"" + "sk_live_" + "abc123\"}")).hasSize(1);

@@ -51,7 +51,7 @@ public final class AuditTestData {
 		this.jdbc.sql("""
 				INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resource_type, resource_id,
 				  previous_value, new_value, occurred_at)
-				SELECT gen_random_uuid(), 'PRODUCT_PRICE', :actorId, 'bulk@mangateca.com', 'PRODUCT', :resourceId,
+				SELECT gen_random_uuid(), 'PRODUCT_PRICE', :actorId, 'bulk@mangateca.example', 'PRODUCT', :resourceId,
 				  (g * 10)::text || ' CLP', (g * 10 + 5)::text || ' CLP', now() - (g || ' seconds')::interval
 				FROM generate_series(1, :n) AS g
 				""")

@@ -32,7 +32,7 @@ class AdminAuditMigrationIT {
       INSERT INTO admin_audit_entries
         (id, change_type, actor_id, actor_email, resource_type, resource_id,
          previous_value, new_value, occurred_at)
-      VALUES (?, ?, ?, 'admin@mangateca.com', ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, 'admin@mangateca.example', ?, ?, ?, ?, ?)
       """;
 
   @Autowired private JdbcTemplate jdbc;

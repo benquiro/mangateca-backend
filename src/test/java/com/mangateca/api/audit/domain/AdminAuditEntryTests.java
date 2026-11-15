@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 /** Invariantes de {@link AdminAuditEntry}, {@link AuditActor} y el contexto de una entrada. */
 class AdminAuditEntryTests {
 
-  private static final AuditActor ACTOR = new AuditActor(UUID.randomUUID(), "admin@mangateca.com");
+  private static final AuditActor ACTOR = new AuditActor(UUID.randomUUID(), "admin@mangateca.example");
   private static final UUID RESOURCE = UUID.randomUUID();
   private static final Instant AT = Instant.parse("2026-11-12T10:00:00Z");
 

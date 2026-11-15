@@ -86,7 +86,7 @@ class AdminAuditPriceIT {
 		assertThat(change.path("resource").path("type").asString()).isEqualTo("PRODUCT");
 		assertThat(change.path("resource").path("id").asString()).isEqualTo(id.toString());
 		assertThat(change.path("actor").path("id").asString()).isEqualTo(this.adminA.toString());
-		assertThat(change.path("actor").path("email").asString()).isEqualTo("a@mangateca.com");
+		assertThat(change.path("actor").path("email").asString()).isEqualTo("a@mangateca.example");
 		assertThat(change.path("previousValue").asString()).isEqualTo("12990 CLP");
 		assertThat(change.path("newValue").asString()).isEqualTo("14990 CLP");
 		assertThat(Instant.parse(change.path("occurredAt").asString())).isBetween(before, after);
@@ -248,11 +248,11 @@ class AdminAuditPriceIT {
 	}
 
 	private String tokenA() {
-		return this.tokens.token(this.adminA.toString(), List.of("ADMIN"), "a@mangateca.com");
+		return this.tokens.token(this.adminA.toString(), List.of("ADMIN"), "a@mangateca.example");
 	}
 
 	private String tokenB() {
-		return this.tokens.token(this.adminB.toString(), List.of("ADMIN"), "b@mangateca.com");
+		return this.tokens.token(this.adminB.toString(), List.of("ADMIN"), "b@mangateca.example");
 	}
 
 	private static void await(CountDownLatch latch) {

@@ -74,9 +74,9 @@ class AdminAuditSecurityIT {
 		UUID actor = UUID.randomUUID();
 		UUID resource = UUID.randomUUID();
 		AuditTestData data = new AuditTestData(this.jdbc);
-		data.insert("PRODUCT_PRICE", actor, "w@mangateca.com", "PRODUCT", resource, "1 CLP", "2 CLP", null, null,
+		data.insert("PRODUCT_PRICE", actor, "w@mangateca.example", "PRODUCT", resource, "1 CLP", "2 CLP", null, null,
 				null, Instant.parse("2026-03-01T10:00:00Z"));
-		String admin = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "adm@mangateca.com");
+		String admin = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"), "adm@mangateca.example");
 		AuditTestClient audit = new AuditTestClient(this.client);
 		JsonNode before = audit.listOk(admin, "actorId=" + actor);
 		UUID entryId = UUID.fromString(before.path("content").get(0).path("id").asString());
@@ -101,7 +101,7 @@ class AdminAuditSecurityIT {
 	@DisplayName("FR-011: registrar y consultar entradas no deja la nota ni el correo en los logs")
 	void logsDoNotContainTheEntryContent(CapturedOutput output) {
 		String secretNote = "NOTA-SECRETA-" + UUID.randomUUID();
-		String secretEmail = "autor-secreto-" + UUID.randomUUID() + "@mangateca.com";
+		String secretEmail = "autor-secreto-" + UUID.randomUUID() + "@mangateca.example";
 		UUID adminId = UUID.randomUUID();
 		String admin = this.tokens.token(adminId.toString(), List.of("ADMIN"), secretEmail);
 		UUID product = CartTestData.publishedProduct(new CatalogTestData(this.jdbc), new InventoryTestData(this.jdbc),

@@ -23,7 +23,7 @@ FROM (VALUES
   (10, '5eed0000-0005-4000-8000-000000000010', NULL::int)
 ) AS v(n, product_id, initial_price)
 JOIN products p ON p.id = v.product_id::uuid
-JOIN users a ON lower(a.email) = 'admin@mangateca.com';
+JOIN users a ON lower(a.email) = 'admin@mangateca.example';
 
 -- PRODUCT_PRICE: cambio posterior al precio vigente de la semilla (el anterior es el precio inicial de arriba).
 INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resource_type, resource_id,
@@ -32,9 +32,9 @@ SELECT ('5eed0000-0010-4000-8000-' || lpad((1100 + v.n)::text, 12, '0'))::uuid, 
        'PRODUCT', p.id, v.initial_price::text || ' CLP', p.price::text || ' CLP', NULL, NULL, NULL,
        p.created_at + v.days * interval '1 day'
 FROM (VALUES
-  (1, '5eed0000-0005-4000-8000-000000000001', 16990, 20, 'admin@mangateca.com'),
-  (2, '5eed0000-0005-4000-8000-000000000003', 9990, 25, 'admin@mangateca.com'),
-  (3, '5eed0000-0005-4000-8000-000000000004', 8990, 30, 'operaciones@mangateca.com')
+  (1, '5eed0000-0005-4000-8000-000000000001', 16990, 20, 'admin@mangateca.example'),
+  (2, '5eed0000-0005-4000-8000-000000000003', 9990, 25, 'admin@mangateca.example'),
+  (3, '5eed0000-0005-4000-8000-000000000004', 8990, 30, 'operaciones@mangateca.example')
 ) AS v(n, product_id, initial_price, days, author_email)
 JOIN products p ON p.id = v.product_id::uuid AND p.price::int <> v.initial_price
 JOIN users a ON lower(a.email) = v.author_email;
@@ -69,8 +69,8 @@ INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resourc
 SELECT '5eed0000-0010-4000-8000-000000004001'::uuid, 'ACCOUNT_ROLE', a.id, a.email, 'ACCOUNT', t.id,
        'CUSTOMER', 'ADMIN', NULL, NULL, NULL, t.created_at + interval '1 hour'
 FROM users t
-JOIN users a ON lower(a.email) = 'admin@mangateca.com'
-WHERE lower(t.email) = 'operaciones@mangateca.com' AND t.role = 'ADMIN';
+JOIN users a ON lower(a.email) = 'admin@mangateca.example'
+WHERE lower(t.email) = 'operaciones@mangateca.example' AND t.role = 'ADMIN';
 
 -- ACCOUNT_STATUS: bloqueado@ fue bloqueada por operaciones@ (coherente con su estado deshabilitado).
 INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resource_type, resource_id,
@@ -78,7 +78,7 @@ INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resourc
 SELECT '5eed0000-0010-4000-8000-000000004002'::uuid, 'ACCOUNT_STATUS', a.id, a.email, 'ACCOUNT', t.id,
        'ENABLED', 'BLOCKED', NULL, NULL, NULL, t.created_at + interval '10 days'
 FROM users t
-JOIN users a ON lower(a.email) = 'operaciones@mangateca.com'
+JOIN users a ON lower(a.email) = 'operaciones@mangateca.example'
 WHERE lower(t.email) = 'bloqueado@example.com' AND NOT t.enabled;
 
 -- ACCOUNT_STATUS: cliente10@ fue bloqueada por admin@ y desbloqueada dos días después por operaciones@ (hoy está
@@ -88,8 +88,8 @@ INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resourc
 SELECT v.id::uuid, 'ACCOUNT_STATUS', a.id, a.email, 'ACCOUNT', t.id, v.previous_status, v.new_status, NULL, NULL,
        NULL, t.created_at + v.days * interval '1 day'
 FROM (VALUES
-  ('5eed0000-0010-4000-8000-000000004003', 'admin@mangateca.com', 'ENABLED', 'BLOCKED', 3),
-  ('5eed0000-0010-4000-8000-000000004004', 'operaciones@mangateca.com', 'BLOCKED', 'ENABLED', 5)
+  ('5eed0000-0010-4000-8000-000000004003', 'admin@mangateca.example', 'ENABLED', 'BLOCKED', 3),
+  ('5eed0000-0010-4000-8000-000000004004', 'operaciones@mangateca.example', 'BLOCKED', 'ENABLED', 5)
 ) AS v(id, author_email, previous_status, new_status, days)
 JOIN users t ON lower(t.email) = 'cliente10@example.com' AND t.enabled
 JOIN users a ON lower(a.email) = v.author_email;

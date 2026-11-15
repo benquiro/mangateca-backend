@@ -55,7 +55,7 @@ class ApiExamplesSeedIT {
 	private static final String PASSWORD = "Mangateca2026!";
 
 	/** Cuentas de la semilla con las que se prueban los listados autenticados, en orden de preferencia. */
-	private static final List<String> CUSTOMERS = List.of("cliente@mangateca.com", "lectora@example.com",
+	private static final List<String> CUSTOMERS = List.of("cliente@mangateca.example", "lectora@example.com",
 			"cliente01@example.com", "cliente02@example.com", "otaku@example.com", "comiquero@example.com");
 
 	private static final Pattern UUID = Pattern

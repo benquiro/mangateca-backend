@@ -17,7 +17,7 @@
     "responses": {
       "200": {
         "resena-oculta": {
-          "summary": "Reseñas de cliente@mangateca.com: la suya está oculta por moderación y trae el motivo en hiddenReason",
+          "summary": "Reseñas de cliente@mangateca.example: la suya está oculta por moderación y trae el motivo en hiddenReason",
           "value": {
             "content": [
               {
@@ -86,7 +86,7 @@
     "responses": {
       "200": {
         "primera-pagina-de-doce": {
-          "summary": "Productos entregados a cliente@mangateca.com que aún no ha reseñado (primera página de doce, de 19 en total): incluye Berserk, Vol. 1",
+          "summary": "Productos entregados a cliente@mangateca.example que aún no ha reseñado (primera página de doce, de 19 en total): incluye Berserk, Vol. 1",
           "value": {
             "content": [
               {

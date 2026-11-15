@@ -238,7 +238,7 @@ FROM (VALUES
 ) AS v(id, order_id, sequence, status, reason, minutes, by_admin, note)
 JOIN orders o ON o.id = v.order_id::uuid
 LEFT JOIN LATERAL (SELECT a.id, a.email FROM users a WHERE a.role = 'ADMIN'
-        ORDER BY (lower(a.email) = 'operaciones@mangateca.com') DESC, a.created_at, a.id LIMIT 1) a ON true;
+        ORDER BY (lower(a.email) = 'operaciones@mangateca.example') DESC, a.created_at, a.id LIMIT 1) a ON true;
 
 INSERT INTO payment_attempts (id, order_id, result, amount, gateway_reference, attempted_at)
 SELECT v.id::uuid, o.id, v.result, o.total, v.reference, o.created_at + v.minutes * interval '1 minute'
@@ -314,7 +314,7 @@ FROM (VALUES
   ('5eed0000-000d-4000-8000-000000000020', '5eed0000-0005-4000-8000-000000000005', 'LOSS', -1, 'Ejemplar dañado', 50490, 20)
 ) AS v(id, product_id, reason, delta, note, minutes, n)
 JOIN LATERAL (SELECT a.id, a.email FROM users a WHERE a.role = 'ADMIN'
-        ORDER BY (lower(a.email) = 'operaciones@mangateca.com') DESC, a.created_at, a.id LIMIT 1) a ON true
+        ORDER BY (lower(a.email) = 'operaciones@mangateca.example') DESC, a.created_at, a.id LIMIT 1) a ON true
 JOIN products p ON p.id = v.product_id::uuid;
 
 INSERT INTO stock_movements (id, product_id, delta, quantity_after, reason, stock_version, created_at, order_id)
@@ -389,7 +389,7 @@ JOIN products p ON p.id = t.product_id::uuid
 LEFT JOIN (SELECT m.product_id, sum(m.delta) AS total FROM stock_movements m GROUP BY m.product_id) s
   ON s.product_id = p.id
 JOIN LATERAL (SELECT a.id, a.email FROM users a WHERE a.role = 'ADMIN'
-        ORDER BY (lower(a.email) = 'operaciones@mangateca.com') DESC, a.created_at, a.id LIMIT 1) a ON true
+        ORDER BY (lower(a.email) = 'operaciones@mangateca.example') DESC, a.created_at, a.id LIMIT 1) a ON true
 WHERE t.target - COALESCE(s.total, 0) > 0;
 
 UPDATE stock_movements m

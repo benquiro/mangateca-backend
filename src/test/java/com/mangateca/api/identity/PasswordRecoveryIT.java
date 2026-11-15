@@ -166,7 +166,7 @@ class PasswordRecoveryIT {
   }
 
   @Test
-  @DisplayName("US1-6 / FR-002: «  Cliente@Mangateca.com » identifica la misma cuenta que «cliente@mangateca.com»")
+  @DisplayName("US1-6 / FR-002: «  Cliente@Mangateca.example » identifica la misma cuenta que «cliente@mangateca.example»")
   void shouldNormalizeTheRequestedEmail() {
     String local = "cli-" + UUID.randomUUID();
     UUID userId = identity.register(local + "@mangateca.test", "Norm");

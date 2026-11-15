@@ -113,7 +113,7 @@ SELECT ('5eed0000-000d-4000-8000-' || lpad((9000 + row_number() OVER (ORDER BY p
        p.id, 10, 10, 'RESTOCK', 'Stock inicial', a.id, a.email, 1, now() - interval '119 days'
 FROM products p
 JOIN LATERAL (SELECT a.id, a.email FROM users a WHERE a.role = 'ADMIN'
-        ORDER BY (lower(a.email) = 'operaciones@mangateca.com') DESC, a.created_at, a.id LIMIT 1) a ON true
+        ORDER BY (lower(a.email) = 'operaciones@mangateca.example') DESC, a.created_at, a.id LIMIT 1) a ON true
 WHERE p.id::text LIKE '5eed0000-0005-4000-8000-0000000020%';
 
 INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resource_type, resource_id,

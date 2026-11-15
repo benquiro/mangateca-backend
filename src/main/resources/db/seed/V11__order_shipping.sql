@@ -77,27 +77,27 @@ FROM (VALUES
   ('5eed0000-0008-4000-8000-000000003002', 4020, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003003', 4030, 1, 'PENDING_PAYMENT', NULL::varchar, 0, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003003', 4030, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
-  ('5eed0000-0008-4000-8000-000000003003', 4030, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.com', 'Despachado con Chilexpress'),
+  ('5eed0000-0008-4000-8000-000000003003', 4030, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.example', 'Despachado con Chilexpress'),
   ('5eed0000-0008-4000-8000-000000003004', 4040, 1, 'PENDING_PAYMENT', NULL::varchar, 0, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003004', 4040, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
-  ('5eed0000-0008-4000-8000-000000003004', 4040, 3, 'SHIPPED', NULL::varchar, 1440, 'operaciones@mangateca.com', 'Despachado con Starken'),
+  ('5eed0000-0008-4000-8000-000000003004', 4040, 3, 'SHIPPED', NULL::varchar, 1440, 'operaciones@mangateca.example', 'Despachado con Starken'),
   ('5eed0000-0008-4000-8000-000000003005', 4050, 1, 'PENDING_PAYMENT', NULL::varchar, 0, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003005', 4050, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
-  ('5eed0000-0008-4000-8000-000000003005', 4050, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.com', 'Despachado con Correos de Chile'),
+  ('5eed0000-0008-4000-8000-000000003005', 4050, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.example', 'Despachado con Correos de Chile'),
   ('5eed0000-0008-4000-8000-000000003006', 4060, 1, 'PENDING_PAYMENT', NULL::varchar, 0, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003006', 4060, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
-  ('5eed0000-0008-4000-8000-000000003006', 4060, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.com', 'Despacho inicial'),
+  ('5eed0000-0008-4000-8000-000000003006', 4060, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.example', 'Despacho inicial'),
   ('5eed0000-0008-4000-8000-000000003007', 4070, 1, 'PENDING_PAYMENT', NULL::varchar, 0, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003007', 4070, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
-  ('5eed0000-0008-4000-8000-000000003007', 4070, 3, 'SHIPPED', NULL::varchar, 1440, 'operaciones@mangateca.com', 'Despachado con Chilexpress'),
-  ('5eed0000-0008-4000-8000-000000003007', 4070, 4, 'DELIVERED', NULL::varchar, 4320, 'operaciones@mangateca.com', 'Entregado al cliente'),
+  ('5eed0000-0008-4000-8000-000000003007', 4070, 3, 'SHIPPED', NULL::varchar, 1440, 'operaciones@mangateca.example', 'Despachado con Chilexpress'),
+  ('5eed0000-0008-4000-8000-000000003007', 4070, 4, 'DELIVERED', NULL::varchar, 4320, 'operaciones@mangateca.example', 'Entregado al cliente'),
   ('5eed0000-0008-4000-8000-000000003008', 4080, 1, 'PENDING_PAYMENT', NULL::varchar, 0, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003008', 4080, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
-  ('5eed0000-0008-4000-8000-000000003008', 4080, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.com', 'Despachado con Starken'),
-  ('5eed0000-0008-4000-8000-000000003008', 4080, 4, 'DELIVERED', NULL::varchar, 4320, 'admin@mangateca.com', 'Entregado con envío gratis'),
+  ('5eed0000-0008-4000-8000-000000003008', 4080, 3, 'SHIPPED', NULL::varchar, 1440, 'admin@mangateca.example', 'Despachado con Starken'),
+  ('5eed0000-0008-4000-8000-000000003008', 4080, 4, 'DELIVERED', NULL::varchar, 4320, 'admin@mangateca.example', 'Entregado con envío gratis'),
   ('5eed0000-0008-4000-8000-000000003009', 4090, 1, 'PENDING_PAYMENT', NULL::varchar, 0, NULL::varchar, NULL::varchar),
   ('5eed0000-0008-4000-8000-000000003009', 4090, 2, 'PAID', NULL::varchar, 2, NULL::varchar, NULL::varchar),
-  ('5eed0000-0008-4000-8000-000000003009', 4090, 3, 'CANCELLED', 'ADMIN'::varchar, 1440, 'admin@mangateca.com', 'Cancelada antes de despacho')
+  ('5eed0000-0008-4000-8000-000000003009', 4090, 3, 'CANCELLED', 'ADMIN'::varchar, 1440, 'admin@mangateca.example', 'Cancelada antes de despacho')
 ) AS v(order_id, base, sequence, status, reason, minutes, actor_email, note)
 JOIN orders o ON o.id = v.order_id::uuid
 LEFT JOIN users a ON v.actor_email IS NOT NULL AND lower(a.email) = v.actor_email AND a.role = 'ADMIN';
@@ -131,7 +131,7 @@ INSERT INTO shipment_corrections (id, order_id, sequence, admin_id, admin_email,
 SELECT '5eed0000-0015-4000-8000-000000000001'::uuid, o.id, 1, a.id, a.email,
        'CHILEXPRESS', 'CHX-3006000', o.shipment_carrier, o.shipment_tracking_number, o.updated_at
 FROM orders o
-JOIN users a ON lower(a.email) = 'operaciones@mangateca.com' AND a.role = 'ADMIN'
+JOIN users a ON lower(a.email) = 'operaciones@mangateca.example' AND a.role = 'ADMIN'
 WHERE o.id = '5eed0000-0008-4000-8000-000000003006'::uuid;
 
 -- Auditoría ORDER_STATUS de las transiciones administrativas nuevas (mantiene paridad 1:1 con order_status_changes).

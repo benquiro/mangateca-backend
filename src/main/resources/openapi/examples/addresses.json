@@ -202,7 +202,7 @@
     "responses": {
       "200": {
         "direccion-principal": {
-          "summary": "Dirección predeterminada de cliente@mangateca.com",
+          "summary": "Dirección predeterminada de cliente@mangateca.example",
           "value": {
             "id": "5eed0000-0007-4000-8000-000000000001",
             "recipient": "Cliente Demo",

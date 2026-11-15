@@ -41,9 +41,9 @@ local.
 
 | Correo | Rol | Estado | Qué permite probar |
 |--------|-----|--------|--------------------|
-| `admin@mangateca.com` | ADMIN | habilitada | Administración de productos, usuarios, órdenes e inventario; sin teléfono |
-| `operaciones@mangateca.com` | ADMIN | habilitada | Autora de los ajustes manuales de stock y de las transiciones administrativas |
-| `cliente@mangateca.com` | CUSTOMER | habilitada | Cliente principal: 22 órdenes (2 páginas), 3 direcciones (una predeterminada), teléfono, carrito de 3 ítems (checkout feliz) |
+| `admin@mangateca.example` | ADMIN | habilitada | Administración de productos, usuarios, órdenes e inventario; sin teléfono |
+| `operaciones@mangateca.example` | ADMIN | habilitada | Autora de los ajustes manuales de stock y de las transiciones administrativas |
+| `cliente@mangateca.example` | CUSTOMER | habilitada | Cliente principal: 22 órdenes (2 páginas), 3 direcciones (una predeterminada), teléfono, carrito de 3 ítems (checkout feliz) |
 | `lectora@example.com` | CUSTOMER | habilitada | Carrito con *Tokyo Ghoul, Vol. 1* ×6 con solo 3 en stock (checkout rechazado, 409); 1 dirección predeterminada |
 | `otaku@example.com` | CUSTOMER | habilitada | Sin teléfono; carrito vacío; orden pendiente de pago vigente |
 | `comiquero@example.com` | CUSTOMER | habilitada | Sin direcciones ni carrito; orden pagada lista para enviar |
@@ -75,7 +75,7 @@ La orden pendiente vigente (6) vence 30 minutos después de la carga. `POST /api
 
 | Cliente | Carrito (id `5eed0000-000e-4000-8000-<n>`) | Escenario |
 |---------|---------------------------------------------|-----------|
-| `cliente@mangateca.com` | `…000000000001`: *One Piece, Vol. 1*, *One Piece, Vol. 2* y *Fullmetal Alchemist, Vol. 1* ×2 | Checkout feliz |
+| `cliente@mangateca.example` | `…000000000001`: *One Piece, Vol. 1*, *One Piece, Vol. 2* y *Fullmetal Alchemist, Vol. 1* ×2 | Checkout feliz |
 | `lectora@example.com` | `…000000000002`: *Tokyo Ghoul, Vol. 1* ×6 con 3 en stock | Checkout rechazado (409) |
 | `otaku@example.com` | `…000000001001` | Carrito vacío |
 | `comiquero@example.com` | — | Sin carrito |
@@ -91,21 +91,21 @@ La orden pendiente vigente (6) vence 30 minutos después de la carga. `POST /api
 
 Versión semilla `V6` (feature 019). Las entradas de `admin_audit_entries` (ids `5eed0000-0010-4000-8000-<n>`) se
 derivan de las filas semilla de los otros módulos, de modo que cada una coincide con su origen. Consultarlas en
-`GET /api/v1/admin/audit-entries` con un token de administrador (`admin@mangateca.com` u
-`operaciones@mangateca.com`); filtrar por recurso con `resourceType` + `resourceId`.
+`GET /api/v1/admin/audit-entries` con un token de administrador (`admin@mangateca.example` u
+`operaciones@mangateca.example`); filtrar por recurso con `resourceType` + `resourceId`.
 
 | Tipo | Recurso | Autor | Anterior → nuevo | Fecha |
 |------|---------|-------|------------------|-------|
-| `PRODUCT_PRICE` (creación) | 10 productos publicados: `5eed0000-0005-4000-8000-000000000001` … `…0010` | `admin@mangateca.com` | — → precio inicial (`16990 CLP`, `9990 CLP` y `8990 CLP` en los tres con cambio posterior; el vigente en el resto) | Alta del producto |
-| `PRODUCT_PRICE` (cambio) | *Cien años de soledad* (`…0001`) | `admin@mangateca.com` | `16990 CLP` → `18990 CLP` | Alta + 20 días |
-| `PRODUCT_PRICE` (cambio) | *Berserk, Vol. 1* (`…0003`) | `admin@mangateca.com` | `9990 CLP` → `10990 CLP` | Alta + 25 días |
-| `PRODUCT_PRICE` (cambio) | *One Piece, Vol. 1* (`…0004`) | `operaciones@mangateca.com` | `8990 CLP` → `9990 CLP` | Alta + 30 días |
-| `STOCK_ADJUSTMENT` | Un producto por cada movimiento manual de V4 (los 20 ajustes explícitos y la reposición «Stock inicial») | autor del movimiento (`operaciones@mangateca.com`) | cantidad antes → después, con motivo `RESTOCK`/`CORRECTION`/`LOSS` y nota | Instante del movimiento |
+| `PRODUCT_PRICE` (creación) | 10 productos publicados: `5eed0000-0005-4000-8000-000000000001` … `…0010` | `admin@mangateca.example` | — → precio inicial (`16990 CLP`, `9990 CLP` y `8990 CLP` en los tres con cambio posterior; el vigente en el resto) | Alta del producto |
+| `PRODUCT_PRICE` (cambio) | *Cien años de soledad* (`…0001`) | `admin@mangateca.example` | `16990 CLP` → `18990 CLP` | Alta + 20 días |
+| `PRODUCT_PRICE` (cambio) | *Berserk, Vol. 1* (`…0003`) | `admin@mangateca.example` | `9990 CLP` → `10990 CLP` | Alta + 25 días |
+| `PRODUCT_PRICE` (cambio) | *One Piece, Vol. 1* (`…0004`) | `operaciones@mangateca.example` | `8990 CLP` → `9990 CLP` | Alta + 30 días |
+| `STOCK_ADJUSTMENT` | Un producto por cada movimiento manual de V4 (los 20 ajustes explícitos y la reposición «Stock inicial») | autor del movimiento (`operaciones@mangateca.example`) | cantidad antes → después, con motivo `RESTOCK`/`CORRECTION`/`LOSS` y nota | Instante del movimiento |
 | `ORDER_STATUS` | Una por cada transición administrativa de V4: 20 envíos, 17 entregas y 2 cancelaciones | autor de la transición | estado anterior → nuevo, con nota | Instante del historial |
 | `ORDER_STATUS` (cancelación con reembolso) | Órdenes 1017 y 1027 | autor de la cancelación | `PAID` → `CANCELLED`, con `refundReference` = referencia del reembolso | Instante del historial |
-| `ACCOUNT_ROLE` | `operaciones@mangateca.com` | `admin@mangateca.com` | `CUSTOMER` → `ADMIN` | Alta + 1 hora |
-| `ACCOUNT_STATUS` | `bloqueado@example.com` | `operaciones@mangateca.com` | `ENABLED` → `BLOCKED` | Alta + 10 días |
-| `ACCOUNT_STATUS` | `cliente10@example.com` | `admin@mangateca.com`, luego `operaciones@mangateca.com` | `ENABLED` → `BLOCKED`, y dos días después `BLOCKED` → `ENABLED` | Alta + 3 y + 5 días |
+| `ACCOUNT_ROLE` | `operaciones@mangateca.example` | `admin@mangateca.example` | `CUSTOMER` → `ADMIN` | Alta + 1 hora |
+| `ACCOUNT_STATUS` | `bloqueado@example.com` | `operaciones@mangateca.example` | `ENABLED` → `BLOCKED` | Alta + 10 días |
+| `ACCOUNT_STATUS` | `cliente10@example.com` | `admin@mangateca.example`, luego `operaciones@mangateca.example` | `ENABLED` → `BLOCKED`, y dos días después `BLOCKED` → `ENABLED` | Alta + 3 y + 5 días |
 
 Las reservas y liberaciones de stock de las órdenes, las cancelaciones del cliente y las expiraciones no tienen
 entrada: no son cambios administrativos. Los instantes nunca son futuros.
@@ -114,7 +114,7 @@ entrada: no son cambios administrativos. Los instantes nunca son futuros.
 
 Feature 021. **No añade versión semilla**: los cuatro informes de `GET /api/v1/admin/reports/…` se calculan sobre las
 filas de `V4` (órdenes, historial, líneas e inventario). Consultarlos con un token de administrador
-(`admin@mangateca.com` u `operaciones@mangateca.com`).
+(`admin@mangateca.example` u `operaciones@mangateca.example`).
 
 | Informe | Qué muestra sobre la semilla |
 |---------|------------------------------|
@@ -131,7 +131,7 @@ Las `PENDING_PAYMENT` (6, 1021 y 1029) vencen 30 minutos después de la carga: p
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"admin@mangateca.com","password":"Mangateca2026!"}' | jq -r .access_token)
+  -d '{"email":"admin@mangateca.example","password":"Mangateca2026!"}' | jq -r .access_token)
 H="Authorization: Bearer $TOKEN"
 curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/sales?groupBy=WEEK' | jq .totals
 curl -s -H "$H" 'localhost:8080/api/v1/admin/reports/best-sellers?limit=10' | jq .
@@ -156,12 +156,12 @@ clientes distintos. Resumen esperado: `count` 3, `average` 3.7 (calificaciones 5
 | `…0011-4000-8000-000000000001` | `lectora@example.com` | 5 | `VISIBLE` | Reseña reciente de una orden nueva |
 | `…0011-4000-8000-000000000002` | `cliente02@example.com` | 4 | `VISIBLE`, editada (`edited_at` > `created_at`) | `editedAt` en la lista pública |
 | `…0011-4000-8000-000000000003` | `cliente01@example.com` | 2 | `VISIBLE` | Tres calificaciones distintas |
-| `…0011-4000-8000-000000000004` | `cliente@mangateca.com` | 1 | `HIDDEN` por `admin@mangateca.com`, motivo «Lenguaje ofensivo» | Moderación: no aparece en la lista pública ni en el resumen; el autor ve el motivo en `GET /users/me/reviews`; el administrador puede volver a mostrarla |
+| `…0011-4000-8000-000000000004` | `cliente@mangateca.example` | 1 | `HIDDEN` por `admin@mangateca.example`, motivo «Lenguaje ofensivo» | Moderación: no aparece en la lista pública ni en el resumen; el autor ve el motivo en `GET /users/me/reviews`; el administrador puede volver a mostrarla |
 
 | Escenario | Producto / cuenta | Qué permite probar |
 |-----------|-------------------|--------------------|
 | Publicado sin reseñas (**Q**) | *One Piece, Vol. 2* (`…0039`) | `rating` con `count` 0 y sin `average` |
-| Recibido sin reseñar (**R**) | `cliente@mangateca.com` y *Berserk, Vol. 1* (`…0003`) | Aparece en `GET /users/me/reviewable-products`; crear su reseña (201) |
+| Recibido sin reseñar (**R**) | `cliente@mangateca.example` y *Berserk, Vol. 1* (`…0003`) | Aparece en `GET /users/me/reviewable-products`; crear su reseña (201) |
 | Pagado o enviado sin entregar (**S**) | `otaku@example.com` y *Fullmetal Alchemist, Vol. 1* (`…0022`, orden `SHIPPED` `…000003`) | No aparece en «por reseñar» y `POST` responde 409 `review-product-not-received` |
 
 `seed.assert_invariants()` comprueba además `review-author` (autor `CUSTOMER` con una orden `DELIVERED` propia que
@@ -201,7 +201,7 @@ Versión semilla `V9` (feature 012) sobre la migración `V17`. Los tokens usan i
 
 | Escenario | Cuenta | Qué permite probar |
 |-----------|--------|--------------------|
-| Historial de tokens: usado, expirado e invalidado | `cliente@mangateca.com` y `otaku@example.com` (3 por cuenta, ninguno vigente) | Un token del historial da siempre el error `invalid-recovery-token`; solicitar la recuperación crea el primer token vigente |
+| Historial de tokens: usado, expirado e invalidado | `cliente@mangateca.example` y `otaku@example.com` (3 por cuenta, ninguno vigente) | Un token del historial da siempre el error `invalid-recovery-token`; solicitar la recuperación crea el primer token vigente |
 | Correo de reposición desactivado | `cliente02@example.com` (desea *Saga, Vol. 2*, agotado) | `GET /api/v1/users/me/restock-email-preference` → `{"enabled": false}`; el aviso en la tienda se genera igual |
 | Correo de reposición activado (sin fila) | `cliente01@example.com` (también desea *Saga, Vol. 2*) | Reponer *Saga, Vol. 2* envía correo solo a `cliente01@` |
 
@@ -212,7 +212,7 @@ restablecer ninguna contraseña. `restock_email_log` queda vacío.
 `compose.yaml` captura todo el correo saliente en <http://localhost:8025> (SMTP en `localhost:1025`); nunca reenvía a
 destinatarios reales.
 
-- **Correo de recuperación**: `POST /api/v1/auth/password-recovery-requests` con `{"email": "cliente@mangateca.com"}`
+- **Correo de recuperación**: `POST /api/v1/auth/password-recovery-requests` con `{"email": "cliente@mangateca.example"}`
   (202 sin cuerpo). El mensaje aparece en Mailpit con el enlace `http://localhost:5173/reset-password#token=…`; el token
   del enlace va en el cuerpo de `POST /api/v1/auth/password-resets`.
 - **Correo de reposición**: como administrador, reponer *Saga, Vol. 2* (`5eed0000-0005-4000-8000-000000000043`) con un
