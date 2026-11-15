@@ -198,30 +198,23 @@ class AuthFlowIT {
     }
 
     @Test
-    @DisplayName("FR-010 / FR-011: 5 fallos persisten el contador y bloquean la cuenta aunque la contrasena sea correcta")
+    @DisplayName("FR-010 / FR-011 / H11: 5 fallos persisten el contador y limitan el par email+IP (429) sin bloqueo global prematuro")
     void shouldPersistFailedAttemptsAndLockAccountAfterFiveFailures() {
       String email = uniqueEmail();
       String password = "S3cret-pass-123";
       UUID userId = UUID.fromString(register(email, password).path("id").asString());
-      EntityExchangeResult<String> firstFailure = login(email, "Wrong-pass-999");
 
-      for (int i = 1; i < 5; i++) {
+      for (int i = 0; i < 5; i++) {
         assertThat(login(email, "Wrong-pass-999").getStatus().value()).isEqualTo(401);
       }
 
       User persisted = userRepository.findById(userId).orElseThrow();
       assertThat(persisted.getFailedLoginAttempts()).isEqualTo(5);
-      assertThat(persisted.getLockedUntil()).isNotNull();
+      assertThat(persisted.getLockedUntil()).isNull();
 
-      EntityExchangeResult<String> locked = login(email, password);
-      assertThat(locked.getStatus().value()).isEqualTo(401);
-      ObjectNode expected = (ObjectNode) MAPPER.readTree(firstFailure.getResponseBody());
-      ObjectNode actual = (ObjectNode) MAPPER.readTree(locked.getResponseBody());
-      for (String variable : new String[] {"instance", "timestamp", "traceId", "requestId"}) {
-        expected.remove(variable);
-        actual.remove(variable);
-      }
-      assertThat(actual).isEqualTo(expected);
+      EntityExchangeResult<String> throttled = login(email, password);
+      assertThat(throttled.getStatus().value()).isEqualTo(429);
+      assertThat(throttled.getResponseHeaders().getFirst("Retry-After")).isNotBlank();
     }
   }
 

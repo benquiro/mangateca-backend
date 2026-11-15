@@ -217,7 +217,7 @@ jobs:
           docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml --profile local-smoke up -d --wait
 
           # Port 80 -> 301 https redirect
-          http_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/v3/api-docs)
+          http_code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/products)
           test "$http_code" = "301"
 
           # Nginx blocks external /actuator/* with 404
@@ -226,12 +226,14 @@ jobs:
           prom_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/actuator/prometheus)
           test "$prom_code" = "404"
 
-          # Public API docs served over TLS 443 through app-1/app-2 upstream
-          api_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/v3/api-docs)
+          # Public catalog served over TLS 443 through app-1/app-2 upstream, and OpenAPI disabled outside dev/test (H05)
+          api_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/api/v1/products)
           test "$api_code" = "200"
+          docs_code=$(curl -sk -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/v3/api-docs)
+          test "$docs_code" = "404"
 
           # Redis process args must never contain plaintext passwords (H33)
-          redis_ps=$(docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml exec -T redis ps aux)
+          redis_ps=$(docker compose --env-file deploy/.env -f deploy/compose.multi-instance.yaml exec -T redis sh -c 'for p in /proc/[0-9]*/cmdline; do tr "\0" " " < "$p"; echo; done')
           if echo "$redis_ps" | grep -qF "change-me-redis-password"; then
             echo "Redis secret leaked in container process args!" >&2
             exit 1

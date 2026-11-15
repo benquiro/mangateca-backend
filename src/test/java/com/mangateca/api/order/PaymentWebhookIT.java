@@ -138,6 +138,7 @@ class PaymentWebhookIT {
 		for (int i = 0; i < 5; i++) {
 			EntityExchangeResult<String> res = this.webhooks.deliver(first);
 			assertThat(res.getStatus().value()).isEqualTo(200);
+			this.clock.advance(Duration.ofMillis(1));
 		}
 
 		assertThat(this.orderData.status(orderId)).isEqualTo("PAID");
@@ -167,6 +168,7 @@ class PaymentWebhookIT {
 			doReturn(Optional.of(new GatewayPayment(declinedPaymentId, GatewayPaymentStatus.PENDING))).when(this.gateway)
 				.findPayment(declinedPaymentId);
 
+			this.clock.advance(Duration.ofMillis(1));
 			assertThat(this.webhooks.postSigned(paidPaymentId, "req-stale-paid").getStatus().value()).isEqualTo(200);
 			assertThat(this.webhooks.postSigned(declinedPaymentId, "req-stale-declined").getStatus().value())
 				.isEqualTo(200);
@@ -211,6 +213,7 @@ class PaymentWebhookIT {
 		assertThat(pending.get(0).requestId()).isNotEqualTo(pending.get(1).requestId());
 		for (SimulatedNotification notification : pending) {
 			assertThat(this.webhooks.deliver(notification).getStatus().value()).isEqualTo(200);
+			this.clock.advance(Duration.ofMillis(1));
 		}
 
 		assertThat(this.orderData.status(orderId)).isEqualTo("PAID");
