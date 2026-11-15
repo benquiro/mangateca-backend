@@ -60,7 +60,7 @@
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ORDER_SHIPMENT", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
+            "enum" : [ "PRODUCT_PRICE", "PRODUCT_STATUS", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ORDER_SHIPMENT", "REVIEW_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
           }
         }, {
           "description" : "Administrador autor.",
@@ -78,7 +78,7 @@
           "required" : false,
           "schema" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "PRODUCT", "ORDER", "ACCOUNT" ]
+            "enum" : [ "PRODUCT", "ORDER", "REVIEW", "ACCOUNT" ]
           }
         }, {
           "description" : "Identificador del recurso. Exige `resourceType`.",
@@ -17087,7 +17087,7 @@
           },
           "changeType" : {
             "type" : "string",
-            "enum" : [ "PRODUCT_PRICE", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ORDER_SHIPMENT", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
+            "enum" : [ "PRODUCT_PRICE", "PRODUCT_STATUS", "STOCK_ADJUSTMENT", "ORDER_STATUS", "ORDER_SHIPMENT", "REVIEW_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS" ]
           },
           "id" : {
             "type" : "string",
@@ -18924,7 +18924,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "PRODUCT", "ORDER", "ACCOUNT" ]
+            "enum" : [ "PRODUCT", "ORDER", "REVIEW", "ACCOUNT" ]
           }
         },
         "required" : [ "id", "type" ]

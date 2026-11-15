@@ -172,8 +172,12 @@ class AdminAuditPriceIT {
 
 		assertThat(deleted.getStatus().value()).isEqualTo(204);
 		JsonNode entries = entriesOf(id);
-		assertThat(entries.path("content")).hasSize(1);
-		assertThat(entries.path("content").get(0).path("newValue").asString()).isEqualTo("5990 CLP");
+		assertThat(entries.path("content")).hasSize(2);
+		assertThat(entries.path("content").get(0).path("changeType").asString()).isEqualTo("PRODUCT_STATUS");
+		assertThat(entries.path("content").get(0).path("previousValue").asString()).isEqualTo("DRAFT");
+		assertThat(entries.path("content").get(0).path("newValue").asString()).isEqualTo("DELETED");
+		assertThat(entries.path("content").get(1).path("changeType").asString()).isEqualTo("PRODUCT_PRICE");
+		assertThat(entries.path("content").get(1).path("newValue").asString()).isEqualTo("5990 CLP");
 	}
 
 	@Test

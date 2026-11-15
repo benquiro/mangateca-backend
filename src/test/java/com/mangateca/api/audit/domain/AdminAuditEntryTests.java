@@ -21,8 +21,10 @@ class AdminAuditEntryTests {
   @ParameterizedTest(name = "{0} → recurso {1}")
   @CsvSource({
     "PRODUCT_PRICE, PRODUCT, 100 CLP, 200 CLP",
+    "PRODUCT_STATUS, PRODUCT, DRAFT, PUBLISHED",
     "STOCK_ADJUSTMENT, PRODUCT, 3, 5",
     "ORDER_STATUS, ORDER, PAID, SHIPPED",
+    "REVIEW_STATUS, REVIEW, VISIBLE, HIDDEN",
     "ACCOUNT_ROLE, ACCOUNT, CUSTOMER, ADMIN",
     "ACCOUNT_STATUS, ACCOUNT, ENABLED, BLOCKED"
   })
@@ -100,7 +102,7 @@ class AdminAuditEntryTests {
   }
 
   @ParameterizedTest
-  @CsvSource({"STOCK_ADJUSTMENT", "ORDER_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS"})
+  @CsvSource({"PRODUCT_STATUS", "STOCK_ADJUSTMENT", "ORDER_STATUS", "REVIEW_STATUS", "ACCOUNT_ROLE", "ACCOUNT_STATUS"})
   @DisplayName("Sin valor anterior solo se acepta en PRODUCT_PRICE y ORDER_SHIPMENT")
   void rejectsMissingPreviousValueOutsidePriceAndFirstShipment(AuditChangeType type) {
     assertThatThrownBy(
@@ -164,7 +166,9 @@ class AdminAuditEntryTests {
     for (AuditChangeType type :
         new AuditChangeType[] {
           AuditChangeType.PRODUCT_PRICE,
+          AuditChangeType.PRODUCT_STATUS,
           AuditChangeType.ORDER_STATUS,
+          AuditChangeType.REVIEW_STATUS,
           AuditChangeType.ACCOUNT_ROLE,
           AuditChangeType.ACCOUNT_STATUS
         }) {
@@ -175,12 +179,20 @@ class AdminAuditEntryTests {
   }
 
   @Test
-  @DisplayName("La nota no se acepta en PRODUCT_PRICE ni en ACCOUNT_*")
-  void rejectsNoteOutsideStockAndOrder() {
+  @DisplayName("La nota se acepta en REVIEW_STATUS y se rechaza en PRODUCT_*, ACCOUNT_*")
+  void rejectsNoteOutsideStockOrderAndReview() {
     AuditContext withNote = new AuditContext(null, "nota", null);
+    AdminAuditEntry reviewEntry =
+        AdminAuditEntry.record(
+            AuditChangeType.REVIEW_STATUS, ACTOR, RESOURCE, "VISIBLE", "HIDDEN", withNote, AT);
+    assertThat(reviewEntry.getNote()).isEqualTo("nota");
+
     for (AuditChangeType type :
         new AuditChangeType[] {
-          AuditChangeType.PRODUCT_PRICE, AuditChangeType.ACCOUNT_ROLE, AuditChangeType.ACCOUNT_STATUS
+          AuditChangeType.PRODUCT_PRICE,
+          AuditChangeType.PRODUCT_STATUS,
+          AuditChangeType.ACCOUNT_ROLE,
+          AuditChangeType.ACCOUNT_STATUS
         }) {
       assertThatThrownBy(() -> AdminAuditEntry.record(type, ACTOR, RESOURCE, "A", "B", withNote, AT))
           .as(type.name())
@@ -195,7 +207,9 @@ class AdminAuditEntryTests {
     for (AuditChangeType type :
         new AuditChangeType[] {
           AuditChangeType.PRODUCT_PRICE,
+          AuditChangeType.PRODUCT_STATUS,
           AuditChangeType.STOCK_ADJUSTMENT,
+          AuditChangeType.REVIEW_STATUS,
           AuditChangeType.ACCOUNT_ROLE,
           AuditChangeType.ACCOUNT_STATUS
         }) {

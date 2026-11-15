@@ -2,19 +2,23 @@ package com.mangateca.api.review.application;
 
 import com.mangateca.api.catalog.CatalogProducts;
 import com.mangateca.api.catalog.ProductSnapshot;
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.UserDisplayNames;
+import com.mangateca.api.review.ReviewModerated;
 import com.mangateca.api.review.domain.Review;
 import com.mangateca.api.review.domain.ReviewRepository;
 import com.mangateca.api.review.domain.ReviewSpecifications;
 import com.mangateca.api.review.domain.ReviewStatus;
 import com.mangateca.api.review.domain.ReviewTransitionException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -36,17 +40,24 @@ public class ReviewModerationService {
 
 	private final UserDisplayNames userDisplayNames;
 
+	private final AccountEmails accountEmails;
+
 	private final Clock clock;
 
 	private final RatingCache ratingCache;
 
+	private final ApplicationEventPublisher events;
+
 	public ReviewModerationService(ReviewRepository reviewRepository, CatalogProducts catalogProducts,
-			UserDisplayNames userDisplayNames, Clock clock, RatingCache ratingCache) {
+			UserDisplayNames userDisplayNames, AccountEmails accountEmails, Clock clock, RatingCache ratingCache,
+			ApplicationEventPublisher events) {
 		this.ratingCache = ratingCache;
 		this.reviewRepository = reviewRepository;
 		this.catalogProducts = catalogProducts;
 		this.userDisplayNames = userDisplayNames;
+		this.accountEmails = accountEmails;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** Reseñas en cualquier estado, con los filtros presentes combinados; el orden lo trae el {@link Pageable}. */
@@ -63,18 +74,30 @@ public class ReviewModerationService {
 
 	/** Oculta (con motivo) o vuelve a mostrar la reseña; una transición no permitida responde 409 sin cambios. */
 	public ModeratedReview changeStatus(UUID adminId, UUID reviewId, ReviewStatus status, @Nullable String reason) {
+		String adminEmail = accountEmails.findEnabledEmailById(adminId)
+			.orElseThrow(() -> new IllegalStateException("El administrador no existe o está deshabilitado."));
+		return changeStatus(adminId, adminEmail, reviewId, status, reason);
+	}
+
+	/** Oculta (con motivo) o vuelve a mostrar la reseña auditando con el correo ya verificado del administrador. */
+	public ModeratedReview changeStatus(UUID adminId, String adminEmail, UUID reviewId, ReviewStatus status,
+			@Nullable String reason) {
 		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
 		ratingCache.invalidateAfterCommit();
 		Review review = reviewRepository.findForUpdate(reviewId).orElseThrow(ReviewNotFoundException::new);
+		ReviewStatus previousStatus = review.getStatus();
+		Instant now = clock.instant();
 		try {
 			switch (status) {
-				case HIDDEN -> review.hide(Objects.requireNonNull(reason), adminId, clock.instant());
+				case HIDDEN -> review.hide(Objects.requireNonNull(reason), adminId, now);
 				case VISIBLE -> review.show();
 			}
 		}
 		catch (ReviewTransitionException ex) {
 			throw new ReviewStatusConflictException();
 		}
+		events.publishEvent(new ReviewModerated(review.getId(), previousStatus.name(), review.getStatus().name(),
+				review.getHiddenReason(), adminId, adminEmail, now));
 		Map<UUID, String> titles = productTitles(Set.of(review.getProductId()));
 		Map<UUID, String> names = userDisplayNames.findByIds(Set.of(review.getAuthorId()));
 		return ModeratedReview.of(review, titles.getOrDefault(review.getProductId(), ""),

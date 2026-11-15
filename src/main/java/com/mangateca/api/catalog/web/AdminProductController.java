@@ -105,9 +105,9 @@ public class AdminProductController {
 	@ApiResponse(responseCode = "409", description = "Versión desactualizada o transición no permitida (stale-version, status-transition-not-allowed)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse changeStatus(@PathVariable UUID id,
-			@Valid @RequestBody AdminProductStatusRequest request) {
+			@Valid @RequestBody AdminProductStatusRequest request, @AuthenticationPrincipal Jwt jwt) {
 		return this.mapper.toAdminDetail(this.service.changeStatus(id, request.status(),
-				Objects.requireNonNull(request.version())));
+				Objects.requireNonNull(request.version()), adminFrom(jwt)));
 	}
 
 	@DeleteMapping("/{id}")
@@ -120,8 +120,9 @@ public class AdminProductController {
 	@AdminNotFoundResponse
 	@ApiResponse(responseCode = "409", description = "Versión desactualizada o producto no eliminable (stale-version, product-not-deletable)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public void delete(@PathVariable UUID id, @Parameter(hidden = true) @Valid @ModelAttribute AdminVersionParam params) {
-		this.service.delete(id, Objects.requireNonNull(params.version()));
+	public void delete(@PathVariable UUID id, @Parameter(hidden = true) @Valid @ModelAttribute AdminVersionParam params,
+			@AuthenticationPrincipal Jwt jwt) {
+		this.service.delete(id, Objects.requireNonNull(params.version()), adminFrom(jwt));
 	}
 
 	/** Identidad del administrador: {@code sub} UUID y correo resuelto desde {@link AccountEmails} (H29). */

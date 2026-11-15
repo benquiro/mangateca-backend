@@ -4,5 +4,6 @@ package com.mangateca.api.audit.domain;
 public enum AuditResourceType {
   PRODUCT,
   ORDER,
+  REVIEW,
   ACCOUNT
 }
