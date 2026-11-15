@@ -11,7 +11,8 @@ al controlador ni cuenta como inicio de sesión fallido.
 
 | Cuota | Rutas | Clave del cliente | Defecto |
 |---|---|---|---|
-| `auth` | `POST /api/v1/auth/register`, `/login`, `/refresh` y `/logout` (una cuota compartida) | siempre la dirección de red | 10/min |
+| `auth` | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`, `/password-recovery-requests` y `/password-resets` | siempre la dirección de red | 10/min |
+| `password_recovery` | cuota adicional en `POST /api/v1/auth/password-recovery-requests` | siempre la dirección de red | 10/h |
 | `general` | cualquier otra petición | `sub` del JWT válido; si no hay token válido, la dirección | 120/min |
 
 - Las rutas anónimas de identity, catálogo, inventario y reseñas (`GET /api/v1/products/{id}/reviews`) cuentan **siempre por dirección**, aunque la petición
@@ -36,6 +37,7 @@ al controlador ni cuenta como inicio de sesión fallido.
 |---|---|---|
 | `MANGATECA_RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.auth-requests-per-minute` | `10` (`60` en `dev`) |
 | `MANGATECA_RATE_LIMIT_GENERAL_REQUESTS_PER_MINUTE` | `mangateca.rate-limit.general-requests-per-minute` | `120` (`600` en `dev`) |
+| `MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR` | `mangateca.rate-limit.password-recovery-requests-per-hour` | `10` |
 
 Un valor menor que 1 impide arrancar. Los tests usan `100000` en el perfil `test`.
 

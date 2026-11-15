@@ -185,7 +185,7 @@ Dockerfile                                   # nuevo: multi-etapa, usuario 10001
 .dockerignore                                # nuevo
 docker/healthcheck.sh                        # nuevo: GET /actuator/health/liveness con bash /dev/tcp
 deploy/
-├── compose.production.yaml                  # nuevo: app-1, app-2, nginx, postgres, redis, mailpit, tempo, prometheus, grafana
+├── compose.production.yaml                  # nuevo (8 servicios): app-1, app-2, nginx (nginx:1.27-alpine), postgres, redis, mailpit, tempo, prometheus (Grafana usa compose.yaml --profile observability)
 ├── nginx.conf                               # nuevo: turno rotatorio, X-Forwarded-For
 ├── prometheus.yml                           # nuevo: rastrea app-1 y app-2 por separado
 └── production.env.example                   # nuevo: variables sin secretos reales
