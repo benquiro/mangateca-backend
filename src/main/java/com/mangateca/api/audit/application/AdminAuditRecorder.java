@@ -12,6 +12,7 @@ import com.mangateca.api.identity.UserStatusChanged;
 import com.mangateca.api.inventory.StockAdjusted;
 import com.mangateca.api.order.OrderShipmentRecorded;
 import com.mangateca.api.order.OrderStatusChangedByAdmin;
+import com.mangateca.api.order.ReturnStatusChangedByAdmin;
 import com.mangateca.api.review.ReviewModerated;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -114,6 +115,19 @@ class AdminAuditRecorder {
         event.previous(),
         event.current(),
         AuditContext.NONE,
+        event.occurredAt());
+  }
+
+  @EventListener
+  void on(ReturnStatusChangedByAdmin event) {
+    save(
+        AuditChangeType.RETURN_STATUS,
+        event.changedBy(),
+        event.changedByEmail(),
+        event.orderId(),
+        event.previousStatus(),
+        event.newStatus(),
+        new AuditContext(null, event.note(), event.refundReference()),
         event.occurredAt());
   }
 

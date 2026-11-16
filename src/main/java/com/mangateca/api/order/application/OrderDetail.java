@@ -1,8 +1,12 @@
 package com.mangateca.api.order.application;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
 import com.mangateca.api.catalog.Money;
-import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.application.returns.ReturnRequestView;
+import com.mangateca.api.order.domain.CancellationReason;
 import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.Order;
 import com.mangateca.api.order.domain.OrderLine;
@@ -15,9 +19,6 @@ import com.mangateca.api.order.domain.RefundReason;
 import com.mangateca.api.order.domain.Shipment;
 import com.mangateca.api.order.domain.ShipmentCorrection;
 import com.mangateca.api.order.domain.ShippingAddress;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -27,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 public record OrderDetail(OrderSummary summary, @Nullable CancellationReason cancellationReason,
 		Instant paymentDeadline, ShippingAddress shippingAddress, List<Line> lines, List<StatusChange> statusHistory,
 		List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment,
-		List<CorrectionView> shipmentCorrections, List<ReturnRequestView> returnRequests) {
+		List<CorrectionView> shipmentCorrections, List<ReturnRequestView> returnRequests, long customerOrderCount) {
 
 	public OrderDetail {
 		lines = List.copyOf(lines);
@@ -37,19 +38,34 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 		returnRequests = List.copyOf(returnRequests);
 	}
 
+	public OrderDetail(OrderSummary summary, @Nullable CancellationReason cancellationReason, Instant paymentDeadline,
+			ShippingAddress shippingAddress, List<Line> lines, List<StatusChange> statusHistory,
+			List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment,
+			List<CorrectionView> shipmentCorrections, List<ReturnRequestView> returnRequests) {
+		this(summary, cancellationReason, paymentDeadline, shippingAddress, lines, statusHistory, paymentAttempts,
+				refund, shipment, shipmentCorrections, returnRequests, 0L);
+	}
+
 	/** Detalle sin solicitudes de devolución cargadas (todo lo que no es la lectura del cliente). */
 	public OrderDetail(OrderSummary summary, @Nullable CancellationReason cancellationReason, Instant paymentDeadline,
 			ShippingAddress shippingAddress, List<Line> lines, List<StatusChange> statusHistory,
 			List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment,
 			List<CorrectionView> shipmentCorrections) {
-		this(summary, cancellationReason, paymentDeadline, shippingAddress, lines, statusHistory, paymentAttempts, refund,
-				shipment, shipmentCorrections, List.of());
+		this(summary, cancellationReason, paymentDeadline, shippingAddress, lines, statusHistory, paymentAttempts,
+				refund, shipment, shipmentCorrections, List.of(), 0L);
 	}
 
 	/** Mismo detalle con las solicitudes de devolución de la orden, de la más antigua a la más reciente (feature 034). */
 	public OrderDetail withReturnRequests(List<ReturnRequestView> returnRequests) {
 		return new OrderDetail(summary, cancellationReason, paymentDeadline, shippingAddress, lines, statusHistory,
-				paymentAttempts, refund, shipment, shipmentCorrections, returnRequests);
+				paymentAttempts, refund, shipment, shipmentCorrections, returnRequests, customerOrderCount);
+	}
+
+	/** Mismo detalle con el nombre de cuenta y el recuento total de pedidos del cliente (punto 11). */
+	public OrderDetail withCustomerMetadata(String customerName, long customerOrderCount) {
+		return new OrderDetail(summary.withCustomerName(customerName), cancellationReason, paymentDeadline,
+				shippingAddress, lines, statusHistory, paymentAttempts, refund, shipment, shipmentCorrections,
+				returnRequests, customerOrderCount);
 	}
 
 	/**

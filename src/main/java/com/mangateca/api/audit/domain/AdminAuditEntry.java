@@ -154,17 +154,20 @@ public class AdminAuditEntry implements Persistable<UUID> {
     boolean noteAllowed =
         type == AuditChangeType.STOCK_ADJUSTMENT
             || type == AuditChangeType.ORDER_STATUS
+            || type == AuditChangeType.RETURN_STATUS
             || type == AuditChangeType.REVIEW_STATUS;
     if (context.note() != null && !noteAllowed) {
       throw new IllegalArgumentException(
-          "la nota solo se admite en un ajuste de stock, estado de orden o moderación de reseña");
+          "la nota solo se admite en un ajuste de stock, estado de orden/devolución o moderación de reseña");
     }
     if (context.note() != null && context.note().length() > MAX_NOTE_LENGTH) {
       throw new IllegalArgumentException("la nota supera los " + MAX_NOTE_LENGTH + " caracteres");
     }
-    if (context.refundReference() != null && type != AuditChangeType.ORDER_STATUS) {
+    boolean refundAllowed =
+        type == AuditChangeType.ORDER_STATUS || type == AuditChangeType.RETURN_STATUS;
+    if (context.refundReference() != null && !refundAllowed) {
       throw new IllegalArgumentException(
-          "la referencia de reembolso solo se admite en un estado de orden");
+          "la referencia de reembolso solo se admite en un estado de orden o devolución");
     }
     if (context.refundReference() != null
         && context.refundReference().length() > MAX_REFUND_REFERENCE_LENGTH) {

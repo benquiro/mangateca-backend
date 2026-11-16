@@ -1,5 +1,6 @@
 package com.mangateca.api.order.application.admin;
 
+import com.mangateca.api.identity.UserDisplayNames;
 import com.mangateca.api.inventory.InventoryReservations;
 import com.mangateca.api.mail.EmailSender;
 import com.mangateca.api.order.OrderShipmentRecorded;
@@ -26,8 +27,11 @@ import com.mangateca.api.order.domain.Shipment;
 import com.mangateca.api.order.domain.StatusNote;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -71,12 +75,15 @@ public class AdminOrderService {
 
 	private final ShipmentEmails shipmentEmails;
 
+	private final UserDisplayNames userDisplayNames;
+
 	private final TransactionTemplate transaction;
 
 	public AdminOrderService(OrderRepository orderRepository, PaymentGateway paymentGateway,
 			InventoryReservations inventoryReservations, PlatformTransactionManager transactionManager, Clock clock,
 			OrderMetrics metrics, ApplicationEventPublisher events, EmailSender emailSender,
-			ShipmentEmails shipmentEmails) {
+			ShipmentEmails shipmentEmails, UserDisplayNames userDisplayNames) {
+		this.userDisplayNames = userDisplayNames;
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
 		this.inventoryReservations = inventoryReservations;
@@ -95,9 +102,11 @@ public class AdminOrderService {
 	@Transactional(readOnly = true)
 	public Page<OrderSummary> list(OrderSearchCriteria criteria, int page, int size) {
 		PageRequest pageable = PageRequest.of(page, size, NEWEST_FIRST);
-		return orderRepository.findAll(OrderSpecifications.of(criteria.statuses(), criteria.customer(),
-				criteria.createdFrom(), criteria.createdToExclusive()), pageable)
-			.map(OrderSummary::of);
+		Page<Order> found = orderRepository.findAll(OrderSpecifications.of(criteria.statuses(), criteria.customer(),
+				criteria.createdFrom(), criteria.createdToExclusive()), pageable);
+		Set<UUID> customerIds = found.getContent().stream().map(Order::getCustomerId).collect(Collectors.toSet());
+		Map<UUID, String> names = customerIds.isEmpty() ? Map.of() : userDisplayNames.findByIds(customerIds);
+		return found.map(order -> OrderSummary.of(order, resolveCustomerName(order, names)));
 	}
 
 	/**
@@ -106,9 +115,22 @@ public class AdminOrderService {
 	 */
 	@Transactional(readOnly = true)
 	public OrderDetail get(UUID orderId) {
-		return orderRepository.findById(orderId)
-			.map(OrderDetail::ofWithCorrections)
-			.orElseThrow(OrderNotFoundException::new);
+		Order order = orderRepository.findById(orderId).orElseThrow(OrderNotFoundException::new);
+		return withCustomerMetadata(order, OrderDetail.ofWithCorrections(order));
+	}
+
+	private OrderDetail withCustomerMetadata(Order order, OrderDetail detail) {
+		Map<UUID, String> names = userDisplayNames.findByIds(Set.of(order.getCustomerId()));
+		long count = orderRepository.countByCustomerId(order.getCustomerId());
+		return detail.withCustomerMetadata(resolveCustomerName(order, names), count);
+	}
+
+	private static String resolveCustomerName(Order order, Map<UUID, String> names) {
+		String displayName = names.get(order.getCustomerId());
+		if (displayName != null && !displayName.isBlank() && !"__test_token_user__".equals(displayName)) {
+			return displayName;
+		}
+		return order.getShippingAddress().recipient();
 	}
 
 	/**
@@ -209,7 +231,7 @@ public class AdminOrderService {
 		metrics.cancelled(CancellationReason.ADMIN);
 		events.publishEvent(new OrderStatusChangedByAdmin(order.getId(), previous.name(), OrderStatus.CANCELLED.name(),
 				note.value(), refundReference, actor.id(), actor.email(), now));
-		return OrderDetail.of(order);
+		return withCustomerMetadata(order, OrderDetail.of(order));
 	}
 
 	private sealed interface CancelPreparation {
@@ -256,8 +278,9 @@ public class AdminOrderService {
 					command.by().email(), now));
 			emailSender.send(shipmentEmails.shipped(order));
 		}
-		return command.target() == OrderStatus.DELIVERED ? OrderDetail.ofWithCorrections(order)
+		OrderDetail detail = command.target() == OrderStatus.DELIVERED ? OrderDetail.ofWithCorrections(order)
 				: OrderDetail.of(order);
+		return withCustomerMetadata(order, detail);
 	}
 
 	/**
@@ -288,7 +311,7 @@ public class AdminOrderService {
 					command.by().id(), command.by().email(), now));
 			emailSender.send(shipmentEmails.shipped(order));
 		}
-		return OrderDetail.ofWithCorrections(order);
+		return withCustomerMetadata(order, OrderDetail.ofWithCorrections(order));
 	}
 
 }

@@ -64,6 +64,6 @@ public class AdminAuditController {
       @Valid @ModelAttribute AuditEntrySearchParams search,
       @Valid @ModelAttribute PageParams paging) {
     return PageResponse.from(
-        service.list(search.toFilter(), paging.page(), paging.size()).map(mapper::toResponse));
+        service.listViews(search.toFilter(), paging.page(), paging.size()).map(mapper::toResponse));
   }
 }

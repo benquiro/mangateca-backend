@@ -7,6 +7,7 @@ public enum AuditChangeType {
   STOCK_ADJUSTMENT(AuditResourceType.PRODUCT),
   ORDER_STATUS(AuditResourceType.ORDER),
   ORDER_SHIPMENT(AuditResourceType.ORDER),
+  RETURN_STATUS(AuditResourceType.ORDER),
   REVIEW_STATUS(AuditResourceType.REVIEW),
   ACCOUNT_ROLE(AuditResourceType.ACCOUNT),
   ACCOUNT_STATUS(AuditResourceType.ACCOUNT);

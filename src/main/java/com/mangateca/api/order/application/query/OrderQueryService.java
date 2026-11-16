@@ -36,9 +36,13 @@ public class OrderQueryService {
 
 	private final ReturnRequestRepository returnRequestRepository;
 
-	public OrderQueryService(OrderRepository orderRepository, ReturnRequestRepository returnRequestRepository) {
+	private final com.mangateca.api.order.application.returns.ReturnRequestViews returnRequestViews;
+
+	public OrderQueryService(OrderRepository orderRepository, ReturnRequestRepository returnRequestRepository,
+			com.mangateca.api.order.application.returns.ReturnRequestViews returnRequestViews) {
 		this.orderRepository = orderRepository;
 		this.returnRequestRepository = returnRequestRepository;
+		this.returnRequestViews = returnRequestViews;
 	}
 
 	/** Órdenes del cliente, de la más reciente a la más antigua, opcionalmente filtradas por estado. */
@@ -55,12 +59,8 @@ public class OrderQueryService {
 	 */
 	public OrderDetail get(UUID customerId, UUID orderId) {
 		Order order = orderRepository.findCustomerOrder(orderId, customerId).orElseThrow(OrderNotFoundException::new);
-		Map<UUID, OrderLine> orderLines = new HashMap<>();
-		order.getLines().forEach(line -> orderLines.put(line.getId(), line));
-		List<ReturnRequestView> returnRequests = returnRequestRepository.findByOrderIdWithLines(orderId)
-			.stream()
-			.map(request -> ReturnRequestView.of(request, orderLines))
-			.toList();
+		List<ReturnRequestView> returnRequests = returnRequestViews
+			.of(returnRequestRepository.findByOrderIdWithLines(orderId));
 		return OrderDetail.of(order).withReturnRequests(returnRequests);
 	}
 

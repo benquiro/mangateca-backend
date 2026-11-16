@@ -446,6 +446,30 @@ class AdminOrderControllerTests {
 		Mockito.verifyNoInteractions(this.adminOrderService);
 	}
 
+	@Test
+	@DisplayName("035 S4 (#10, #11): AdminOrderSummaryResponse expone customerName y cancellationReason, y AdminOrderDetailResponse expone customerName y customerOrderCount")
+	void shouldExposeCustomerNameCancellationReasonAndOrderCountInAdminOrders() {
+		Money total = Money.clp(2100);
+		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.CANCELLED, total, Money.zero(), total, 2,
+				CUSTOMER_ID, CUSTOMER_EMAIL, com.mangateca.api.order.domain.CancellationReason.ADMIN, "Ana Pérez");
+		given(this.adminOrderService.list(any(OrderSearchCriteria.class), anyInt(), anyInt()))
+			.willReturn(new PageImpl<>(List.of(summary), PageRequest.of(0, 20), 1));
+		given(this.adminOrderService.get(ORDER_ID))
+			.willReturn(detail(OrderStatus.PAID).withCustomerMetadata("Ana Pérez", 4L));
+
+		MvcTestResult listResult = this.mvc.get().uri(ADMIN_ORDERS_URI).with(admin()).exchange();
+		assertThat(listResult).hasStatusOk();
+		JsonNode first = json(listResult).path("content").path(0);
+		assertThat(first.path("customerName").asString()).isEqualTo("Ana Pérez");
+		assertThat(first.path("cancellationReason").asString()).isEqualTo("ADMIN");
+
+		MvcTestResult detailResult = this.mvc.get().uri(ADMIN_ORDERS_URI + "/" + ORDER_ID).with(admin()).exchange();
+		assertThat(detailResult).hasStatusOk();
+		JsonNode detailBody = json(detailResult);
+		assertThat(detailBody.path("customerName").asString()).isEqualTo("Ana Pérez");
+		assertThat(detailBody.path("customerOrderCount").asLong()).isEqualTo(4L);
+	}
+
 	// --- helpers ---
 
 	private MvcTestResult changeStatus(String orderId, String body) {

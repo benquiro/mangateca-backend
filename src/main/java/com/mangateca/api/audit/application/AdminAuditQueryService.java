@@ -8,6 +8,17 @@ import static com.mangateca.api.audit.domain.AuditEntrySpecifications.to;
 
 import com.mangateca.api.audit.domain.AdminAuditEntry;
 import com.mangateca.api.audit.domain.AdminAuditEntryRepository;
+import com.mangateca.api.audit.domain.AuditResourceType;
+import com.mangateca.api.catalog.CatalogProducts;
+import com.mangateca.api.catalog.ProductSnapshot;
+import com.mangateca.api.identity.UserDisplayNames;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -26,9 +37,18 @@ public class AdminAuditQueryService {
       Sort.by(Sort.Direction.DESC, "occurredAt").and(Sort.by(Sort.Direction.DESC, "id"));
 
   private final AdminAuditEntryRepository entries;
+  private final CatalogProducts catalogProducts;
+  private final UserDisplayNames userDisplayNames;
 
-  AdminAuditQueryService(AdminAuditEntryRepository entries) {
+  public record EntryView(AdminAuditEntry entry, @Nullable String resourceLabel) {}
+
+  AdminAuditQueryService(
+      AdminAuditEntryRepository entries,
+      CatalogProducts catalogProducts,
+      UserDisplayNames userDisplayNames) {
     this.entries = entries;
+    this.catalogProducts = catalogProducts;
+    this.userDisplayNames = userDisplayNames;
   }
 
   public Page<AdminAuditEntry> list(AuditEntryFilter filter, int page, int size) {
@@ -40,5 +60,49 @@ public class AdminAuditQueryService {
             from(filter.from()),
             to(filter.to()));
     return entries.findAll(spec, PageRequest.of(page, size, NEWEST_FIRST));
+  }
+
+  public Page<EntryView> listViews(AuditEntryFilter filter, int page, int size) {
+    Page<AdminAuditEntry> found = list(filter, page, size);
+    if (found.isEmpty()) {
+      return found.map(entry -> new EntryView(entry, null));
+    }
+    Set<UUID> productIds = new HashSet<>();
+    Set<UUID> accountIds = new HashSet<>();
+    for (AdminAuditEntry entry : found.getContent()) {
+      if (entry.getResourceType() == AuditResourceType.PRODUCT) {
+        productIds.add(entry.getResourceId());
+      } else if (entry.getResourceType() == AuditResourceType.ACCOUNT) {
+        accountIds.add(entry.getResourceId());
+      }
+    }
+    Map<UUID, String> productTitles = new HashMap<>();
+    if (!productIds.isEmpty()) {
+      for (ProductSnapshot snapshot : catalogProducts.findAllById(productIds)) {
+        productTitles.put(snapshot.id(), snapshot.title());
+      }
+    }
+    Map<UUID, String> accountNames =
+        accountIds.isEmpty() ? Map.of() : userDisplayNames.findByIds(accountIds);
+    return found.map(
+        entry -> new EntryView(entry, resolveLabel(entry, productTitles, accountNames)));
+  }
+
+  private static @Nullable String resolveLabel(
+      AdminAuditEntry entry, Map<UUID, String> productTitles, Map<UUID, String> accountNames) {
+    return switch (entry.getResourceType()) {
+      case PRODUCT -> productTitles.get(entry.getResourceId());
+      case ACCOUNT -> {
+        String name = accountNames.get(entry.getResourceId());
+        yield (name != null && !name.isBlank() && !"__test_token_user__".equals(name))
+            ? name
+            : null;
+      }
+      case ORDER -> {
+        String raw = entry.getResourceId().toString();
+        yield "#" + raw.substring(0, 8).toUpperCase(Locale.ROOT);
+      }
+      case REVIEW -> null;
+    };
   }
 }

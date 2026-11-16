@@ -82,6 +82,12 @@ public class ReturnRequest {
 	@Column(name = "decided_at")
 	private @Nullable Instant decidedAt;
 
+	@Column(name = "decided_by_id")
+	private @Nullable UUID decidedById;
+
+	@Column(name = "decided_by", length = 254)
+	private @Nullable String decidedBy;
+
 	@Column(name = "received_at")
 	private @Nullable Instant receivedAt;
 
@@ -163,6 +169,10 @@ public class ReturnRequest {
 	 * rechazo sin comentario o con más de {@value #MAX_COMMENT_LENGTH} caracteres → {@link IllegalArgumentException}.
 	 */
 	public void decide(boolean accept, @Nullable String comment, Instant now) {
+		decide(accept, comment, null, now);
+	}
+
+	public void decide(boolean accept, @Nullable String comment, @Nullable AdminActor by, Instant now) {
 		if (status != ReturnStatus.PENDING) {
 			throw new ReturnTransitionException();
 		}
@@ -173,6 +183,10 @@ public class ReturnRequest {
 		this.status = accept ? ReturnStatus.ACCEPTED : ReturnStatus.REJECTED;
 		this.adminComment = normalized;
 		this.decidedAt = now;
+		if (by != null) {
+			this.decidedById = by.id();
+			this.decidedBy = by.email();
+		}
 		this.updatedAt = now;
 	}
 

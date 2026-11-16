@@ -1,6 +1,8 @@
 package com.mangateca.api.order.web;
 
+import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.order.application.returns.AdminReturnRequestService;
+import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.ReturnStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -12,6 +14,8 @@ import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +35,13 @@ public class AdminReturnRequestController {
 
 	private final OrderMapper mapper;
 
-	public AdminReturnRequestController(AdminReturnRequestService service, OrderMapper mapper) {
+	private final AccountEmails accountEmails;
+
+	public AdminReturnRequestController(AdminReturnRequestService service, OrderMapper mapper,
+			AccountEmails accountEmails) {
 		this.service = service;
 		this.mapper = mapper;
+		this.accountEmails = accountEmails;
 	}
 
 	@GetMapping
@@ -80,8 +88,10 @@ public class AdminReturnRequestController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "409", description = "return-request-state: la solicitud no está pendiente.",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public ReturnRequestResponse decide(@PathVariable UUID id, @Valid @RequestBody DecideReturnRequestRequest request) {
-		return mapper.toResponse(service.decide(id, Objects.requireNonNull(request.status()), request.comment()));
+	public ReturnRequestResponse decide(@AuthenticationPrincipal @Nullable Jwt jwt, @PathVariable UUID id,
+			@Valid @RequestBody DecideReturnRequestRequest request) {
+		return mapper.toResponse(
+				service.decide(id, Objects.requireNonNull(request.status()), request.comment(), resolveActor(jwt)));
 	}
 
 	@PutMapping("/{id}/receipt")
@@ -99,8 +109,16 @@ public class AdminReturnRequestController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "502", description = "refund-failed: la solicitud queda REFUND_FAILED; reintentar.",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public ReturnRequestResponse confirmReceipt(@PathVariable UUID id) {
-		return mapper.toResponse(service.confirmReceipt(id));
+	public ReturnRequestResponse confirmReceipt(@AuthenticationPrincipal @Nullable Jwt jwt, @PathVariable UUID id) {
+		return mapper.toResponse(service.confirmReceipt(id, resolveActor(jwt)));
+	}
+
+	private @Nullable AdminActor resolveActor(@Nullable Jwt jwt) {
+		if (jwt == null) {
+			return null;
+		}
+		UUID adminId = TokenClaims.subject(jwt);
+		return new AdminActor(adminId, TokenClaims.resolveEmail(adminId, accountEmails));
 	}
 
 }

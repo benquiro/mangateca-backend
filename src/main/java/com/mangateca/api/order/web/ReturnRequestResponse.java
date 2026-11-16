@@ -24,5 +24,12 @@ public record ReturnRequestResponse(UUID id, UUID orderId, ReturnStatus status, 
 		Instant createdAt,
 		@Schema(nullable = true) @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant decidedAt,
 		@Schema(nullable = true) @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant receivedAt,
-		@Schema(nullable = true) @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant refundedAt) {
+		@Schema(nullable = true) @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant refundedAt,
+		@Schema(nullable = true, description = "Cliente propietario del pedido.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Customer customer,
+		@Schema(nullable = true, description = "Instante en que el pedido fue entregado.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Instant deliveredAt,
+		@Schema(nullable = true, description = "Correo del administrador que aceptó o rechazó la solicitud.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String decidedBy) {
+
+	public record Customer(UUID id, String name, String email) {
+	}
+
 }

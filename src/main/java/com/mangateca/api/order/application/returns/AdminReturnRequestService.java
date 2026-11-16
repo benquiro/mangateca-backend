@@ -1,9 +1,11 @@
 package com.mangateca.api.order.application.returns;
 
 import com.mangateca.api.inventory.InventoryReturns;
+import com.mangateca.api.order.ReturnStatusChangedByAdmin;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.payment.PaymentGateway;
 import com.mangateca.api.order.application.payment.RefundRequest;
+import com.mangateca.api.order.domain.AdminActor;
 import com.mangateca.api.order.domain.Order;
 import com.mangateca.api.order.domain.OrderLine;
 import com.mangateca.api.order.domain.OrderRepository;
@@ -23,6 +25,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -60,17 +63,20 @@ public class AdminReturnRequestService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	private final TransactionTemplate transaction;
 
 	public AdminReturnRequestService(ReturnRequestRepository returnRequestRepository, OrderRepository orderRepository,
 			PaymentGateway paymentGateway, InventoryReturns inventoryReturns, ReturnRequestViews views, Clock clock,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
 		this.returnRequestRepository = returnRequestRepository;
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
 		this.inventoryReturns = inventoryReturns;
 		this.views = views;
 		this.clock = clock;
+		this.events = events;
 		this.transaction = new TransactionTemplate(transactionManager);
 	}
 
@@ -109,19 +115,30 @@ public class AdminReturnRequestService {
 	 */
 	@Transactional
 	public ReturnRequestView decide(UUID id, ReturnStatus target, @Nullable String comment) {
+		return decide(id, target, comment, null);
+	}
+
+	@Transactional
+	public ReturnRequestView decide(UUID id, ReturnStatus target, @Nullable String comment, @Nullable AdminActor by) {
 		if (target != ReturnStatus.ACCEPTED && target != ReturnStatus.REJECTED) {
 			throw new InvalidReturnRequestException(
 					List.of(new InvalidReturnRequestException.FieldError("status", "Solo se admite ACCEPTED o REJECTED.")));
 		}
 		ReturnRequest request = returnRequestRepository.findForUpdate(id).orElseThrow(OrderNotFoundException::new);
-		if (request.getStatus() != ReturnStatus.PENDING) {
+		ReturnStatus previous = request.getStatus();
+		if (previous != ReturnStatus.PENDING) {
 			throw new ReturnRequestStateException();
 		}
 		if (target == ReturnStatus.REJECTED && (comment == null || comment.isBlank())) {
 			throw new InvalidReturnRequestException(List
 				.of(new InvalidReturnRequestException.FieldError("comment", "El rechazo exige un comentario.")));
 		}
-		request.decide(target == ReturnStatus.ACCEPTED, comment, clock.instant());
+		Instant now = clock.instant();
+		request.decide(target == ReturnStatus.ACCEPTED, comment, by, now);
+		if (by != null) {
+			events.publishEvent(new ReturnStatusChangedByAdmin(request.getId(), request.getOrderId(), previous.name(),
+					request.getStatus().name(), request.getAdminComment(), null, by.id(), by.email(), now));
+		}
 		return views.of(request);
 	}
 
@@ -134,14 +151,18 @@ public class AdminReturnRequestService {
 	 * @throws ReturnRefundFailedException si la pasarela falla (la solicitud queda {@code REFUND_FAILED}, sin stock)
 	 */
 	public ReturnRequestView confirmReceipt(UUID id) {
+		return confirmReceipt(id, null);
+	}
+
+	public ReturnRequestView confirmReceipt(UUID id, @Nullable AdminActor by) {
 		ReceiptPreparation preparation = Objects.requireNonNull(transaction.execute(status -> prepareReceipt(id)));
 		return switch (preparation) {
 			case ReceiptPreparation.AlreadyRefunded(ReturnRequestView view) -> view;
-			case ReceiptPreparation.NeedsRefund(RefundRequest refundRequest) -> refund(id, refundRequest);
+			case ReceiptPreparation.NeedsRefund(RefundRequest refundRequest) -> refund(id, refundRequest, by);
 		};
 	}
 
-	private ReturnRequestView refund(UUID id, RefundRequest refundRequest) {
+	private ReturnRequestView refund(UUID id, RefundRequest refundRequest, @Nullable AdminActor by) {
 		String gatewayReference;
 		try {
 			gatewayReference = paymentGateway.refund(refundRequest);
@@ -154,7 +175,7 @@ public class AdminReturnRequestService {
 			}
 			throw new ReturnRefundFailedException();
 		}
-		return Objects.requireNonNull(transaction.execute(status -> finalizeRefund(id, gatewayReference)));
+		return Objects.requireNonNull(transaction.execute(status -> finalizeRefund(id, gatewayReference, by)));
 	}
 
 	private ReceiptPreparation prepareReceipt(UUID id) {
@@ -173,11 +194,12 @@ public class AdminReturnRequestService {
 				request.getRefundAmount(), request.refundIdempotencyKey()));
 	}
 
-	private ReturnRequestView finalizeRefund(UUID id, String gatewayReference) {
+	private ReturnRequestView finalizeRefund(UUID id, String gatewayReference, @Nullable AdminActor by) {
 		ReturnRequest request = returnRequestRepository.findForUpdate(id).orElseThrow(OrderNotFoundException::new);
 		if (request.getStatus() == ReturnStatus.REFUNDED) {
 			return views.of(request);
 		}
+		ReturnStatus previous = request.getStatus();
 		Order order = orderRepository.findForUpdate(request.getOrderId())
 			.orElseThrow(() -> new IllegalStateException("la solicitud de devolución no tiene orden"));
 		Money alreadyRefunded = Money.zero();
@@ -187,11 +209,16 @@ public class AdminReturnRequestService {
 			}
 		}
 		order.requireReturnRefundWithinTotal(alreadyRefunded, request.getRefundAmount());
+		Instant now = clock.instant();
 		try {
-			request.markRefunded(gatewayReference, clock.instant());
+			request.markRefunded(gatewayReference, now);
 		}
 		catch (ReturnTransitionException ex) {
 			throw new ReturnRequestStateException();
+		}
+		if (by != null) {
+			events.publishEvent(new ReturnStatusChangedByAdmin(request.getId(), request.getOrderId(), previous.name(),
+					request.getStatus().name(), request.getAdminComment(), gatewayReference, by.id(), by.email(), now));
 		}
 		Map<UUID, OrderLine> orderLines = new HashMap<>();
 		order.getLines().forEach(line -> orderLines.put(line.getId(), line));
@@ -200,7 +227,7 @@ public class AdminReturnRequestService {
 			.forEach((lineId, quantity) -> byProduct.merge(orderLines.get(lineId).getProductId(), quantity,
 					Integer::sum));
 		inventoryReturns.restock(order.getId(), byProduct);
-		return ReturnRequestView.of(request, orderLines);
+		return views.of(request);
 	}
 
 	/** Devuelve la vista si otra confirmación ya reembolsó la solicitud; si no, registra el fallo y devuelve nulo. */
