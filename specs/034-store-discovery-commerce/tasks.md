@@ -576,55 +576,55 @@ fusionar y comprobar que el anónimo deja de existir (quickstart 14–15).
 
 ### Tests
 
-- [ ] T086 [US9] [TEST] `tnewsletter/domain/NewsletterSubscriptionTests.java` (unitario): `PENDING →
+- [X] T086 [US9] [TEST] `tnewsletter/domain/NewsletterSubscriptionTests.java` (unitario): `PENDING →
   CONFIRMED` solo con credencial vigente (≤ 7 días); `PENDING | CONFIRMED → UNSUBSCRIBED` anula `email` y
   ambos hashes; reenvío en `PENDING` invalida las credenciales anteriores; `CONFIRMED` no cambia al
   resuscribirse — FR-021, FR-022, FR-028a
-- [ ] T087 [P] [US9] [TEST] `tnewsletter/NewsletterIT.java` con `Clock` fijo y `EmailSender` simulado:
+- [X] T087 [P] [US9] [TEST] `tnewsletter/NewsletterIT.java` con `Clock` fijo y `EmailSender` simulado:
   escenarios 1 (202 + correo `NEWSLETTER_CONFIRMATION` con enlaces de confirmación y baja con fragmento
   `#token=`), 2 (204), 3 (respuesta idéntica para correo existente, sin duplicar), 4 (baja dos veces ⇒ 204 y
   204, fila `UNSUBSCRIBED` sin correo), 6 (pendiente de 8 días ⇒ 404 genérico `newsletter-link-invalid` y
   fila borrada); reenvíos limitados a 3/día por correo (descarte silencioso, edge case de la spec); limpieza diaria borra
   `PENDING` de más de 7 días; listado admin solo `CONFIRMED`, paginado — FR-021–FR-023, FR-028, FR-028a
-- [ ] T088 [P] [US9] [TEST] `tnewsletter/NewsletterSecurityIT.java`: 6.ª suscripción en una hora desde la
+- [X] T088 [P] [US9] [TEST] `tnewsletter/NewsletterSecurityIT.java`: 6.ª suscripción en una hora desde la
   misma IP ⇒ 429 con `Retry-After` (escenario 5); confirmación y baja comparten la cuota; `GET
   /admin/newsletter-subscriptions` sin token ⇒ 401, `CUSTOMER` ⇒ 403; ningún correo ni credencial en los
   registros — FR-027, V
 
 ### Implementation
 
-- [ ] T089 [US9] [MIGRATION] `res/db/migration/V31__newsletter_contact.sql` (crear; US10 añade su tabla al
+- [X] T089 [US9] [MIGRATION] `res/db/migration/V31__newsletter_contact.sql` (crear; US10 añade su tabla al
   mismo archivo): `newsletter_subscriptions (id UUID PK, email VARCHAR(254) NULL, status VARCHAR(16) NOT NULL
   CHECK IN ('PENDING','CONFIRMED','UNSUBSCRIBED'), confirmation_token_hash CHAR(64) NULL UNIQUE,
   confirmation_expires_at TIMESTAMPTZ NULL, unsubscribe_token_hash CHAR(64) NULL UNIQUE, created_at,
   confirmed_at, unsubscribed_at)`; `UNIQUE` de `email` entre no nulos; `CHECK` por estado: `PENDING` exige
   email, ambos hashes y expiración; `CONFIRMED` exige email, `confirmed_at` y hash de baja; `UNSUBSCRIBED`
   exige `email IS NULL` y `unsubscribed_at` — R14, data-model
-- [ ] T090 [US9] [CODE] Módulo nuevo `newsletter/package-info.java` (`@ApplicationModule(allowedDependencies =
-  {"mail", "platform"})`, `@NullMarked`) y `package-info.java` `@NullMarked` en cada subpaquete;
+- [X] T090 [US9] [CODE] Módulo nuevo `newsletter/package-info.java` (`@ApplicationModule(allowedDependencies =
+  {"mail", "platform::security"})`, `@NullMarked`) y `package-info.java` `@NullMarked` en cada subpaquete;
   `newsletter/domain/NewsletterSubscription.java`, `NewsletterStatus.java`,
   `NewsletterSubscriptionRepository.java` (email en minúsculas, formato comprobado en el dominio, sin
   `identity.domain.Email`) — R14, I
-- [ ] T091 [US9] [CODE] **Modifica (009)** `mail/EmailType.java` (`NEWSLETTER_CONFIRMATION`),
+- [X] T091 [US9] [CODE] **Modifica (009)** `mail/EmailType.java` (`NEWSLETTER_CONFIRMATION`),
   `mail/FrontendLinks.java` (`/newsletter/confirm#token=…`, `/newsletter/unsubscribe#token=…`) y plantilla del
   correo de confirmación junto a las existentes en `res/` — R14
-- [ ] T092 [US9] [CODE] `newsletter/application/NewsletterService.java` (subscribe siempre igual; confirm 404
+- [X] T092 [US9] [CODE] `newsletter/application/NewsletterService.java` (subscribe siempre igual; confirm 404
   genérico y borrado si caducó; unsubscribe siempre éxito; reenvío limitado con
   `platform/security/SharedRateLimiter.java` `consumeWindow`) y `NewsletterAdminService.java`
   (`@PreAuthorize` ADMIN, solo `CONFIRMED`, paginado máx. 100) — R14
-- [ ] T093 [US9] [CODE] `newsletter/scheduling/NewsletterPendingCleanupJob.java` (diario, `@SchedulerLock`,
+- [X] T093 [US9] [CODE] `newsletter/scheduling/NewsletterPendingCleanupJob.java` (diario, `@SchedulerLock`,
   borra `PENDING` con más de 7 días; cron en `res/application.yaml`) — FR-028a
-- [ ] T094 [US9] [CODE] `newsletter/web/` (`subscribeNewsletter` 202, `confirmNewsletterSubscription` 204/404,
+- [X] T094 [US9] [CODE] `newsletter/web/` (`subscribeNewsletter` 202, `confirmNewsletterSubscription` 204/404,
   `unsubscribeNewsletter` 204, `listNewsletterSubscriptions`) según `contracts/newsletter-contact.yaml`, DTO
   con `@Email @Size(max = 254)` y `newsletter/web/NewsletterMapper.java` (MapStruct);
   `newsletter/config/NewsletterSecurityConfiguration.java` (cadena anónima para los 3 `POST`); cuota
   `NEWSLETTER` (5/h por IP) en `platform/security/Quota.java` (**Modifica**) — R14, R17, R18
-- [ ] T095 [US9] [SEED] `V13` (sección US9): suscripción pendiente, pendiente de hace 8 días, confirmada y dada
+- [X] T095 [US9] [SEED] `V13` (sección US9): suscripción pendiente, pendiente de hace 8 días, confirmada y dada
   de baja (correos `.example`); documentar — FR-030
-- [ ] T096 [US9] [DOC] Ejemplos de las 4 operaciones del boletín en un archivo nuevo
+- [X] T096 [US9] [DOC] Ejemplos de las 4 operaciones del boletín en un archivo nuevo
   `res/openapi/examples/newsletter.json`; contrato regenerado — FR-031
 
-**Checkpoint**: quickstart 17–19; `ModularityTests` con `newsletter → {mail, platform}`.
+**Checkpoint**: quickstart 17–19; `ModularityTests` con `newsletter → {mail, platform::security}`.
 
 ---
 

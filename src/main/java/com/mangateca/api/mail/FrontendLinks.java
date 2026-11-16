@@ -23,6 +23,16 @@ public class FrontendLinks {
     return baseUrl + "/reset-password#token=" + token;
   }
 
+  /** {@code {base}/newsletter/confirm#token={token}}: el token va en el fragmento (feature 034, R14). */
+  public String newsletterConfirmation(String token) {
+    return baseUrl + "/newsletter/confirm#token=" + token;
+  }
+
+  /** {@code {base}/newsletter/unsubscribe#token={token}}: el token va en el fragmento (feature 034, R14). */
+  public String newsletterUnsubscribe(String token) {
+    return baseUrl + "/newsletter/unsubscribe#token=" + token;
+  }
+
   /** {@code {base}/products/{id}}. */
   public String product(UUID productId) {
     return baseUrl + "/products/" + productId;

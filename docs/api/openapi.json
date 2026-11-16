@@ -42,6 +42,9 @@
     "description" : "Libreta de direcciones de envío del usuario autenticado (máximo 10). Las usan los roles `CUSTOMER` y `ADMIN`; solo se puede ver y modificar las direcciones propias, y una dirección ajena responde igual que una inexistente. Una sola de ellas es la predeterminada.",
     "name" : "Addresses"
   }, {
+    "description" : "Boletín con doble confirmación, sin sesión: suscribirse, confirmar con el enlace del correo y darse de baja. Ninguna respuesta revela si un correo está suscrito. Límite: 5 peticiones por hora desde la misma IP, compartido por las tres operaciones.",
+    "name" : "Newsletter"
+  }, {
     "description" : "Consulta pública del catálogo de productos publicados (mangas, libros y cómics): listado con búsqueda, filtros y orden, y detalle de un producto. Son operaciones anónimas de solo lectura.",
     "name" : "Products"
   }, {
@@ -2842,6 +2845,150 @@
         },
         "summary" : "Renombrar un género",
         "tags" : [ "Admin Classifications" ]
+      }
+    },
+    "/api/v1/admin/newsletter-subscriptions" : {
+      "get" : {
+        "description" : "Solo las `CONFIRMED`, la confirmación más reciente primero. `size` máximo 100; fuera de rango responde 400.",
+        "operationId" : "listNewsletterSubscriptions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 500,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "suscripciones-confirmadas" : {
+                    "summary" : "Suscripciones confirmadas de la semilla, la confirmación más reciente primero",
+                    "value" : {
+                      "content" : [ {
+                        "confirmedAt" : "2026-11-12T12:00:00Z",
+                        "email" : "confirmada@boletin.example",
+                        "id" : "5eed0000-0017-4000-8000-000000000003"
+                      } ],
+                      "page" : {
+                        "number" : 0,
+                        "size" : 20,
+                        "totalElements" : 1,
+                        "totalPages" : 1
+                      }
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseNewsletterSubscriptionResponse"
+                }
+              }
+            },
+            "description" : "Página de suscripciones confirmadas",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Paginación inválida",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Listar las suscripciones confirmadas (US9)",
+        "tags" : [ "Admin Newsletter" ]
       }
     },
     "/api/v1/admin/orders" : {
@@ -12476,6 +12623,324 @@
         "security" : [ ],
         "summary" : "Fijar la cantidad de una línea del carrito de invitado (US7)",
         "tags" : [ "Cart" ]
+      }
+    },
+    "/api/v1/newsletter-subscription-confirmations" : {
+      "post" : {
+        "description" : "Confirma con la credencial del enlace del correo. Una credencial inexistente, ya usada o vencida (más de 7 días) responde el mismo 404 `newsletter-link-invalid`; una pendiente vencida se borra.",
+        "operationId" : "confirmNewsletterSubscription",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "enlace-del-correo" : {
+                  "summary" : "Credencial del enlace de confirmación del correo",
+                  "value" : {
+                    "token" : "MangatecaSeedNewsletterPendConfirm-00000000"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/NewsletterTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Suscripción confirmada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "enlace-vacio" : {
+                    "summary" : "La credencial viene vacía",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "token",
+                        "message" : "no debe estar vacío"
+                      } ],
+                      "instance" : "/api/v1/newsletter-subscription-confirmations",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "enlace-invalido-usado-o-vencido" : {
+                    "summary" : "Credencial inexistente, ya usada o vencida (más de 7 días): siempre el mismo 404",
+                    "value" : {
+                      "detail" : "El enlace no es válido o ya venció.",
+                      "instance" : "/api/v1/newsletter-subscription-confirmations",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "urn:mangateca:problem:newsletter-link-invalid"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Enlace inválido, ya usado o vencido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones; cabecera `Retry-After`",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Confirmar la suscripción al boletín (US9)",
+        "tags" : [ "Newsletter" ]
+      }
+    },
+    "/api/v1/newsletter-subscriptions" : {
+      "post" : {
+        "description" : "Responde siempre 202 sin cuerpo, sea el correo nuevo, pendiente o ya confirmado. Un correo nuevo o pendiente recibe un correo con el enlace de confirmación (válido 7 días) y el de baja; un reenvío invalida los enlaces anteriores. Máximo 3 correos por dirección y día (el resto se descarta en silencio). Límite: 5 peticiones por hora desde la misma IP, compartido con la confirmación y la baja.",
+        "operationId" : "subscribeNewsletter",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "correo-nuevo" : {
+                  "summary" : "Solicitar la suscripción de un correo (siempre 202, exista o no)",
+                  "value" : {
+                    "email" : "lectora@example.com"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/SubscribeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Solicitud aceptada; puede llegar un correo de confirmación",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "correo-invalido" : {
+                    "summary" : "Correo con formato incorrecto",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "email",
+                        "message" : "debe ser una dirección de correo electrónico con formato correcto"
+                      } ],
+                      "instance" : "/api/v1/newsletter-subscriptions",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Correo mal formado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones; cabecera `Retry-After`",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Suscribirse al boletín (US9)",
+        "tags" : [ "Newsletter" ]
+      }
+    },
+    "/api/v1/newsletter-unsubscriptions" : {
+      "post" : {
+        "description" : "Responde siempre 204, coincida o no la credencial. Si coincide, la suscripción pasa a `UNSUBSCRIBED` y se borran el correo y las credenciales; repetir la baja no cambia nada.",
+        "operationId" : "unsubscribeNewsletter",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "enlace-de-baja" : {
+                  "summary" : "Credencial del enlace de baja del correo (siempre 204)",
+                  "value" : {
+                    "token" : "MangatecaSeedNewsletterConfUnsub-0000000000"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/NewsletterTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Baja registrada (o credencial desconocida)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "enlace-vacio" : {
+                    "summary" : "La credencial viene vacía",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "token",
+                        "message" : "no debe estar vacío"
+                      } ],
+                      "instance" : "/api/v1/newsletter-unsubscriptions",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones; cabecera `Retry-After`",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Darse de baja del boletín (US9)",
+        "tags" : [ "Newsletter" ]
       }
     },
     "/api/v1/orders" : {
@@ -23789,6 +24254,33 @@
           }
         }
       },
+      "NewsletterSubscriptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "confirmedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "NewsletterTokenRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
+      },
       "OfferResponse" : {
         "type" : "object",
         "description" : "Oferta vigente: `salePrice` es el precio actual (igual al `price` del producto), `previousPrice` el precio anterior y `endsAt` el instante exacto en que termina",
@@ -24105,6 +24597,20 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/NamedResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PageResponseNewsletterSubscriptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NewsletterSubscriptionResponse"
             }
           },
           "page" : {
@@ -25312,6 +25818,19 @@
             "format" : "int64"
           }
         }
+      },
+      "SubscribeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "[^@\\s]+@[^@\\s]+\\.[^@\\s]+"
+          }
+        },
+        "required" : [ "email" ]
       },
       "TitleSuggestion" : {
         "type" : "object",

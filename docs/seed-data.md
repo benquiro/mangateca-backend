@@ -335,6 +335,10 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US8 | **Producto con galería**: *Crónicas del Ámbar, Vol. 1* (`5eed0000-0005-4000-8000-000000003011`) tiene 3 imágenes adicionales con `altText`, en orden; los demás productos devuelven `images: []` | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003011`; se reemplaza con `PUT /api/v1/admin/products/5eed0000-0005-4000-8000-000000003011/images` |
 | US7 | **Carrito de invitado vigente**: `5eed0000-000e-4000-8000-000000002001` (sin cuenta) con *One Piece, Vol. 1* ×1 y *Berserk, Vol. 1* ×2; actividad de hace 1 día, así que caduca 29 días después de cargar la semilla. Credencial en claro: `MangatecaSeedGuestCartCredential-0000000001` | `GET /api/v1/guest-carts/current` con la cabecera `Guest-Cart-Token`; se fusiona con `POST /api/v1/carts/me/merges` |
 | US7 | **Carrito de invitado caducado**: `5eed0000-000e-4000-8000-000000002002` con *Fullmetal Alchemist, Vol. 1* ×1, sin escrituras desde hace 31 días; responde el mismo 404 que una credencial inventada hasta que el trabajo de limpieza lo borra. Credencial en claro: `MangatecaSeedGuestCartCredential-0000000002` | `GET /api/v1/guest-carts/current` con esa credencial ⇒ 404 |
+| US9 | **Suscripción pendiente vigente**: `5eed0000-0017-4000-8000-000000000001` (`pendiente@boletin.example`), la credencial de confirmación vale 6 días más. Confirmación `MangatecaSeedNewsletterPendConfirm-00000000`; baja `MangatecaSeedNewsletterPendUnsub-0000000000` | `POST /api/v1/newsletter-subscription-confirmations {"token": "…"}` ⇒ 204 y queda `CONFIRMED` |
+| US9 | **Suscripción pendiente vencida**: `…0017-…0002` (`vencida@boletin.example`), creada hace 9 días; confirmarla responde 404 `newsletter-link-invalid` y borra la fila (el trabajo diario también). Confirmación `MangatecaSeedNewsletterExpConfirm-000000000` | `POST /api/v1/newsletter-subscription-confirmations` ⇒ 404 |
+| US9 | **Suscripción confirmada**: `…0017-…0003` (`confirmada@boletin.example`), única que lista el administrador. Baja `MangatecaSeedNewsletterConfUnsub-0000000000` | `GET /api/v1/admin/newsletter-subscriptions` y `POST /api/v1/newsletter-unsubscriptions {"token": "…"}` ⇒ 204 |
+| US9 | **Suscripción dada de baja**: `…0017-…0004`, sin correo ni credenciales (FR-028a); no aparece en ningún listado | consulta directa a `newsletter_subscriptions` |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
 visibles y órdenes. Invariante `offers-no-overlap`: ningún producto tiene dos ofertas con periodos solapados.
@@ -360,6 +364,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0011` | review | `0012` | restock_alert |
 | `0013` | password_recovery_token | `0014` | payment_notification |
 | `0015` | shipment_correction | `0016` | collection (feature 034) |
+| `0017` | newsletter_subscription (feature 034) | | |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 

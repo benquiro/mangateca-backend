@@ -11,6 +11,9 @@ mangateca:
   cart:
     cleanup:
       enabled: false
+  newsletter:
+    cleanup:
+      enabled: false
   orders:
     expiration:
       enabled: false
@@ -35,6 +38,7 @@ mangateca:
     general-requests-per-minute: 100000
     password-recovery-requests-per-hour: 100000
     guest-cart-creations-per-hour: 100000
+    newsletter-requests-per-hour: 100000
 spring:
   datasource:
     hikari:

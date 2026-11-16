@@ -397,6 +397,21 @@ class SeedDataIT {
 	}
 
 	@Test
+	@Order(22)
+	@DisplayName("034 US9 / FR-030: la semilla tiene una suscripción al boletín en cada estado, con la baja sin correo")
+	void shouldCoverNewsletterScenario() {
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'PENDING' "
+				+ "AND confirmation_expires_at > now()")).as("pendientes vigentes").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'PENDING' "
+				+ "AND confirmation_expires_at <= now()")).as("pendientes vencidas").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'CONFIRMED'"))
+			.as("confirmadas").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'UNSUBSCRIBED' "
+				+ "AND email IS NULL AND confirmation_token_hash IS NULL AND unsubscribe_token_hash IS NULL"))
+			.as("bajas sin correo ni credenciales").isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
 	@Order(16)
 	@DisplayName("031 FR-013 / SC-001: V12 demuestra niveles 2..8, ISBN 1, sinopsis, serie, palabra completa, tolerancia FR-009 y 23 consultas de referencia")
 	void shouldSupportCatalogSearchScenariosAndReferenceQueries() {

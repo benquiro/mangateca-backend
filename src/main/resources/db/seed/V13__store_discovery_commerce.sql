@@ -280,6 +280,24 @@ VALUES ('5eed0000-000f-4000-8000-000000002001', '5eed0000-000e-4000-8000-0000000
        ('5eed0000-000f-4000-8000-000000002003', '5eed0000-000e-4000-8000-000000002002',
         '5eed0000-0005-4000-8000-000000000022', 1, 1, now() - interval '32 days');
 
+-- US9 (boletín): una suscripción en cada estado. En la base solo existen los SHA-256 de las credenciales; las
+-- credenciales en claro están en docs/seed-data.md. Las fechas son relativas al momento de carga: la pendiente vigente
+-- deja de valer 6 días después de cargar la semilla y la pendiente vencida ya no se puede confirmar (el trabajo diario
+-- la borra). Tras la baja la fila no conserva correo ni credenciales.
+INSERT INTO newsletter_subscriptions (id, email, status, confirmation_token_hash, confirmation_expires_at,
+                                      unsubscribe_token_hash, created_at, confirmed_at, unsubscribed_at)
+VALUES ('5eed0000-0017-4000-8000-000000000001', 'pendiente@boletin.example', 'PENDING',
+        '115d5be93e1378a0c9e7b507f44e3d2f336fc5399046aec92721b97cb333fd58', now() + interval '6 days',
+        'cc92249c3b6ae0647099ea7b54a5cecfeda04946d2e907ff2fdcc30d65976785', now() - interval '1 day', NULL, NULL),
+       ('5eed0000-0017-4000-8000-000000000002', 'vencida@boletin.example', 'PENDING',
+        '2b494910c147e6abef06b97a7097b12d908d9e3905f4af0d3561953067d95b0a', now() - interval '2 days',
+        'c4c8b4a21a85b994b56714882af4eaf1a50a686d3ae43c52cf65628cbf95c2d4', now() - interval '9 days', NULL, NULL),
+       ('5eed0000-0017-4000-8000-000000000003', 'confirmada@boletin.example', 'CONFIRMED', NULL, NULL,
+        '36f90575b121ce47a8d1e8e58abe32262ec2a7be87a0d63ffbb656ed4fdf2525', now() - interval '5 days',
+        now() - interval '4 days', NULL),
+       ('5eed0000-0017-4000-8000-000000000004', NULL, 'UNSUBSCRIBED', NULL, NULL, NULL, now() - interval '20 days',
+        now() - interval '19 days', now() - interval '3 days');
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.

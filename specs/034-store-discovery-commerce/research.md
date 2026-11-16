@@ -266,7 +266,7 @@ carrito de invitado, boletín (suscripción, confirmación, baja) y contacto.
 - `POST /api/v1/newsletter-subscriptions {email}` → siempre **202** sin cuerpo informativo. Correo nuevo:
   fila `PENDING` + correo de confirmación con enlace de confirmación (7 días) y de baja. Pendiente: genera
   credenciales nuevas (invalida las anteriores) y reenvía. Confirmada: no hace nada. Reenvíos limitados por
-  correo (3/día con `SharedRateLimiter.consumeWindow`, descarte silencioso) para no usar el formulario para
+  correo (3 correos de confirmación al día, contando el primero, con `SharedRateLimiter.consumeWindow`, descarte silencioso) para no usar el formulario para
   inundar un buzón.
 - `POST /api/v1/newsletter-subscription-confirmations {token}` → 204 si confirma; 404
   `newsletter-link-invalid` genérico si la credencial no existe, ya se usó o caducó (y entonces borra la

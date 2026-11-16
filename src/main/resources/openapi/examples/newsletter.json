@@ -1,0 +1,128 @@
+{
+  "subscribeNewsletter": {
+    "request": {
+      "correo-nuevo": {
+        "summary": "Solicitar la suscripción de un correo (siempre 202, exista o no)",
+        "value": {
+          "email": "lectora@example.com"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "correo-invalido": {
+          "summary": "Correo con formato incorrecto",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/newsletter-subscriptions",
+            "errors": [
+              {
+                "field": "email",
+                "message": "debe ser una dirección de correo electrónico con formato correcto"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "confirmNewsletterSubscription": {
+    "request": {
+      "enlace-del-correo": {
+        "summary": "Credencial del enlace de confirmación del correo",
+        "value": {
+          "token": "MangatecaSeedNewsletterPendConfirm-00000000"
+        }
+      }
+    },
+    "responses": {
+      "404": {
+        "enlace-invalido-usado-o-vencido": {
+          "summary": "Credencial inexistente, ya usada o vencida (más de 7 días): siempre el mismo 404",
+          "value": {
+            "type": "urn:mangateca:problem:newsletter-link-invalid",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "El enlace no es válido o ya venció.",
+            "instance": "/api/v1/newsletter-subscription-confirmations"
+          }
+        }
+      },
+      "400": {
+        "enlace-vacio": {
+          "summary": "La credencial viene vacía",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/newsletter-subscription-confirmations",
+            "errors": [
+              {
+                "field": "token",
+                "message": "no debe estar vacío"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "unsubscribeNewsletter": {
+    "request": {
+      "enlace-de-baja": {
+        "summary": "Credencial del enlace de baja del correo (siempre 204)",
+        "value": {
+          "token": "MangatecaSeedNewsletterConfUnsub-0000000000"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "enlace-vacio": {
+          "summary": "La credencial viene vacía",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/newsletter-unsubscriptions",
+            "errors": [
+              {
+                "field": "token",
+                "message": "no debe estar vacío"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listNewsletterSubscriptions": {
+    "responses": {
+      "200": {
+        "suscripciones-confirmadas": {
+          "summary": "Suscripciones confirmadas de la semilla, la confirmación más reciente primero",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0017-4000-8000-000000000003",
+                "email": "confirmada@boletin.example",
+                "confirmedAt": "2026-11-12T12:00:00Z"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

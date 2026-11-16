@@ -114,6 +114,10 @@ mangateca:
       enabled: true
       retention: P30D
       cron: "0 45 3 * * *"
+  newsletter:
+    cleanup:
+      enabled: true
+      cron: "0 15 4 * * *"
   catalog:
     sales-refresh:
       enabled: true
@@ -161,6 +165,8 @@ mangateca:
     password-recovery-requests-per-hour: 10
     # Feature 034 R17: creaciones de carritos de invitado por origen y hora.
     guest-cart-creations-per-hour: 20
+    # Feature 034 R14: peticiones a las tres rutas anonimas del boletin por origen y hora.
+    newsletter-requests-per-hour: 5
 
 springdoc:
   writer-with-order-by-keys: true

@@ -78,7 +78,7 @@ No quedan «NEEDS CLARIFICATION».
 |---|-------|----------------|--------|
 | I | Monolito modular; sin capas globales | Cambios en `catalog`, `cart`, `order`, `inventory`, `review`, `platform`; módulos nuevos `newsletter` y `contact` | ✅ |
 | I | Sin acceso a tipos internos de otro módulo | Proyección `product_metrics` escrita vía la fachada `catalog.ProductMetrics`; ventas vía el puerto `catalog.RecentProductSales` (como `ProductRatings`); `inventory.InventoryReturns` nueva (R1, R16) | ✅ |
-| I | Límites verificados con Modulith | Dependencias nuevas solo `newsletter → mail, platform` y `contact → platform`; `ModularityTests` | ✅ |
+| I | Límites verificados con Modulith | Dependencias nuevas solo `newsletter → mail, platform::security` (el limitador vive en ese named interface) y `contact → platform`; `ModularityTests` | ✅ |
 | II | Invariantes en el dominio | `ProductOffer` (precios, periodo), `Cart.absorb`, `ReturnRequest` (transiciones, cantidades), `Order` (tope de reembolso), `NewsletterSubscription` (estados); `CHECK` y exclusión en BD como respaldo | ✅ |
 | II | Dinero con `BigDecimal`/`Money` | Precios de oferta e importes de reembolso como `Money` | ✅ |
 | III | Sin dependencias nuevas; APIs estables | `btree_gist` es contrib de PostgreSQL; entity join de JPA 3.2 estable | ✅ |
