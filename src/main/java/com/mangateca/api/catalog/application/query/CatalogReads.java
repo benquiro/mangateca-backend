@@ -22,6 +22,7 @@ import com.mangateca.api.catalog.domain.ProductMetric;
 import com.mangateca.api.catalog.domain.ProductMetricRepository;
 import com.mangateca.api.catalog.domain.ProductRanking;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
+import com.mangateca.api.catalog.domain.SeriesSearchCriteria;
 import com.mangateca.api.platform.SharedGenerations;
 import com.mangateca.api.platform.SharedGenerations.Region;
 
@@ -128,14 +129,23 @@ public class CatalogReads {
 	}
 
 	public CatalogPage<ProductCard> volumes(UUID seriesId, Pageable pageable) {
+		return volumes(seriesId, null, pageable);
+	}
+
+	public CatalogPage<ProductCard> volumes(UUID seriesId, @Nullable Boolean available, Pageable pageable) {
+		Supplier<CatalogPage<ProductCard>> loader = () -> withOffers(
+				this.views.toPage(this.products.volumes(seriesId, available, pageable), this.views::toCard));
+		if (Boolean.TRUE.equals(available)) {
+			return loader.get();
+		}
 		return this.cache.get(CatalogCache.SERIES_VOLUMES, this.cache.generation(),
-				new VolumesRequest(seriesId, pageable.getPageNumber(), pageable.getPageSize()),
-				() -> withOffers(this.views.toPage(this.products.volumes(seriesId, pageable), this.views::toCard)));
+				new VolumesRequest(seriesId, pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort()),
+				loader);
 	}
 
 	public SeriesView series(UUID id) {
 		return this.cache.get(CatalogCache.SERIES_DETAILS, this.cache.generation(), id,
-				() -> this.views.toSeries(this.classifications.seriesDetail(id)));
+				() -> this.classifications.seriesViewDetail(id));
 	}
 
 	/** Tarjetas de los productos relacionados, en orden de prioridad (R8); valoración y stock se completan después. */
@@ -183,8 +193,13 @@ public class CatalogReads {
 	}
 
 	public CatalogPage<SeriesView> seriesPage(Pageable pageable) {
-		return classification(Kind.SERIES, pageable,
-				() -> this.views.toPage(this.classifications.listSeries(pageable), this.views::toSeries));
+		return seriesPage(SeriesSearchCriteria.EMPTY, pageable);
+	}
+
+	public CatalogPage<SeriesView> seriesPage(SeriesSearchCriteria criteria, Pageable pageable) {
+		return this.cache.get(CatalogCache.CLASSIFICATION_PAGES, this.cache.generation(),
+				new SeriesPageRequest(criteria, pageable.getPageNumber(), pageable.getPageSize()),
+				() -> this.views.toPage(this.classifications.listSeriesViews(criteria, pageable), s -> s));
 	}
 
 	/** La misma tarjeta con las ventanas de oferta del producto (el precio se resuelve al servir, R5). */
@@ -273,7 +288,11 @@ public class CatalogReads {
 
 	}
 
-	private record VolumesRequest(UUID seriesId, int page, int size) {
+	private record VolumesRequest(UUID seriesId, int page, int size, org.springframework.data.domain.Sort sort) {
+
+	}
+
+	private record SeriesPageRequest(SeriesSearchCriteria criteria, int page, int size) {
 
 	}
 

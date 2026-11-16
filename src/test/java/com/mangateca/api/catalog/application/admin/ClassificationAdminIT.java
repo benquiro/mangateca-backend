@@ -273,6 +273,29 @@ class ClassificationAdminIT {
 		assertThat(body.path("page").path("totalPages").asInt()).isEqualTo(1);
 	}
 
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "authors", "publishers", "genres", "series" })
+	@DisplayName("035 S3 (#14): /admin/{type} filtra por q (sin distinguir tildes ni mayúsculas) e incluye productCount")
+	void shouldFilterByQueryAndIncludeProductCountInAdminClassifications(String type) {
+		UUID publisher = this.data.publisher("Editorial Base");
+		UUID matched = insert(type, "Clásico Épico");
+		insert(type, "Otro Nombre");
+		link(type, matched, publisher);
+
+		EntityExchangeResult<String> result = send(HttpMethod.GET, ADMIN + "/" + type + "?q=epico", null);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		JsonNode content = json(result).path("content");
+		assertThat(content).hasSize(1);
+		assertThat(content.path(0).path("id").asString()).isEqualTo(matched.toString());
+		assertThat(content.path(0).path("productCount").asLong()).isEqualTo(1L);
+		if ("series".equals(type)) {
+			assertThat(content.path(0).path("type").asString()).isEqualTo("MANGA");
+			assertThat(content.path(0).path("publisher").path("id").asString()).isEqualTo(publisher.toString());
+			assertThat(content.path(0).path("volumeCount").asLong()).isZero();
+		}
+	}
+
 	private UUID insert(String type, String name) {
 		return switch (type) {
 			case "authors" -> this.data.author(name);

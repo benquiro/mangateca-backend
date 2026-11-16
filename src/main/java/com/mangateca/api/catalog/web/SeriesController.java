@@ -1,10 +1,18 @@
 package com.mangateca.api.catalog.web;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
 import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.CatalogPage;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.ProductCard;
 import com.mangateca.api.catalog.application.query.ProductPricing;
+import com.mangateca.api.catalog.application.query.SeriesView;
+import com.mangateca.api.catalog.domain.SeriesSearchCriteria;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,9 +20,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +41,10 @@ public class SeriesController {
 
 	private final ProductPricing pricing;
 
-	public SeriesController(CatalogReads reads, CatalogMapper mapper, ProductPricing pricing) {
+	private final Clock clock;
+
+	public SeriesController(CatalogReads reads, CatalogMapper mapper, ProductPricing pricing, Clock clock) {
+		this.clock = clock;
 		this.pricing = pricing;
 		this.reads = reads;
 		this.mapper = mapper;
@@ -45,20 +53,25 @@ public class SeriesController {
 	@GetMapping
 	@SecurityRequirements
 	@Operation(operationId = "listSeries", summary = "Series con al menos un volumen publicado, en orden alfabético",
-			description = "Operación anónima: no requiere autenticación ni rol. Devuelve las series que tienen al menos un volumen publicado, ordenadas alfabéticamente por nombre, con su `id`, nombre y descripción; el `id` sirve como filtro `seriesId` en `listProducts`. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve las series que tienen al menos un volumen publicado, ordenadas alfabéticamente por nombre, con su `id`, nombre, descripción y metadatos agregados de sus volúmenes publicados (`type`, `genres`, `authors`, `publisher`, `volumeCount`, `coverUrl` del primer tomo y `nextVolume`); admite filtros opcionales `type`, `genreId`, `authorId`, `publisherId` y `q`. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Página de series"),
 					@ApiResponse(responseCode = "400", description = "Parámetros inválidos",
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
-	public PageResponse<SeriesResponse> list(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.reads.seriesPage(params.toPageRequest()).map(this.mapper::toSeries));
+	public PageResponse<SeriesResponse> list(@Valid @ModelAttribute PageParams params,
+			@Valid @ModelAttribute SeriesSearchRequest filter) {
+		SeriesSearchCriteria criteria = filter.toCriteria();
+		CatalogPage<SeriesView> page = criteria.isEmpty() ? this.reads.seriesPage(params.toPageRequest())
+				: this.reads.seriesPage(criteria, params.toPageRequest());
+		LocalDate today = LocalDate.now(this.clock);
+		return PageResponse.from(page.map(s -> this.mapper.toSeries(s, today)));
 	}
 
 	@GetMapping("/{id}")
 	@SecurityRequirements
 	@Operation(operationId = "getSeries", summary = "Detalle de una serie con volúmenes publicados",
-			description = "Operación anónima: no requiere autenticación ni rol. Devuelve el `id`, el nombre y la descripción de una serie que tiene al menos un volumen publicado. Responde 404 si la serie no existe o no tiene volúmenes publicados, y 400 si el identificador no es un UUID.",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve el `id`, el nombre, la descripción y los metadatos agregados (`type`, `genres`, `authors`, `publisher`, `volumeCount`, `coverUrl` del primer tomo y `nextVolume`) de una serie que tiene al menos un volumen publicado. Responde 404 si la serie no existe o no tiene volúmenes publicados, y 400 si el identificador no es un UUID.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Detalle de la serie",
 							content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -70,13 +83,13 @@ public class SeriesController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public SeriesResponse get(@PathVariable UUID id) {
-		return this.mapper.toSeries(this.reads.series(id));
+		return this.mapper.toSeries(this.reads.series(id), LocalDate.now(this.clock));
 	}
 
 	@GetMapping("/{id}/volumes")
 	@SecurityRequirements
 	@Operation(operationId = "listSeriesVolumes", summary = "Volúmenes publicados de una serie, por número de volumen",
-			description = "Operación anónima: no requiere autenticación ni rol. Devuelve los productos publicados que pertenecen a la serie, ordenados por número de volumen (`volumeNumber`, de menor a mayor), con el mismo resumen que `listProducts`. Responde 404 si la serie no existe o no tiene volúmenes publicados. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve los productos publicados que pertenecen a la serie, ordenados por número de volumen (`volumeNumber`, de menor a mayor por defecto o `sort=volumeNumber,desc`), opcionalmente filtrados por disponibilidad (`available=true`), con el mismo resumen que `listProducts`. Responde 404 si la serie no existe o no tiene volúmenes publicados. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Página de volúmenes"),
 					@ApiResponse(responseCode = "400", description = "Parámetros inválidos",
@@ -86,8 +99,9 @@ public class SeriesController {
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<ProductSummaryResponse> volumes(@PathVariable UUID id,
-			@Valid @ModelAttribute PageParams params) {
-		CatalogPage<ProductCard> page = this.reads.volumes(id, params.toPageRequest());
+			@Valid @ModelAttribute PageParams params, @Valid @ModelAttribute SeriesVolumesRequest filter) {
+		CatalogPage<ProductCard> page = filter.isDefault() ? this.reads.volumes(id, params.toPageRequest())
+				: this.reads.volumes(id, filter.available(), filter.toPageable(params));
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
 		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,

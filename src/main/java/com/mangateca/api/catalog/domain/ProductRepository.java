@@ -68,6 +68,32 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsByIdAndStatus(UUID id, PublicationStatus status);
 
+	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
+	@Query("select p from Product p where p.series.id in :seriesIds and p.status = :status order by p.volumeNumber asc nulls last, p.id asc")
+	List<Product> findAllWithDetailsBySeriesIdInAndStatus(@Param("seriesIds") Collection<UUID> seriesIds,
+			@Param("status") PublicationStatus status);
+
+	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
+	@Query("select p from Product p where p.series.id in :seriesIds order by p.volumeNumber asc nulls last, p.id asc")
+	List<Product> findAllWithDetailsBySeriesIdIn(@Param("seriesIds") Collection<UUID> seriesIds);
+
+	interface IdCount {
+
+		UUID getId();
+
+		long getCount();
+
+	}
+
+	@Query("select p.publisher.id as id, count(p.id) as count from Product p where p.publisher.id in :ids group by p.publisher.id")
+	List<IdCount> countByPublisherIds(@Param("ids") Collection<UUID> ids);
+
+	@Query("select a.id as id, count(p.id) as count from Product p join p.authors a where a.id in :ids group by a.id")
+	List<IdCount> countByAuthorIds(@Param("ids") Collection<UUID> ids);
+
+	@Query("select g.id as id, count(p.id) as count from Product p join p.genres g where g.id in :ids group by g.id")
+	List<IdCount> countByGenreIds(@Param("ids") Collection<UUID> ids);
+
 	/** Proyección sin grafo de los productos existentes entre {@code ids} (fachada {@code CatalogProducts}). */
 	@Query("select new com.mangateca.api.catalog.domain.ProductHeader(p.id, p.title, p.status, p.createdAt) "
 			+ "from Product p where p.id in :ids")

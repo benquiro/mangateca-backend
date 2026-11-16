@@ -30,7 +30,9 @@ public interface CatalogViewMapper {
 	@Mapping(target = "images", ignore = true)
 	ProductDetails toDetails(Product product);
 
-	SeriesView toSeries(Series series);
+	default SeriesView toSeries(Series series) {
+		return new SeriesView(series.getId(), series.getName(), series.getDescription());
+	}
 
 	NamedView toNamed(Author author);
 

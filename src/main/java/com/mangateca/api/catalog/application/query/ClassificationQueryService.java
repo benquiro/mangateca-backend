@@ -1,6 +1,9 @@
 package com.mangateca.api.catalog.application.query;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,12 +17,15 @@ import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.GenreRepository;
+import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductRepository;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.domain.PublisherRepository;
 import com.mangateca.api.catalog.domain.Series;
 import com.mangateca.api.catalog.domain.SeriesRepository;
+import com.mangateca.api.catalog.domain.SeriesSearchCriteria;
+import com.mangateca.api.catalog.domain.SeriesSpecifications;
 
 @Service
 @Transactional(readOnly = true)
@@ -47,6 +53,14 @@ public class ClassificationQueryService {
 
 	public Series seriesDetail(UUID id) {
 		return seriesRepository.findVisibleById(id).orElseThrow(CatalogNotFoundException::new);
+	}
+
+	/** Detalle enriquecido de una serie visible públicamente, agregado sobre sus volúmenes publicados (punto 1). */
+	public SeriesView seriesViewDetail(UUID id) {
+		Series series = seriesDetail(id);
+		List<Product> volumes = productRepository.findAllWithDetailsBySeriesIdInAndStatus(List.of(id),
+				PublicationStatus.PUBLISHED);
+		return SeriesView.of(series, volumes);
 	}
 
 	/** Ficha pública de un autor; el recuento de títulos publicados se calcula al leer. */
@@ -77,6 +91,25 @@ public class ClassificationQueryService {
 
 	public Page<Series> listSeries(Pageable pageable) {
 		return seriesRepository.findVisible(fixedOrder(pageable));
+	}
+
+	/** Listado enriquecido y filtrado de series visibles públicamente en dos consultas (sin N+1, puntos 1 y 2). */
+	public Page<SeriesView> listSeriesViews(SeriesSearchCriteria criteria, Pageable pageable) {
+		Page<Series> page = criteria.isEmpty() ? seriesRepository.findVisible(fixedOrder(pageable))
+				: seriesRepository.findAll(SeriesSpecifications.visibleMatching(criteria), fixedOrder(pageable));
+		List<UUID> seriesIds = page.getContent().stream().map(Series::getId).toList();
+		if (seriesIds.isEmpty()) {
+			return page.map(s -> SeriesView.of(s, List.of()));
+		}
+		Map<UUID, List<Product>> bySeries = productRepository
+			.findAllWithDetailsBySeriesIdInAndStatus(seriesIds, PublicationStatus.PUBLISHED)
+			.stream()
+			.collect(Collectors.groupingBy(p -> p.getSeries().getId()));
+		return page.map(s -> SeriesView.of(s, bySeries.getOrDefault(s.getId(), List.of())));
+	}
+
+	public Page<SeriesView> listSeriesViews(Pageable pageable) {
+		return listSeriesViews(SeriesSearchCriteria.EMPTY, pageable);
 	}
 
 	private static Pageable fixedOrder(Pageable pageable) {

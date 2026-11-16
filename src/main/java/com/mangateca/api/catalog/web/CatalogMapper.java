@@ -97,9 +97,46 @@ public interface CatalogMapper {
 
 	@Nullable NamedResponse toNamed(@Nullable Series series);
 
-	SeriesResponse toSeries(Series series);
+	default SeriesResponse toSeries(Series series) {
+		return new SeriesResponse(series.getId(), series.getName(), series.getDescription());
+	}
 
-	SeriesResponse toSeries(SeriesView series);
+	default SeriesResponse toSeries(SeriesView series, java.time.LocalDate today) {
+		SeriesView.VolumeRelease next = series.nextVolume(today);
+		return new SeriesResponse(series.id(), series.name(), series.description(), series.type(),
+				series.genres().stream().map(this::toNamed).toList(),
+				series.authors().stream().map(this::toNamed).toList(),
+				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
+				series.coverUrl(),
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+	}
+
+	default SeriesResponse toSeries(SeriesView series) {
+		return toSeries(series, java.time.LocalDate.now(java.time.ZoneOffset.UTC));
+	}
+
+	default AdminClassificationResponse toAdminClassification(
+			com.mangateca.api.catalog.application.admin.ClassificationAdminService.AdminClassificationView view) {
+		return new AdminClassificationResponse(view.id(), view.name(), view.productCount());
+	}
+
+	default AdminSeriesResponse toAdminSeries(Series series) {
+		return new AdminSeriesResponse(series.getId(), series.getName(), series.getDescription(), null, List.of(),
+				List.of(), null, 0L, 0L, null, null);
+	}
+
+	default AdminSeriesResponse toAdminSeries(
+			com.mangateca.api.catalog.application.admin.ClassificationAdminService.AdminSeriesView view,
+			java.time.LocalDate today) {
+		SeriesView series = view.series();
+		SeriesView.VolumeRelease next = series.nextVolume(today);
+		return new AdminSeriesResponse(series.id(), series.name(), series.description(), series.type(),
+				series.genres().stream().map(this::toNamed).toList(),
+				series.authors().stream().map(this::toNamed).toList(),
+				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
+				view.productCount(), series.coverUrl(),
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+	}
 
 	default @Nullable String toString(@Nullable Isbn isbn) {
 		return isbn == null ? null : isbn.value();

@@ -98,11 +98,18 @@ public class ProductQueryService {
 	}
 
 	public Page<Product> volumes(UUID seriesId, Pageable pageable) {
+		return volumes(seriesId, null, pageable);
+	}
+
+	public Page<Product> volumes(UUID seriesId, @org.jspecify.annotations.Nullable Boolean available, Pageable pageable) {
 		seriesRepository.findVisibleById(seriesId).orElseThrow(CatalogNotFoundException::new);
-		Pageable fixed = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-				Sort.by(Sort.Direction.ASC, "volumeNumber", "id"));
-		ProductSearchCriteria criteria = new ProductSearchCriteria(null, null, null, null, null, seriesId, null, null);
-		return search(criteria, fixed);
+		Sort.Order volumeOrder = pageable.getSort().getOrderFor("volumeNumber");
+		Sort.Direction direction = volumeOrder != null ? volumeOrder.getDirection() : Sort.Direction.ASC;
+		Pageable ordered = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+				Sort.by(direction, "volumeNumber", "id"));
+		ProductSearchCriteria criteria = new ProductSearchCriteria(null, null, null, null, null, seriesId, null, null,
+				null, null, available, null, null, null);
+		return search(criteria, ordered);
 	}
 
 }

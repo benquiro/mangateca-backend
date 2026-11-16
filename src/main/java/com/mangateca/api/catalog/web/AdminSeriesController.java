@@ -1,5 +1,9 @@
 package com.mangateca.api.catalog.web;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.UUID;
+
 import com.mangateca.api.catalog.application.admin.ClassificationAdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -7,7 +11,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,7 +34,10 @@ public class AdminSeriesController {
 
 	private final CatalogMapper mapper;
 
-	public AdminSeriesController(ClassificationAdminService service, CatalogMapper mapper) {
+	private final Clock clock;
+
+	public AdminSeriesController(ClassificationAdminService service, CatalogMapper mapper, Clock clock) {
+		this.clock = clock;
 		this.service = service;
 		this.mapper = mapper;
 	}
@@ -40,8 +46,11 @@ public class AdminSeriesController {
 	@Operation(operationId = "adminListSeries", summary = "Todas las series (con o sin volúmenes publicados), en orden alfabético")
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
-	public PageResponse<SeriesResponse> listSeries(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.listSeries(params.toPageRequest()).map(this.mapper::toSeries));
+	public PageResponse<AdminSeriesResponse> listSeries(@Valid @ModelAttribute PageParams params,
+			@Valid @ModelAttribute AdminClassificationSearchRequest filter) {
+		LocalDate today = LocalDate.now(this.clock);
+		return PageResponse.from(this.service.listSeriesViews(filter.q(), params.toPageRequest())
+			.map(v -> this.mapper.toAdminSeries(v, today)));
 	}
 
 	@PostMapping("/series")
@@ -50,8 +59,8 @@ public class AdminSeriesController {
 	@AdminErrorResponses
 	@ApiResponse(responseCode = "409", description = "Nombre de clasificación ya en uso (classification-name-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public SeriesResponse createSeries(@Valid @RequestBody AdminSeriesRequest request) {
-		return this.mapper.toSeries(this.service.createSeries(request.name(), request.description()));
+	public AdminSeriesResponse createSeries(@Valid @RequestBody AdminSeriesRequest request) {
+		return this.mapper.toAdminSeries(this.service.createSeries(request.name(), request.description()));
 	}
 
 	@GetMapping("/series/{id}")
@@ -59,8 +68,8 @@ public class AdminSeriesController {
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
 	@AdminNotFoundResponse
-	public SeriesResponse getSeries(@PathVariable UUID id) {
-		return this.mapper.toSeries(this.service.getSeries(id));
+	public AdminSeriesResponse getSeries(@PathVariable UUID id) {
+		return this.mapper.toAdminSeries(this.service.getSeriesView(id), LocalDate.now(this.clock));
 	}
 
 	@PutMapping("/series/{id}")
@@ -70,8 +79,9 @@ public class AdminSeriesController {
 	@AdminNotFoundResponse
 	@ApiResponse(responseCode = "409", description = "Nombre de clasificación ya en uso (classification-name-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public SeriesResponse updateSeries(@PathVariable UUID id, @Valid @RequestBody AdminSeriesRequest request) {
-		return this.mapper.toSeries(this.service.updateSeries(id, request.name(), request.description()));
+	public AdminSeriesResponse updateSeries(@PathVariable UUID id, @Valid @RequestBody AdminSeriesRequest request) {
+		return this.mapper.toAdminSeries(
+				this.service.updateSeriesView(id, request.name(), request.description()), LocalDate.now(this.clock));
 	}
 
 	@DeleteMapping("/series/{id}")
