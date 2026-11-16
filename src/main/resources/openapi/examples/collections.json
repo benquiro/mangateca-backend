@@ -1,0 +1,419 @@
+{
+  "listCollections": {
+    "responses": {
+      "200": {
+        "colecciones-por-posicion": {
+          "summary": "Colecciones publicadas por posición y luego por slug; el borrador no aparece",
+          "value": {
+            "content": [
+              {
+                "slug": "coleccionismo",
+                "title": "Coleccionismo",
+                "description": "Tomos y ediciones que todo coleccionista quiere tener en su estantería.",
+                "imageUrl": "https://images.mangateca.example/collections/coleccionismo.jpg",
+                "position": 1
+              },
+              {
+                "slug": "bloque-principal",
+                "title": "Bloque principal del inicio",
+                "description": "Selección editorial que abre la portada de la tienda.",
+                "position": 2
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 2,
+              "totalPages": 1
+            }
+          }
+        }
+      },
+      "400": {
+        "tamano-fuera-de-rango": {
+          "summary": "El tamaño de página supera el máximo de 100",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/collections",
+            "errors": [
+              {
+                "field": "size",
+                "message": "size debe ser menor o igual que 100"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "parameters": {
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        }
+      },
+      "size": {
+        "primera-pagina": {
+          "summary": "20 elementos por página",
+          "value": 20
+        }
+      }
+    }
+  },
+  "getCollection": {
+    "parameters": {
+      "slug": {
+        "coleccionismo": {
+          "summary": "Colección publicada con tres productos",
+          "value": "coleccionismo"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "coleccionismo": {
+          "summary": "Productos publicados en el orden fijado; el precio refleja la oferta vigente",
+          "value": {
+            "slug": "coleccionismo",
+            "title": "Coleccionismo",
+            "description": "Tomos y ediciones que todo coleccionista quiere tener en su estantería.",
+            "imageUrl": "https://images.mangateca.example/collections/coleccionismo.jpg",
+            "position": 1,
+            "products": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000003016",
+                "title": "Relatos del Ámbar",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000003001",
+                    "name": "Úrsula Ámbar"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": false,
+                "offer": {
+                  "salePrice": 9990,
+                  "previousPrice": 11990,
+                  "endsAt": "2026-12-16T00:00:00Z"
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003011",
+                "title": "Crónicas del Ámbar, Vol. 1",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000003001",
+                    "name": "Úrsula Ámbar"
+                  }
+                ],
+                "price": 16100,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000003001",
+                  "name": "Crónicas del Ámbar"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                },
+                "available": false
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003003",
+                "title": "Agotado de la semana",
+                "type": "COMIC",
+                "authors": [],
+                "price": 15990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": false
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "borrador-o-inexistente": {
+          "summary": "La colección no existe o está en borrador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/collections/proximamente"
+          }
+        }
+      }
+    }
+  },
+  "listAdminCollections": {
+    "parameters": {
+      "status": {
+        "borradores": {
+          "summary": "Solo las colecciones en borrador",
+          "value": "DRAFT"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "borradores": {
+          "summary": "Colecciones en borrador, sin su lista de productos",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0016-4000-8000-000000000003",
+                "slug": "proximamente",
+                "title": "Próximamente",
+                "description": "Colección en preparación: todavía no se publica.",
+                "imageUrl": null,
+                "position": 3,
+                "status": "DRAFT",
+                "createdAt": "2026-11-11T00:00:00Z",
+                "updatedAt": "2026-11-11T00:00:00Z"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "createCollection": {
+    "request": {
+      "coleccion-nueva": {
+        "summary": "Alta de una colección: nace en borrador y sin productos",
+        "value": {
+          "slug": "novedades-de-invierno",
+          "title": "Novedades de invierno",
+          "description": "Lanzamientos de la temporada fría.",
+          "imageUrl": "https://images.mangateca.example/collections/invierno.jpg",
+          "position": 4
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "coleccion-nueva": {
+          "summary": "Colección creada en borrador",
+          "value": {
+            "id": "5eed0000-0016-4000-8000-000000000004",
+            "slug": "novedades-de-invierno",
+            "title": "Novedades de invierno",
+            "description": "Lanzamientos de la temporada fría.",
+            "imageUrl": "https://images.mangateca.example/collections/invierno.jpg",
+            "position": 4,
+            "status": "DRAFT",
+            "createdAt": "2026-11-11T00:00:00Z",
+            "updatedAt": "2026-11-11T00:00:00Z"
+          }
+        }
+      },
+      "409": {
+        "slug-repetido": {
+          "summary": "Otra colección ya usa ese identificador legible",
+          "value": {
+            "type": "urn:mangateca:problem:collection-slug-taken",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Ya existe una colección con ese identificador legible.",
+            "instance": "/api/v1/admin/collections"
+          }
+        }
+      }
+    }
+  },
+  "getAdminCollection": {
+    "parameters": {
+      "id": {
+        "coleccionismo": {
+          "summary": "Colección publicada con tres productos",
+          "value": "5eed0000-0016-4000-8000-000000000001"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "coleccionismo": {
+          "summary": "Colección con todos sus productos, de cualquier estado",
+          "value": {
+            "id": "5eed0000-0016-4000-8000-000000000001",
+            "slug": "coleccionismo",
+            "title": "Coleccionismo",
+            "description": "Tomos y ediciones que todo coleccionista quiere tener en su estantería.",
+            "imageUrl": "https://images.mangateca.example/collections/coleccionismo.jpg",
+            "position": 1,
+            "status": "PUBLISHED",
+            "createdAt": "2026-11-11T00:00:00Z",
+            "updatedAt": "2026-11-11T00:00:00Z",
+            "products": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000003016",
+                "title": "Relatos del Ámbar",
+                "status": "PUBLISHED"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003011",
+                "title": "Crónicas del Ámbar, Vol. 1",
+                "status": "PUBLISHED"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003003",
+                "title": "Agotado de la semana",
+                "status": "PUBLISHED"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "updateCollection": {
+    "parameters": {
+      "id": {
+        "coleccionismo": {
+          "summary": "Colección que se edita",
+          "value": "5eed0000-0016-4000-8000-000000000001"
+        }
+      }
+    },
+    "request": {
+      "coleccionismo-editada": {
+        "summary": "Reemplaza slug, título, descripción, imagen y posición",
+        "value": {
+          "slug": "coleccionismo",
+          "title": "Coleccionismo",
+          "description": "Tomos y ediciones que todo coleccionista quiere tener en su estantería.",
+          "imageUrl": "https://images.mangateca.example/collections/coleccionismo.jpg",
+          "position": 1
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "coleccionismo-editada": {
+          "summary": "Colección actualizada",
+          "value": {
+            "id": "5eed0000-0016-4000-8000-000000000001",
+            "slug": "coleccionismo",
+            "title": "Coleccionismo",
+            "description": "Tomos y ediciones que todo coleccionista quiere tener en su estantería.",
+            "imageUrl": "https://images.mangateca.example/collections/coleccionismo.jpg",
+            "position": 1,
+            "status": "PUBLISHED",
+            "createdAt": "2026-11-11T00:00:00Z",
+            "updatedAt": "2026-11-11T00:00:00Z"
+          }
+        }
+      }
+    }
+  },
+  "deleteCollection": {
+    "parameters": {
+      "id": {
+        "coleccion-a-eliminar": {
+          "summary": "Colección que se elimina con su lista de productos",
+          "value": "5eed0000-0016-4000-8000-000000000003"
+        }
+      }
+    }
+  },
+  "updateCollectionStatus": {
+    "parameters": {
+      "id": {
+        "coleccion-a-publicar": {
+          "summary": "Colección en borrador que se publica",
+          "value": "5eed0000-0016-4000-8000-000000000003"
+        }
+      }
+    },
+    "request": {
+      "publicar": {
+        "summary": "PUBLISHED la hace visible; DRAFT la retira",
+        "value": {
+          "status": "PUBLISHED"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "publicar": {
+          "summary": "Colección publicada",
+          "value": {
+            "id": "5eed0000-0016-4000-8000-000000000003",
+            "slug": "proximamente",
+            "title": "Próximamente",
+            "description": "Colección en preparación: todavía no se publica.",
+            "imageUrl": null,
+            "position": 3,
+            "status": "PUBLISHED",
+            "createdAt": "2026-11-11T00:00:00Z",
+            "updatedAt": "2026-11-11T00:00:00Z"
+          }
+        }
+      }
+    }
+  },
+  "replaceCollectionProducts": {
+    "parameters": {
+      "id": {
+        "coleccionismo": {
+          "summary": "Colección cuya lista se reemplaza",
+          "value": "5eed0000-0016-4000-8000-000000000001"
+        }
+      }
+    },
+    "request": {
+      "tres-productos": {
+        "summary": "Lista completa y ordenada de hasta 50 productos, sin repetidos",
+        "value": {
+          "productIds": [
+            "5eed0000-0005-4000-8000-000000003016",
+            "5eed0000-0005-4000-8000-000000003011",
+            "5eed0000-0005-4000-8000-000000003003"
+          ]
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "tres-productos": {
+          "summary": "Lista tal como quedó guardada, con el estado de cada producto",
+          "value": [
+            {
+              "id": "5eed0000-0005-4000-8000-000000003016",
+              "title": "Relatos del Ámbar",
+              "status": "PUBLISHED"
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003011",
+              "title": "Crónicas del Ámbar, Vol. 1",
+              "status": "PUBLISHED"
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003003",
+              "title": "Agotado de la semana",
+              "status": "PUBLISHED"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

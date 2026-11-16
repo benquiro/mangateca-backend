@@ -226,6 +226,33 @@ VALUES ('5eed0000-0012-4000-8000-000000000001', '5eed0000-0005-4000-8000-0000000
         now() - interval '30 days', now() - interval '10 days', now() - interval '31 days', now() - interval '31 days',
         0);
 
+-- US6 (colecciones): una colección publicada y sus productos en un orden explícito.
+--   «coleccionismo» (posición 1, PUBLICADA) 3016, 3011 y 3003 en ese orden; 3003 sigue publicado (agotado), así que
+--                   aparece con `available = false`
+--   «bloque-principal» (posición 2, PUBLICADA) 3001, 3002 y 3004: 3004 es un borrador, de modo que el producto
+--                   «retirado» no aparece al leer y volvería a aparecer si se publicara
+--   «proximamente» (posición 3, BORRADOR) 3017: no figura en el listado y su slug responde 404
+INSERT INTO collections (id, slug, title, description, image_url, position, status, created_at, updated_at, version)
+VALUES ('5eed0000-0016-4000-8000-000000000001', 'coleccionismo', 'Coleccionismo',
+        'Tomos y ediciones que todo coleccionista quiere tener en su estantería.',
+        'https://images.mangateca.example/collections/coleccionismo.jpg', 1, 'PUBLISHED',
+        now() - interval '5 days', now() - interval '5 days', 0),
+       ('5eed0000-0016-4000-8000-000000000002', 'bloque-principal', 'Bloque principal del inicio',
+        'Selección editorial que abre la portada de la tienda.', NULL, 2, 'PUBLISHED',
+        now() - interval '4 days', now() - interval '4 days', 0),
+       ('5eed0000-0016-4000-8000-000000000003', 'proximamente', 'Próximamente',
+        'Colección en preparación: todavía no se publica.', NULL, 3, 'DRAFT',
+        now() - interval '1 day', now() - interval '1 day', 0);
+
+INSERT INTO collection_products (collection_id, product_id, position)
+VALUES ('5eed0000-0016-4000-8000-000000000001', '5eed0000-0005-4000-8000-000000003016', 0),
+       ('5eed0000-0016-4000-8000-000000000001', '5eed0000-0005-4000-8000-000000003011', 1),
+       ('5eed0000-0016-4000-8000-000000000001', '5eed0000-0005-4000-8000-000000003003', 2),
+       ('5eed0000-0016-4000-8000-000000000002', '5eed0000-0005-4000-8000-000000003001', 0),
+       ('5eed0000-0016-4000-8000-000000000002', '5eed0000-0005-4000-8000-000000003002', 1),
+       ('5eed0000-0016-4000-8000-000000000002', '5eed0000-0005-4000-8000-000000003004', 2),
+       ('5eed0000-0016-4000-8000-000000000003', '5eed0000-0005-4000-8000-000000003017', 0);
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.
@@ -258,6 +285,13 @@ BEGIN
                           JOIN product_offers b ON b.product_id = a.product_id AND b.id <> a.id
                            AND tstzrange(a.starts_at, a.ends_at, '[)') && tstzrange(b.starts_at, b.ends_at, '[)')
                           ORDER BY a.id LIMIT 1));
+
+  -- collections-max-50 (feature 034): ninguna colección tiene más de 50 productos
+  PERFORM seed.violation('collections-max-50', 'collections',
+                         (SELECT c.id FROM collections c
+                          JOIN collection_products cp ON cp.collection_id = c.id
+                          GROUP BY c.id HAVING count(*) > 50
+                          ORDER BY c.id LIMIT 1));
 END
 $$;
 

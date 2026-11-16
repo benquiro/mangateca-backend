@@ -434,32 +434,32 @@ slug (quickstart 13).
 
 ### Tests
 
-- [ ] T058 [P] [US6] [TEST] `tcatalog/CollectionIT.java`: escenarios 1 (orden de productos), 2 (producto
+- [X] T058 [P] [US6] [TEST] `tcatalog/CollectionIT.java`: escenarios 1 (orden de productos), 2 (producto
   retirado no aparece y vuelve al republicarse), 3 (borrador ⇒ 404 y fuera del listado), 4 (slug repetido ⇒
   409 `collection-slug-taken`), 5 (orden por `position, slug`); listado paginado (máx. 100 por página); más de 50
   productos, productos repetidos o slug fuera de `^[a-z0-9]+(-[a-z0-9]+)*$` ⇒ 400 — FR-015, FR-016
-- [ ] T059 [P] [US6] [TEST] `tcatalog/AdminSecurityIT.java` (**Modifica**): rutas `/admin/collections/**` sin
+- [X] T059 [P] [US6] [TEST] `tcatalog/AdminSecurityIT.java` (**Modifica**): rutas `/admin/collections/**` sin
   token ⇒ 401, con `CUSTOMER` ⇒ 403 — V
 
 ### Implementation
 
-- [ ] T060 [US6] [CODE] `catalog/domain/Collection.java`, `CollectionProduct.java`, `CollectionStatus.java`
+- [X] T060 [US6] [CODE] `catalog/domain/Collection.java`, `CollectionProduct.java`, `CollectionStatus.java`
   (enum `DRAFT`, `PUBLISHED`), `CollectionRepository.java` (productos de la colección en una consulta, solo
   publicados en la lectura pública) — R10
-- [ ] T061 [US6] [CODE] `catalog/application/query/CollectionService.java` (lectura pública, región de caché
+- [X] T061 [US6] [CODE] `catalog/application/query/CollectionService.java` (lectura pública, región de caché
   `catalog.collections` con generación `CATALOG`, precios resueltos al servir) y
   `catalog/application/admin/CollectionAdminService.java` (`@PreAuthorize` ADMIN, CRUD, `status`, reemplazo de
   productos, slug repetido ⇒ `CollectionSlugTakenException`, sube `CATALOG`) — R10
-- [ ] T062 [US6] [CODE] `catalog/web/CollectionController.java` (`listCollections`, `getCollection`),
+- [X] T062 [US6] [CODE] `catalog/web/CollectionController.java` (`listCollections`, `getCollection`),
   `catalog/web/AdminCollectionController.java` (`listAdminCollections`, `createCollection`,
   `getAdminCollection`, `updateCollection`, `deleteCollection`, `updateCollectionStatus`,
   `replaceCollectionProducts`) y sus DTO según `contracts/catalog.yaml` (mapeo en `CatalogMapper`) — R10
-- [ ] T063 [US6] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
+- [X] T063 [US6] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
   /api/v1/collections` y `/api/v1/collections/*` anónimos — R18
-- [ ] T064 [US6] [SEED] `V13` (sección US6): «coleccionismo» y bloque principal publicadas con posiciones; una
+- [X] T064 [US6] [SEED] `V13` (sección US6): «coleccionismo» y bloque principal publicadas con posiciones; una
   en borrador; una con un producto retirado; `seed.assert_invariants()` comprueba ≤ 50 por colección;
   documentar — FR-030
-- [ ] T065 [US6] [DOC] Ejemplos de las 9 operaciones de colecciones; contrato regenerado — FR-031
+- [X] T065 [US6] [DOC] Ejemplos de las 9 operaciones de colecciones; contrato regenerado — FR-031
 
 **Checkpoint**: quickstart 13; `SeedDataIT` verde.
 

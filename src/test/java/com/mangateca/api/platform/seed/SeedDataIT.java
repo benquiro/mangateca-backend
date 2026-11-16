@@ -357,6 +357,21 @@ class SeedDataIT {
 	}
 
 	@Test
+	@Order(19)
+	@DisplayName("034 US6 / FR-030: la semilla tiene colecciones publicada y en borrador, y una con un producto no publicado")
+	void shouldCoverCollectionScenarios() {
+		assertThat(count("SELECT count(*) FROM collections WHERE status = 'PUBLISHED'")).isGreaterThanOrEqualTo(2);
+		assertThat(count("SELECT count(*) FROM collections WHERE status = 'DRAFT'")).isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM collections c JOIN collection_products cp ON cp.collection_id = c.id "
+				+ "JOIN products p ON p.id = cp.product_id WHERE c.status = 'PUBLISHED' AND p.status <> 'PUBLISHED'"))
+			.as("colección publicada con un producto retirado")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM (SELECT collection_id FROM collection_products "
+				+ "GROUP BY collection_id HAVING count(*) >= 3) ordered")).as("colecciones con 3 productos ordenados")
+			.isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
 	@Order(16)
 	@DisplayName("031 FR-013 / SC-001: V12 demuestra niveles 2..8, ISBN 1, sinopsis, serie, palabra completa, tolerancia FR-009 y 23 consultas de referencia")
 	void shouldSupportCatalogSearchScenariosAndReferenceQueries() {
