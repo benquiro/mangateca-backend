@@ -1,5 +1,6 @@
 package com.mangateca.api.inventory.application;
 
+import com.mangateca.api.catalog.ProductMetrics;
 import com.mangateca.api.inventory.domain.StockLevelRepository;
 import java.time.Instant;
 import java.util.UUID;
@@ -16,13 +17,19 @@ public class StockLevelCreator {
 
 	private final StockLevelRepository stockLevels;
 
-	public StockLevelCreator(StockLevelRepository stockLevels) {
+	private final ProductMetrics productMetrics;
+
+	public StockLevelCreator(StockLevelRepository stockLevels, ProductMetrics productMetrics) {
 		this.stockLevels = stockLevels;
+		this.productMetrics = productMetrics;
 	}
 
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void createIfAbsent(UUID productId, Instant at) {
-		stockLevels.insertIfAbsent(productId, at);
+		// Solo la fila nueva (cantidad 0) fija la métrica: una fila preexistente conserva la suya.
+		if (stockLevels.insertIfAbsent(productId, at) == 1) {
+			productMetrics.updateInStock(productId, false);
+		}
 	}
 
 }

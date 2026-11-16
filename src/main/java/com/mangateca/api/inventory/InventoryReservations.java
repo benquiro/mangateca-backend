@@ -1,5 +1,6 @@
 package com.mangateca.api.inventory;
 
+import com.mangateca.api.catalog.ProductMetrics;
 import com.mangateca.api.inventory.domain.StockLevel;
 import com.mangateca.api.inventory.domain.StockLevelRepository;
 import com.mangateca.api.inventory.domain.StockMovement;
@@ -34,8 +35,12 @@ public class InventoryReservations {
 
 	private final ApplicationEventPublisher events;
 
+	private final ProductMetrics productMetrics;
+
 	public InventoryReservations(StockLevelRepository stockLevelRepository,
-			StockMovementRepository stockMovementRepository, Clock clock, ApplicationEventPublisher events) {
+			StockMovementRepository stockMovementRepository, Clock clock, ApplicationEventPublisher events,
+			ProductMetrics productMetrics) {
+		this.productMetrics = productMetrics;
 		this.stockLevelRepository = stockLevelRepository;
 		this.stockMovementRepository = stockMovementRepository;
 		this.clock = clock;
@@ -75,6 +80,7 @@ public class InventoryReservations {
 			movements.add(level.reserve(quantities.get(level.getProductId()), orderId, clock));
 		}
 		stockMovementRepository.saveAll(movements);
+		levels.forEach(level -> productMetrics.updateInStock(level.getProductId(), level.isInStock()));
 		return new ReservationResult.Reserved();
 	}
 
@@ -96,6 +102,7 @@ public class InventoryReservations {
 			movements.add(level.release(quantities.get(level.getProductId()), orderId, clock));
 		}
 		stockMovementRepository.saveAll(movements);
+		levels.forEach(level -> productMetrics.updateInStock(level.getProductId(), level.isInStock()));
 		for (StockMovement movement : movements) {
 			if (movement.replenished()) {
 				events.publishEvent(new StockReplenished(movement.getProductId(), movement.getStockVersion(),

@@ -29,7 +29,7 @@ public final class CatalogTestData {
 	 */
 	public void clear() {
 		this.jdbc.sql("""
-				TRUNCATE TABLE product_authors, product_genres, stock_movements, stock_levels, cart_items,
+				TRUNCATE TABLE product_authors, product_genres, product_metrics, product_images, collection_products, stock_movements, stock_levels, cart_items,
 				  products, series, authors, genres, publishers
 				""").update();
 	}

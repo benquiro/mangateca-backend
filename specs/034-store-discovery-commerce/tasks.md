@@ -96,7 +96,7 @@ usan US1–US4, US6 y US8.
 **⚠️ CRITICAL**: US1, US2, US3, US4, US6 y US8 no pueden empezar hasta completar esta fase. US5, US7, US9,
 US10 y US11 solo necesitan T003 cuando muestran o escriben `product_metrics`.
 
-- [ ] T003 [MIGRATION] `res/db/migration/V28__catalog_discovery.sql` (solo creación/ampliación; nada de
+- [X] T003 [MIGRATION] `res/db/migration/V28__catalog_discovery.sql` (solo creación/ampliación; nada de
   V1–V27):
   - `product_metrics`: `product_id UUID PRIMARY KEY REFERENCES products ON DELETE CASCADE`, `in_stock BOOLEAN
     NOT NULL DEFAULT false`, `units_sold_30d INTEGER NOT NULL DEFAULT 0 CHECK (>= 0)`, `sales_refreshed_at
@@ -119,29 +119,29 @@ US10 y US11 solo necesitan T003 cuando muestran o escriben `product_metrics`.
     (collection_id, product_id), UNIQUE (collection_id, position))` + índice en `product_id`;
   - índices GIN de expresión `to_tsvector('simple', catalog_normalize(…))` sobre `products.title`,
     `authors.name` y `series.name` (sin `CONCURRENTLY`) — R1, R7, R9, R10, R11, data-model
-- [ ] T004 [TEST] `tcatalog/ProductMetricsIT.java`: cada escritor de `ProductMetrics` actualiza solo su
+- [X] T004 [TEST] `tcatalog/ProductMetricsIT.java`: cada escritor de `ProductMetrics` actualiza solo su
   columna (`in_stock`, `rating_count`/`rating_sum`, `units_sold_30d`) sin pisar las demás; crea la fila si no
   existe; `rating_sum > 5 * rating_count` es rechazado por la BD — R1
-- [ ] T005 [CODE] `catalog/domain/ProductMetric.java` (entidad `@Getter`, solo lectura desde el catálogo) y
+- [X] T005 [CODE] `catalog/domain/ProductMetric.java` (entidad `@Getter`, solo lectura desde el catálogo) y
   `catalog/domain/ProductMetricRepository.java` con tres `INSERT … ON CONFLICT (product_id) DO UPDATE SET
   <solo su columna>` nativos y `findAllByProductIdIn(Collection<UUID>)` (una consulta por página) — R1
-- [ ] T006 [CODE] Fachada pública concreta `catalog/ProductMetrics.java` (`@Component`, `@NullMarked`):
+- [X] T006 [CODE] Fachada pública concreta `catalog/ProductMetrics.java` (`@Component`, `@NullMarked`):
   `updateInStock(UUID productId, boolean inStock)`, `updateRating(UUID productId, int count, int sum)`,
   `replaceUnitsSold(Map<UUID, Long> units, Instant refreshedAt)` (fija los devueltos y pone 0 en el resto en
   una sola transacción) — R1, R2
-- [ ] T007 [TEST] `tinventory/InventoryProductMetricsIT.java`: reserva, liberación, ajuste manual y alta de
+- [X] T007 [TEST] `tinventory/InventoryProductMetricsIT.java`: reserva, liberación, ajuste manual y alta de
   stock dejan `product_metrics.in_stock = (quantity > 0)` en la misma transacción (rollback ⇒ sin cambio) —
   R1, FR-005
-- [ ] T008 [CODE] **Modifica (005)**: toda variación de `StockLevel.quantity` llama a
+- [X] T008 [CODE] **Modifica (005)**: toda variación de `StockLevel.quantity` llama a
   `ProductMetrics.updateInStock` en la misma transacción — `inventory/InventoryReservations.java`,
   `inventory/InventoryStock.java`, `inventory/application/StockAdjustmentService.java`,
   `inventory/application/StockLevelInitializer.java`, `inventory/application/StockLevelCreator.java` (todo punto
   que persiste `StockLevel.quantity`; reutilizar un único método privado/colaborador por
   servicio; no duplicar la regla `quantity > 0`) — R1
-- [ ] T009 [P] [TEST] `treview/ReviewProductMetricsIT.java`: crear, editar, ocultar y volver a mostrar una
+- [X] T009 [P] [TEST] `treview/ReviewProductMetricsIT.java`: crear, editar, ocultar y volver a mostrar una
   reseña recalcula `rating_count`/`rating_sum` solo con reseñas `VISIBLE` — R1, FR-002, edge case de reseñas
   ocultas
-- [ ] T010 [P] [CODE] **Modifica (010)**: `review/application/ReviewAuthorService.java` y
+- [X] T010 [P] [CODE] **Modifica (010)**: `review/application/ReviewAuthorService.java` y
   `review/application/ReviewModerationService.java` recalculan el agregado del producto (misma consulta que
   `ReviewRepository` para la media visible) y llaman a `ProductMetrics.updateRating` en la misma transacción
   — R1
@@ -326,8 +326,10 @@ inexistente ⇒ 404 (quickstart 7).
   caracteres útiles ⇒ listas vacías sin consultar la BD) — FR-007, R7, edge cases
 - [ ] T038 [P] [US4] [TEST] `tcatalog/application/query/RelatedProductServiceIT.java`: escenarios 3 (serie por
   `volumeNumber`, luego autor, luego género por `first_published_at DESC`; sin repetidos ni el propio; ≤ 12),
-  4 (lista vacía), 5 (producto no publicado ⇒ 404 como la ficha); tarjetas con valoración y `available` —
-  FR-008, R8
+  4 (lista vacía), 5 (producto no publicado ⇒ 404 como la ficha); un tomo, título del autor o del género no
+  publicado nunca aparece como relacionado; al retirar de la publicación un producto que ya salía en una
+  respuesta cacheada, la siguiente petición deja de devolverlo (sube la generación `CATALOG`, edge case);
+  tarjetas con valoración y `available` — FR-008, R8, edge case
 
 ### Implementation
 
@@ -504,8 +506,10 @@ fusionar y comprobar que el anónimo deja de existir (quickstart 14–15).
 ### Tests
 
 - [ ] T072 [US7] [TEST] `tcart/domain/CartAbsorbTests.java` (unitario): escenario 2 (A ×2 + A ×1, B ×1 ⇒ A ×3,
-  B ×1); recorte a `min(10, stock)`; omite líneas que superan 50; `MergeResult.adjustedLines` indica cada
-  ajuste — FR-018, edge case
+  B ×1); recorte a `min(10, stock)` (motivos `LINE_MAXIMUM` y `STOCK`); producto con stock 0 o ausente del
+  mapa de stock (no publicado) ⇒ línea omitida con `UNAVAILABLE` y `resultingQuantity = 0`; líneas que
+  superan 50 ⇒ omitidas con `CART_FULL`; `MergeResult.adjustedLines` indica cada ajuste con
+  `requestedQuantity` y `resultingQuantity` según `contracts/guest-carts.yaml` — FR-018, edge case
 - [ ] T073 [P] [US7] [TEST] `tcart/GuestCartIT.java` con `Clock` fijo: escenario 1 (crear con primera línea ⇒
   201 con `guestCartToken`; consultar, cambiar cantidades, quitar líneas y vaciar con las mismas reglas que
   `/carts/me`; dos creaciones devuelven credenciales distintas y la BD solo guarda su SHA-256); escenario 3 (credencial inventada, caducada ≥ 30 días y ya fusionada ⇒ el mismo 404
@@ -684,8 +688,8 @@ veces y comprobar un solo reembolso y una sola reposición (quickstart 21–23).
   pagado — FR-025, FR-026, FR-026c
 - [ ] T106 [P] [US11] [TEST] `torder/ReturnRequestIT.java` con `Clock` fijo: escenarios 1 (201 `PENDING`
   visible en `getOrder.returnRequests`), 2 (no entregado ⇒ 409 `order-not-delivered`; entregado hace > 10
-  días ⇒ 409 `return-window-closed`, con el límite exacto: 10 días ⇒ 201, 10 días + 1 s ⇒ 409; de otro cliente ⇒ 404), 3 (mismas unidades pendientes o aceptadas ⇒ 409
-  `return-units-unavailable`), 4 (rechazada con comentario libera unidades); cantidad mayor que la comprada
+  días ⇒ 409 `return-window-closed`, con el límite exacto: 10 días ⇒ 201, 10 días + 1 s ⇒ 409; de otro cliente ⇒ 404), 3 (mismas unidades en una solicitud pendiente, aceptada,
+  reembolsada o con reembolso fallido ⇒ 409 `return-units-unavailable`), 4 (rechazada con comentario libera unidades); cantidad mayor que la comprada
   ⇒ 400; motivo fuera de la lista ⇒ 400; comentario > 1.000 ⇒ 400 — FR-025, FR-026, edge case
 - [ ] T107 [P] [US11] [TEST] `torder/ReturnReceiptIT.java` con pasarela simulada: escenarios 5 (aceptar ⇒
   esperando recepción), 6 (recepción ⇒ `REFUNDED`, importe correcto, movimiento `RETURN` con `order_id`,

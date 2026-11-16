@@ -113,6 +113,11 @@ public class StockLevel {
 		return StockMovement.forOrder(this, quantity, MovementReason.RELEASE, orderId, updatedAt, version + 1);
 	}
 
+	/** Indica si hay unidades disponibles; única fuente de la regla {@code quantity > 0} de la proyección del catálogo. */
+	public boolean isInStock() {
+		return quantity > 0;
+	}
+
 	/** Indica si la cantidad es menor o igual que el umbral de stock bajo. */
 	public boolean isLow(int threshold) {
 		return quantity <= threshold;
