@@ -58,7 +58,8 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>, JpaSpecif
 	RatingTotals totalsVisible(@Param("productId") UUID productId);
 
 	/** Serializa hasta el fin de la transacción las recalculaciones de agregado de un mismo producto. */
-	@Query(nativeQuery = true, value = "SELECT pg_advisory_xact_lock(hashtextextended(CAST(:productId AS text), 0)) IS NULL")
-	boolean lockProductAggregate(@Param("productId") UUID productId);
+	@Query(nativeQuery = true,
+			value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(CAST(:productId AS text), 0))) AS locked")
+	int lockProductAggregate(@Param("productId") UUID productId);
 
 }
