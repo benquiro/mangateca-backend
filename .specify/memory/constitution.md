@@ -1,5 +1,29 @@
 <!--
 Sync Impact Report
+- Versión: 8.0.0 -> 9.0.0 (MAJOR: relaja una regla MUST; la política de Governance clasifica toda
+  relajación de una regla como MAJOR)
+- Principios modificados (sin renombrar):
+  - V. Seguridad por Defecto: la lista cerrada de acceso anónimo añade el carrito de invitado
+    (`POST /api/v1/guest-carts`, `/api/v1/guest-carts/current/**`) y los formularios públicos
+    `POST /api/v1/newsletter-subscriptions`, `POST /api/v1/newsletter-subscription-confirmations`,
+    `POST /api/v1/newsletter-unsubscriptions` y `POST /api/v1/contact-messages`. Un visitante sin cuenta
+    no tiene token de acceso, así que carrito sin sesión, boletín y contacto son imposibles exigiéndolo.
+    Se añade una excepción acotada que declara que la credencial del carrito de invitado identifica un
+    recurso y no autentica (opaca, ≥ 256 bits, solo hash, en cabecera), y se exige límite por origen y
+    respuestas que no revelen existencia en toda ruta anónima de escritura.
+- Secciones añadidas: ninguna. Secciones eliminadas: ninguna.
+- ADR: docs/adr/ADR-020-guest-carts-and-public-forms.md (credencial de invitado, fusión de carritos,
+  formularios anónimos y cuotas de la feature 034).
+- Plantillas: las plantillas de Spec Kit leen la constitución en tiempo de ejecución; no se
+  modifican.
+- Artefactos afectados: specs/034-store-discovery-commerce (plan y research redactados contra
+  v8.0.0; las rutas anónimas nuevas solo se implementan tras esta enmienda). El código actual cumple
+  v9.0.0 sin cambios.
+- TODOs diferidos: ninguno.
+-->
+
+<!--
+Sync Impact Report
 - Versión: 7.0.0 -> 8.0.0 (MAJOR: relaja una regla MUST; la política de Governance clasifica toda
   relajación de una regla como MAJOR)
 - Principios modificados (sin renombrar):
@@ -151,6 +175,14 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
   configurado, la aplicación MUST NOT arrancar. La ruta MUST NOT crear una identidad autenticada, conceder
   un rol ni dar acceso a otro recurso, y el resultado de un pago MUST obtenerse consultando a la
   pasarela, nunca del contenido de la notificación.
+- Excepción acotada para el carrito de invitado: sus rutas MUST identificar el carrito solo con una
+  credencial de recurso opaca de ≥ 256 bits generada con `SecureRandom`, devuelta una única vez al
+  crearlo, persistida solo como hash y enviada en la cabecera `Guest-Cart-Token` (nunca en la URL). La
+  credencial MUST NOT crear una identidad autenticada, conceder un rol ni dar acceso a otro recurso que
+  su propio carrito: identifica un recurso y no es un mecanismo de autenticación. Pagar MUST seguir
+  exigiendo el rol `CUSTOMER`.
+- Toda ruta anónima de escritura (carrito de invitado, boletín, contacto) MUST tener un límite de
+  solicitudes por origen, y sus respuestas MUST NOT revelar si un correo o un carrito existe.
 - El recolector de métricas y la pasarela de pago son los únicos mecanismos distintos de JWT
   permitidos; cualquier otro MUST NOT añadirse sin enmienda.
 - Access tokens MUST durar ~15 min y viajar en `Authorization: Bearer`.
@@ -163,9 +195,11 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
   reseñas públicas, y a los endpoints de entrada de la autenticación: `POST /api/v1/auth/register`,
   `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`,
   `POST /api/v1/auth/password-recovery-requests` y `POST /api/v1/auth/password-resets`, que no
-  pueden exigir un token de acceso que aún no existe; y a `POST /api/v1/webhooks/payments`, con la
-  firma de la pasarela como única credencial. Cualquier otro endpoint anónimo MUST NOT añadirse sin
-  enmienda.
+  pueden exigir un token de acceso que aún no existe; a `POST /api/v1/webhooks/payments`, con la
+  firma de la pasarela como única credencial; al carrito de invitado (`POST /api/v1/guest-carts` y
+  `/api/v1/guest-carts/current/**`); y a los formularios públicos `POST /api/v1/newsletter-subscriptions`,
+  `POST /api/v1/newsletter-subscription-confirmations`, `POST /api/v1/newsletter-unsubscriptions` y
+  `POST /api/v1/contact-messages`. Cualquier otro endpoint anónimo MUST NOT añadirse sin enmienda.
 - Un usuario MUST NOT leer ni modificar recursos de otro (anti IDOR/BOLA); la identidad MUST
   obtenerse del token, nunca de parámetros del cliente.
 
@@ -254,4 +288,4 @@ Palabras clave MUST, MUST NOT, SHOULD, SHOULD NOT, MAY según RFC 2119.
 - **Cumplimiento**: toda revisión de código (humana o agente `spec-reviewer`) MUST verificar esta
   Constitución; toda complejidad adicional MUST justificarse en `plan.md` según VII.
 
-**Versión**: 8.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-14
+**Versión**: 9.0.0 | **Estado**: Activo | **Ratificada**: 2026-11-05 | **Última enmienda**: 2026-11-15
