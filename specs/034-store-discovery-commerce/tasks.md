@@ -747,7 +747,7 @@ veces y comprobar un solo reembolso y una sola reposición (quickstart 21–23).
 
 - [X] T116 [TEST] Simulación de sugerencias en `load-test/` (patrón de la feature 025) sobre la semilla: p95 <
   300 ms — SC-003
-- [ ] T117 [DOC] Publicación **1.2.0**: `scripts/publish-api-docs.sh 1.2.0`, contrato final con
+- [X] T117 [DOC] Publicación **1.2.0**: `scripts/publish-api-docs.sh 1.2.0`, contrato final con
   `OpenApiContractIT`, sin `docs/api/acknowledgements/1.2.0.md` (sin cambios incompatibles) — FR-031, R20
 - [X] T118 [SEED] Revisión final de `V13` y `docs/seed-data.md`: cada estado y flujo de FR-030 tiene al menos un
   ejemplo y su id documentado; `./mvnw test -Dtest=SeedDataIT` y `ApiExamplesSeedIT` verdes — FR-030, SC-008
