@@ -310,6 +310,71 @@ VALUES ('5eed0000-0018-4000-8000-000000000001', 'Marina Lectora', 'marina@contac
         'Buenas, ¿van a reponer las ediciones de colección que aparecen agotadas? Gracias.', 'HANDLED',
         now() - interval '10 days', now() - interval '9 days');
 
+-- US11 (devoluciones): cinco solicitudes sobre la orden 3008 (entregada hace unos 5 días, 6 unidades de One Piece,
+-- cliente15@): pendiente, rechazada, aceptada (esperando recepción), reembolsada (con su movimiento RETURN) y con
+-- reembolso fallido. Ocupan 4 de las 6 unidades (la rechazada no); quedan 2 libres. La orden 3007 (entregada hace unos
+-- 6 días) queda sin solicitudes para crear una en el recorrido manual. Las fechas son relativas al momento de carga y
+-- siguen a la entrega. Ids: 0019 <0001..0005> solicitudes, 000d <9801> movimiento RETURN.
+INSERT INTO return_requests (id, order_id, customer_id, reason, customer_comment, status, admin_comment, refund_amount,
+                             refund_gateway_reference, refund_failure_count, created_at, decided_at, received_at,
+                             refunded_at, updated_at)
+SELECT v.id::uuid, o.id, o.customer_id, v.reason, v.comment, v.status, v.admin_comment, 9990, v.reference, v.failures,
+       now() - v.created_days * interval '1 day',
+       CASE WHEN v.decided_days IS NOT NULL THEN now() - v.decided_days * interval '1 day' END,
+       CASE WHEN v.received_days IS NOT NULL THEN now() - v.received_days * interval '1 day' END,
+       CASE WHEN v.status = 'REFUNDED' THEN now() - v.received_days * interval '1 day' END,
+       now() - COALESCE(v.received_days, v.decided_days, v.created_days) * interval '1 day'
+FROM (VALUES
+  ('5eed0000-0019-4000-8000-000000000001', 'DAMAGED', 'La cubierta llegó doblada.', 'PENDING', NULL::varchar,
+   NULL::varchar, 0, 4, NULL::integer, NULL::integer),
+  ('5eed0000-0019-4000-8000-000000000002', 'CHANGED_MIND', 'Me arrepentí de la compra.', 'REJECTED',
+   'El producto no admite devolución por arrepentimiento.', NULL::varchar, 0, 4, 3, NULL::integer),
+  ('5eed0000-0019-4000-8000-000000000003', 'WRONG_ITEM', 'Recibí otro tomo.', 'ACCEPTED',
+   'Envíalo a la bodega con la boleta.', NULL::varchar, 0, 3, 2, NULL::integer),
+  ('5eed0000-0019-4000-8000-000000000004', 'NOT_AS_DESCRIBED', 'La edición no corresponde a la descripción.',
+   'REFUNDED', 'Recibido en buen estado.', 'sim_refund_5eed0000-0019-4000-8000-000000000004', 0, 4, 3, 1),
+  ('5eed0000-0019-4000-8000-000000000005', 'DAMAGED', 'Páginas sueltas.', 'REFUND_FAILED', 'Aceptada.',
+   NULL::varchar, 1, 3, 2, 1)
+) AS v(id, reason, comment, status, admin_comment, reference, failures, created_days, decided_days, received_days)
+JOIN orders o ON o.id = '5eed0000-0008-4000-8000-000000003008'::uuid;
+
+INSERT INTO return_request_lines (return_request_id, order_line_id, quantity)
+SELECT r.id, '5eed0000-0009-4000-8000-000000004008'::uuid, 1
+FROM return_requests r
+WHERE r.id::text LIKE '5eed0000-0019-4000-8000-00000000000%';
+
+-- La reposición es el último movimiento del producto: la recepción de la solicitud reembolsada se fija un segundo
+-- después del movimiento más reciente (o hace 1 día, si es posterior), así la cadena de stock existente no se reordena.
+UPDATE return_requests r
+SET received_at = t.at, refunded_at = t.at, updated_at = t.at
+FROM (SELECT GREATEST(now() - interval '1 day', max(m.created_at) + interval '1 second') AS at
+      FROM stock_movements m
+      WHERE m.product_id = '5eed0000-0005-4000-8000-000000000004'::uuid) t
+WHERE r.id = '5eed0000-0019-4000-8000-000000000004'::uuid;
+
+-- Reposición de la devolución reembolsada: movimiento RETURN con el id de la orden y recálculo de la cadena de stock
+-- (mismo patrón que V11).
+INSERT INTO stock_movements (id, product_id, delta, quantity_after, reason, stock_version, created_at, order_id)
+SELECT '5eed0000-000d-4000-8000-000000009801'::uuid, l.product_id, 1, 0, 'RETURN', 1000000, r.refunded_at, o.id
+FROM return_requests r
+JOIN return_request_lines rl ON rl.return_request_id = r.id
+JOIN order_lines l ON l.id = rl.order_line_id
+JOIN orders o ON o.id = r.order_id
+WHERE r.id = '5eed0000-0019-4000-8000-000000000004'::uuid;
+
+UPDATE stock_movements m
+SET quantity_after = c.running, stock_version = c.position
+FROM (SELECT x.id, sum(x.delta) OVER w AS running, row_number() OVER w AS position
+      FROM stock_movements x
+      WINDOW w AS (PARTITION BY x.product_id ORDER BY x.created_at, x.id)) c
+WHERE c.id = m.id;
+
+UPDATE stock_levels s
+SET quantity = x.total, version = x.movements, updated_at = x.last_at
+FROM (SELECT m.product_id, sum(m.delta) AS total, count(*) AS movements, max(m.created_at) AS last_at
+      FROM stock_movements m GROUP BY m.product_id) x
+WHERE x.product_id = s.product_id;
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.
@@ -356,6 +421,37 @@ BEGIN
                           JOIN cart_items i ON i.cart_id = c.id
                           GROUP BY c.id HAVING count(*) > 50
                           ORDER BY c.id LIMIT 1));
+  -- return-requests (feature 034): unidades por línea no superiores a las compradas, solo órdenes entregadas, reembolsos
+  -- no superiores al total pagado y cada solicitud REFUNDED con su movimiento RETURN (una vez) y sin otros RETURN
+  PERFORM seed.violation('return-units', 'return_requests',
+                         (SELECT r.id FROM return_requests r
+                          JOIN orders o ON o.id = r.order_id
+                          JOIN return_request_lines rl ON rl.return_request_id = r.id
+                          JOIN order_lines l ON l.id = rl.order_line_id
+                          WHERE l.order_id <> r.order_id OR o.customer_id <> r.customer_id OR o.status <> 'DELIVERED'
+                             OR (SELECT sum(x.quantity) FROM return_request_lines x
+                                 JOIN return_requests q ON q.id = x.return_request_id
+                                 WHERE x.order_line_id = l.id AND q.status <> 'REJECTED') > l.quantity
+                          ORDER BY r.id LIMIT 1));
+  PERFORM seed.violation('return-refund-cap', 'return_requests',
+                         (SELECT r.id FROM return_requests r
+                          JOIN orders o ON o.id = r.order_id
+                          WHERE (SELECT COALESCE(sum(q.refund_amount), 0) FROM return_requests q
+                                 WHERE q.order_id = o.id AND q.status = 'REFUNDED') > o.total
+                             OR r.refund_amount <> (SELECT sum(rl.quantity * l.unit_price)
+                                                    FROM return_request_lines rl
+                                                    JOIN order_lines l ON l.id = rl.order_line_id
+                                                    WHERE rl.return_request_id = r.id)
+                          ORDER BY r.id LIMIT 1));
+  PERFORM seed.violation('return-restock', 'return_requests',
+                         (SELECT r.id FROM return_requests r
+                          WHERE (r.status = 'REFUNDED') <> EXISTS (
+                                SELECT 1 FROM stock_movements m
+                                JOIN return_request_lines rl ON rl.return_request_id = r.id
+                                JOIN order_lines l ON l.id = rl.order_line_id
+                                WHERE m.order_id = r.order_id AND m.reason = 'RETURN' AND m.product_id = l.product_id
+                                  AND m.delta = rl.quantity AND m.created_at = r.refunded_at)
+                          ORDER BY r.id LIMIT 1));
 END
 $$;
 

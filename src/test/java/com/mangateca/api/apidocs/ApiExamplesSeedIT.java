@@ -73,7 +73,7 @@ class ApiExamplesSeedIT {
 			Map.entry("0011", "reviews"), Map.entry("0012", "restock_alerts"),
 			Map.entry("0013", "payment_idempotency_keys"), Map.entry("0014", "payment_notifications"),
 			Map.entry("0016", "collections"), Map.entry("0017", "newsletter_subscriptions"),
-			Map.entry("0018", "contact_messages"));
+			Map.entry("0018", "contact_messages"), Map.entry("0019", "return_requests"));
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 

@@ -341,11 +341,20 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US9 | **Suscripción dada de baja**: `…0017-…0004`, sin correo ni credenciales (FR-028a); no aparece en ningún listado | consulta directa a `newsletter_subscriptions` |
 | US10 | **Mensaje de contacto pendiente**: `5eed0000-0018-4000-8000-000000000001` (`marina@contacto.example`), recibido hace 2 días | `GET /api/v1/admin/contact-messages?status=PENDING`; se atiende con `PUT /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000001/status {"status": "HANDLED"}` |
 | US10 | **Mensaje de contacto atendido**: `…0018-…0002` (`tomas@contacto.example`), recibido hace 10 días y atendido hace 9 | `GET /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000002` (`handledAt` informado); repetir el `PUT` no cambia la fecha |
+| US11 | **Solicitud de devolución pendiente**: `5eed0000-0019-4000-8000-000000000001` sobre la orden entregada `5eed0000-0008-4000-8000-000000003008` (cliente15@, 6 unidades de One Piece, Vol. 1, entregada hace unos 5 días), 1 unidad, creada hace 4 días | `GET /api/v1/admin/return-requests?status=PENDING`; se decide con `PUT /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000001/status {"status": "ACCEPTED"}` |
+| US11 | **Solicitud rechazada**: `…0019-…0002`, con el comentario del administrador; sus unidades quedan libres | `GET /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000002` |
+| US11 | **Solicitud aceptada (esperando recepción)**: `…0019-…0003`; la recepción reembolsa 9.990 y repone 1 unidad | `PUT /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000003/receipt` (repetirla responde `REFUNDED` sin otro reembolso ni otra reposición) |
+| US11 | **Solicitud reembolsada**: `…0019-…0004`, con `refundGatewayReference` y su movimiento de stock `RETURN` (`5eed0000-000d-4000-8000-000000009801`, con el id de la orden) | `GET /api/v1/admin/products/5eed0000-0005-4000-8000-000000000004/stock-movements` (motivo `RETURN`) |
+| US11 | **Solicitud con reembolso fallido**: `…0019-…0005` (`REFUND_FAILED`, 1 fallo, sin stock repuesto) | `PUT /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000005/receipt` ⇒ `REFUNDED` sin doble reembolso |
+| US11 | **Orden entregada sin solicitudes**: `5eed0000-0008-4000-8000-000000003007` (cliente14@, entregada hace unos 6 días, dentro de los 10 días) para crear una devolución. En la orden `…3008` quedan 2 de las 6 unidades libres: las 4 de las solicitudes no rechazadas están ocupadas | `POST /api/v1/orders/5eed0000-0008-4000-8000-000000003007/return-requests` ⇒ 201 |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
 visibles y órdenes. Invariante `offers-no-overlap`: ningún producto tiene dos ofertas con periodos solapados.
 Invariante `collections-max-50`: ninguna colección tiene más de 50 productos. Invariante `carts-max-50-lines`:
-ningún carrito, de cliente o de invitado, tiene más de 50 líneas. Las galerías (`product_images`) admiten
+ningún carrito, de cliente o de invitado, tiene más de 50 líneas. Invariantes `return-units`, `return-refund-cap` y
+`return-restock`: las unidades devueltas por línea (solicitudes no rechazadas) no superan las compradas y solo en órdenes
+entregadas del mismo cliente, lo reembolsado no supera el total pagado y cada solicitud `REFUNDED` tiene su movimiento
+`RETURN` (y solo ella). Las galerías (`product_images`) admiten
 hasta 10 imágenes por producto por CHECK de posición (0..9) y por la clave `(product_id, position)`.
 
 ## Patrón de IDs
@@ -367,6 +376,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0013` | password_recovery_token | `0014` | payment_notification |
 | `0015` | shipment_correction | `0016` | collection (feature 034) |
 | `0017` | newsletter_subscription (feature 034) | `0018` | contact_message (feature 034) |
+| `0019` | return_request (feature 034) | | |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 

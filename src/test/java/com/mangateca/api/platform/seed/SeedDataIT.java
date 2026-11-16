@@ -422,6 +422,30 @@ class SeedDataIT {
 	}
 
 	@Test
+	@Order(24)
+	@DisplayName("034 US11 / FR-030: la semilla tiene solicitudes de devolución pendiente, rechazada, aceptada, reembolsada (con su movimiento RETURN) y con reembolso fallido")
+	void shouldCoverReturnRequestScenarios() {
+		for (String status : List.of("PENDING", "REJECTED", "ACCEPTED", "REFUNDED", "REFUND_FAILED")) {
+			assertThat(count("SELECT count(*) FROM return_requests WHERE status = '" + status + "'")).as(status)
+				.isGreaterThanOrEqualTo(1);
+		}
+		assertThat(count("SELECT count(*) FROM return_requests r WHERE r.status = 'REJECTED' "
+				+ "AND r.admin_comment IS NOT NULL")).as("rechazada con comentario").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM return_requests r WHERE r.status = 'REFUNDED' "
+				+ "AND r.refund_gateway_reference IS NOT NULL AND EXISTS (SELECT 1 FROM stock_movements m "
+				+ "WHERE m.reason = 'RETURN' AND m.order_id = r.order_id AND m.created_at = r.refunded_at)"))
+			.as("reembolsada con su movimiento RETURN").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM return_requests WHERE status = 'REFUND_FAILED' "
+				+ "AND refund_failure_count >= 1 AND refund_gateway_reference IS NULL")).as("reembolso fallido")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM stock_movements WHERE reason = 'RETURN' "
+				+ "AND (admin_id IS NOT NULL OR order_id IS NULL)")).as("RETURN sin administrador y con orden").isZero();
+		assertThat(count("SELECT count(*) FROM orders o WHERE o.status = 'DELIVERED' AND NOT EXISTS ("
+				+ "SELECT 1 FROM return_requests r WHERE r.order_id = o.id) AND o.id = "
+				+ "'5eed0000-0008-4000-8000-000000003007'")).as("entregada sin solicitudes para el recorrido").isEqualTo(1);
+	}
+
+	@Test
 	@Order(16)
 	@DisplayName("031 FR-013 / SC-001: V12 demuestra niveles 2..8, ISBN 1, sinopsis, serie, palabra completa, tolerancia FR-009 y 23 consultas de referencia")
 	void shouldSupportCatalogSearchScenariosAndReferenceQueries() {
@@ -679,7 +703,7 @@ class SeedDataIT {
 
 		Set<String> reasons = new HashSet<>(this.jdbc.queryForList("SELECT DISTINCT reason FROM stock_movements",
 				String.class));
-		assertThat(reasons).contains("RESTOCK", "CORRECTION", "LOSS", "ORDER", "RELEASE");
+		assertThat(reasons).contains("RESTOCK", "CORRECTION", "LOSS", "ORDER", "RELEASE", "RETURN");
 		assertThat(count("SELECT count(*) FROM stock_movements WHERE reason IN ('RESTOCK', 'CORRECTION', 'LOSS') "
 				+ "AND admin_email <> 'operaciones@mangateca.example'")).isZero();
 	}

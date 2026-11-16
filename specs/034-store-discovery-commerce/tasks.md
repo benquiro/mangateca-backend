@@ -683,27 +683,27 @@ veces y comprobar un solo reembolso y una sola reposición (quickstart 21–23).
 
 ### Tests
 
-- [ ] T105 [US11] [TEST] `torder/domain/ReturnRequestTests.java` (unitario): transiciones válidas del diagrama
+- [X] T105 [US11] [TEST] `torder/domain/ReturnRequestTests.java` (unitario): transiciones válidas del diagrama
   de data-model y rechazo del resto (`decide` solo desde `PENDING`; `REJECTED` exige comentario; recepción
   desde `ACCEPTED`/`REFUND_FAILED`; `REFUNDED` sin efecto); `refund_amount = Σ unit_price × quantity > 0`;
   y en `torder/domain/OrderTests.java` (**Modifica**) el tope: `Σ refund_amount` de `REFUNDED` + nuevo ≤ total
   pagado — FR-025, FR-026, FR-026c
-- [ ] T106 [P] [US11] [TEST] `torder/ReturnRequestIT.java` con `Clock` fijo: escenarios 1 (201 `PENDING`
+- [X] T106 [P] [US11] [TEST] `torder/ReturnRequestIT.java` con `Clock` fijo: escenarios 1 (201 `PENDING`
   visible en `getOrder.returnRequests`), 2 (no entregado ⇒ 409 `order-not-delivered`; entregado hace > 10
   días ⇒ 409 `return-window-closed`, con el límite exacto: 10 días ⇒ 201, 10 días + 1 s ⇒ 409; de otro cliente ⇒ 404), 3 (mismas unidades en una solicitud pendiente, aceptada,
   reembolsada o con reembolso fallido ⇒ 409 `return-units-unavailable`), 4 (rechazada con comentario libera unidades); cantidad mayor que la comprada
   ⇒ 400; motivo fuera de la lista ⇒ 400; comentario > 1.000 ⇒ 400 — FR-025, FR-026, edge case
-- [ ] T107 [P] [US11] [TEST] `torder/ReturnReceiptIT.java` con pasarela simulada: escenarios 5 (aceptar ⇒
+- [X] T107 [P] [US11] [TEST] `torder/ReturnReceiptIT.java` con pasarela simulada: escenarios 5 (aceptar ⇒
   esperando recepción), 6 (recepción ⇒ `REFUNDED`, importe correcto, movimiento `RETURN` con `order_id`,
   stock +N, `product_metrics.in_stock` actualizado), 7 (pasarela falla ⇒ `REFUND_FAILED`, sin stock; reintento
   ⇒ `REFUNDED`); recepción repetida y dos concurrentes ⇒ un solo reembolso (misma clave
   `nameUUIDFromBytes("return-refund:" + id)`) y una sola reposición — FR-026a, FR-026b
-- [ ] T108 [P] [US11] [TEST] `torder/ReturnRequestSecurityIT.java`: crear sin token ⇒ 401; rutas
+- [X] T108 [P] [US11] [TEST] `torder/ReturnRequestSecurityIT.java`: crear sin token ⇒ 401; rutas
   `/admin/return-requests/**` con `CUSTOMER` ⇒ 403; propiedad del pedido desde `sub` (anti IDOR, 404) — V
 
 ### Implementation
 
-- [ ] T109 [US11] [MIGRATION] `res/db/migration/V32__return_requests.sql`: `return_requests (id UUID PK,
+- [X] T109 [US11] [MIGRATION] `res/db/migration/V32__return_requests.sql`: `return_requests (id UUID PK,
   order_id UUID NOT NULL REFERENCES orders` indexada, `customer_id UUID NOT NULL, reason VARCHAR(24) NOT NULL
   CHECK IN ('DAMAGED','WRONG_ITEM','NOT_AS_DESCRIBED','CHANGED_MIND'), customer_comment VARCHAR(1000) NULL,
   status VARCHAR(16) NOT NULL CHECK IN ('PENDING','ACCEPTED','REJECTED','REFUNDED','REFUND_FAILED'),
@@ -713,15 +713,15 @@ veces y comprobar un solo reembolso y una sola reposición (quickstart 21–23).
   `return_request_lines (return_request_id REFERENCES return_requests ON DELETE CASCADE, order_line_id
   REFERENCES order_lines, quantity SMALLINT NOT NULL CHECK (> 0), PRIMARY KEY (return_request_id,
   order_line_id))`; reemplaza `stock_movements_reason_ck` añadiendo `RETURN` — R16, data-model
-- [ ] T110 [US11] [CODE] **Modifica (005)** `inventory/domain/MovementReason.java` (`RETURN`, con `order_id`) y
+- [X] T110 [US11] [CODE] **Modifica (005)** `inventory/domain/MovementReason.java` (`RETURN`, con `order_id`) y
   fachada pública nueva `inventory/InventoryReturns.java` (`restock(UUID orderId, Map<UUID, Integer>
   quantities)`: movimiento `RETURN` y `ProductMetrics.updateInStock` en la misma transacción, reutilizando el
   mismo colaborador que T008) — R16, FR-026a
-- [ ] T111 [US11] [CODE] `order/domain/ReturnRequest.java`, `ReturnRequestLine.java`, `ReturnReason.java`,
+- [X] T111 [US11] [CODE] `order/domain/ReturnRequest.java`, `ReturnRequestLine.java`, `ReturnReason.java`,
   `ReturnStatus.java`, `ReturnRequestRepository.java` (por pedido en una consulta; unidades comprometidas por
   línea en estados no `REJECTED`); **Modifica (006)** `order/domain/Order.java` con la comprobación del tope —
   R16, FR-026c
-- [ ] T112 [US11] [CODE] `order/application/returns/ReturnRequestService.java` (`CUSTOMER`;
+- [X] T112 [US11] [CODE] `order/application/returns/ReturnRequestService.java` (`CUSTOMER`;
   `findCustomerOrderForUpdate`; `DELIVERED` y entrega por la fila `DELIVERED` de `order_status_changes` ≤
   `Duration.ofDays(10)`; validación de unidades) y `order/application/returns/AdminReturnRequestService.java`
   (`@PreAuthorize` ADMIN; listado paginado, detalle, `decide`, `confirmReceipt` en TX1 / llamada a
@@ -729,14 +729,14 @@ veces y comprobar un solo reembolso y una sola reposición (quickstart 21–23).
   `order/application/admin/AdminOrderService.java`); excepciones con tipos `order-not-delivered`,
   `return-window-closed`, `return-units-unavailable`, `return-request-state`, `refund-failed` (ADR-019) —
   R16
-- [ ] T113 [US11] [CODE] `order/web/ReturnRequestController.java` (`createReturnRequest`),
+- [X] T113 [US11] [CODE] `order/web/ReturnRequestController.java` (`createReturnRequest`),
   `order/web/AdminReturnRequestController.java` (`listReturnRequests`, `getReturnRequest`,
   `decideReturnRequest`, `confirmReturnReceipt`), DTO según `contracts/returns.yaml` (mapeo en
   `order/web/OrderMapper.java`); **Modifica (006)**
   `order/web/OrderDetailResponse.java` con `returnRequests[]` cargadas en una consulta por pedido — R16
-- [ ] T114 [US11] [SEED] `V13` (sección US11): solicitudes pendiente, rechazada, aceptada, reembolsada (con
+- [X] T114 [US11] [SEED] `V13` (sección US11): solicitudes pendiente, rechazada, aceptada, reembolsada (con
   movimiento `RETURN`) y con reembolso fallido sobre pedidos entregados de la semilla; documentar — FR-030
-- [ ] T115 [US11] [DOC] Ejemplos de las 5 operaciones de `contracts/returns.yaml` y de `returnRequests` en
+- [X] T115 [US11] [DOC] Ejemplos de las 5 operaciones de `contracts/returns.yaml` y de `returnRequests` en
   `getOrder` (`res/openapi/examples/` de pedidos); contrato regenerado — FR-031
 
 **Checkpoint**: quickstart 21–23; tests existentes de reembolso por cancelación verdes (feature 008 intacta).
@@ -745,13 +745,13 @@ veces y comprobar un solo reembolso y una sola reposición (quickstart 21–23).
 
 ## Phase 14: Polish & Cross-Cutting Concerns
 
-- [ ] T116 [TEST] Simulación de sugerencias en `load-test/` (patrón de la feature 025) sobre la semilla: p95 <
+- [X] T116 [TEST] Simulación de sugerencias en `load-test/` (patrón de la feature 025) sobre la semilla: p95 <
   300 ms — SC-003
 - [ ] T117 [DOC] Publicación **1.2.0**: `scripts/publish-api-docs.sh 1.2.0`, contrato final con
   `OpenApiContractIT`, sin `docs/api/acknowledgements/1.2.0.md` (sin cambios incompatibles) — FR-031, R20
-- [ ] T118 [SEED] Revisión final de `V13` y `docs/seed-data.md`: cada estado y flujo de FR-030 tiene al menos un
+- [X] T118 [SEED] Revisión final de `V13` y `docs/seed-data.md`: cada estado y flujo de FR-030 tiene al menos un
   ejemplo y su id documentado; `./mvnw test -Dtest=SeedDataIT` y `ApiExamplesSeedIT` verdes — FR-030, SC-008
-- [ ] T119 [TEST] `./mvnw verify` completo (cero advertencias, `ModularityTests`, `SchemaDriftIT`,
+- [X] T119 [TEST] `./mvnw verify` completo (cero advertencias, `ModularityTests`, `SchemaDriftIT`,
   `PublicContractTests`, `WalkthroughsIT`) y quickstart manual 1–23 — SC-001–SC-008
 
 ---

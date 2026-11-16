@@ -532,3 +532,16 @@ Observaciones y decisión:
 - En ambas corridas `hikaricp_connections_pending` y `hikaricp_connections_timeout_total` permanecieron en `0.0` al finalizar la carga; `purchase` está dominada por trabajo de CPU en `purchase / login` (`p50` de `369 ms` en A y `379 ms` en B), mientras que las lecturas de catálogo responden desde Caffeine (`95.5 %` de acierto).
 - La variante B con hilos virtuales y pool `30` no mejoró el caudal ni la cola de latencia respecto a la variante A (`browse` p95 pasó de `18 ms` a `26 ms`, `browse` p99 de `34 ms` a `68 ms` y `purchase` p95 de `403 ms` a `414 ms`).
 - **Decisión**: mantener `spring.threads.virtual.enabled: false` y `spring.datasource.hikari.maximum-pool-size: 10` como valores explícitos por defecto en `application.yaml`, configurables en operación mediante `SPRING_THREADS_VIRTUAL_ENABLED` y `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` (documentados en `deploy/production.env.example` y `docs/deployment.md`).
+
+## 10. Sugerencias de búsqueda sobre la semilla (feature 034, SC-003)
+
+`SearchSuggestionsSimulation` (Gatling, `src/test/java/com/mangateca/api/loadtest/`) pide `GET /api/v1/search-suggestions?q=…` con 24 términos de la semilla (prefijos cortos, títulos, serie y autores con y sin tildes, y un término sin resultados). Las aserciones exigen p95 < 300 ms en el grupo `suggestions` y menos de 0,1 % de peticiones fallidas.
+
+```bash
+# Con la aplicación en marcha y la semilla cargada (mangateca.seed.enabled=true, ver docs/seed-data.md)
+load-test/run-suggestions.sh [-DbaseUrl=http://localhost:8080] [-Dusers=20] [-Dduration=1m] [-DrampUp=15s]
+```
+
+El calentamiento (`rampUp`) corre en el grupo `warmup`, que ninguna aserción mide. Si los límites de tasa por IP responden 429, súbelos para la prueba como en la sección 2.1.
+
+Resultado (2026-11-16, perfil `dev`, semilla, `-Dusers=20 -Dduration=1m -DrampUp=15s`): 2.990 peticiones, 0 fallidas, `suggestions` p50 8 ms, p95 12 ms, p99 15 ms (SC-003: p95 < 300 ms, cumplido).
