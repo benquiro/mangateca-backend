@@ -49,7 +49,20 @@ public interface CatalogMapper {
 		return toSummary(card, rating, available, pricing.resolve(card.price(), card.offers()));
 	}
 
+	@Mapping(target = "offer", ignore = true)
+	@Mapping(target = "stockQuantity", constant = "0")
 	AdminProductSummaryResponse toAdminSummary(Product product);
+
+	default AdminProductSummaryResponse toAdminSummary(
+			com.mangateca.api.catalog.application.admin.ProductAdminService.AdminProductCardView view) {
+		Product p = view.product();
+		ProductPricing.ActiveOffer offer = view.offer();
+		return new AdminProductSummaryResponse(p.getId(), p.getTitle(), p.getType(),
+				p.getAuthors().stream().map(this::toNamed).toList(), toNamed(p.getPublisher()), toLong(p.getPrice()),
+				offer == null ? null : new OfferResponse(offer.salePrice(), offer.previousPrice(), offer.endsAt()),
+				view.stockQuantity(), p.getCoverUrl(), toNamed(p.getSeries()), p.getVolumeNumber(), p.getStatus(),
+				p.getVersion() == null ? 0L : p.getVersion());
+	}
 
 	@Mapping(target = "rating", source = "rating")
 	@Mapping(target = "price", source = "priced.price")
@@ -60,7 +73,25 @@ public interface CatalogMapper {
 		return toDetail(details, rating, pricing.resolve(details.price(), details.offers()));
 	}
 
+	@Mapping(target = "offer", ignore = true)
+	@Mapping(target = "images", expression = "java(java.util.List.of())")
 	AdminProductDetailResponse toAdminDetail(Product product);
+
+	default AdminProductDetailResponse toAdminDetail(
+			com.mangateca.api.catalog.application.admin.ProductAdminService.AdminProductDetailView view) {
+		Product p = view.product();
+		ProductPricing.ActiveOffer offer = view.offer();
+		return new AdminProductDetailResponse(p.getId(), p.getTitle(), p.getType(), p.getSynopsis(),
+				p.getAuthors().stream().map(this::toNamed).toList(), toNamed(p.getPublisher()),
+				p.getGenres().stream().map(this::toNamed).toList(), toString(p.getIsbn()), p.getLanguage(),
+				p.getPageCount(), p.getPublicationDate(), toLong(p.getPrice()),
+				offer == null ? null : new OfferResponse(offer.salePrice(), offer.previousPrice(), offer.endsAt()),
+				p.getCoverUrl(),
+				view.images().stream().map(img -> new ProductImageResponse(img.url(), img.altText())).toList(),
+				toNamed(p.getSeries()), p.getVolumeNumber(), p.getStatus(),
+				p.getVersion() == null ? 0L : p.getVersion(), p.getCreatedAt(), p.getUpdatedAt(),
+				p.getFirstPublishedAt());
+	}
 
 	NamedResponse toNamed(NamedView view);
 

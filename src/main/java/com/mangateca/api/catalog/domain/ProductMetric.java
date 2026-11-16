@@ -28,6 +28,9 @@ public class ProductMetric {
 	@Column(name = "in_stock", nullable = false)
 	private boolean inStock;
 
+	@Column(name = "stock_quantity", nullable = false)
+	private int stockQuantity;
+
 	@Column(name = "units_sold_30d", nullable = false)
 	private int unitsSold30d;
 

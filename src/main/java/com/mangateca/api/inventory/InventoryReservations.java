@@ -80,7 +80,7 @@ public class InventoryReservations {
 			movements.add(level.reserve(quantities.get(level.getProductId()), orderId, clock));
 		}
 		stockMovementRepository.saveAll(movements);
-		levels.forEach(level -> productMetrics.updateInStock(level.getProductId(), level.isInStock()));
+		levels.forEach(level -> productMetrics.updateStock(level.getProductId(), level.getQuantity()));
 		return new ReservationResult.Reserved();
 	}
 
@@ -102,7 +102,7 @@ public class InventoryReservations {
 			movements.add(level.release(quantities.get(level.getProductId()), orderId, clock));
 		}
 		stockMovementRepository.saveAll(movements);
-		levels.forEach(level -> productMetrics.updateInStock(level.getProductId(), level.isInStock()));
+		levels.forEach(level -> productMetrics.updateStock(level.getProductId(), level.getQuantity()));
 		for (StockMovement movement : movements) {
 			if (movement.replenished()) {
 				events.publishEvent(new StockReplenished(movement.getProductId(), movement.getStockVersion(),

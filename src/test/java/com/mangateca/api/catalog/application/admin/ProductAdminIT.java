@@ -650,6 +650,85 @@ class ProductAdminIT {
 		return this.client.get().uri(uri).exchange().returnResult(String.class);
 	}
 
+	@Test
+	@DisplayName("035 S3 (#7, #8): GET /admin/products expone stockQuantity, publisher y offer y ordena por stock y status; el detalle incluye images y offer también en DRAFT")
+	void shouldExposeStockPublisherOfferAndImagesInAdminProductsAndSupportStockAndStatusSort() {
+		UUID pubA = this.data.publisher("Editorial Alfa");
+		UUID pubB = this.data.publisher("Editorial Beta");
+		UUID author = this.data.author("Autor Test");
+		UUID genre = this.data.genre("Género Test");
+		UUID pDraft = this.data.product("Borrador con Oferta", pubA)
+			.status(PublicationStatus.DRAFT)
+			.authors(author)
+			.genres(genre)
+			.price(10000)
+			.insert();
+		UUID pPublished = this.data.product("Publicado con Stock", pubB)
+			.status(PublicationStatus.PUBLISHED)
+			.authors(author)
+			.genres(genre)
+			.price(12000)
+			.insert();
+		this.jdbc.sql("""
+				INSERT INTO product_metrics (product_id, in_stock, stock_quantity)
+				VALUES (:p1, false, 2), (:p2, true, 15)
+				ON CONFLICT (product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock, stock_quantity = EXCLUDED.stock_quantity
+				""").param("p1", pDraft).param("p2", pPublished).update();
+		Instant now = Instant.now();
+		this.jdbc.sql("""
+				INSERT INTO product_offers (id, product_id, sale_price, previous_price, starts_at, ends_at, created_at, updated_at)
+				VALUES (:id, :productId, 7500, 10000, :starts, :ends, :now, :now)
+				""")
+			.param("id", UUID.randomUUID())
+			.param("productId", pDraft)
+			.param("starts", Timestamp.from(now.minusSeconds(60)))
+			.param("ends", Timestamp.from(now.plusSeconds(3600)))
+			.param("now", Timestamp.from(now))
+			.update();
+		this.jdbc.sql("""
+				INSERT INTO product_images (product_id, position, url, alt_text)
+				VALUES (:productId, 0, 'https://images.example/gal-1.jpg', 'Vista interior')
+				""").param("productId", pDraft).update();
+
+		EntityExchangeResult<String> byStockDesc = this.client.get()
+			.uri(PRODUCTS + "?sort=stock,desc")
+			.header(HttpHeaders.AUTHORIZATION,
+					"Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
+			.exchange()
+			.returnResult(String.class);
+		assertThat(byStockDesc.getStatus().value()).isEqualTo(200);
+		JsonNode content = json(byStockDesc).path("content");
+		assertThat(content).hasSize(2);
+		assertThat(content.path(0).path("id").asString()).isEqualTo(pPublished.toString());
+		assertThat(content.path(0).path("stockQuantity").asInt()).isEqualTo(15);
+		assertThat(content.path(0).path("publisher").path("name").asString()).isEqualTo("Editorial Beta");
+		assertThat(content.path(1).path("id").asString()).isEqualTo(pDraft.toString());
+		assertThat(content.path(1).path("stockQuantity").asInt()).isEqualTo(2);
+		assertThat(content.path(1).path("offer").path("salePrice").asLong()).isEqualTo(7500L);
+
+		EntityExchangeResult<String> byStatusAsc = this.client.get()
+			.uri(PRODUCTS + "?sort=status,asc")
+			.header(HttpHeaders.AUTHORIZATION,
+					"Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
+			.exchange()
+			.returnResult(String.class);
+		assertThat(byStatusAsc.getStatus().value()).isEqualTo(200);
+		assertThat(json(byStatusAsc).path("content").path(0).path("status").asString()).isEqualTo("DRAFT");
+
+		EntityExchangeResult<String> detail = this.client.get()
+			.uri(PRODUCTS + "/" + pDraft)
+			.header(HttpHeaders.AUTHORIZATION,
+					"Bearer " + this.tokens.token("00000000-0000-0000-0000-0000000000a1", List.of("ADMIN"), "admin@example.com"))
+			.exchange()
+			.returnResult(String.class);
+		assertThat(detail.getStatus().value()).isEqualTo(200);
+		JsonNode detailBody = json(detail);
+		assertThat(detailBody.path("offer").path("salePrice").asLong()).isEqualTo(7500L);
+		assertThat(detailBody.path("images")).hasSize(1);
+		assertThat(detailBody.path("images").path(0).path("url").asString())
+			.isEqualTo("https://images.example/gal-1.jpg");
+	}
+
 	private static JsonNode json(EntityExchangeResult<String> result) {
 		return MAPPER.readTree(result.getResponseBody());
 	}

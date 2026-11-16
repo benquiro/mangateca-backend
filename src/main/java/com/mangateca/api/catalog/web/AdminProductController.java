@@ -59,12 +59,12 @@ public class AdminProductController {
 
 	@GetMapping
 	@Operation(operationId = "adminListProducts", summary = "Listar productos de todos los estados",
-			description = "Requiere rol `ADMIN`. Lista productos en cualquier estado (`DRAFT`, `PUBLISHED`, `UNPUBLISHED`), filtrables opcionalmente por `status` y los mismos criterios de `listProducts`. `q` aplica las mismas reglas de coincidencia literal sobre título, autores, nombre de la serie (parcial) y sinopsis (palabra completa) o ISBN exacto (con o sin guiones), sin tolerancia a errores de escritura; sin `sort`, conserva el orden por defecto `createdAt,desc`.")
+			description = "Requiere rol `ADMIN`. Lista productos en cualquier estado (`DRAFT`, `PUBLISHED`, `UNPUBLISHED`), filtrables opcionalmente por `status` y los mismos criterios de `listProducts`. `q` aplica las mismas reglas de coincidencia literal sobre título, autores, nombre de la serie (parcial) y sinopsis (palabra completa) o ISBN exacto (con o sin guiones), sin tolerancia a errores de escritura; admite además `sort=stock` y `sort=status` (con `,asc` o `,desc`); sin `sort`, conserva el orden por defecto `createdAt,desc`.")
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
-	public PageResponse<AdminProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request,
+	public PageResponse<AdminProductSummaryResponse> list(@Valid @ModelAttribute AdminProductSearchRequest request,
 			@RequestParam(required = false) @Nullable PublicationStatus status) {
-		return PageResponse.from(this.service.list(request.toCriteria(), status, request.toPageable())
+		return PageResponse.from(this.service.listViews(request.toCriteria(), status, request.toPageable())
 			.map(this.mapper::toAdminSummary));
 	}
 
@@ -74,7 +74,7 @@ public class AdminProductController {
 	@AdminErrorResponses
 	@AdminNotFoundResponse
 	public AdminProductDetailResponse get(@PathVariable UUID id) {
-		return this.mapper.toAdminDetail(this.service.get(id));
+		return this.mapper.toAdminDetail(this.service.getView(id));
 	}
 
 	@PostMapping
@@ -85,7 +85,7 @@ public class AdminProductController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse create(@Valid @RequestBody AdminProductRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
-		return this.mapper.toAdminDetail(this.service.create(request.toCommand(), adminFrom(jwt)));
+		return this.mapper.toAdminDetail(this.service.createView(request.toCommand(), adminFrom(jwt)));
 	}
 
 	@PutMapping("/{id}")
@@ -100,7 +100,7 @@ public class AdminProductController {
 			@AuthenticationPrincipal Jwt jwt) {
 		Long version = request.version();
 		return this.mapper.toAdminDetail(
-				this.service.replace(id, Objects.requireNonNull(version), request.toCommand(), adminFrom(jwt)));
+				this.service.replaceView(id, Objects.requireNonNull(version), request.toCommand(), adminFrom(jwt)));
 	}
 
 	@PutMapping("/{id}/images")
@@ -126,7 +126,7 @@ public class AdminProductController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminProductDetailResponse changeStatus(@PathVariable UUID id,
 			@Valid @RequestBody AdminProductStatusRequest request, @AuthenticationPrincipal Jwt jwt) {
-		return this.mapper.toAdminDetail(this.service.changeStatus(id, request.status(),
+		return this.mapper.toAdminDetail(this.service.changeStatusView(id, request.status(),
 				Objects.requireNonNull(request.version()), adminFrom(jwt)));
 	}
 

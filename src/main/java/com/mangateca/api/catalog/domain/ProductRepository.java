@@ -62,7 +62,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
 	boolean existsBySeriesIdAndVolumeNumberAndIdNot(UUID seriesId, Integer volumeNumber, UUID id);
 
-	@EntityGraph(attributePaths = { "authors", "series" })
+	@EntityGraph(attributePaths = { "authors", "publisher", "series" })
 	List<Product> findAllByIdIn(Collection<UUID> ids);
 
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
