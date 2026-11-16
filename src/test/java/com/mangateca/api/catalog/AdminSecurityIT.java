@@ -297,6 +297,18 @@ class AdminSecurityIT {
 		ops.add(new Operation(HttpMethod.POST, offers, offerBody, "{}"));
 		ops.add(new Operation(HttpMethod.PUT, offers + "/" + ID, offerBody, "{}"));
 		ops.add(new Operation(HttpMethod.DELETE, offers + "/" + ID, null, null));
+		String collections = "/api/v1/admin/collections";
+		String collectionBody = "{\"slug\":\"coleccionismo\",\"title\":\"Coleccionismo\",\"position\":1}";
+		String invalidCollectionBody = "{\"slug\":\"No Valido\",\"title\":\"\",\"position\":-1}";
+		ops.add(new Operation(HttpMethod.GET, collections, null, null));
+		ops.add(new Operation(HttpMethod.POST, collections, collectionBody, invalidCollectionBody));
+		ops.add(new Operation(HttpMethod.GET, collections + "/" + ID, null, null));
+		ops.add(new Operation(HttpMethod.PUT, collections + "/" + ID, collectionBody, invalidCollectionBody));
+		ops.add(new Operation(HttpMethod.DELETE, collections + "/" + ID, null, null));
+		ops.add(new Operation(HttpMethod.PUT, collections + "/" + ID + "/status", "{\"status\":\"PUBLISHED\"}",
+				"{\"status\":\"X\"}"));
+		ops.add(new Operation(HttpMethod.PUT, collections + "/" + ID + "/products", "{\"productIds\":[]}",
+				"{\"productIds\":\"x\"}"));
 		for (String type : List.of("authors", "publishers")) {
 			ops.add(new Operation(HttpMethod.PUT, "/api/v1/admin/" + type + "/" + ID + "/profile",
 					"{\"imageUrl\":\"https://img.example/a.jpg\"}", "{\"imageUrl\":\"http://x\"}"));

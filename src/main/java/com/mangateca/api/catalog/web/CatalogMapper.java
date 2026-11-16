@@ -8,7 +8,10 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.mangateca.api.catalog.ProductRating;
+import com.mangateca.api.catalog.application.admin.CollectionAdminService.CollectionWithProducts;
 import com.mangateca.api.catalog.application.query.AuthorProfileView;
+import com.mangateca.api.catalog.application.query.CollectionDetails;
+import com.mangateca.api.catalog.application.query.CollectionSummaryView;
 import com.mangateca.api.catalog.application.query.NamedView;
 import com.mangateca.api.catalog.application.query.ProductCard;
 import com.mangateca.api.catalog.application.query.ProductDetails;
@@ -19,10 +22,12 @@ import com.mangateca.api.catalog.application.query.PublisherProfileView;
 import com.mangateca.api.catalog.application.query.SearchSuggestions;
 import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
+import com.mangateca.api.catalog.domain.Collection;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.Isbn;
 import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.domain.Product;
+import com.mangateca.api.catalog.domain.ProductHeader;
 import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.domain.Series;
 
@@ -66,6 +71,23 @@ public interface CatalogMapper {
 	PublisherProfileResponse toProfile(PublisherProfileView view);
 
 	ProductFacetsResponse toFacets(ProductFacets facets);
+
+	CollectionSummaryResponse toSummary(CollectionSummaryView view);
+
+	/** La colección pública con sus productos ya convertidos (valoración, stock y precio efectivo se resuelven al servir). */
+	@Mapping(target = "products", source = "summaries")
+	CollectionResponse toCollection(CollectionDetails details, List<ProductSummaryResponse> summaries);
+
+	AdminCollectionResponse toAdmin(Collection collection);
+
+	AdminCollectionProductResponse toAdminProduct(ProductHeader header);
+
+	default AdminCollectionDetailResponse toAdminDetail(CollectionWithProducts view) {
+		Collection c = view.collection();
+		return new AdminCollectionDetailResponse(c.getId(), c.getSlug(), c.getTitle(), c.getDescription(),
+				c.getImageUrl(), c.getPosition(), c.getStatus(), c.getCreatedAt(), c.getUpdatedAt(),
+				view.products().stream().map(this::toAdminProduct).toList());
+	}
 
 	NamedResponse toNamed(Author author);
 

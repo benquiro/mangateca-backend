@@ -56,12 +56,15 @@ public class CatalogReads {
 
 	private final ProductOfferWindows offerWindows;
 
+	private final CollectionService collections;
+
 	private final Clock clock;
 
 	public CatalogReads(CatalogCache cache, ProductQueryService products, ClassificationQueryService classifications,
 			CatalogViewMapper views, ProductRatings ratings, ProductFacetService facets,
 			ProductMetricRepository metrics, RelatedProductService related, ProductOfferWindows offerWindows,
-			Clock clock) {
+			CollectionService collections, Clock clock) {
+		this.collections = collections;
 		this.offerWindows = offerWindows;
 		this.clock = clock;
 		this.related = related;
@@ -138,6 +141,19 @@ public class CatalogReads {
 				() -> withOffers(this.related.related(id).stream().map(this.views::toCard).toList()));
 	}
 
+	/** Colecciones publicadas por posición y slug, sin productos. */
+	public CatalogPage<CollectionSummaryView> collections(Pageable pageable) {
+		return this.cache.get(CatalogCache.COLLECTIONS, this.cache.generation(),
+				new CollectionPageRequest(pageable.getPageNumber(), pageable.getPageSize()),
+				() -> this.views.toPage(this.collections.published(pageable), CollectionService::summary));
+	}
+
+	/** Colección publicada con sus productos publicados, en orden; el precio se resuelve al servir (R5, R10). */
+	public CollectionDetails collection(String slug) {
+		return this.cache.get(CatalogCache.COLLECTIONS, this.cache.generation(), new CollectionSlugRequest(slug),
+				() -> withOffers(this.collections.detail(slug)));
+	}
+
 	public AuthorProfileView authorProfile(UUID id) {
 		return this.cache.get(CatalogCache.CLASSIFICATION_PROFILES, this.cache.generation(),
 				new ProfileRequest(Kind.AUTHORS, id), () -> this.classifications.authorProfile(id));
@@ -192,6 +208,11 @@ public class CatalogReads {
 				windows);
 	}
 
+	private CollectionDetails withOffers(CollectionDetails details) {
+		return new CollectionDetails(details.slug(), details.title(), details.description(), details.imageUrl(),
+				details.position(), withOffers(details.products()));
+	}
+
 	/** Calificaciones: delega en el puerto (su caché vive en {@code review}); nunca en {@code ProductQueryService}. */
 	public Map<UUID, ProductRating> ratingsOf(Collection<UUID> productIds) {
 		return this.ratings.findByProductIds(productIds);
@@ -216,6 +237,14 @@ public class CatalogReads {
 	private <T> CatalogPage<T> classification(Kind kind, Pageable pageable, java.util.function.Supplier<CatalogPage<T>> loader) {
 		return this.cache.get(CatalogCache.CLASSIFICATION_PAGES, this.cache.generation(),
 				new ClassificationRequest(kind, pageable.getPageNumber(), pageable.getPageSize()), loader);
+	}
+
+	private record CollectionPageRequest(int page, int size) {
+
+	}
+
+	private record CollectionSlugRequest(String slug) {
+
 	}
 
 	private record ProfileRequest(Kind kind, UUID id) {

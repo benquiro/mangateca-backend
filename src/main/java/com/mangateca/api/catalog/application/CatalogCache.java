@@ -41,6 +41,9 @@ public class CatalogCache {
 	/** Fichas públicas de autores y editoriales. */
 	public static final String CLASSIFICATION_PROFILES = "catalog.classification-profiles";
 
+	/** Colecciones editoriales publicadas: páginas y detalle por slug. */
+	public static final String COLLECTIONS = "catalog.collections";
+
 	/** Páginas de géneros, autores, editoriales y series. */
 	public static final String CLASSIFICATION_PAGES = "catalog.classification-pages";
 

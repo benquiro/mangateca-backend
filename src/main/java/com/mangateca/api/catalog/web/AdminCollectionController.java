@@ -1,0 +1,123 @@
+package com.mangateca.api.catalog.web;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.mangateca.api.catalog.application.admin.CollectionAdminService;
+import com.mangateca.api.catalog.domain.CollectionStatus;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
+/** Gestión administrativa de las colecciones editoriales. */
+@RestController
+@RequestMapping("/api/v1/admin/collections")
+@Tag(name = "Admin Collections")
+public class AdminCollectionController {
+
+	private final CollectionAdminService service;
+
+	private final CatalogMapper mapper;
+
+	public AdminCollectionController(CollectionAdminService service, CatalogMapper mapper) {
+		this.service = service;
+		this.mapper = mapper;
+	}
+
+	@GetMapping
+	@Operation(operationId = "listAdminCollections", summary = "Todas las colecciones por posición y slug, con filtro opcional por estado",
+			description = "Incluye borradores y publicadas, sin su lista de productos. `status` (`DRAFT` o `PUBLISHED`) filtra por estado.")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	public PageResponse<AdminCollectionResponse> list(@RequestParam(required = false) CollectionStatus status,
+			@Valid @ModelAttribute PageParams params) {
+		return PageResponse.from(this.service.list(status, params.toPageRequest()).map(this.mapper::toAdmin));
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(operationId = "createCollection", summary = "Crear una colección en borrador",
+			description = "Nace en `DRAFT` y sin productos. El `slug` debe ser único (409 `collection-slug-taken`).")
+	@AdminErrorResponses
+	@ApiResponse(responseCode = "409", description = "Identificador legible ya usado (collection-slug-taken)",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public AdminCollectionResponse create(@Valid @RequestBody AdminCollectionRequest request) {
+		return this.mapper.toAdmin(this.service.create(request.slug(), request.title(), request.description(),
+				request.imageUrl(), request.position()));
+	}
+
+	@GetMapping("/{id}")
+	@Operation(operationId = "getAdminCollection", summary = "Colección con todos sus productos, de cualquier estado")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public AdminCollectionDetailResponse get(@PathVariable UUID id) {
+		return this.mapper.toAdminDetail(this.service.get(id));
+	}
+
+	@PutMapping("/{id}")
+	@Operation(operationId = "updateCollection", summary = "Reemplazar los datos de una colección",
+			description = "Reemplaza slug, título, descripción, imagen y posición; no toca el estado ni los productos.")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	@ApiResponse(responseCode = "409", description = "Identificador legible ya usado (collection-slug-taken)",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public AdminCollectionResponse update(@PathVariable UUID id, @Valid @RequestBody AdminCollectionRequest request) {
+		return this.mapper.toAdmin(this.service.update(id, request.slug(), request.title(), request.description(),
+				request.imageUrl(), request.position()));
+	}
+
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "deleteCollection", summary = "Eliminar una colección y su lista de productos")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public void delete(@PathVariable UUID id) {
+		this.service.delete(id);
+	}
+
+	@PutMapping("/{id}/status")
+	@Operation(operationId = "updateCollectionStatus", summary = "Publicar o retirar una colección",
+			description = "`PUBLISHED` la hace visible públicamente; `DRAFT` la retira. Repetir el estado actual no cambia nada.")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public AdminCollectionResponse updateStatus(@PathVariable UUID id,
+			@Valid @RequestBody AdminCollectionStatusRequest request) {
+		return this.mapper.toAdmin(this.service.changeStatus(id, request.status()));
+	}
+
+	@PutMapping("/{id}/products")
+	@Operation(operationId = "replaceCollectionProducts", summary = "Reemplazar la lista ordenada de productos",
+			description = "Reemplaza la lista completa: hasta 50 ids, sin repetidos y existentes (400 por campo). Admite productos de cualquier estado; solo los publicados se muestran al público. Devuelve la lista tal como quedó guardada.")
+	@ApiResponse(responseCode = "200", description = "OK",
+			content = @Content(mediaType = "application/json",
+					array = @ArraySchema(schema = @Schema(implementation = AdminCollectionProductResponse.class))))
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public List<AdminCollectionProductResponse> replaceProducts(@PathVariable UUID id,
+			@Valid @RequestBody AdminCollectionProductsRequest request) {
+		return this.service.replaceProducts(id, request.productIds()).stream().map(this.mapper::toAdminProduct).toList();
+	}
+
+}
