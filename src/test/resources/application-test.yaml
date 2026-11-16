@@ -34,6 +34,7 @@ mangateca:
     auth-requests-per-minute: 100000
     general-requests-per-minute: 100000
     password-recovery-requests-per-hour: 100000
+    guest-cart-creations-per-hour: 100000
 spring:
   datasource:
     hikari:

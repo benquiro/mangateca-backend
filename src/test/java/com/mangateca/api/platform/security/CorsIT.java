@@ -141,6 +141,22 @@ class CorsIT {
 	}
 
 	@Test
+	@DisplayName("034 US7 / FR-017: el preflight permite enviar Guest-Cart-Token (carrito de invitado desde el navegador)")
+	void shouldAllowGuestCartTokenHeaderOnPreflight() {
+		EntityExchangeResult<String> result = this.client.options()
+			.uri("/api/v1/guest-carts/current")
+			.header(HttpHeaders.ORIGIN, ALLOWED)
+			.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+			.header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "guest-cart-token")
+			.exchange()
+			.returnResult(String.class);
+
+		assertThat(result.getStatus().value()).isEqualTo(200);
+		assertThat(tokens(result.getResponseHeaders().getFirst(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS)))
+			.contains("guest-cart-token");
+	}
+
+	@Test
 	@DisplayName("US4-1 / FR-025: un POST que crea un recurso desde un origen permitido devuelve Location legible")
 	void shouldExposeLocationOnCreatedResource() {
 		String token = registerAndLogin().token();

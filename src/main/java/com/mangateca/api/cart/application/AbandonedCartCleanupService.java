@@ -1,12 +1,14 @@
 package com.mangateca.api.cart.application;
 
 import com.mangateca.api.cart.config.CartCleanupProperties;
+import com.mangateca.api.cart.domain.Cart;
 import com.mangateca.api.cart.domain.CartRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.function.ToIntFunction;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,14 +54,27 @@ public class AbandonedCartCleanupService {
         this.transaction = new TransactionTemplate(transactionManager);
     }
 
+    /**
+     * Borra los carritos de cliente inactivos (retención configurable) y los de invitado sin escrituras durante
+     * {@link Cart#GUEST_TTL} (FR-019). Cada lote va en su transacción.
+     */
     public int purgeAbandoned() {
         Duration retention = properties.retention();
-        Instant cutoff = clock.instant().minus(retention);
+        Instant now = clock.instant();
+        int totalDeleted = purgeInBatches(cutoff -> repository.deleteInactiveBeforeBatch(cutoff, BATCH_SIZE),
+                now.minus(retention));
+        totalDeleted += purgeInBatches(cutoff -> repository.deleteExpiredGuestBatch(cutoff, BATCH_SIZE),
+                now.minus(Cart.GUEST_TTL));
+        log.info("Limpieza de carritos inactivos terminada: eliminados={}, retención={}", totalDeleted, retention);
+        return totalDeleted;
+    }
+
+    private int purgeInBatches(ToIntFunction<Instant> deleteBatch, Instant cutoff) {
         int totalDeleted = 0;
         int batchDeleted;
         do {
             Integer deleted = transaction.execute(status -> {
-                int count = repository.deleteInactiveBeforeBatch(cutoff, BATCH_SIZE);
+                int count = deleteBatch.applyAsInt(cutoff);
                 incrementAfterCommit(count);
                 return count;
             });
@@ -67,7 +82,6 @@ public class AbandonedCartCleanupService {
             totalDeleted += batchDeleted;
         }
         while (batchDeleted == BATCH_SIZE);
-        log.info("Limpieza de carritos inactivos terminada: eliminados={}, retención={}", totalDeleted, retention);
         return totalDeleted;
     }
 

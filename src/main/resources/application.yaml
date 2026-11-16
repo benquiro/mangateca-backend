@@ -159,6 +159,8 @@ mangateca:
     general-requests-per-minute: 120
     # FR-021 / research R11: solicitudes de recuperacion de contrasena por origen y hora.
     password-recovery-requests-per-hour: 10
+    # Feature 034 R17: creaciones de carritos de invitado por origen y hora.
+    guest-cart-creations-per-hour: 20
 
 springdoc:
   writer-with-order-by-keys: true

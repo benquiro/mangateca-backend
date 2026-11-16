@@ -17,32 +17,32 @@ class RateLimitPropertiesTests {
 	@ValueSource(ints = { 0, -1 })
 	@DisplayName("FR-002: una cuota de autenticación menor que 1 falla nombrando la propiedad")
 	void shouldRejectAuthQuotaBelowOne(int value) {
-		assertThatIllegalArgumentException().isThrownBy(() -> new RateLimitProperties(value, 120, 10))
+		assertThatIllegalArgumentException().isThrownBy(() -> new RateLimitProperties(value, 120, 10, 20))
 			.withMessageContaining("mangateca.rate-limit.auth-requests-per-minute");
 	}
 
 	@Test
 	@DisplayName("FR-002: una cuota general menor que 1 falla nombrando la propiedad")
 	void shouldRejectGeneralQuotaBelowOne() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new RateLimitProperties(10, 0, 10))
+		assertThatIllegalArgumentException().isThrownBy(() -> new RateLimitProperties(10, 0, 10, 20))
 			.withMessageContaining("mangateca.rate-limit.general-requests-per-minute");
 	}
 
 	@Test
 	@DisplayName("012 R11: la cuota de recuperación por hora menor que 1 falla nombrando la propiedad")
 	void shouldRejectRecoveryQuotaBelowOne() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new RateLimitProperties(10, 120, 0))
+		assertThatIllegalArgumentException().isThrownBy(() -> new RateLimitProperties(10, 120, 0, 20))
 			.withMessageContaining("mangateca.rate-limit.password-recovery-requests-per-hour");
 	}
 
 	@Test
 	@DisplayName("FR-002: la cuota mínima válida es 1 por minuto")
 	void shouldAcceptOneRequestPerMinute() {
-		RateLimitProperties properties = new RateLimitProperties(1, 1, 10);
+		RateLimitProperties properties = new RateLimitProperties(1, 1, 10, 20);
 
 		assertThat(properties.limitFor(Quota.AUTH)).isEqualTo(1);
 		assertThat(properties.limitFor(Quota.GENERAL)).isEqualTo(1);
-		assertThat(new RateLimitProperties(1, 1, 7).limitFor(Quota.PASSWORD_RECOVERY)).isEqualTo(7);
+		assertThat(new RateLimitProperties(1, 1, 7, 20).limitFor(Quota.PASSWORD_RECOVERY)).isEqualTo(7);
 	}
 
 }

@@ -223,7 +223,7 @@ escrituras bloquean el carrito (`PESSIMISTIC_WRITE`). Rutas del cliente: `/api/v
    credencial responde 404 sin tocar el carrito del cliente: la fusión no suma dos veces (FR-018).
 5. **Inválida, caducada o fusionada** → 404 `about:blank` idéntico en los tres casos (FR-028). Caducada =
    `last_activity_at` de hace 30 días o más, aunque el trabajo de limpieza no haya pasado aún.
-6. **Actividad** = creación y cada escritura (añadir, cambiar, quitar, vaciar). Las lecturas no escriben
+6. **Actividad** = creación y cada escritura (añadir, cambiar, quitar y vaciar un carrito con líneas; vaciar uno ya vacío no escribe). Las lecturas no escriben
    (`readOnly`), así que no renuevan el plazo.
 7. **Limpieza** (FR-019): regla nueva en `AbandonedCartCleanupJob` para borrar carritos de invitado con
    `last_activity_at` de más de 30 días.

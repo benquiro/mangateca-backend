@@ -507,60 +507,60 @@ fusionar y comprobar que el anónimo deja de existir (quickstart 14–15).
 
 ### Tests
 
-- [ ] T072 [US7] [TEST] `tcart/domain/CartAbsorbTests.java` (unitario): escenario 2 (A ×2 + A ×1, B ×1 ⇒ A ×3,
+- [X] T072 [US7] [TEST] `tcart/domain/CartAbsorbTests.java` (unitario): escenario 2 (A ×2 + A ×1, B ×1 ⇒ A ×3,
   B ×1); recorte a `min(10, stock)` (motivos `LINE_MAXIMUM` y `STOCK`); producto con stock 0 o ausente del
   mapa de stock (no publicado) ⇒ línea omitida con `UNAVAILABLE` y `resultingQuantity = 0`; líneas que
   superan 50 ⇒ omitidas con `CART_FULL`; `MergeResult.adjustedLines` indica cada ajuste con
   `requestedQuantity` y `resultingQuantity` según `contracts/guest-carts.yaml` — FR-018, edge case
-- [ ] T073 [P] [US7] [TEST] `tcart/GuestCartIT.java` con `Clock` fijo: escenario 1 (crear con primera línea ⇒
+- [X] T073 [P] [US7] [TEST] `tcart/GuestCartIT.java` con `Clock` fijo: escenario 1 (crear con primera línea ⇒
   201 con `guestCartToken`; consultar, cambiar cantidades, quitar líneas y vaciar con las mismas reglas que
   `/carts/me`; dos creaciones devuelven credenciales distintas y la BD solo guarda su SHA-256); escenario 3 (credencial inventada, caducada ≥ 30 días y ya fusionada ⇒ el mismo 404
   `about:blank`); las lecturas no renuevan `last_activity_at`; escenario 4 (`/orders/**` sin JWT ⇒ 401) —
   FR-017, FR-028
-- [ ] T074 [P] [US7] [TEST] `tcart/CartMergeIT.java`: escenario 2 de punta a punta; repetir la fusión ⇒ 404 sin
+- [X] T074 [P] [US7] [TEST] `tcart/CartMergeIT.java`: escenario 2 de punta a punta; repetir la fusión ⇒ 404 sin
   tocar el carrito del cliente; cliente sin carrito ⇒ se crea con las líneas del invitado; dos fusiones
   concurrentes de la misma credencial suman una sola vez (orden de bloqueo cliente → invitado) — FR-018,
   SC-005
-- [ ] T075 [P] [US7] [TEST] `tcart/GuestCartSecurityIT.java`: `POST /carts/me/merges` sin token ⇒ 401; con
+- [X] T075 [P] [US7] [TEST] `tcart/GuestCartSecurityIT.java`: `POST /carts/me/merges` sin token ⇒ 401; con
   credencial de otro carrito ⇒ 404; cabecera mal formada ⇒ 400 antes de la aplicación; la credencial no crea
   `Authentication` (`/carts/me` con solo `Guest-Cart-Token` ⇒ 401); 21.ª creación en una hora desde la misma
   IP ⇒ 429 con `Retry-After` — R12, R13, FR-027
-- [ ] T076 [P] [US7] [TEST] `tcart/AbandonedCartCleanupIT.java` (**Modifica (007)**): carrito de invitado con
+- [X] T076 [P] [US7] [TEST] `tcart/AbandonedCartCleanupIT.java` (**Modifica (007)**): carrito de invitado con
   31 días sin actividad ⇒ borrado; de 29 días ⇒ conservado; regla existente de clientes sin cambios — FR-019
 
 ### Implementation
 
-- [ ] T077 [US7] [MIGRATION] `res/db/migration/V30__guest_carts.sql`: `ALTER TABLE carts ALTER COLUMN
+- [X] T077 [US7] [MIGRATION] `res/db/migration/V30__guest_carts.sql`: `ALTER TABLE carts ALTER COLUMN
   customer_id DROP NOT NULL`; `ADD COLUMN guest_token_hash CHAR(64) NULL UNIQUE`; `ADD COLUMN last_activity_at
   TIMESTAMPTZ NOT NULL DEFAULT now()`; `CHECK (num_nonnulls(customer_id, guest_token_hash) = 1)`; índice
   parcial `(last_activity_at) WHERE guest_token_hash IS NOT NULL`; el índice único de `customer_id` se
   mantiene — R12, data-model
-- [ ] T078 [US7] [CODE] **Modifica (007)** `cart/domain/Cart.java`: dueño cliente **o** invitado (fábricas
+- [X] T078 [US7] [CODE] **Modifica (007)** `cart/domain/Cart.java`: dueño cliente **o** invitado (fábricas
   `forCustomer`/`forGuest`), `touch(Instant)` en creación y cada escritura, `isExpiredAt(Instant)` (≥ 30
   días), `absorb(Cart guest, Map<UUID, Integer> stock)` → `cart/domain/MergeResult.java` (record con
   `adjustedLines`); reglas `MAX_LINE_QUANTITY = 10` y `MAX_LINES = 50` reutilizadas, no duplicadas;
   `cart/domain/GuestCartToken.java` (generación con `SecureRandom` y hash, patrón de
   `identity/application/password/PasswordRecoveryService.java`) — R12
-- [ ] T079 [US7] [CODE] **Modifica** `cart/domain/CartRepository.java`: `findByGuestTokenHashForUpdate`
+- [X] T079 [US7] [CODE] **Modifica** `cart/domain/CartRepository.java`: `findByGuestTokenHashForUpdate`
   (`PESSIMISTIC_WRITE`), lectura por hash, borrado de invitados con `last_activity_at < :limit` — R12
-- [ ] T080 [US7] [CODE] `cart/application/GuestCartService.java` (crear con primera línea opcional, leer,
+- [X] T080 [US7] [CODE] `cart/application/GuestCartService.java` (crear con primera línea opcional, leer,
   añadir, cambiar, quitar, vaciar; reutiliza la lógica de `CartService`/`CartQueryService` en vez de
   reimplementarla; caducada ⇒ `CartNotFoundException`) y `cart/application/CartMergeService.java`
   (`@PreAuthorize` CUSTOMER; bloquea cliente y luego invitado; suma, recorta, borra el invitado en la misma
   transacción) — R12
-- [ ] T081 [US7] [CODE] `cart/web/GuestCartController.java` (`createGuestCart`, `getGuestCart`,
+- [X] T081 [US7] [CODE] `cart/web/GuestCartController.java` (`createGuestCart`, `getGuestCart`,
   `addGuestCartItem`, `updateGuestCartItem`, `removeGuestCartItem`, `clearGuestCart`; cabecera
   `Guest-Cart-Token` validada) y `cart/web/CartMergeController.java` (`mergeGuestCart`, `{guestCartToken}` en
   el cuerpo) con DTO según `contracts/guest-carts.yaml` (mapeo en `cart/web/CartMapper.java`) — R12
-- [ ] T082 [US7] [CODE] Cadena de seguridad nueva en `cart/config/` (`@Order` + `securityMatcher`
+- [X] T082 [US7] [CODE] Cadena de seguridad nueva en `cart/config/` (`@Order` + `securityMatcher`
   `/api/v1/guest-carts`, `/api/v1/guest-carts/current/**`, anónima); `/carts/**` sigue exigiendo `CUSTOMER`;
   cuota `GUEST_CART_CREATION` (20/h por IP) en `platform/security/Quota.java` (**Modifica**) sobre `POST
   /api/v1/guest-carts` — R17, R18
-- [ ] T083 [US7] [CODE] **Modifica (007)** `cart/scheduling/AbandonedCartCleanupJob.java` y
+- [X] T083 [US7] [CODE] **Modifica (007)** `cart/scheduling/AbandonedCartCleanupJob.java` y
   `cart/application/AbandonedCartCleanupService.java`: regla de invitados con más de 30 días — FR-019
-- [ ] T084 [US7] [SEED] `V13` (sección US7): un carrito de invitado vigente (hash de una credencial
+- [X] T084 [US7] [SEED] `V13` (sección US7): un carrito de invitado vigente (hash de una credencial
   documentada en `docs/seed-data.md`) y uno de hace 31 días — FR-030
-- [ ] T085 [US7] [DOC] Ejemplos de las 7 operaciones de `contracts/guest-carts.yaml` en
+- [X] T085 [US7] [DOC] Ejemplos de las 7 operaciones de `contracts/guest-carts.yaml` en
   `res/openapi/examples/cart.json`; contrato regenerado — FR-031
 
 **Checkpoint**: quickstart 14–15; tests existentes de carrito verdes.

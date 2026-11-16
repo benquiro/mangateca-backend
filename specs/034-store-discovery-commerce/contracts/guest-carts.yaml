@@ -5,8 +5,9 @@ info:
   description: >
     Anonymous carts identified by an opaque credential returned only on creation and sent back in the
     `Guest-Cart-Token` header. Same rules as /api/v1/carts/me (max 10 per line, 50 lines, current stock).
-    An invalid, expired (30 days without writes) or already merged credential always answers the same
-    404. No checkout: /api/v1/orders requires role CUSTOMER. Requires constitution v9.0.0.
+    A well-formed but invalid, expired (30 days without writes) or already merged credential always
+    answers the same 404; a missing or malformed `Guest-Cart-Token` header answers 400, and any route can
+    answer 429 when the rate limit is exceeded. No checkout: /api/v1/orders requires role CUSTOMER. Requires constitution v9.0.0.
 paths:
   /api/v1/guest-carts:
     post:

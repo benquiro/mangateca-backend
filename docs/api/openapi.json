@@ -10851,6 +10851,205 @@
         "tags" : [ "Cart" ]
       }
     },
+    "/api/v1/carts/me/merges" : {
+      "post" : {
+        "description" : "Para llamar justo después de iniciar sesión o registrarse (rol `CUSTOMER`). Suma las cantidades del carrito de invitado a las del cliente y recorta cada línea a 10 unidades, al stock vigente y a 50 líneas; las líneas recortadas u omitidas se informan en `adjustedLines`. El carrito de invitado se elimina: repetir la fusión con la misma credencial responde 404 y no cambia el carrito del cliente. Una credencial inventada, caducada o ya fusionada responde el mismo 404.",
+        "operationId" : "mergeGuestCart",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "fusionar-carrito-de-invitado" : {
+                  "summary" : "Fusionar el carrito de invitado de la semilla tras iniciar sesión",
+                  "value" : {
+                    "guestCartToken" : "MangatecaSeedGuestCartCredential-0000000001"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/MergeGuestCartRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "fusionar-carrito-de-invitado" : {
+                    "summary" : "El cliente tenía 8 unidades de Berserk, Vol. 1 y el invitado 4: la línea queda en 10 (máximo por línea)",
+                    "value" : {
+                      "adjustedLines" : [ {
+                        "productId" : "5eed0000-0005-4000-8000-000000000003",
+                        "reason" : "LINE_MAXIMUM",
+                        "requestedQuantity" : 12,
+                        "resultingQuantity" : 10
+                      } ],
+                      "cart" : {
+                        "items" : [ {
+                          "coverUrl" : "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                          "productId" : "5eed0000-0005-4000-8000-000000000003",
+                          "quantity" : 10,
+                          "status" : "AVAILABLE",
+                          "subtotal" : 109900,
+                          "title" : "Berserk, Vol. 1",
+                          "unitPrice" : 10990
+                        } ],
+                        "missingForFreeShipping" : 0,
+                        "productsSubtotal" : 109900,
+                        "shippingCost" : 0,
+                        "total" : 109900,
+                        "totalQuantity" : 10
+                      }
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/MergeGuestCartResponse"
+                }
+              }
+            },
+            "description" : "Carrito del cliente tras la fusión y líneas ajustadas",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "credencial-mal-formada" : {
+                    "summary" : "El cuerpo no lleva una credencial de 43 caracteres Base64 URL",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "guestCartToken",
+                        "message" : "la credencial del carrito debe tener 43 caracteres Base64 URL"
+                      } ],
+                      "instance" : "/api/v1/carts/me/merges",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Credencial mal formada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es cliente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "credencial-invalida-caducada-o-fusionada" : {
+                    "summary" : "La credencial no existe, caducó o ya se fusionó; repetir la fusión también responde 404 y no cambia el carrito del cliente",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/carts/me/merges",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Credencial inválida, caducada o ya fusionada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ "CUSTOMER" ]
+        } ],
+        "summary" : "Fusionar un carrito de invitado (US7)",
+        "tags" : [ "Cart" ]
+      }
+    },
     "/api/v1/collections" : {
       "get" : {
         "description" : "Operación anónima: no requiere autenticación ni rol. Devuelve las colecciones publicadas, sin sus productos, ordenadas por `position` y, a igual posición, por `slug`. Las colecciones en borrador no aparecen. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
@@ -11281,6 +11480,1002 @@
         "security" : [ ],
         "summary" : "Géneros con al menos un producto publicado, en orden alfabético",
         "tags" : [ "Classifications" ]
+      }
+    },
+    "/api/v1/guest-carts" : {
+      "post" : {
+        "description" : "Crea un carrito sin sesión, opcionalmente con una primera línea (mismo cuerpo que `addCartItem`), y devuelve la credencial opaca `guestCartToken`, que no se vuelve a mostrar. Las reglas de cantidad, stock y líneas son las del carrito del cliente; un rechazo de la primera línea no crea el carrito. Sin escrituras durante 30 días el carrito caduca. Límite: 20 creaciones por hora desde la misma IP.",
+        "operationId" : "createGuestCart",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "primera-linea-berserk-1" : {
+                  "summary" : "Crear el carrito con 2 unidades de Berserk, Vol. 1",
+                  "value" : {
+                    "productId" : "5eed0000-0005-4000-8000-000000000003",
+                    "quantity" : 2
+                  }
+                },
+                "producto-inexistente" : {
+                  "summary" : "Producto que no existe en el catálogo",
+                  "value" : {
+                    "productId" : "ea000000-0005-4000-8000-0000000000ff",
+                    "quantity" : 1
+                  }
+                },
+                "stock-insuficiente" : {
+                  "summary" : "4 unidades de Tokyo Ghoul, Vol. 1 cuando solo hay 3 en stock",
+                  "value" : {
+                    "productId" : "5eed0000-0005-4000-8000-000000000006",
+                    "quantity" : 4
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/AddCartItemRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "primera-linea-berserk-1" : {
+                    "summary" : "Carrito de invitado con su credencial, que no se vuelve a mostrar",
+                    "value" : {
+                      "cart" : {
+                        "items" : [ {
+                          "coverUrl" : "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                          "productId" : "5eed0000-0005-4000-8000-000000000003",
+                          "quantity" : 2,
+                          "status" : "AVAILABLE",
+                          "subtotal" : 21980,
+                          "title" : "Berserk, Vol. 1",
+                          "unitPrice" : 10990
+                        } ],
+                        "missingForFreeShipping" : 28020,
+                        "productsSubtotal" : 21980,
+                        "shippingCost" : 3990,
+                        "total" : 25970,
+                        "totalQuantity" : 2
+                      },
+                      "guestCartToken" : "ExampleGuestCartCredential-0000000000000000"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestCartCreatedResponse"
+                }
+              }
+            },
+            "description" : "Carrito creado con su credencial",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "cantidad-fuera-de-rango" : {
+                    "summary" : "La cantidad de la primera línea supera 10 unidades",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "quantity",
+                        "message" : "la cantidad de la línea debe estar entre 1 y 10"
+                      } ],
+                      "instance" : "/api/v1/guest-carts",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo inválido o cantidad fuera de 1..10",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "producto-inexistente" : {
+                    "summary" : "El producto no existe, está en borrador o fue despublicado",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/guest-carts",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Producto inexistente o no publicado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "stock-insuficiente" : {
+                    "summary" : "La primera línea supera el stock: el carrito no se crea",
+                    "value" : {
+                      "detail" : "No hay stock suficiente para la cantidad pedida.",
+                      "instance" : "/api/v1/guest-carts",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "urn:mangateca:problem:cart-insufficient-stock"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Producto agotado o stock insuficiente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas creaciones; cabecera `Retry-After`",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Crear un carrito de invitado (US7)",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/api/v1/guest-carts/current" : {
+      "get" : {
+        "description" : "Devuelve el carrito de la credencial en `Guest-Cart-Token`, con la misma forma que `getMyCart`. No renueva el plazo de caducidad. Credencial inventada, caducada o ya fusionada: el mismo 404.",
+        "operationId" : "getGuestCart",
+        "parameters" : [ {
+          "description" : "Credencial devuelta al crear el carrito de invitado.",
+          "examples" : {
+            "carrito-de-invitado-de-la-semilla" : {
+              "summary" : "Credencial del carrito de invitado vigente de la semilla",
+              "value" : "MangatecaSeedGuestCartCredential-0000000001"
+            }
+          },
+          "in" : "header",
+          "name" : "Guest-Cart-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_-]{43}"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "carrito-de-invitado-de-la-semilla" : {
+                    "summary" : "Carrito de invitado de la semilla: One Piece, Vol. 1 ×1 y Berserk, Vol. 1 ×2",
+                    "value" : {
+                      "items" : [ {
+                        "coverUrl" : "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                        "productId" : "5eed0000-0005-4000-8000-000000000004",
+                        "quantity" : 1,
+                        "status" : "AVAILABLE",
+                        "subtotal" : 9990,
+                        "title" : "One Piece, Vol. 1",
+                        "unitPrice" : 9990
+                      }, {
+                        "coverUrl" : "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                        "productId" : "5eed0000-0005-4000-8000-000000000003",
+                        "quantity" : 2,
+                        "status" : "AVAILABLE",
+                        "subtotal" : 21980,
+                        "title" : "Berserk, Vol. 1",
+                        "unitPrice" : 10990
+                      } ],
+                      "missingForFreeShipping" : 18030,
+                      "productsSubtotal" : 31970,
+                      "shippingCost" : 3990,
+                      "total" : 35960,
+                      "totalQuantity" : 3
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartResponse"
+                }
+              }
+            },
+            "description" : "Carrito completo",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "credencial-mal-formada" : {
+                    "summary" : "La cabecera Guest-Cart-Token no tiene 43 caracteres Base64 URL",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "token",
+                        "message" : "la credencial del carrito debe tener 43 caracteres Base64 URL"
+                      } ],
+                      "instance" : "/api/v1/guest-carts/current",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cabecera ausente o mal formada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "credencial-invalida-caducada-o-fusionada" : {
+                    "summary" : "La credencial no existe, caducó (30 días sin escrituras) o ya se fusionó: siempre el mismo 404",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/guest-carts/current",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Credencial inválida, caducada o ya fusionada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Consultar el carrito de invitado (US7)",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/api/v1/guest-carts/current/items" : {
+      "delete" : {
+        "description" : "Quita todas las líneas del carrito de la credencial; el carrito sigue existiendo. Renueva el plazo de caducidad si había líneas.",
+        "operationId" : "clearGuestCart",
+        "parameters" : [ {
+          "description" : "Credencial devuelta al crear el carrito de invitado.",
+          "in" : "header",
+          "name" : "Guest-Cart-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_-]{43}"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Carrito vaciado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "credencial-mal-formada" : {
+                    "summary" : "La cabecera Guest-Cart-Token no tiene 43 caracteres Base64 URL",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "token",
+                        "message" : "la credencial del carrito debe tener 43 caracteres Base64 URL"
+                      } ],
+                      "instance" : "/api/v1/guest-carts/current/items",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cabecera ausente o mal formada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "credencial-invalida-caducada-o-fusionada" : {
+                    "summary" : "La credencial no existe, caducó o ya se fusionó",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/guest-carts/current/items",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Credencial inválida, caducada o ya fusionada",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Vaciar el carrito de invitado (US7)",
+        "tags" : [ "Cart" ]
+      },
+      "post" : {
+        "description" : "Mismas reglas y orden de comprobación que `addCartItem`: producto inexistente o no publicado (404), cantidad resultante mayor que 10 (400), stock 0 (409 `product-out-of-stock`), cantidad mayor que el stock (409 `cart-insufficient-stock`) y línea nueva con 50 líneas (409 `cart-full`). Renueva el plazo de caducidad.",
+        "operationId" : "addGuestCartItem",
+        "parameters" : [ {
+          "description" : "Credencial devuelta al crear el carrito de invitado.",
+          "in" : "header",
+          "name" : "Guest-Cart-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_-]{43}"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "anadir-berserk-1" : {
+                  "summary" : "Añadir 2 unidades de Berserk, Vol. 1",
+                  "value" : {
+                    "productId" : "5eed0000-0005-4000-8000-000000000003",
+                    "quantity" : 2
+                  }
+                },
+                "stock-insuficiente" : {
+                  "summary" : "4 unidades de Tokyo Ghoul, Vol. 1 cuando solo hay 3 en stock",
+                  "value" : {
+                    "productId" : "5eed0000-0005-4000-8000-000000000006",
+                    "quantity" : 4
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/AddCartItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "anadir-berserk-1" : {
+                    "summary" : "Carrito de invitado con 2 unidades de Berserk, Vol. 1",
+                    "value" : {
+                      "items" : [ {
+                        "coverUrl" : "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                        "productId" : "5eed0000-0005-4000-8000-000000000003",
+                        "quantity" : 2,
+                        "status" : "AVAILABLE",
+                        "subtotal" : 21980,
+                        "title" : "Berserk, Vol. 1",
+                        "unitPrice" : 10990
+                      } ],
+                      "missingForFreeShipping" : 28020,
+                      "productsSubtotal" : 21980,
+                      "shippingCost" : 3990,
+                      "total" : 25970,
+                      "totalQuantity" : 2
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartResponse"
+                }
+              }
+            },
+            "description" : "Carrito completo",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "cantidad-fuera-de-rango" : {
+                    "summary" : "La cantidad resultante de la línea supera 10 unidades",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "quantity",
+                        "message" : "la cantidad de la línea debe estar entre 1 y 10"
+                      } ],
+                      "instance" : "/api/v1/guest-carts/current/items",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo o cabecera inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "credencial-invalida-caducada-o-fusionada" : {
+                    "summary" : "La credencial no existe, caducó o ya se fusionó; también responde 404 un producto inexistente o no publicado",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/guest-carts/current/items",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Credencial inválida o producto no publicado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "stock-insuficiente" : {
+                    "summary" : "La cantidad resultante supera el stock disponible",
+                    "value" : {
+                      "detail" : "No hay stock suficiente para la cantidad pedida.",
+                      "instance" : "/api/v1/guest-carts/current/items",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "urn:mangateca:problem:cart-insufficient-stock"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Producto agotado, stock insuficiente o carrito lleno",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Agregar un producto al carrito de invitado (US7)",
+        "tags" : [ "Cart" ]
+      }
+    },
+    "/api/v1/guest-carts/current/items/{productId}" : {
+      "delete" : {
+        "description" : "Quita la línea de un producto en cualquier estado; un producto que no está en el carrito responde 404.",
+        "operationId" : "removeGuestCartItem",
+        "parameters" : [ {
+          "description" : "Credencial devuelta al crear el carrito de invitado.",
+          "in" : "header",
+          "name" : "Guest-Cart-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_-]{43}"
+          }
+        }, {
+          "examples" : {
+            "quitar-berserk-1" : {
+              "summary" : "Berserk, Vol. 1",
+              "value" : "5eed0000-0005-4000-8000-000000000003"
+            }
+          },
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "quitar-berserk-1" : {
+                    "summary" : "Carrito de invitado sin ninguna línea",
+                    "value" : {
+                      "items" : [ ],
+                      "missingForFreeShipping" : 50000,
+                      "productsSubtotal" : 0,
+                      "shippingCost" : 0,
+                      "total" : 0,
+                      "totalQuantity" : 0
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartResponse"
+                }
+              }
+            },
+            "description" : "Carrito completo",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "identificador-mal-formado" : {
+                    "summary" : "El identificador del producto no es un UUID",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "productId",
+                        "message" : "Formato de valor inválido."
+                      } ],
+                      "instance" : "/api/v1/guest-carts/current/items/no-es-un-uuid",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Identificador o cabecera inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "producto-fuera-del-carrito" : {
+                    "summary" : "El producto no está en el carrito",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000006",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Credencial inválida o línea inexistente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Quitar una línea del carrito de invitado (US7)",
+        "tags" : [ "Cart" ]
+      },
+      "put" : {
+        "description" : "Misma regla que `setCartItemQuantity`: cantidad absoluta entre 1 y 10; línea inexistente o producto no publicado (404); reducir siempre se acepta; subirla por encima del stock (409 `product-out-of-stock` o `cart-insufficient-stock`).",
+        "operationId" : "updateGuestCartItem",
+        "parameters" : [ {
+          "description" : "Credencial devuelta al crear el carrito de invitado.",
+          "in" : "header",
+          "name" : "Guest-Cart-Token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "[A-Za-z0-9_-]{43}"
+          }
+        }, {
+          "examples" : {
+            "cambiar-cantidad-berserk-1" : {
+              "summary" : "Berserk, Vol. 1",
+              "value" : "5eed0000-0005-4000-8000-000000000003"
+            }
+          },
+          "in" : "path",
+          "name" : "productId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "cambiar-cantidad-berserk-1" : {
+                  "summary" : "Dejar Berserk, Vol. 1 en 1 unidad",
+                  "value" : {
+                    "quantity" : 1
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/SetCartItemQuantityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "cambiar-cantidad-berserk-1" : {
+                    "summary" : "Carrito de invitado con 1 unidad de Berserk, Vol. 1",
+                    "value" : {
+                      "items" : [ {
+                        "coverUrl" : "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                        "productId" : "5eed0000-0005-4000-8000-000000000003",
+                        "quantity" : 1,
+                        "status" : "AVAILABLE",
+                        "subtotal" : 10990,
+                        "title" : "Berserk, Vol. 1",
+                        "unitPrice" : 10990
+                      } ],
+                      "missingForFreeShipping" : 39010,
+                      "productsSubtotal" : 10990,
+                      "shippingCost" : 3990,
+                      "total" : 14980,
+                      "totalQuantity" : 1
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/CartResponse"
+                }
+              }
+            },
+            "description" : "Carrito completo",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "cantidad-fuera-de-rango" : {
+                    "summary" : "La cantidad de la línea debe estar entre 1 y 10",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "quantity",
+                        "message" : "la cantidad de la línea debe estar entre 1 y 10"
+                      } ],
+                      "instance" : "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000003",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo, identificador o cabecera inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "linea-inexistente" : {
+                    "summary" : "El producto no está en el carrito, o no está publicado",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000006",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Credencial inválida, línea inexistente o producto no publicado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "stock-insuficiente" : {
+                    "summary" : "La cantidad nueva supera el stock disponible",
+                    "value" : {
+                      "detail" : "No hay stock suficiente para la cantidad pedida.",
+                      "instance" : "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000006",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "urn:mangateca:problem:cart-insufficient-stock"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Producto agotado o stock insuficiente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Fijar la cantidad de una línea del carrito de invitado (US7)",
+        "tags" : [ "Cart" ]
       }
     },
     "/api/v1/orders" : {
@@ -21157,6 +22352,32 @@
         },
         "required" : [ "commune", "complement", "createdAt", "id", "isDefault", "phone", "postalCode", "recipient", "region", "street", "updatedAt" ]
       },
+      "AdjustedLineResponse" : {
+        "type" : "object",
+        "description" : "Línea recortada u omitida en la fusión",
+        "properties" : {
+          "productId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string",
+            "description" : "LINE_MAXIMUM (más de 10 por línea), STOCK (más que el stock), CART_FULL (50 líneas) o UNAVAILABLE (agotado o no publicado).",
+            "enum" : [ "LINE_MAXIMUM", "STOCK", "CART_FULL", "UNAVAILABLE" ]
+          },
+          "requestedQuantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Unidades que quedarían sin límites: las del cliente más las del invitado."
+          },
+          "resultingQuantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Unidades que quedaron en esa línea del carrito del cliente; 0 si no existe.",
+            "minimum" : 0
+          }
+        }
+      },
       "AdminAuditEntryResponse" : {
         "type" : "object",
         "properties" : {
@@ -22394,6 +23615,22 @@
           }
         }
       },
+      "GuestCartCreatedResponse" : {
+        "type" : "object",
+        "description" : "Carrito de invitado recién creado",
+        "properties" : {
+          "cart" : {
+            "$ref" : "#/components/schemas/CartResponse"
+          },
+          "guestCartToken" : {
+            "type" : "string",
+            "description" : "Credencial opaca (32 bytes en Base64 URL). Se devuelve solo aquí: se envía en la cabecera `Guest-Cart-Token` y en el cuerpo de la fusión.",
+            "maxLength" : 43,
+            "minLength" : 43
+          }
+        },
+        "required" : [ "cart", "guestCartToken" ]
+      },
       "Item" : {
         "type" : "object",
         "properties" : {
@@ -22470,6 +23707,37 @@
           }
         },
         "required" : [ "lowStockCount", "outOfStockCount", "products", "threshold" ]
+      },
+      "MergeGuestCartRequest" : {
+        "type" : "object",
+        "description" : "Credencial del carrito de invitado que se fusiona",
+        "properties" : {
+          "guestCartToken" : {
+            "type" : "string",
+            "description" : "La misma credencial devuelta al crear el carrito de invitado.",
+            "maxLength" : 43,
+            "minLength" : 43,
+            "pattern" : "[A-Za-z0-9_-]{43}"
+          }
+        },
+        "required" : [ "guestCartToken" ]
+      },
+      "MergeGuestCartResponse" : {
+        "type" : "object",
+        "description" : "Resultado de fusionar un carrito de invitado",
+        "properties" : {
+          "adjustedLines" : {
+            "type" : "array",
+            "description" : "Vacío si todas las líneas se sumaron completas.",
+            "items" : {
+              "$ref" : "#/components/schemas/AdjustedLineResponse"
+            }
+          },
+          "cart" : {
+            "$ref" : "#/components/schemas/CartResponse"
+          }
+        },
+        "required" : [ "adjustedLines", "cart" ]
       },
       "MyReviewResponse" : {
         "type" : "object",

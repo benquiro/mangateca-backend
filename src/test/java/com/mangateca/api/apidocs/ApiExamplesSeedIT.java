@@ -281,7 +281,20 @@ class ApiExamplesSeedIT {
 				pathVariables.put(parameter.path("name").asString(), value == null ? "" : text(value));
 			}
 		}
-		RestTestClient.RequestHeadersSpec<?> spec = this.client.get().uri(builder -> uri(builder, operation, query, pathVariables));
+		// Los parametros de cabecera (p. ej. Guest-Cart-Token) viajan como cabecera, no como parametro de consulta.
+		Map<String, JsonNode> queryParameters = new LinkedHashMap<>(query);
+		Map<String, String> headers = new LinkedHashMap<>();
+		for (JsonNode parameter : operation.node().path("parameters")) {
+			String name = parameter.path("name").asString();
+			if ("header".equals(parameter.path("in").asString()) && queryParameters.containsKey(name)) {
+				headers.put(name, text(queryParameters.remove(name)));
+			}
+		}
+		RestTestClient.RequestHeadersSpec<?> spec = this.client.get()
+			.uri(builder -> uri(builder, operation, queryParameters, pathVariables));
+		for (Map.Entry<String, String> header : headers.entrySet()) {
+			spec = spec.header(header.getKey(), header.getValue());
+		}
 		if (token != null) {
 			spec = spec.header("Authorization", "Bearer " + token);
 		}

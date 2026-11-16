@@ -263,6 +263,23 @@ VALUES ('5eed0000-0005-4000-8000-000000003011', 0, 'https://images.mangateca.exa
        ('5eed0000-0005-4000-8000-000000003011', 2, 'https://images.mangateca.example/products/cronicas-del-ambar-1/lomo.jpg',
         'Lomo del tomo junto al resto de la serie');
 
+-- US7 (carrito sin sesión): un carrito de invitado vigente y uno caducado. En la base solo existe el SHA-256 de la
+-- credencial; las credenciales en claro están en docs/seed-data.md. La actividad es relativa al momento de carga: el
+-- vigente caduca 29 días después de cargar la semilla (`make reset` lo recrea).
+INSERT INTO carts (id, guest_token_hash, created_at, updated_at, last_activity_at)
+VALUES ('5eed0000-000e-4000-8000-000000002001', '222195f137b0d8ce0e9ee6611c5f3b15c27591fa6e949aac06e1052e5b80eed8',
+        now() - interval '2 days', now() - interval '1 day', now() - interval '1 day'),
+       ('5eed0000-000e-4000-8000-000000002002', '578d67ee008f2d480941945cc41c331f25aba8620f33dd360de67d86b35ad29c',
+        now() - interval '32 days', now() - interval '31 days', now() - interval '31 days');
+
+INSERT INTO cart_items (id, cart_id, product_id, quantity, position, added_at)
+VALUES ('5eed0000-000f-4000-8000-000000002001', '5eed0000-000e-4000-8000-000000002001',
+        '5eed0000-0005-4000-8000-000000000004', 1, 1, now() - interval '2 days'),
+       ('5eed0000-000f-4000-8000-000000002002', '5eed0000-000e-4000-8000-000000002001',
+        '5eed0000-0005-4000-8000-000000000003', 2, 2, now() - interval '1 day'),
+       ('5eed0000-000f-4000-8000-000000002003', '5eed0000-000e-4000-8000-000000002002',
+        '5eed0000-0005-4000-8000-000000000022', 1, 1, now() - interval '32 days');
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.
@@ -300,6 +317,13 @@ BEGIN
   PERFORM seed.violation('collections-max-50', 'collections',
                          (SELECT c.id FROM collections c
                           JOIN collection_products cp ON cp.collection_id = c.id
+                          GROUP BY c.id HAVING count(*) > 50
+                          ORDER BY c.id LIMIT 1));
+
+  -- carts-max-50-lines (feature 034): ningún carrito, de cliente o de invitado, tiene más de 50 líneas
+  PERFORM seed.violation('carts-max-50-lines', 'carts',
+                         (SELECT c.id FROM carts c
+                          JOIN cart_items i ON i.cart_id = c.id
                           GROUP BY c.id HAVING count(*) > 50
                           ORDER BY c.id LIMIT 1));
 END

@@ -71,7 +71,7 @@ public final class SharedRateLimiter {
 
 	/** Creates an in-memory instance for unit tests that bypass the Spring context. */
 	public static SharedRateLimiter inMemory(Clock clock) {
-		RateLimitProperties defaults = new RateLimitProperties(10, 120, 10);
+		RateLimitProperties defaults = new RateLimitProperties(10, 120, 10, 20);
 		return new SharedRateLimiter(new RateLimiter(defaults, clock, null), defaults, null, null, null);
 	}
 

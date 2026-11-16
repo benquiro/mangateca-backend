@@ -333,10 +333,13 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US6 | **Producto retirado de una colección**: «bloque-principal» (`…0016-…0002`, posición 2) incluye 3001, 3002 y el borrador 3004; solo 3001 y 3002 se muestran y 3004 volvería a aparecer si se publicara | `GET /api/v1/collections/bloque-principal` |
 | US6 | **Colección en borrador**: «proximamente» (`…0016-…0003`, posición 3) no figura en el listado y su slug responde 404; se publica con `PUT /api/v1/admin/collections/5eed0000-0016-4000-8000-000000000003/status` | `GET /api/v1/collections` (solo 2), `GET /api/v1/admin/collections?status=DRAFT` |
 | US8 | **Producto con galería**: *Crónicas del Ámbar, Vol. 1* (`5eed0000-0005-4000-8000-000000003011`) tiene 3 imágenes adicionales con `altText`, en orden; los demás productos devuelven `images: []` | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003011`; se reemplaza con `PUT /api/v1/admin/products/5eed0000-0005-4000-8000-000000003011/images` |
+| US7 | **Carrito de invitado vigente**: `5eed0000-000e-4000-8000-000000002001` (sin cuenta) con *One Piece, Vol. 1* ×1 y *Berserk, Vol. 1* ×2; actividad de hace 1 día, así que caduca 29 días después de cargar la semilla. Credencial en claro: `MangatecaSeedGuestCartCredential-0000000001` | `GET /api/v1/guest-carts/current` con la cabecera `Guest-Cart-Token`; se fusiona con `POST /api/v1/carts/me/merges` |
+| US7 | **Carrito de invitado caducado**: `5eed0000-000e-4000-8000-000000002002` con *Fullmetal Alchemist, Vol. 1* ×1, sin escrituras desde hace 31 días; responde el mismo 404 que una credencial inventada hasta que el trabajo de limpieza lo borra. Credencial en claro: `MangatecaSeedGuestCartCredential-0000000002` | `GET /api/v1/guest-carts/current` con esa credencial ⇒ 404 |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
 visibles y órdenes. Invariante `offers-no-overlap`: ningún producto tiene dos ofertas con periodos solapados.
-Invariante `collections-max-50`: ninguna colección tiene más de 50 productos. Las galerías (`product_images`) admiten
+Invariante `collections-max-50`: ninguna colección tiene más de 50 productos. Invariante `carts-max-50-lines`:
+ningún carrito, de cliente o de invitado, tiene más de 50 líneas. Las galerías (`product_images`) admiten
 hasta 10 imágenes por producto por CHECK de posición (0..9) y por la clave `(product_id, position)`.
 
 ## Patrón de IDs

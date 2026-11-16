@@ -383,6 +383,20 @@ class SeedDataIT {
 	}
 
 	@Test
+	@Order(21)
+	@DisplayName("034 US7 / FR-030: la semilla tiene un carrito de invitado vigente con líneas y uno caducado (≥ 30 días)")
+	void shouldCoverGuestCartScenario() {
+		assertThat(count("SELECT count(*) FROM carts WHERE guest_token_hash IS NOT NULL AND customer_id IS NULL "
+				+ "AND last_activity_at > now() - interval '30 days' "
+				+ "AND EXISTS (SELECT 1 FROM cart_items i WHERE i.cart_id = carts.id)")).as("invitados vigentes")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM carts WHERE guest_token_hash IS NOT NULL "
+				+ "AND last_activity_at <= now() - interval '30 days'")).as("invitados caducados")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM carts WHERE num_nonnulls(customer_id, guest_token_hash) <> 1")).isZero();
+	}
+
+	@Test
 	@Order(16)
 	@DisplayName("031 FR-013 / SC-001: V12 demuestra niveles 2..8, ISBN 1, sinopsis, serie, palabra completa, tolerancia FR-009 y 23 consultas de referencia")
 	void shouldSupportCatalogSearchScenariosAndReferenceQueries() {

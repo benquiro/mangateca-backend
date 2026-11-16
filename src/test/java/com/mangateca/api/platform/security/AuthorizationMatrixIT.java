@@ -339,6 +339,12 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.GET, "/api/v1/products/{id}/related", AccessPolicy.PUBLIC, null);
 		put(map, HttpMethod.GET, "/api/v1/collections", AccessPolicy.PUBLIC, null);
 		put(map, HttpMethod.GET, "/api/v1/collections/{slug}", AccessPolicy.PUBLIC, null);
+		put(map, HttpMethod.POST, "/api/v1/guest-carts", AccessPolicy.PUBLIC, "{}");
+		put(map, HttpMethod.GET, "/api/v1/guest-carts/current", AccessPolicy.PUBLIC, null);
+		put(map, HttpMethod.POST, "/api/v1/guest-carts/current/items", AccessPolicy.PUBLIC, "{}");
+		put(map, HttpMethod.DELETE, "/api/v1/guest-carts/current/items", AccessPolicy.PUBLIC, null);
+		put(map, HttpMethod.PUT, "/api/v1/guest-carts/current/items/{productId}", AccessPolicy.PUBLIC, "{}");
+		put(map, HttpMethod.DELETE, "/api/v1/guest-carts/current/items/{productId}", AccessPolicy.PUBLIC, null);
 		put(map, HttpMethod.GET, "/api/v1/stock-availabilities", AccessPolicy.PUBLIC, null);
 
 		// Authenticated (CUSTOMER or ADMIN)
@@ -359,6 +365,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.PUT, "/api/v1/carts/me/items/{productId}", AccessPolicy.CUSTOMER_ONLY, "{}");
 		put(map, HttpMethod.DELETE, "/api/v1/carts/me/items/{productId}", AccessPolicy.CUSTOMER_ONLY, null);
 		put(map, HttpMethod.DELETE, "/api/v1/carts/me/items", AccessPolicy.CUSTOMER_ONLY, null);
+		put(map, HttpMethod.POST, "/api/v1/carts/me/merges", AccessPolicy.CUSTOMER_ONLY, "{}");
 
 		put(map, HttpMethod.GET, "/api/v1/orders", AccessPolicy.CUSTOMER_ONLY, null);
 		put(map, HttpMethod.POST, "/api/v1/orders", AccessPolicy.CUSTOMER_ONLY, "{}");
