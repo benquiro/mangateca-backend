@@ -291,6 +291,12 @@ class AdminSecurityIT {
 			ops.add(new Operation(HttpMethod.PUT, item, body, "{}"));
 			ops.add(new Operation(HttpMethod.DELETE, item, null, null));
 		}
+		String offers = product + "/offers";
+		String offerBody = "{\"salePrice\":5000,\"previousPrice\":9000,\"startsAt\":\"2026-01-01T00:00:00Z\",\"endsAt\":\"2026-02-01T00:00:00Z\"}";
+		ops.add(new Operation(HttpMethod.GET, offers, null, null));
+		ops.add(new Operation(HttpMethod.POST, offers, offerBody, "{}"));
+		ops.add(new Operation(HttpMethod.PUT, offers + "/" + ID, offerBody, "{}"));
+		ops.add(new Operation(HttpMethod.DELETE, offers + "/" + ID, null, null));
 		for (String type : List.of("authors", "publishers")) {
 			ops.add(new Operation(HttpMethod.PUT, "/api/v1/admin/" + type + "/" + ID + "/profile",
 					"{\"imageUrl\":\"https://img.example/a.jpg\"}", "{\"imageUrl\":\"http://x\"}"));

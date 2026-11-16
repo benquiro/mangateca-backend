@@ -2460,6 +2460,14 @@
             "type" : [ "boolean", "null" ]
           }
         }, {
+          "description" : "`true` deja solo productos con una oferta vigente; `false` o ausente no filtra. `minPrice`, `maxPrice` y `sort=price` usan el precio efectivo (el de la oferta vigente si la hay).",
+          "in" : "query",
+          "name" : "onSale",
+          "required" : false,
+          "schema" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }, {
           "in" : "query",
           "name" : "status",
           "required" : false,
@@ -3118,6 +3126,663 @@
         },
         "summary" : "Reemplazar un producto con control de versión",
         "tags" : [ "Admin Products" ]
+      }
+    },
+    "/api/v1/admin/products/{id}/offers" : {
+      "get" : {
+        "description" : "Devuelve las ofertas pasadas, vigentes y futuras del producto ordenadas por `startsAt`; `active` indica si rige ahora.",
+        "operationId" : "listProductOffers",
+        "parameters" : [ {
+          "examples" : {
+            "producto-con-oferta" : {
+              "summary" : "Producto con una oferta",
+              "value" : "5eed0000-0005-4000-8000-000000003016"
+            }
+          },
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "producto-con-oferta" : {
+                    "summary" : "Ofertas del producto por inicio; `active` indica si rige ahora",
+                    "value" : [ {
+                      "active" : true,
+                      "endsAt" : "2026-12-16T00:00:00Z",
+                      "id" : "5eed0000-0012-4000-8000-000000000001",
+                      "previousPrice" : 11990,
+                      "salePrice" : 9990,
+                      "startsAt" : "2026-11-14T00:00:00Z"
+                    } ]
+                  }
+                },
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminProductOfferResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Todas las ofertas de un producto, por inicio",
+        "tags" : [ "Admin Offers" ]
+      },
+      "post" : {
+        "description" : "El periodo es `[startsAt, endsAt)`. Las ofertas de un mismo producto no pueden solaparse (409 `offer-overlap`); `previousPrice` debe ser mayor que `salePrice` y `endsAt` posterior a `startsAt` (400 por campo).",
+        "operationId" : "createProductOffer",
+        "parameters" : [ {
+          "examples" : {
+            "oferta-nueva" : {
+              "summary" : "Producto al que se añade la oferta",
+              "value" : "5eed0000-0005-4000-8000-000000003016"
+            }
+          },
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "oferta-nueva" : {
+                  "summary" : "Oferta con vigencia [startsAt, endsAt)",
+                  "value" : {
+                    "endsAt" : "2026-12-16T00:00:00Z",
+                    "previousPrice" : 11990,
+                    "salePrice" : 9990,
+                    "startsAt" : "2026-11-14T00:00:00Z"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminProductOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "oferta-nueva" : {
+                    "summary" : "Oferta creada",
+                    "value" : {
+                      "active" : true,
+                      "endsAt" : "2026-12-16T00:00:00Z",
+                      "id" : "5eed0000-0012-4000-8000-000000000001",
+                      "previousPrice" : 11990,
+                      "salePrice" : 9990,
+                      "startsAt" : "2026-11-14T00:00:00Z"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminProductOfferResponse"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "oferta-solapada" : {
+                    "summary" : "Otra oferta del producto se solapa con ese periodo",
+                    "value" : {
+                      "detail" : "El producto ya tiene una oferta que se solapa con ese periodo.",
+                      "instance" : "/api/v1/admin/products/5eed0000-0005-4000-8000-000000003016/offers",
+                      "status" : 409,
+                      "title" : "Conflict",
+                      "type" : "urn:mangateca:problem:offer-overlap"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Se solapa con otra oferta del producto (offer-overlap)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Crear una oferta del producto",
+        "tags" : [ "Admin Offers" ]
+      }
+    },
+    "/api/v1/admin/products/{id}/offers/{offerId}" : {
+      "delete" : {
+        "operationId" : "deleteProductOffer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "offerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Eliminar una oferta del producto",
+        "tags" : [ "Admin Offers" ]
+      },
+      "put" : {
+        "operationId" : "updateProductOffer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "offerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "oferta-editada" : {
+                  "summary" : "Reemplaza precios y periodo",
+                  "value" : {
+                    "endsAt" : "2026-12-16T00:00:00Z",
+                    "previousPrice" : 11990,
+                    "salePrice" : 9990,
+                    "startsAt" : "2026-11-14T00:00:00Z"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminProductOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "oferta-editada" : {
+                    "summary" : "Oferta actualizada",
+                    "value" : {
+                      "active" : true,
+                      "endsAt" : "2026-12-16T00:00:00Z",
+                      "id" : "5eed0000-0012-4000-8000-000000000001",
+                      "previousPrice" : 11990,
+                      "salePrice" : 9990,
+                      "startsAt" : "2026-11-14T00:00:00Z"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminProductOfferResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Se solapa con otra oferta del producto (offer-overlap)",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Reemplazar una oferta del producto",
+        "tags" : [ "Admin Offers" ]
       }
     },
     "/api/v1/admin/products/{id}/status" : {
@@ -10594,6 +11259,14 @@
             "type" : [ "boolean", "null" ]
           }
         }, {
+          "description" : "`true` cuenta solo productos con una oferta vigente; `false` o ausente no filtra.",
+          "in" : "query",
+          "name" : "onSale",
+          "required" : false,
+          "schema" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }, {
           "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
@@ -10710,6 +11383,10 @@
         "operationId" : "listProducts",
         "parameters" : [ {
           "examples" : {
+            "en-oferta" : {
+              "summary" : "Primera página",
+              "value" : 0
+            },
             "lanzamientos-del-ano-2000" : {
               "summary" : "Primera página (se numera desde 0)",
               "value" : 0
@@ -10747,6 +11424,10 @@
         }, {
           "examples" : {
             "busqueda-combinada" : {
+              "summary" : "3 elementos por página",
+              "value" : 3
+            },
+            "en-oferta" : {
               "summary" : "3 elementos por página",
               "value" : 3
             },
@@ -11056,6 +11737,20 @@
             "type" : [ "boolean", "null" ]
           }
         }, {
+          "description" : "`true` deja solo productos con una oferta vigente; `false` o ausente no filtra. `minPrice`, `maxPrice` y `sort=price` usan el precio efectivo (el de la oferta vigente si la hay).",
+          "examples" : {
+            "en-oferta" : {
+              "summary" : "true deja solo productos con una oferta vigente; false o ausente no filtra",
+              "value" : true
+            }
+          },
+          "in" : "query",
+          "name" : "onSale",
+          "required" : false,
+          "schema" : {
+            "type" : [ "boolean", "null" ]
+          }
+        }, {
           "$ref" : "#/components/parameters/RequestId"
         } ],
         "responses" : {
@@ -11197,6 +11892,37 @@
                         "number" : 0,
                         "size" : 20,
                         "totalElements" : 3,
+                        "totalPages" : 1
+                      }
+                    }
+                  },
+                  "en-oferta" : {
+                    "summary" : "Productos con oferta vigente: `price` ya es el precio de venta y `offer` trae el precio anterior y cuándo termina",
+                    "value" : {
+                      "content" : [ {
+                        "authors" : [ {
+                          "id" : "5eed0000-0002-4000-8000-000000003001",
+                          "name" : "Úrsula Ámbar"
+                        } ],
+                        "available" : false,
+                        "coverUrl" : "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+                        "id" : "5eed0000-0005-4000-8000-000000003016",
+                        "offer" : {
+                          "endsAt" : "2026-12-16T00:00:00Z",
+                          "previousPrice" : 11990,
+                          "salePrice" : 9990
+                        },
+                        "price" : 9990,
+                        "rating" : {
+                          "count" : 0
+                        },
+                        "title" : "Relatos del Ámbar",
+                        "type" : "LIBRO"
+                      } ],
+                      "page" : {
+                        "number" : 0,
+                        "size" : 3,
+                        "totalElements" : 1,
                         "totalPages" : 1
                       }
                     }
@@ -12214,6 +12940,10 @@
               "summary" : "Identificador de Berserk, Vol. 1",
               "value" : "5eed0000-0005-4000-8000-000000000003"
             },
+            "en-oferta" : {
+              "summary" : "Identificador de Relatos del Ámbar (con oferta vigente)",
+              "value" : "5eed0000-0005-4000-8000-000000003016"
+            },
             "harry-potter-piedra-filosofal" : {
               "summary" : "Identificador de Harry Potter y la piedra filosofal",
               "value" : "5eed0000-0005-4000-8000-000000000010"
@@ -12340,6 +13070,57 @@
                       "title" : "Berserk, Vol. 1",
                       "type" : "MANGA",
                       "volumeNumber" : 1
+                    }
+                  },
+                  "en-oferta" : {
+                    "summary" : "Detalle de Relatos del Ámbar con oferta vigente",
+                    "value" : {
+                      "authors" : [ {
+                        "id" : "5eed0000-0002-4000-8000-000000003001",
+                        "name" : "Úrsula Ámbar"
+                      } ],
+                      "coverUrl" : "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+                      "genres" : [ {
+                        "id" : "5eed0000-0003-4000-8000-000000003002",
+                        "name" : "Fantasía épica"
+                      } ],
+                      "id" : "5eed0000-0005-4000-8000-000000003016",
+                      "isbn" : "9790000003163",
+                      "language" : "es",
+                      "offer" : {
+                        "endsAt" : "2026-12-16T00:00:00Z",
+                        "previousPrice" : 11990,
+                        "salePrice" : 9990
+                      },
+                      "pageCount" : 160,
+                      "price" : 9990,
+                      "publicationDate" : "2026-05-01",
+                      "publisher" : {
+                        "id" : "5eed0000-0001-4000-8000-000000000004",
+                        "name" : "VIZ Media"
+                      },
+                      "rating" : {
+                        "count" : 0,
+                        "distribution" : [ {
+                          "count" : 0,
+                          "stars" : 5
+                        }, {
+                          "count" : 0,
+                          "stars" : 4
+                        }, {
+                          "count" : 0,
+                          "stars" : 3
+                        }, {
+                          "count" : 0,
+                          "stars" : 2
+                        }, {
+                          "count" : 0,
+                          "stars" : 1
+                        } ]
+                      },
+                      "synopsis" : "Cuentos sueltos de la autora de «Crónicas del Ámbar», fuera de la saga principal.",
+                      "title" : "Relatos del Ámbar",
+                      "type" : "LIBRO"
                     }
                   },
                   "harry-potter-piedra-filosofal" : {
@@ -12617,7 +13398,12 @@
                       "available" : false,
                       "coverUrl" : "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
                       "id" : "5eed0000-0005-4000-8000-000000003016",
-                      "price" : 11990,
+                      "offer" : {
+                        "endsAt" : "2026-12-16T00:00:00Z",
+                        "previousPrice" : 11990,
+                        "salePrice" : 9990
+                      },
+                      "price" : 9990,
                       "rating" : {
                         "count" : 0
                       },
@@ -19011,6 +19797,63 @@
           }
         }
       },
+      "AdminProductOfferRequest" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Fin de la vigencia, exclusivo: en este instante la oferta ya no rige; debe ser posterior a `startsAt`"
+          },
+          "previousPrice" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Precio anterior que se muestra tachado; debe ser mayor que `salePrice`",
+            "minimum" : 2
+          },
+          "salePrice" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Precio de venta durante la oferta, en pesos chilenos (CLP)",
+            "minimum" : 1
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Inicio de la vigencia, inclusivo (ISO 8601 con zona)"
+          }
+        },
+        "required" : [ "endsAt", "previousPrice", "salePrice", "startsAt" ]
+      },
+      "AdminProductOfferResponse" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Vigente ahora: `startsAt <= ahora < endsAt`"
+          },
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "previousPrice" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "salePrice" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "AdminProductRequest" : {
         "type" : "object",
         "properties" : {
@@ -19730,6 +20573,24 @@
           }
         }
       },
+      "OfferResponse" : {
+        "type" : "object",
+        "description" : "Oferta vigente: `salePrice` es el precio actual (igual al `price` del producto), `previousPrice` el precio anterior y `endsAt` el instante exacto en que termina",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "previousPrice" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "salePrice" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "OrderDetailResponse" : {
         "type" : "object",
         "properties" : {
@@ -20352,6 +21213,9 @@
           "language" : {
             "type" : "string"
           },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
           "pageCount" : {
             "type" : "integer",
             "format" : "int32"
@@ -20440,6 +21304,9 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
           },
           "price" : {
             "type" : "integer",

@@ -4,6 +4,7 @@ import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.CatalogPage;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.ProductPricing;
 import com.mangateca.api.catalog.application.query.ProductDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -36,7 +37,10 @@ public class ProductController {
 
 	private final CatalogMapper mapper;
 
-	public ProductController(CatalogReads reads, CatalogMapper mapper) {
+	private final ProductPricing pricing;
+
+	public ProductController(CatalogReads reads, CatalogMapper mapper, ProductPricing pricing) {
+		this.pricing = pricing;
 		this.reads = reads;
 		this.mapper = mapper;
 	}
@@ -55,7 +59,7 @@ public class ProductController {
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
 		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
-				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()))));
+				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()), this.pricing)));
 	}
 
 	@GetMapping("/{id}")
@@ -75,7 +79,7 @@ public class ProductController {
 	public ProductDetailResponse get(@PathVariable UUID id) {
 		ProductDetails product = this.reads.product(id);
 		ProductRating rating = this.reads.ratingsOf(Set.of(id)).getOrDefault(id, ProductRating.empty());
-		return this.mapper.toDetail(product, rating);
+		return this.mapper.toDetail(product, rating, this.pricing);
 	}
 
 	@GetMapping("/{id}/related")
@@ -99,7 +103,7 @@ public class ProductController {
 		Set<UUID> available = this.reads.availableAmong(ids);
 		return cards.stream()
 			.map(card -> this.mapper.toSummary(card, ratings.getOrDefault(card.id(), ProductRating.empty()),
-					available.contains(card.id())))
+					available.contains(card.id()), this.pricing))
 			.toList();
 	}
 

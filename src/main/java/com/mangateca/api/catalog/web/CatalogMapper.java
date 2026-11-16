@@ -13,6 +13,8 @@ import com.mangateca.api.catalog.application.query.NamedView;
 import com.mangateca.api.catalog.application.query.ProductCard;
 import com.mangateca.api.catalog.application.query.ProductDetails;
 import com.mangateca.api.catalog.application.query.ProductFacets;
+import com.mangateca.api.catalog.application.query.ProductPricing;
+import com.mangateca.api.catalog.application.query.ProductPricing.Priced;
 import com.mangateca.api.catalog.application.query.PublisherProfileView;
 import com.mangateca.api.catalog.application.query.SearchSuggestions;
 import com.mangateca.api.catalog.application.query.SeriesView;
@@ -32,12 +34,26 @@ import com.mangateca.api.catalog.domain.Series;
 public interface CatalogMapper {
 
 	@Mapping(target = "rating", source = "rating")
-	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available);
+	@Mapping(target = "price", source = "priced.price")
+	@Mapping(target = "offer", source = "priced.offer")
+	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available, Priced priced);
+
+	/** Resuelve el precio efectivo con el reloj al servir (R5): la tarjeta cacheada solo guarda ventanas de oferta. */
+	default ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available,
+			ProductPricing pricing) {
+		return toSummary(card, rating, available, pricing.resolve(card.price(), card.offers()));
+	}
 
 	AdminProductSummaryResponse toAdminSummary(Product product);
 
 	@Mapping(target = "rating", source = "rating")
-	ProductDetailResponse toDetail(ProductDetails details, ProductRating rating);
+	@Mapping(target = "price", source = "priced.price")
+	@Mapping(target = "offer", source = "priced.offer")
+	ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, Priced priced);
+
+	default ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, ProductPricing pricing) {
+		return toDetail(details, rating, pricing.resolve(details.price(), details.offers()));
+	}
 
 	AdminProductDetailResponse toAdminDetail(Product product);
 

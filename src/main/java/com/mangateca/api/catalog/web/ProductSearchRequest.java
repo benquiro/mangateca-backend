@@ -40,7 +40,8 @@ public record ProductSearchRequest(
 		@Positive(message = "maxPrice debe ser mayor que 0") @Nullable Long maxPrice,
 		@Parameter(description = "Fecha de publicación mínima, inclusiva (ISO `yyyy-MM-dd`); no puede ser posterior a `publishedTo`.") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate publishedFrom,
 		@Parameter(description = "Fecha de publicación máxima, inclusiva (ISO `yyyy-MM-dd`).") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate publishedTo,
-		@Parameter(description = "`true` deja solo productos con stock; `false` o ausente no filtra.") @Nullable Boolean available) implements RangeFilters {
+		@Parameter(description = "`true` deja solo productos con stock; `false` o ausente no filtra.") @Nullable Boolean available,
+		@Parameter(description = "`true` deja solo productos con una oferta vigente; `false` o ausente no filtra. `minPrice`, `maxPrice` y `sort=price` usan el precio efectivo (el de la oferta vigente si la hay).") @Nullable Boolean onSale) implements RangeFilters {
 
 	private static final Sort DEFAULT_PUBLIC_SORT = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
@@ -50,7 +51,8 @@ public record ProductSearchRequest(
 	public ProductSearchRequest(@Nullable Integer page, @Nullable Integer size, @Nullable String sort,
 			@Nullable String q, @Nullable ProductType type, @Nullable UUID genreId, @Nullable UUID authorId,
 			@Nullable UUID publisherId, @Nullable UUID seriesId, @Nullable Long minPrice, @Nullable Long maxPrice,
-			@Nullable LocalDate publishedFrom, @Nullable LocalDate publishedTo, @Nullable Boolean available) {
+			@Nullable LocalDate publishedFrom, @Nullable LocalDate publishedTo, @Nullable Boolean available,
+			@Nullable Boolean onSale) {
 		PageParams params = new PageParams(page, size);
 		this.page = params.page();
 		this.size = params.size();
@@ -66,13 +68,15 @@ public record ProductSearchRequest(
 		this.publishedFrom = publishedFrom;
 		this.publishedTo = publishedTo;
 		this.available = available;
+		this.onSale = onSale;
 	}
 
 	public ProductSearchCriteria toCriteria() {
 		String text = q == null ? null : q.strip();
 		return new ProductSearchCriteria(text == null || text.isEmpty() ? null : text, type, genreId, authorId,
 				publisherId, seriesId, minPrice == null ? null : Money.clp(minPrice),
-				maxPrice == null ? null : Money.clp(maxPrice), publishedFrom, publishedTo, available, ranking());
+				maxPrice == null ? null : Money.clp(maxPrice), publishedFrom, publishedTo, available, ranking(), onSale,
+				null);
 	}
 
 	private @Nullable ProductRanking ranking() {

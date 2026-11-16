@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.application.query;
 
+import java.time.Clock;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.ProductRatings;
 import com.mangateca.api.catalog.application.CatalogCache;
+import com.mangateca.api.catalog.domain.OfferWindow;
 import com.mangateca.api.catalog.domain.ProductMetric;
 import com.mangateca.api.catalog.domain.ProductMetricRepository;
 import com.mangateca.api.catalog.domain.ProductRanking;
@@ -52,9 +54,16 @@ public class CatalogReads {
 
 	private final RelatedProductService related;
 
+	private final ProductOfferWindows offerWindows;
+
+	private final Clock clock;
+
 	public CatalogReads(CatalogCache cache, ProductQueryService products, ClassificationQueryService classifications,
 			CatalogViewMapper views, ProductRatings ratings, ProductFacetService facets,
-			ProductMetricRepository metrics, RelatedProductService related) {
+			ProductMetricRepository metrics, RelatedProductService related, ProductOfferWindows offerWindows,
+			Clock clock) {
+		this.offerWindows = offerWindows;
+		this.clock = clock;
 		this.related = related;
 		this.facets = facets;
 		this.metrics = metrics;
@@ -71,9 +80,12 @@ public class CatalogReads {
 	 * subir ninguna generación (research R4).
 	 */
 	public CatalogPage<ProductCard> searchProducts(ProductSearchCriteria criteria, Pageable pageable) {
-		Supplier<CatalogPage<ProductCard>> loader = () -> this.views
-			.toPage(this.products.search(criteria, pageable), this.views::toCard);
-		if (Boolean.TRUE.equals(criteria.available())) {
+		boolean priced = criteria.dependsOnEffectivePrice() || pageable.getSort().getOrderFor("price") != null;
+		ProductSearchCriteria resolved = priced ? criteria.at(this.clock.instant()) : criteria;
+		Supplier<CatalogPage<ProductCard>> loader = () -> withOffers(
+				this.views.toPage(this.products.search(resolved, pageable), this.views::toCard));
+		if (Boolean.TRUE.equals(criteria.available()) || priced) {
+			// Sin caché: el stock cambia sin subir la generación y el conjunto o el orden dependen del precio efectivo.
 			return loader.get();
 		}
 		long generation = this.cache.generation();
@@ -97,8 +109,8 @@ public class CatalogReads {
 	 * stock cambia sin subir la generación (research R6).
 	 */
 	public ProductFacets facets(ProductSearchCriteria criteria) {
-		if (criteria.minPrice() != null || criteria.maxPrice() != null || Boolean.TRUE.equals(criteria.available())) {
-			return this.facets.facets(criteria);
+		if (criteria.dependsOnEffectivePrice() || Boolean.TRUE.equals(criteria.available())) {
+			return this.facets.facets(criteria.at(this.clock.instant()));
 		}
 		return this.cache.get(CatalogCache.PRODUCT_FACETS, this.cache.generation(), criteria,
 				() -> this.facets.facets(criteria));
@@ -106,13 +118,13 @@ public class CatalogReads {
 
 	public ProductDetails product(UUID id) {
 		return this.cache.get(CatalogCache.PRODUCT_DETAILS, this.cache.generation(), id,
-				() -> this.views.toDetails(this.products.detail(id)));
+				() -> withOffers(this.views.toDetails(this.products.detail(id))));
 	}
 
 	public CatalogPage<ProductCard> volumes(UUID seriesId, Pageable pageable) {
 		return this.cache.get(CatalogCache.SERIES_VOLUMES, this.cache.generation(),
 				new VolumesRequest(seriesId, pageable.getPageNumber(), pageable.getPageSize()),
-				() -> this.views.toPage(this.products.volumes(seriesId, pageable), this.views::toCard));
+				() -> withOffers(this.views.toPage(this.products.volumes(seriesId, pageable), this.views::toCard)));
 	}
 
 	public SeriesView series(UUID id) {
@@ -123,7 +135,7 @@ public class CatalogReads {
 	/** Tarjetas de los productos relacionados, en orden de prioridad (R8); valoración y stock se completan después. */
 	public List<ProductCard> related(UUID id) {
 		return this.cache.get(CatalogCache.RELATED_PRODUCTS, this.cache.generation(), id,
-				() -> this.related.related(id).stream().map(this.views::toCard).toList());
+				() -> withOffers(this.related.related(id).stream().map(this.views::toCard).toList()));
 	}
 
 	public AuthorProfileView authorProfile(UUID id) {
@@ -154,6 +166,30 @@ public class CatalogReads {
 	public CatalogPage<SeriesView> seriesPage(Pageable pageable) {
 		return classification(Kind.SERIES, pageable,
 				() -> this.views.toPage(this.classifications.listSeries(pageable), this.views::toSeries));
+	}
+
+	/** La misma tarjeta con las ventanas de oferta del producto (el precio se resuelve al servir, R5). */
+	private static ProductCard attach(ProductCard card, List<OfferWindow> windows) {
+		return new ProductCard(card.id(), card.title(), card.type(), card.authors(), card.price(), card.coverUrl(),
+				card.series(), card.volumeNumber(), windows);
+	}
+
+	private CatalogPage<ProductCard> withOffers(CatalogPage<ProductCard> page) {
+		Map<UUID, List<OfferWindow>> windows = this.offerWindows.of(page.content().stream().map(ProductCard::id).toList());
+		return page.map(card -> attach(card, windows.getOrDefault(card.id(), List.of())));
+	}
+
+	private List<ProductCard> withOffers(List<ProductCard> cards) {
+		Map<UUID, List<OfferWindow>> windows = this.offerWindows.of(cards.stream().map(ProductCard::id).toList());
+		return cards.stream().map(card -> attach(card, windows.getOrDefault(card.id(), List.of()))).toList();
+	}
+
+	private ProductDetails withOffers(ProductDetails details) {
+		List<OfferWindow> windows = this.offerWindows.of(List.of(details.id())).getOrDefault(details.id(), List.of());
+		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
+				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
+				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
+				windows);
 	}
 
 	/** Calificaciones: delega en el puerto (su caché vive en {@code review}); nunca en {@code ProductQueryService}. */

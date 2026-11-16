@@ -212,6 +212,20 @@ INSERT INTO product_metrics (product_id)
 SELECT p.id FROM products p
 WHERE p.id::text BETWEEN '5eed0000-0005-4000-8000-000000003011' AND '5eed0000-0005-4000-8000-000000003017';
 
+-- US5 (ofertas): las fechas son relativas al momento de carga para que el estado (vigente, futura, vencida) se mantenga.
+--   3016 «Relatos del Ámbar»  oferta VIGENTE   9.990 (antes 11.990), desde hace 2 días hasta dentro de 30
+--   3017 «Ñandú…»             oferta FUTURA    12.990 (antes 16.990), entre dentro de 10 y 20 días
+--   3015 «Crónicas…, Vol. 5»  oferta VENCIDA   14.000 (antes 16.500), terminó hace 10 días
+INSERT INTO product_offers (id, product_id, sale_price, previous_price, starts_at, ends_at, created_at, updated_at,
+                            version)
+VALUES ('5eed0000-0012-4000-8000-000000000001', '5eed0000-0005-4000-8000-000000003016', 9990, 11990,
+        now() - interval '2 days', now() + interval '30 days', now() - interval '2 days', now() - interval '2 days', 0),
+       ('5eed0000-0012-4000-8000-000000000002', '5eed0000-0005-4000-8000-000000003017', 12990, 16990,
+        now() + interval '10 days', now() + interval '20 days', now() - interval '1 day', now() - interval '1 day', 0),
+       ('5eed0000-0012-4000-8000-000000000003', '5eed0000-0005-4000-8000-000000003015', 14000, 16500,
+        now() - interval '30 days', now() - interval '10 days', now() - interval '31 days', now() - interval '31 days',
+        0);
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.
@@ -237,6 +251,13 @@ BEGIN
                              OR m.rating_sum <> COALESCE((SELECT sum(r.rating) FROM reviews r
                                                           WHERE r.product_id = p.id AND r.status = 'VISIBLE'), 0)
                           ORDER BY p.id LIMIT 1));
+
+  -- offers-no-overlap (feature 034): ningún producto tiene dos ofertas con periodos que se solapan
+  PERFORM seed.violation('offers-no-overlap', 'product_offers',
+                         (SELECT a.id FROM product_offers a
+                          JOIN product_offers b ON b.product_id = a.product_id AND b.id <> a.id
+                           AND tstzrange(a.starts_at, a.ends_at, '[)') && tstzrange(b.starts_at, b.ends_at, '[)')
+                          ORDER BY a.id LIMIT 1));
 END
 $$;
 

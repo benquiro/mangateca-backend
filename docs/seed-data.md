@@ -326,9 +326,12 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US4 | **Serie con 5 tomos**: *Crónicas del Ámbar* (`5eed0000-0004-4000-8000-000000003001`), tomos `5eed0000-0005-4000-8000-000000003011`–`…3015`, de la autora *Úrsula Ámbar* (`5eed0000-0002-4000-8000-000000003001`); el tomo 3 (`…3013`) relaciona primero los otros 4 tomos por volumen y después *Relatos del Ámbar* (`…3016`, misma autora y género *Fantasía épica*, fuera de la serie), sin más relleno porque ningún otro producto comparte ese género | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003013/related` |
 | US4 | **Producto aislado**: *Ñandú: un viaje solitario* (`…3017`) tiene autor (*Ñandú Solitario*), género (*Divulgación ilustrada*) y sin serie propios, así que su lista de relacionados es vacía | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003017/related` |
 | US4 | **Sugerencias con tildes**: `q=ambar` o `q=úrsula` encuentran títulos, la serie y la autora sin distinguir acentos; `q=nandu` encuentra el título y el autor del producto aislado | `GET /api/v1/search-suggestions?q=ambar` |
+| US5 | **Oferta vigente**: *Relatos del Ámbar* (`5eed0000-0005-4000-8000-000000003016`) a 9.990 (antes 11.990), desde hace 2 días hasta dentro de 30; `price` ya es 9.990 y `offer` trae `previousPrice` y `endsAt` | `GET /api/v1/products?onSale=true`, `GET /api/v1/products/5eed0000-0005-4000-8000-000000003016` |
+| US5 | **Oferta futura**: *Ñandú: un viaje solitario* (`…3017`) tendrá 12.990 entre dentro de 10 y 20 días; hoy su `price` es 16.990 y no trae `offer` | `GET /api/v1/admin/products/5eed0000-0005-4000-8000-000000003017/offers` |
+| US5 | **Oferta vencida**: *Crónicas del Ámbar, Vol. 5* (`…3015`) tuvo 14.000 hasta hace 10 días; hoy muestra su precio normal sin `offer` | `GET /api/v1/admin/products/5eed0000-0005-4000-8000-000000003015/offers` |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
-visibles y órdenes.
+visibles y órdenes. Invariante `offers-no-overlap`: ningún producto tiene dos ofertas con periodos solapados.
 
 ## Patrón de IDs
 

@@ -47,6 +47,10 @@
         "lanzamientos-del-ano-2000": {
           "summary": "Primera página (se numera desde 0)",
           "value": 0
+        },
+        "en-oferta": {
+          "summary": "Primera página",
+          "value": 0
         }
       },
       "size": {
@@ -87,6 +91,10 @@
           "value": 3
         },
         "lanzamientos-del-ano-2000": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "en-oferta": {
           "summary": "3 elementos por página",
           "value": 3
         }
@@ -223,6 +231,12 @@
         "lanzamientos-del-ano-2000": {
           "summary": "Fecha de publicación máxima, inclusiva",
           "value": "2000-12-31"
+        }
+      },
+      "onSale": {
+        "en-oferta": {
+          "summary": "true deja solo productos con una oferta vigente; false o ausente no filtra",
+          "value": true
         }
       }
     },
@@ -1417,6 +1431,41 @@
               "totalPages": 1
             }
           }
+        },
+        "en-oferta": {
+          "summary": "Productos con oferta vigente: `price` ya es el precio de venta y `offer` trae el precio anterior y cuándo termina",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000003016",
+                "title": "Relatos del Ámbar",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000003001",
+                    "name": "Úrsula Ámbar"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": false,
+                "offer": {
+                  "salePrice": 9990,
+                  "previousPrice": 11990,
+                  "endsAt": "2026-12-16T00:00:00Z"
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
+            }
+          }
         }
       },
       "400": {
@@ -1485,6 +1534,10 @@
         "akira-vol-1": {
           "summary": "Identificador de Akira, Vol. 1",
           "value": "5eed0000-0005-4000-8000-000000000025"
+        },
+        "en-oferta": {
+          "summary": "Identificador de Relatos del Ámbar (con oferta vigente)",
+          "value": "5eed0000-0005-4000-8000-000000003016"
         }
       }
     },
@@ -1683,6 +1736,67 @@
                   "count": 0
                 }
               ]
+            }
+          }
+        },
+        "en-oferta": {
+          "summary": "Detalle de Relatos del Ámbar con oferta vigente",
+          "value": {
+            "id": "5eed0000-0005-4000-8000-000000003016",
+            "title": "Relatos del Ámbar",
+            "type": "LIBRO",
+            "synopsis": "Cuentos sueltos de la autora de «Crónicas del Ámbar», fuera de la saga principal.",
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000004",
+              "name": "VIZ Media"
+            },
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000003002",
+                "name": "Fantasía épica"
+              }
+            ],
+            "isbn": "9790000003163",
+            "language": "es",
+            "pageCount": 160,
+            "publicationDate": "2026-05-01",
+            "price": 9990,
+            "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+            "rating": {
+              "count": 0,
+              "distribution": [
+                {
+                  "stars": 5,
+                  "count": 0
+                },
+                {
+                  "stars": 4,
+                  "count": 0
+                },
+                {
+                  "stars": 3,
+                  "count": 0
+                },
+                {
+                  "stars": 2,
+                  "count": 0
+                },
+                {
+                  "stars": 1,
+                  "count": 0
+                }
+              ]
+            },
+            "offer": {
+              "salePrice": 9990,
+              "previousPrice": 11990,
+              "endsAt": "2026-12-16T00:00:00Z"
             }
           }
         }
@@ -1918,12 +2032,17 @@
                   "name": "Úrsula Ámbar"
                 }
               ],
-              "price": 11990,
+              "price": 9990,
               "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
               "rating": {
                 "count": 0
               },
-              "available": false
+              "available": false,
+              "offer": {
+                "salePrice": 9990,
+                "previousPrice": 11990,
+                "endsAt": "2026-12-16T00:00:00Z"
+              }
             }
           ]
         },

@@ -26,14 +26,15 @@ public record ProductFacetRequest(
 		@Positive(message = "maxPrice debe ser mayor que 0") @Nullable Long maxPrice,
 		@Parameter(description = "Fecha de publicación mínima, inclusiva (ISO `yyyy-MM-dd`); no puede ser posterior a `publishedTo`.") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate publishedFrom,
 		@Parameter(description = "Fecha de publicación máxima, inclusiva (ISO `yyyy-MM-dd`).") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate publishedTo,
-		@Parameter(description = "`true` cuenta solo productos con stock; `false` o ausente no filtra.") @Nullable Boolean available)
+		@Parameter(description = "`true` cuenta solo productos con stock; `false` o ausente no filtra.") @Nullable Boolean available,
+		@Parameter(description = "`true` cuenta solo productos con una oferta vigente; `false` o ausente no filtra.") @Nullable Boolean onSale)
 		implements RangeFilters {
 
 	public ProductSearchCriteria toCriteria() {
 		String text = q == null ? null : q.strip();
 		return new ProductSearchCriteria(text == null || text.isEmpty() ? null : text, type, genreId, authorId,
 				publisherId, seriesId, minPrice == null ? null : Money.clp(minPrice),
-				maxPrice == null ? null : Money.clp(maxPrice), publishedFrom, publishedTo, available, null);
+				maxPrice == null ? null : Money.clp(maxPrice), publishedFrom, publishedTo, available, null, onSale, null);
 	}
 
 }

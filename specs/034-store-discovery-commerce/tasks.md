@@ -368,57 +368,57 @@ inexistente ⇒ 404 (quickstart 7).
 
 ### Tests
 
-- [ ] T045 [US5] [TEST] `tcatalog/domain/ProductOfferTests.java` (unitario): `previousPrice <= salePrice` ⇒
+- [X] T045 [US5] [TEST] `tcatalog/domain/ProductOfferTests.java` (unitario): `previousPrice <= salePrice` ⇒
   excepción; `endsAt <= startsAt` ⇒ excepción; `isActiveAt(now)` con periodo semiabierto `[startsAt, endsAt)`
   (en `startsAt` vigente, en `endsAt` no); precio efectivo = `salePrice` si hay vigente, si no `price` —
   FR-012, FR-014, FR-014a
-- [ ] T046 [P] [US5] [TEST] `tcatalog/ProductOfferIT.java` con `Clock` fijo: escenarios 1 (listado y ficha con
+- [X] T046 [P] [US5] [TEST] `tcatalog/ProductOfferIT.java` con `Clock` fijo: escenarios 1 (listado y ficha con
   `price` efectivo y `offer {salePrice, previousPrice, endsAt}`), 2 (futura o vencida sin `offer`), 3
   (`onSale=true`), 4 (400 por campo); solape ⇒ 409 `offer-overlap` (aplicación y respaldo `23P01`
   concurrente); la oferta deja de mostrarse en el instante exacto aunque la página esté cacheada (SC-006);
   `minPrice`/`maxPrice` y `sort=price` usan el precio efectivo — FR-012–FR-014, SC-006
-- [ ] T047 [P] [US5] [TEST] `torder/OrderOfferPriceIT.java`: escenarios 5 (carrito y línea del pedido con
+- [X] T047 [P] [US5] [TEST] `torder/OrderOfferPriceIT.java`: escenarios 5 (carrito y línea del pedido con
   precio de venta) y 6 (la oferta termina antes de crear el pedido ⇒ precio normal y el carrito ya lo
   mostraba; `OrderTotalChangedException` existente protege el `expectedTotal`); un pedido creado no cambia
   si la oferta empieza o termina después — FR-014a
-- [ ] T048 [P] [US5] [TEST] `tcatalog/AdminSecurityIT.java` (**Modifica**): rutas de ofertas sin token ⇒ 401,
+- [X] T048 [P] [US5] [TEST] `tcatalog/AdminSecurityIT.java` (**Modifica**): rutas de ofertas sin token ⇒ 401,
   con `CUSTOMER` ⇒ 403 — V
 
 ### Implementation
 
-- [ ] T049 [US5] [MIGRATION] `res/db/migration/V29__product_offers.sql`: `CREATE EXTENSION IF NOT EXISTS
+- [X] T049 [US5] [MIGRATION] `res/db/migration/V29__product_offers.sql`: `CREATE EXTENSION IF NOT EXISTS
   btree_gist`; `product_offers (id UUID PK, product_id UUID NOT NULL REFERENCES products ON DELETE CASCADE,
   sale_price NUMERIC(12,0) NOT NULL CHECK (sale_price > 0), previous_price NUMERIC(12,0) NOT NULL CHECK
   (previous_price > sale_price), starts_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL CHECK (ends_at >
   starts_at), created_at, updated_at, version)`, índice en `product_id`, `EXCLUDE USING gist (product_id WITH
   =, tstzrange(starts_at, ends_at, '[)') WITH &&)` con nombre constante en
   `catalog/application/admin/ConstraintNames.java` — R5, data-model
-- [ ] T050 [US5] [CODE] `catalog/domain/ProductOffer.java` (entidad `@Getter`, `Money`, invariantes en el
+- [X] T050 [US5] [CODE] `catalog/domain/ProductOffer.java` (entidad `@Getter`, `Money`, invariantes en el
   constructor y en `update(…)`, `isActiveAt(Instant)`) y `catalog/domain/ProductOfferRepository.java`
   (vigente por producto, ventanas por lote de ids, solapes) — R5
-- [ ] T051 [US5] [CODE] **Modifica (003/007)** `catalog/CatalogProducts.java` (`findSaleInfoById`) y su
+- [X] T051 [US5] [CODE] **Modifica (003/007)** `catalog/CatalogProducts.java` (`findSaleInfoById`) y su
   `SaleInfo`: devuelve el precio efectivo en el instante de la llamada (`Clock`); carrito y pedido no cambian —
   R5, FR-014a
-- [ ] T052 [US5] [CODE] **Modifica** `catalog/application/CatalogCache.java`,
+- [X] T052 [US5] [CODE] **Modifica** `catalog/application/CatalogCache.java`,
   `catalog/application/query/ProductQueryService.java`, `ProductCard.java`, `ProductDetails.java`: las
   entradas cacheadas guardan las ventanas de oferta (no un precio resuelto) y la respuesta se resuelve con el
   `Clock` al servir; `onSale=true`, `minPrice`/`maxPrice` y `sort=price` no usan la caché de páginas, y la caché de
   recuentos (`ProductFacetService`) excluye también `onSale=true` — R5 (punto 4), R6, SC-006
-- [ ] T053 [US5] [CODE] **Modifica** `ProductSearchRequest.java`, `ProductSearchCriteria.java`,
+- [X] T053 [US5] [CODE] **Modifica** `ProductSearchRequest.java`, `ProductSearchCriteria.java`,
   `ProductSpecifications.java`: filtro `onSale` (existe oferta con `starts_at <= now < ends_at`); rango y orden
   de precio sobre el precio efectivo (`coalesce` de la oferta vigente) — R5, FR-013
-- [ ] T054 [US5] [CODE] **Modifica** `catalog/web/ProductSummaryResponse.java` y `ProductDetailResponse.java`:
+- [X] T054 [US5] [CODE] **Modifica** `catalog/web/ProductSummaryResponse.java` y `ProductDetailResponse.java`:
   `price` efectivo y `offer` (nulo sin vigente) con `salePrice`, `previousPrice`, `endsAt` — R5, FR-013, FR-029
-- [ ] T055 [US5] [CODE] `catalog/application/admin/OfferAdminService.java` (`@PreAuthorize` ADMIN, comprobación
+- [X] T055 [US5] [CODE] `catalog/application/admin/OfferAdminService.java` (`@PreAuthorize` ADMIN, comprobación
   de solape ⇒ `OfferOverlapException` 409 `offer-overlap`, traducción de `23P01` al mismo 409, sube la
   generación `CATALOG`), `catalog/web/AdminProductOfferController.java` (`listProductOffers`,
   `createProductOffer`, `updateProductOffer`, `deleteProductOffer`) y DTO `AdminProductOfferRequest.java`
   (`@Valid`, validación de clase `previousPrice > salePrice`, `endsAt > startsAt`) /
   `AdminProductOfferResponse.java` (mapeo en `CatalogMapper`); tipo de problema registrado según ADR-019 en
   `platform/web/GlobalExceptionHandler.java` o el mapeo del módulo — R5, FR-012
-- [ ] T056 [US5] [SEED] `V13` (sección US5): oferta vigente (relativa al momento de carga), futura y vencida;
+- [X] T056 [US5] [SEED] `V13` (sección US5): oferta vigente (relativa al momento de carga), futura y vencida;
   `seed.assert_invariants()` comprueba que no hay solapes; documentar — FR-030
-- [ ] T057 [US5] [DOC] Ejemplos de las 4 operaciones de ofertas y del campo `offer`; contrato regenerado —
+- [X] T057 [US5] [DOC] Ejemplos de las 4 operaciones de ofertas y del campo `offer`; contrato regenerado —
   FR-031
 
 **Checkpoint**: quickstart 10–12; tests existentes de carrito y pedidos verdes (SC-007).

@@ -4,6 +4,7 @@ import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.CatalogPage;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.ProductPricing;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -33,7 +34,10 @@ public class SeriesController {
 
 	private final CatalogMapper mapper;
 
-	public SeriesController(CatalogReads reads, CatalogMapper mapper) {
+	private final ProductPricing pricing;
+
+	public SeriesController(CatalogReads reads, CatalogMapper mapper, ProductPricing pricing) {
+		this.pricing = pricing;
 		this.reads = reads;
 		this.mapper = mapper;
 	}
@@ -87,7 +91,7 @@ public class SeriesController {
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
 		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
-				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()))));
+				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()), this.pricing)));
 	}
 
 }

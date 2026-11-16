@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.application.query;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,12 +45,21 @@ public class ProductQueryService {
 	 */
 	public Page<Product> search(ProductSearchCriteria criteria, Pageable pageable) {
 		Pageable effectivePageable = publicSort(pageable);
+		Instant at = criteria.at() != null ? criteria.at() : Instant.now();
+		Sort.Order priceOrder = effectivePageable.getSort().getOrderFor("price");
+		if (priceOrder != null) {
+			// El orden por precio usa el precio efectivo (oferta vigente), que solo se puede ordenar en la consulta.
+			effectivePageable = PageRequest.of(effectivePageable.getPageNumber(), effectivePageable.getPageSize());
+		}
 		Specification<Product> spec = ProductSpecifications.from(criteria);
 		Optional<SearchText> searchText = SearchText.parse(criteria.text());
 		boolean ranked = criteria.ranking() != null;
-		boolean unsorted = effectivePageable.getSort().isUnsorted() && !ranked;
+		boolean unsorted = effectivePageable.getSort().isUnsorted() && !ranked && priceOrder == null;
 		if (ranked) {
 			spec = spec.and(ProductSpecifications.rankedBy(criteria.ranking()));
+		}
+		else if (priceOrder != null) {
+			spec = spec.and(ProductSpecifications.orderedByEffectivePrice(priceOrder.isDescending(), at));
 		}
 		if (searchText.isPresent() && unsorted) {
 			spec = spec.and(ProductTextSearch.orderedByRelevance(searchText.get()));
@@ -62,6 +72,9 @@ public class ProductQueryService {
 				.and(ProductTextSearch.resembles(searchText.get()));
 			if (ranked) {
 				fallback = fallback.and(ProductSpecifications.rankedBy(criteria.ranking()));
+			}
+			else if (priceOrder != null) {
+				fallback = fallback.and(ProductSpecifications.orderedByEffectivePrice(priceOrder.isDescending(), at));
 			}
 			else if (unsorted) {
 				fallback = fallback.and(ProductTextSearch.orderedBySimilarity(searchText.get()));

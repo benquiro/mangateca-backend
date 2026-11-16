@@ -440,7 +440,7 @@ class CatalogCacheIT {
 	// ---------------------------------------------------------------------------------------------------------
 
 	private List<String> repeatedReads() {
-		return List.of("/api/v1/products?size=5", "/api/v1/products?size=5&sort=price,desc",
+		return List.of("/api/v1/products?size=5", "/api/v1/products?size=5&sort=title,desc",
 				"/api/v1/products?q=Volumen&size=5", "/api/v1/products/" + this.volume1, "/api/v1/genres",
 				"/api/v1/authors", "/api/v1/publishers", "/api/v1/series", "/api/v1/series/" + this.series,
 				"/api/v1/series/" + this.series + "/volumes");

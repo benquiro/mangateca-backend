@@ -75,15 +75,15 @@ class FlywayMigrationIT {
 		assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "event_publication", "users",
 				"refresh_tokens", "products", "authors", "publishers", "genres", "series", "product_authors",
 				"product_genres", "stock_levels", "stock_movements", "carts", "cart_items", "orders", "order_lines",
-				"order_status_changes", "shipment_corrections", "payment_attempts", "payment_idempotency_keys", "payment_notifications", "refunds", "shipping_addresses", "admin_audit_entries", "reviews", "wishlist_items", "restock_alerts", "password_recovery_tokens", "restock_email_preferences", "restock_email_log", "shedlock", "product_metrics", "product_images", "collections", "collection_products");
+				"order_status_changes", "shipment_corrections", "payment_attempts", "payment_idempotency_keys", "payment_notifications", "refunds", "shipping_addresses", "admin_audit_entries", "reviews", "wishlist_items", "restock_alerts", "password_recovery_tokens", "restock_email_preferences", "restock_email_log", "shedlock", "product_metrics", "product_images", "collections", "collection_products", "product_offers");
 	}
 
 	@Test
-	@DisplayName("FR-006 / R3: solo plpgsql y las extensiones de V3 y V20")
+	@DisplayName("FR-006 / R3: solo plpgsql y las extensiones de V3, V20 y V29 (btree_gist)")
 	void shouldOnlyCreateExpectedExtensions() {
 		List<String> extensions = jdbc.queryForList("SELECT extname FROM pg_extension", String.class);
 
-		assertThat(extensions).containsExactlyInAnyOrder("plpgsql", "unaccent", "pg_trgm", "fuzzystrmatch");
+		assertThat(extensions).containsExactlyInAnyOrder("plpgsql", "unaccent", "pg_trgm", "fuzzystrmatch", "btree_gist");
 	}
 
 	@Test

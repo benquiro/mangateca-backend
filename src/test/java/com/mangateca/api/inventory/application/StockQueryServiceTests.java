@@ -42,13 +42,16 @@ class StockQueryServiceTests {
 	private ProductRepository productRepository;
 
 	@Mock
+	private com.mangateca.api.catalog.domain.ProductOfferRepository offerRepository;
+
+	@Mock
 	private StockLevelRepository stockLevels;
 
 	@Mock
 	private StockMovementRepository movements;
 
 	private StockQueryService service() {
-		return new StockQueryService(new CatalogProducts(this.productRepository), this.stockLevels, this.movements,
+		return new StockQueryService(new CatalogProducts(this.productRepository, this.offerRepository, java.time.Clock.systemUTC()), this.stockLevels, this.movements,
 				new InventoryProperties(5));
 	}
 
