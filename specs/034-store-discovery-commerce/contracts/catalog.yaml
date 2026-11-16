@@ -1,0 +1,523 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API — catalog additions (feature 034)
+  version: 1.2.0
+  description: >
+    Additive changes to the 1.1.0 catalog. Existing parameters and fields keep their meaning; `price`
+    is the effective price (the active offer's sale price, otherwise the regular price).
+    Errors are RFC 9457 ProblemDetail. Public routes need no token; /admin routes need role ADMIN.
+paths:
+  /api/v1/products:
+    get:
+      operationId: listProducts
+      summary: List published products (new sorts and filters)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sort
+          in: query
+          description: >
+            Existing values plus `bestSelling` (units sold in paid orders, last 30 days, may lag up to 1 h)
+            and `rating` (visible-review average; products with fewer than 3 visible reviews go after).
+            Both are descending only; ties break by first publication desc, then id.
+          schema:
+            type: string
+            pattern: '^(relevance(,desc)?|(title|price|publicationDate|createdAt)(,(asc|desc))?|bestSelling(,desc)?|rating(,desc)?)$'
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/GenreId'
+        - $ref: '#/components/parameters/AuthorId'
+        - $ref: '#/components/parameters/PublisherId'
+        - $ref: '#/components/parameters/SeriesId'
+        - $ref: '#/components/parameters/MinPrice'
+        - $ref: '#/components/parameters/MaxPrice'
+        - $ref: '#/components/parameters/PublishedFrom'
+        - $ref: '#/components/parameters/PublishedTo'
+        - $ref: '#/components/parameters/Available'
+        - $ref: '#/components/parameters/OnSale'
+      responses:
+        '200':
+          description: Page of product summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [content, page]
+                properties:
+                  content:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductSummary' }
+                  page: { $ref: '#/components/schemas/PageMetadata' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/products/{id}:
+    get:
+      operationId: getProduct
+      summary: Product detail (adds available, offer, images)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: Product detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDetailAdditions' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/products/{id}/related:
+    get:
+      operationId: listRelatedProducts
+      summary: Up to 12 related published products (same series, then author, then genre)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: Related products, priority order, without the product itself
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 12
+                items: { $ref: '#/components/schemas/ProductSummary' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/product-facets:
+    get:
+      operationId: getProductFacets
+      summary: Counts of published products per genre, author, publisher and series
+      description: >
+        Accepts the same filters as listProducts. Each group is counted with every active filter except
+        its own; `total` uses all filters and equals `page.totalElements` of listProducts. Each group
+        returns at most 50 items, ordered by `count` descending, then `name` and `id`; when the group's own
+        filter is active and its item would fall outside the first 50, it takes the last slot.
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/GenreId'
+        - $ref: '#/components/parameters/AuthorId'
+        - $ref: '#/components/parameters/PublisherId'
+        - $ref: '#/components/parameters/SeriesId'
+        - $ref: '#/components/parameters/MinPrice'
+        - $ref: '#/components/parameters/MaxPrice'
+        - $ref: '#/components/parameters/PublishedFrom'
+        - $ref: '#/components/parameters/PublishedTo'
+        - $ref: '#/components/parameters/Available'
+        - $ref: '#/components/parameters/OnSale'
+      responses:
+        '200':
+          description: Facet counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, genres, authors, publishers, series]
+                properties:
+                  total: { type: integer, format: int64, minimum: 0 }
+                  genres: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/FacetCount' } }
+                  authors: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/FacetCount' } }
+                  publishers: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/FacetCount' } }
+                  series: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/FacetCount' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/search-suggestions:
+    get:
+      operationId: getSearchSuggestions
+      summary: Word-prefix suggestions, case- and accent-insensitive
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Fewer than 2 meaningful characters returns empty lists.
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Up to 5 of each kind
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [titles, authors, series]
+                properties:
+                  titles:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: object
+                      required: [id, title]
+                      properties:
+                        id: { type: string, format: uuid }
+                        title: { type: string }
+                        coverUrl: { type: string, format: uri }
+                  authors: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/NamedRef' } }
+                  series: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/NamedRef' } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/v1/authors/{id}:
+    get:
+      operationId: getAuthor
+      summary: Public author page
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: Author profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, publishedTitleCount]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  biography: { type: [string, 'null'], maxLength: 2000 }
+                  imageUrl: { type: [string, 'null'], format: uri }
+                  publishedTitleCount: { type: integer, minimum: 0 }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/publishers/{id}:
+    get:
+      operationId: getPublisher
+      summary: Public publisher page
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: Publisher profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, publishedTitleCount]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  description: { type: [string, 'null'], maxLength: 2000 }
+                  imageUrl: { type: [string, 'null'], format: uri }
+                  publishedTitleCount: { type: integer, minimum: 0 }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/collections:
+    get:
+      operationId: listCollections
+      summary: Published collections ordered by position, then slug
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page of collections (without products)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [content, page]
+                properties:
+                  content: { type: array, items: { $ref: '#/components/schemas/CollectionSummary' } }
+                  page: { $ref: '#/components/schemas/PageMetadata' }
+  /api/v1/collections/{slug}:
+    get:
+      operationId: getCollection
+      summary: Published collection by slug, with its published products in order
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 80 }
+      responses:
+        '200':
+          description: Collection
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CollectionSummary'
+                  - type: object
+                    required: [products]
+                    properties:
+                      products: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/ProductSummary' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------- admin ----------
+  /api/v1/admin/authors/{id}/profile:
+    put:
+      operationId: updateAuthorProfile
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                biography: { type: [string, 'null'], maxLength: 2000 }
+                imageUrl: { type: [string, 'null'], pattern: '^https://' }
+      responses:
+        '200': { description: Updated author profile }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/publishers/{id}/profile:
+    put:
+      operationId: updatePublisherProfile
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: { type: [string, 'null'], maxLength: 2000 }
+                imageUrl: { type: [string, 'null'], pattern: '^https://' }
+      responses:
+        '200': { description: Updated publisher profile }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/products/{id}/offers:
+    get:
+      operationId: listProductOffers
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: All offers of the product (past, active, future), by startsAt
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminOffer' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createProductOffer
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferRequest' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/AdminOffer' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'urn:mangateca:problem:offer-overlap' }
+  /api/v1/admin/products/{id}/offers/{offerId}:
+    put:
+      operationId: updateProductOffer
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: offerId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferRequest' }
+      responses:
+        '200': { description: Updated }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'urn:mangateca:problem:offer-overlap' }
+    delete:
+      operationId: deleteProductOffer
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: offerId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/products/{id}/images:
+    put:
+      operationId: replaceProductImages
+      summary: Replace the ordered gallery (0..10 images)
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [images]
+              properties:
+                images: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/ProductImage' } }
+      responses:
+        '200': { description: Gallery as stored }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/collections:
+    get:
+      operationId: listAdminCollections
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, PUBLISHED] } }
+      responses:
+        '200': { description: Page of collections, any status }
+    post:
+      operationId: createCollection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionRequest' }
+      responses:
+        '201': { description: Created in DRAFT }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { description: 'urn:mangateca:problem:collection-slug-taken' }
+  /api/v1/admin/collections/{id}:
+    get:
+      operationId: getAdminCollection
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200': { description: Collection with all its products, any status }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateCollection
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionRequest' }
+      responses:
+        '200': { description: Updated }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'urn:mangateca:problem:collection-slug-taken' }
+    delete:
+      operationId: deleteCollection
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/collections/{id}/status:
+    put:
+      operationId: updateCollectionStatus
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [DRAFT, PUBLISHED] }
+      responses:
+        '200': { description: Updated }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/collections/{id}/products:
+    put:
+      operationId: replaceCollectionProducts
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productIds]
+              properties:
+                productIds:
+                  type: array
+                  maxItems: 50
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
+      responses:
+        '200': { description: Ordered product list as stored }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 500, default: 0 } }
+    Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Q: { name: q, in: query, schema: { type: string } }
+    Type: { name: type, in: query, schema: { type: string } }
+    GenreId: { name: genreId, in: query, schema: { type: string, format: uuid } }
+    AuthorId: { name: authorId, in: query, schema: { type: string, format: uuid } }
+    PublisherId: { name: publisherId, in: query, schema: { type: string, format: uuid } }
+    SeriesId: { name: seriesId, in: query, schema: { type: string, format: uuid } }
+    MinPrice: { name: minPrice, in: query, description: Effective price, schema: { type: integer, minimum: 0 } }
+    MaxPrice: { name: maxPrice, in: query, description: Effective price, schema: { type: integer, minimum: 0 } }
+    PublishedFrom: { name: publishedFrom, in: query, description: Inclusive; must not be after publishedTo, schema: { type: string, format: date } }
+    PublishedTo: { name: publishedTo, in: query, description: Inclusive, schema: { type: string, format: date } }
+    Available: { name: available, in: query, description: true keeps only products with stock > 0; false or absent does not filter, schema: { type: boolean } }
+    OnSale: { name: onSale, in: query, description: true keeps only products with an active offer, schema: { type: boolean } }
+  schemas:
+    ProductSummary:
+      description: 1.1.0 ProductSummaryResponse plus `available` and `offer`.
+      type: object
+      required: [id, title, price, available]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        price: { type: integer, description: Effective price in CLP }
+        available: { type: boolean, description: Same criterion as /stock-availabilities }
+        offer: { $ref: '#/components/schemas/ActiveOffer' }
+    ProductDetailAdditions:
+      description: Fields added to the 1.1.0 ProductDetailResponse.
+      type: object
+      required: [available, images]
+      properties:
+        available: { type: boolean }
+        offer: { $ref: '#/components/schemas/ActiveOffer' }
+        images: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/ProductImage' } }
+    ActiveOffer:
+      type: [object, 'null']
+      required: [salePrice, previousPrice, endsAt]
+      properties:
+        salePrice: { type: integer }
+        previousPrice: { type: integer }
+        endsAt: { type: string, format: date-time }
+    AdminOffer:
+      type: object
+      required: [id, salePrice, previousPrice, startsAt, endsAt, active]
+      properties:
+        id: { type: string, format: uuid }
+        salePrice: { type: integer }
+        previousPrice: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        active: { type: boolean }
+    OfferRequest:
+      type: object
+      required: [salePrice, previousPrice, startsAt, endsAt]
+      description: previousPrice > salePrice and endsAt > startsAt, else 400 per field.
+      properties:
+        salePrice: { type: integer, minimum: 1 }
+        previousPrice: { type: integer, minimum: 2 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    ProductImage:
+      type: object
+      required: [url, altText]
+      properties:
+        url: { type: string, pattern: '^https://' }
+        altText: { type: string, minLength: 1, maxLength: 300 }
+    FacetCount:
+      type: object
+      required: [id, name, count]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        count: { type: integer, format: int64, minimum: 1 }
+    NamedRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    CollectionSummary:
+      type: object
+      required: [slug, title, position]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        imageUrl: { type: [string, 'null'] }
+        position: { type: integer }
+    CollectionRequest:
+      type: object
+      required: [slug, title, position]
+      properties:
+        slug: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 80 }
+        title: { type: string, minLength: 1, maxLength: 150 }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        imageUrl: { type: [string, 'null'], pattern: '^https://' }
+        position: { type: integer, minimum: 0 }
+    PageMetadata:
+      type: object
+      properties:
+        size: { type: integer }
+        number: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+  responses:
+    ValidationError: { description: 400 ProblemDetail with per-field errors }
+    NotFound: { description: 404 ProblemDetail }
+    TooManyRequests: { description: 429 ProblemDetail with Retry-After }
