@@ -102,6 +102,26 @@ ON CONFLICT (product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock,
                                        rating_count = EXCLUDED.rating_count,
                                        rating_sum = EXCLUDED.rating_sum;
 
+-- US2 (disponibilidad y recuentos): 3004 es un borrador del género Acción y aventura que ya tienen 3001..3003 (publicados,
+-- con y sin stock en la misma página): `product-facets` cuenta solo los publicados y `available` distingue 3003 de 3001.
+INSERT INTO products (id, type, status, title, synopsis, price, isbn, language, page_count, publication_date,
+                      cover_url, publisher_id, series_id, volume_number, created_at, updated_at, version,
+                      first_published_at)
+VALUES ('5eed0000-0005-4000-8000-000000003004', 'MANGA', 'DRAFT', 'Borrador de la semana',
+        'Tomo en preparación que aún no se publica: no debe contarse en los recuentos ni aparecer en el listado.',
+        11990, '9790000003040', 'es', 180, current_date + 60,
+        'https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg',
+        '5eed0000-0001-4000-8000-000000000004', NULL, NULL,
+        now() - interval '1 day', now() - interval '1 day', 0, NULL);
+
+INSERT INTO product_authors (product_id, author_id)
+VALUES ('5eed0000-0005-4000-8000-000000003004', '5eed0000-0002-4000-8000-000000001001');
+
+INSERT INTO product_genres (product_id, genre_id)
+VALUES ('5eed0000-0005-4000-8000-000000003004', '5eed0000-0003-4000-8000-000000000002');
+
+INSERT INTO product_metrics (product_id) VALUES ('5eed0000-0005-4000-8000-000000003004');
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.

@@ -183,7 +183,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -204,7 +205,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -239,7 +241,8 @@
                 "rating": {
                   "average": 3.7,
                   "count": 3
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000044",
@@ -260,7 +263,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {

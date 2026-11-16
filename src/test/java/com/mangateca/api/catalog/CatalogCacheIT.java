@@ -143,7 +143,8 @@ class CatalogCacheIT {
 		EntityExchangeResult<String> customer = get(uri, customerToken());
 
 		assertThat(customer.getResponseBody()).isEqualTo(anonymous);
-		assertThat(this.queries.count()).isZero();
+		assertThat(this.queries.count()).as("solo la marca de disponibilidad, que nunca se cachea (FR-005)")
+			.isEqualTo(1);
 	}
 
 	@Test
@@ -452,7 +453,13 @@ class CatalogCacheIT {
 		EntityExchangeResult<String> second = get(uri, token);
 		assertThat(second.getStatus().value()).as(uri).isEqualTo(200);
 		assertThat(second.getResponseBody()).as(uri).isEqualTo(first.getResponseBody());
-		assertThat(this.queries.count()).as("sentencias de la segunda lectura de %s", uri).isZero();
+		assertThat(this.queries.count()).as("sentencias de la segunda lectura de %s", uri)
+			.isEqualTo(availabilityStatements(uri));
+	}
+
+	/** Las páginas de tarjetas leen la marca de disponibilidad en una consulta aparte, nunca cacheada (FR-005). */
+	private static long availabilityStatements(String uri) {
+		return uri.startsWith("/api/v1/products?") || uri.endsWith("/volumes") ? 1 : 0;
 	}
 
 	/** La generación subió tras el cambio y la lectura siguiente vuelve a la base en lugar de servirse de la caché. */

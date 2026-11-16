@@ -332,6 +332,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.GET, "/api/v1/genres", AccessPolicy.PUBLIC, null);
 		put(map, HttpMethod.GET, "/api/v1/authors", AccessPolicy.PUBLIC, null);
 		put(map, HttpMethod.GET, "/api/v1/publishers", AccessPolicy.PUBLIC, null);
+		put(map, HttpMethod.GET, "/api/v1/product-facets", AccessPolicy.PUBLIC, null);
 		put(map, HttpMethod.GET, "/api/v1/stock-availabilities", AccessPolicy.PUBLIC, null);
 
 		// Authenticated (CUSTOMER or ADMIN)

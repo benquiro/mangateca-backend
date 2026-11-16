@@ -26,6 +26,9 @@ public class CatalogCache {
 	/** Páginas de productos por criterios, orden, página y tamaño. */
 	public static final String PRODUCT_PAGES = "catalog.product-pages";
 
+	/** Recuentos por grupo del listado. */
+	public static final String PRODUCT_FACETS = "catalog.product-facets";
+
 	public static final String PRODUCT_DETAILS = "catalog.product-details";
 
 	public static final String SERIES_VOLUMES = "catalog.series-volumes";
@@ -103,7 +106,7 @@ public class CatalogCache {
 
 	private void clearLocalCaches() {
 		for (String name : new String[] { PRODUCT_PAGES, PRODUCT_DETAILS, SERIES_VOLUMES, SERIES_DETAILS,
-				CLASSIFICATION_PAGES }) {
+				CLASSIFICATION_PAGES, PRODUCT_FACETS }) {
 			Cache cache = this.cacheManager.getCache(name);
 			if (cache != null) {
 				cache.clear();

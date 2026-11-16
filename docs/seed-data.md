@@ -319,6 +319,8 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US1 | **Valoración y mínimo de 3 reseñas**: Harry Potter y la piedra filosofal (3 reseñas, media 3,7) va antes que dos productos con una sola reseña (Cien años de soledad 5,0 y One Piece, Vol. 1 4,0, reseñas `5eed0000-0011-…-00000000300x` de clientes que recibieron el producto); el resto sin reseñas va al final | `GET /api/v1/products?sort=rating` |
 | US1 | **Próximo lanzamiento** `5eed0000-0005-4000-8000-000000003001` (`publication_date` = hoy + 20 días) y **Novedad del mes** `…3002` (hoy − 3 días); fechas relativas a `current_date` | `publishedFrom=<mañana>&sort=publicationDate` |
 | US1 | **Agotado de la semana** `5eed0000-0005-4000-8000-000000003003`: publicado, stock 0 sin movimientos (`available = false`) | `available=true` lo excluye |
+| US2 | **Disponibilidad en la misma página**: *Próximo lanzamiento* (`…3001`) y *Novedad del mes* (`…3002`) con stock 10 y *Agotado de la semana* (`…3003`) en 0 aparecen juntos con `available` `true`, `true` y `false` | `GET /api/v1/products?sort=publicationDate` |
+| US2 | **Recuento solo de publicados**: *Borrador de la semana* (`…3004`, `DRAFT`) comparte género con los publicados `…3001`–`…3003` y no entra en `GET /api/v1/product-facets` (`total` y recuento del género no lo cuentan) | `GET /api/v1/product-facets?genreId=5eed0000-0003-4000-8000-000000000002` |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
 visibles y órdenes.

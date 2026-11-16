@@ -297,17 +297,17 @@ class SeedDataIT {
 
 	@Test
 	@Order(13)
-	@DisplayName("FR-007 / FR-008: 60 productos (57 PUBLISHED, 1 UNPUBLISHED, 2 DRAFT; 23/21/16 por tipo; 28 con serie)")
+	@DisplayName("FR-007 / FR-008: 61 productos (57 PUBLISHED, 1 UNPUBLISHED, 3 DRAFT; 23/22/16 por tipo; 28 con serie)")
 	void shouldHaveTheCatalogCounts() {
-		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(60);
+		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(61);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(57);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'UNPUBLISHED'")).isEqualTo(1);
-		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(2);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(3);
 		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(23);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(21);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(22);
 		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(16);
 		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(28);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(32);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(33);
 	}
 
 	@Test
@@ -330,6 +330,23 @@ class SeedDataIT {
 			.isGreaterThanOrEqualTo(1);
 		assertThat(count("SELECT count(*) FROM products p JOIN product_metrics m ON m.product_id = p.id "
 				+ "WHERE p.status = 'PUBLISHED' AND NOT m.in_stock")).as("publicados agotados").isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(18)
+	@DisplayName("034 US2 / FR-030: la semilla tiene un género con publicados con y sin stock y un borrador que no cuenta")
+	void shouldCoverAvailabilityAndFacetScenarios() {
+		assertThat(count("SELECT count(*) FROM (SELECT g.genre_id FROM product_genres g "
+				+ "JOIN products p ON p.id = g.product_id JOIN product_metrics m ON m.product_id = p.id "
+				+ "WHERE p.status = 'PUBLISHED' GROUP BY g.genre_id "
+				+ "HAVING bool_or(m.in_stock) AND bool_or(NOT m.in_stock)) with_both"))
+			.as("géneros con publicados con y sin stock")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM (SELECT g.genre_id FROM product_genres g "
+				+ "JOIN products p ON p.id = g.product_id GROUP BY g.genre_id "
+				+ "HAVING bool_or(p.status = 'PUBLISHED') AND bool_or(p.status <> 'PUBLISHED')) mixed"))
+			.as("géneros con publicados y no publicados para el recuento")
+			.isGreaterThanOrEqualTo(1);
 	}
 
 	@Test

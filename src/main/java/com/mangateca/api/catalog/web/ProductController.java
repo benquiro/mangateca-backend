@@ -51,8 +51,9 @@ public class ProductController {
 	public PageResponse<ProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request) {
 		CatalogPage<ProductCard> page = this.reads.searchProducts(request.toCriteria(), request.toPageable());
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
+		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
-				ratings.getOrDefault(card.id(), ProductRating.empty()))));
+				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()))));
 	}
 
 	@GetMapping("/{id}")

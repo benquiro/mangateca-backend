@@ -38,8 +38,8 @@ class PublicContractTests {
 
 	private static final List<String> HTTP_METHODS = List.of("get", "post", "put", "patch", "delete");
 
-	/** Operaciones anonimas (15) y de cliente (37) del contrato publico. */
-	private static final int PUBLIC_OPERATIONS = 52;
+	/** Operaciones anonimas (16) y de cliente (37) del contrato publico. */
+	private static final int PUBLIC_OPERATIONS = 53;
 
 	private static final int ADMIN_OPERATIONS = 45;
 

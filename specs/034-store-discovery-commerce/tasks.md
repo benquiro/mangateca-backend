@@ -226,12 +226,12 @@ recuentos con y sin filtros y comparar `total` con `page.totalElements` (quickst
 
 ### Tests
 
-- [ ] T021 [US2] [TEST] `tcatalog/ProductAvailabilityListingIT.java`: escenario 1 (marca coherente con
+- [X] T021 [US2] [TEST] `tcatalog/ProductAvailabilityListingIT.java`: escenario 1 (marca coherente con
   `inventory/application/StockAvailabilityService.java`); la marca no queda vieja tras un cambio de stock con
   la página cacheada; en SQL, una sola consulta extra por página para la marca
   (`tcatalog/support/QueryCounter.java`); para el cliente (SC-002), la página con marca y los recuentos salen
   de 2 peticiones HTTP (`listProducts` + `getProductFacets`) — FR-005, SC-002
-- [ ] T022 [P] [US2] [TEST] `tcatalog/application/query/ProductFacetServiceIT.java`: escenarios 2 (7
+- [X] T022 [P] [US2] [TEST] `tcatalog/application/query/ProductFacetServiceIT.java`: escenarios 2 (7
   publicados de Shōnen, 2 no publicados ⇒ 7), 3 (filtro de editorial ⇒ géneros dentro de la editorial y
   `total` = `totalElements` del listado), 4 (con `genreId` activo, cada género cuenta como si se eligiera él;
   editoriales, autores y series solo dentro de Shōnen); grupos sin publicados no aparecen; 100 % de recuentos
@@ -241,27 +241,29 @@ recuentos con y sin filtros y comparar `total` con `page.totalElements` (quickst
 
 ### Implementation
 
-- [ ] T023 [US2] [CODE] **Modifica (003)** `catalog/application/query/ProductCard.java`,
-  `catalog/web/ProductSummaryResponse.java` y `ProductQueryService.java`: campo `available` (boolean) leído de
+- [X] T023 [US2] [CODE] **Modifica (003)** `catalog/application/query/ProductCard.java`,
+  `catalog/web/ProductSummaryResponse.java` y `ProductQueryService.java` (**desviación**: `ProductCard` y
+  `ProductQueryService` no cambian, la tarjeta cacheada quedaría vieja; `CatalogReads.availableAmong` lo lee y
+  `CatalogMapper.toSummary(card, rating, available)` lo une): campo `available` (boolean) leído de
   `ProductMetricRepository.findAllByProductIdIn` por los ids de la página **después** de la caché (como las
   valoraciones) — R4, FR-005
-- [ ] T024 [US2] [CODE] `catalog/application/query/ProductFacetService.java` (`@Transactional(readOnly =
+- [X] T024 [US2] [CODE] `catalog/application/query/ProductFacetService.java` (`@Transactional(readOnly =
   true)`): 5 consultas Criteria con `ProductSpecifications` (total con todos los filtros; género, autor,
   editorial y serie con todos **excepto** el suyo, agrupando por id y nombre, `ORDER BY count DESC, name, id
   LIMIT 50`; si el filtro del grupo está activo y su opción no entró, una consulta puntual por id la pone en el
   último puesto), solo `PUBLISHED`; región de
   caché nueva `catalog.product-facets` (Caffeine, clave = filtros normalizados + generación `CATALOG`) sin
   caché cuando hay `minPrice`/`maxPrice` o `available=true` (`onSale` se añade en US5) — R6
-- [ ] T025 [US2] [CODE] `catalog/web/ProductFacetController.java` (`GET /api/v1/product-facets`, mismos filtros
+- [X] T025 [US2] [CODE] `catalog/web/ProductFacetController.java` (`GET /api/v1/product-facets`, mismos filtros
   que el listado sin `page`, `size` ni `sort`; reutiliza `ProductSearchRequest` sin esos campos o un record
   hermano con las mismas validaciones), `catalog/web/ProductFacetsResponse.java` (mapeo en `CatalogMapper`) según
   `contracts/catalog.yaml` (`getProductFacets`) — R6, FR-006
-- [ ] T026 [US2] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
+- [X] T026 [US2] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
   /api/v1/product-facets` anónimo (lectura de catálogo, permitido por el principio V) — R18
-- [ ] T027 [US2] [SEED] `V13` (sección US2): al menos un producto publicado sin stock y uno con stock en la
+- [X] T027 [US2] [SEED] `V13` (sección US2): al menos un producto publicado sin stock y uno con stock en la
   misma página; un género con publicados y no publicados para el recuento; documentar en
   `docs/seed-data.md` — FR-030
-- [ ] T028 [US2] [DOC] Ejemplos de `getProductFacets` y del campo `available` en `listProducts`; contrato
+- [X] T028 [US2] [DOC] Ejemplos de `getProductFacets` y del campo `available` en `listProducts`; contrato
   regenerado — FR-031
 
 **Checkpoint**: quickstart 5–6; `SeedDataIT` verde.

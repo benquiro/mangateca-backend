@@ -154,7 +154,8 @@ class ProductRatingsCacheIT {
 		get(detail);
 		get("/api/v1/products");
 
-		assertThat(this.queries.count()).isZero();
+		assertThat(this.queries.count()).as("solo la marca de disponibilidad del listado, nunca cacheada (FR-005)")
+			.isEqualTo(1);
 	}
 
 	@Test

@@ -25,6 +25,27 @@ public record ProductSearchCriteria(@Nullable String text, @Nullable ProductType
 		this(text, type, genreId, authorId, publisherId, seriesId, minPrice, maxPrice, null, null, null, null);
 	}
 
+	/** Mismos filtros sin el de género: base del recuento de géneros (cada opción cuenta como si se eligiera ella). */
+	public ProductSearchCriteria withoutGenre() {
+		return new ProductSearchCriteria(text, type, null, authorId, publisherId, seriesId, minPrice, maxPrice,
+				publishedFrom, publishedTo, available, ranking);
+	}
+
+	public ProductSearchCriteria withoutAuthor() {
+		return new ProductSearchCriteria(text, type, genreId, null, publisherId, seriesId, minPrice, maxPrice,
+				publishedFrom, publishedTo, available, ranking);
+	}
+
+	public ProductSearchCriteria withoutPublisher() {
+		return new ProductSearchCriteria(text, type, genreId, authorId, null, seriesId, minPrice, maxPrice,
+				publishedFrom, publishedTo, available, ranking);
+	}
+
+	public ProductSearchCriteria withoutSeries() {
+		return new ProductSearchCriteria(text, type, genreId, authorId, publisherId, null, minPrice, maxPrice,
+				publishedFrom, publishedTo, available, ranking);
+	}
+
 	public ProductSearchCriteria withoutText() {
 		return new ProductSearchCriteria(null, type, genreId, authorId, publisherId, seriesId, minPrice, maxPrice,
 				publishedFrom, publishedTo, available, ranking);

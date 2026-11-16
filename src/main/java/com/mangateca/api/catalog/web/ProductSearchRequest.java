@@ -40,7 +40,7 @@ public record ProductSearchRequest(
 		@Positive(message = "maxPrice debe ser mayor que 0") @Nullable Long maxPrice,
 		@Parameter(description = "Fecha de publicación mínima, inclusiva (ISO `yyyy-MM-dd`); no puede ser posterior a `publishedTo`.") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate publishedFrom,
 		@Parameter(description = "Fecha de publicación máxima, inclusiva (ISO `yyyy-MM-dd`).") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate publishedTo,
-		@Parameter(description = "`true` deja solo productos con stock; `false` o ausente no filtra.") @Nullable Boolean available) {
+		@Parameter(description = "`true` deja solo productos con stock; `false` o ausente no filtra.") @Nullable Boolean available) implements RangeFilters {
 
 	private static final Sort DEFAULT_PUBLIC_SORT = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 

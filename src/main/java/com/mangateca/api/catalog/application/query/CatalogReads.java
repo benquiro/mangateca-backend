@@ -2,7 +2,9 @@ package com.mangateca.api.catalog.application.query;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
@@ -13,6 +15,8 @@ import org.springframework.stereotype.Service;
 import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.ProductRatings;
 import com.mangateca.api.catalog.application.CatalogCache;
+import com.mangateca.api.catalog.domain.ProductMetric;
+import com.mangateca.api.catalog.domain.ProductMetricRepository;
 import com.mangateca.api.catalog.domain.ProductRanking;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.platform.SharedGenerations;
@@ -41,8 +45,15 @@ public class CatalogReads {
 
 	private final ProductRatings ratings;
 
+	private final ProductFacetService facets;
+
+	private final ProductMetricRepository metrics;
+
 	public CatalogReads(CatalogCache cache, ProductQueryService products, ClassificationQueryService classifications,
-			CatalogViewMapper views, ProductRatings ratings) {
+			CatalogViewMapper views, ProductRatings ratings, ProductFacetService facets,
+			ProductMetricRepository metrics) {
+		this.facets = facets;
+		this.metrics = metrics;
 		this.cache = cache;
 		this.products = products;
 		this.classifications = classifications;
@@ -75,6 +86,18 @@ public class CatalogReads {
 			return 0;
 		}
 		return this.cache.generation(ranking == ProductRanking.RATING ? Region.RATINGS : Region.SALES);
+	}
+
+	/**
+	 * Recuentos por grupo. Con precio o {@code available=true} no hay caché: el rango admite infinitos valores y el
+	 * stock cambia sin subir la generación (research R6).
+	 */
+	public ProductFacets facets(ProductSearchCriteria criteria) {
+		if (criteria.minPrice() != null || criteria.maxPrice() != null || Boolean.TRUE.equals(criteria.available())) {
+			return this.facets.facets(criteria);
+		}
+		return this.cache.get(CatalogCache.PRODUCT_FACETS, this.cache.generation(), criteria,
+				() -> this.facets.facets(criteria));
 	}
 
 	public ProductDetails product(UUID id) {
@@ -116,6 +139,22 @@ public class CatalogReads {
 	/** Calificaciones: delega en el puerto (su caché vive en {@code review}); nunca en {@code ProductQueryService}. */
 	public Map<UUID, ProductRating> ratingsOf(Collection<UUID> productIds) {
 		return this.ratings.findByProductIds(productIds);
+	}
+
+	/**
+	 * Ids de la página con stock según la proyección, en una sola consulta y siempre después de la caché de páginas
+	 * (FR-005): la marca no se guarda, porque el stock cambia sin subir ninguna generación. Sin fila de métricas, no
+	 * hay stock.
+	 */
+	public Set<UUID> availableAmong(Collection<UUID> productIds) {
+		if (productIds.isEmpty()) {
+			return Set.of();
+		}
+		return this.metrics.findAllByProductIdIn(productIds)
+			.stream()
+			.filter(ProductMetric::isInStock)
+			.map(ProductMetric::getProductId)
+			.collect(Collectors.toUnmodifiableSet());
 	}
 
 	private <T> CatalogPage<T> classification(Kind kind, Pageable pageable, java.util.function.Supplier<CatalogPage<T>> loader) {

@@ -11,6 +11,7 @@ import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.NamedView;
 import com.mangateca.api.catalog.application.query.ProductCard;
 import com.mangateca.api.catalog.application.query.ProductDetails;
+import com.mangateca.api.catalog.application.query.ProductFacets;
 import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
@@ -28,7 +29,7 @@ import com.mangateca.api.catalog.domain.Series;
 public interface CatalogMapper {
 
 	@Mapping(target = "rating", source = "rating")
-	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating);
+	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available);
 
 	AdminProductSummaryResponse toAdminSummary(Product product);
 
@@ -38,6 +39,8 @@ public interface CatalogMapper {
 	AdminProductDetailResponse toAdminDetail(Product product);
 
 	NamedResponse toNamed(NamedView view);
+
+	ProductFacetsResponse toFacets(ProductFacets facets);
 
 	NamedResponse toNamed(Author author);
 
