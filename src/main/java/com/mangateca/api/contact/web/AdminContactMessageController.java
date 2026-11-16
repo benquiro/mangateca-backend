@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mangateca.api.contact.application.ContactMessageAdminService;
 import com.mangateca.api.contact.domain.ContactMessageStatus;
+import com.mangateca.api.contact.domain.ContactSubject;
 
 /** Bandeja de los mensajes de contacto. Rol ADMIN por URL y por {@code @PreAuthorize}. */
 @RestController
@@ -39,7 +40,7 @@ public class AdminContactMessageController {
 
 	@GetMapping
 	@Operation(operationId = "listContactMessages", summary = "Listar los mensajes de contacto (US10)",
-			description = "Del más reciente al más antiguo (`createdAt` descendente y `id`), sin el cuerpo del mensaje. `status` (`PENDING` o `HANDLED`) filtra por estado. `size` máximo 100; fuera de rango responde 400.")
+			description = "Del más reciente al más antiguo (`createdAt` descendente y `id`), sin el cuerpo del mensaje. `status` (`PENDING` o `HANDLED`) y `subject` (`ORDER`, `SHIPPING`, `RETURN`, `PRODUCT`, `ACCOUNT`, `OTHER`) filtran el listado. `size` máximo 100; fuera de rango responde 400.")
 	@ApiResponse(responseCode = "200", description = "Página de mensajes")
 	@ApiResponse(responseCode = "400", description = "Paginación o filtro inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -49,8 +50,10 @@ public class AdminContactMessageController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public PageResponse<ContactMessageSummaryResponse> list(
 			@RequestParam(required = false) @Nullable ContactMessageStatus status,
+			@RequestParam(required = false) @Nullable ContactSubject subject,
 			@Valid @ModelAttribute PageParams paging) {
-		return PageResponse.from(this.service.list(status, paging.toPageRequest()).map(this.mapper::toSummary));
+		return PageResponse
+			.from(this.service.list(status, subject, paging.toPageRequest()).map(this.mapper::toSummary));
 	}
 
 	@GetMapping("/{id}")

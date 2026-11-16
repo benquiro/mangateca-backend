@@ -25,6 +25,11 @@ public class CustomerPurchases {
 		return orderRepository.existsDeliveredWithProduct(customerId, productId);
 	}
 
+	/** Indica si el cliente es propietario de la orden indicada. */
+	public boolean ownsOrder(UUID customerId, UUID orderId) {
+		return orderRepository.existsByIdAndCustomerId(orderId, customerId);
+	}
+
 	/** Productos recibidos por el cliente, uno por producto, con la entrega más reciente; sin orden garantizado. */
 	public List<ReceivedProduct> findReceivedProducts(UUID customerId) {
 		return orderRepository.findReceivedProducts(customerId);

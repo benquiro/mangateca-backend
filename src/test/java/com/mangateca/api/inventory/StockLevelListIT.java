@@ -99,6 +99,15 @@ class StockLevelListIT {
 		assertThat(first.path("quantity").asInt()).isZero();
 		assertThat(first.path("lowStock").asBoolean()).isTrue();
 		assertThat(first.path("version").asLong()).isEqualTo(1);
+		assertThat(first.path("lastMovementAt").isNull()).isFalse();
+		UUID unmoved = this.catalog.product("SinMovimiento", this.publisher).status(PublicationStatus.DRAFT).insert();
+		this.inventory.stock(unmoved, 0, 0);
+		JsonNode withUnmoved = ok(list("?status=DRAFT"));
+		for (JsonNode item : withUnmoved.path("content")) {
+			if (unmoved.toString().equals(item.path("productId").asString())) {
+				assertThat(item.path("lastMovementAt").isNull()).isTrue();
+			}
+		}
 		JsonNode last = json.path("content").get(2);
 		assertThat(last.path("lowStock").asBoolean()).isFalse();
 		assertThat(json.path("content").get(1).path("status").asString()).isEqualTo("DRAFT");

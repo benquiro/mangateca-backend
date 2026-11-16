@@ -40,6 +40,8 @@ public interface OrderRepository extends JpaRepository<Order, UUID>, JpaSpecific
 
 	long countByCustomerId(UUID customerId);
 
+	boolean existsByIdAndCustomerId(UUID id, UUID customerId);
+
 	Page<Order> findByCustomerIdAndStatus(UUID customerId, OrderStatus status, Pageable pageable);
 
 	/** IDs de órdenes pendientes con el plazo vencido en {@code now}, de la más antigua a la más nueva (research R7). */

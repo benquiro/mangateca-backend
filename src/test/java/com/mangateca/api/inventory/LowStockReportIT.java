@@ -86,6 +86,7 @@ class LowStockReportIT {
 		assertThat(report.path("threshold").asInt()).isEqualTo(5);
 		assertThat(report.path("lowStockCount").asLong()).isEqualTo(3);
 		assertThat(report.path("outOfStockCount").asLong()).isEqualTo(1);
+		assertThat(report.path("totalUnits").asLong()).isEqualTo(14);
 		assertThat(ids(report)).containsExactly(zero, three, five);
 	}
 

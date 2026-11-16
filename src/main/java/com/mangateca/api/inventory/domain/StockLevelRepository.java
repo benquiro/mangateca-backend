@@ -81,6 +81,9 @@ public interface StockLevelRepository extends JpaRepository<StockLevel, UUID> {
 		return countNative(maxQuantity == null ? Integer.MAX_VALUE : maxQuantity, productIds == null, literal);
 	}
 
+	@Query("select coalesce(sum(s.quantity), 0) from StockLevel s")
+	long sumTotalUnits();
+
 	private static String arrayLiteral(Set<UUID> ids) {
 		StringBuilder literal = new StringBuilder("{");
 		boolean first = true;
