@@ -412,6 +412,16 @@ class SeedDataIT {
 	}
 
 	@Test
+	@Order(23)
+	@DisplayName("034 US10 / FR-030: la semilla tiene un mensaje de contacto pendiente y uno atendido con fecha de atención")
+	void shouldCoverContactScenario() {
+		assertThat(count("SELECT count(*) FROM contact_messages WHERE status = 'PENDING' AND handled_at IS NULL"))
+			.as("pendientes").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM contact_messages WHERE status = 'HANDLED' AND handled_at IS NOT NULL"))
+			.as("atendidos").isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
 	@Order(16)
 	@DisplayName("031 FR-013 / SC-001: V12 demuestra niveles 2..8, ISBN 1, sinopsis, serie, palabra completa, tolerancia FR-009 y 23 consultas de referencia")
 	void shouldSupportCatalogSearchScenariosAndReferenceQueries() {

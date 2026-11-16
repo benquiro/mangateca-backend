@@ -298,6 +298,18 @@ VALUES ('5eed0000-0017-4000-8000-000000000001', 'pendiente@boletin.example', 'PE
        ('5eed0000-0017-4000-8000-000000000004', NULL, 'UNSUBSCRIBED', NULL, NULL, NULL, now() - interval '20 days',
         now() - interval '19 days', now() - interval '3 days');
 
+-- US10 (contacto): un mensaje pendiente y uno atendido (correos `.example`). Las fechas son relativas al momento de
+-- carga; la retención de 24 meses solo borraría estos mensajes si pasaran dos años sin recargar la semilla.
+INSERT INTO contact_messages (id, name, email, subject, message, status, created_at, handled_at)
+VALUES ('5eed0000-0018-4000-8000-000000000001', 'Marina Lectora', 'marina@contacto.example',
+        'Consulta sobre mi pedido',
+        'Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?', 'PENDING',
+        now() - interval '2 days', NULL),
+       ('5eed0000-0018-4000-8000-000000000002', 'Tomás Coleccionista', 'tomas@contacto.example',
+        'Ediciones de colección',
+        'Buenas, ¿van a reponer las ediciones de colección que aparecen agotadas? Gracias.', 'HANDLED',
+        now() - interval '10 days', now() - interval '9 days');
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.

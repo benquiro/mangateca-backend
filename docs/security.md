@@ -15,6 +15,7 @@ al controlador ni cuenta como inicio de sesión fallido.
 | `password_recovery` | cuota adicional en `POST /api/v1/auth/password-recovery-requests` | siempre la dirección de red | 10/h |
 | `guest_cart_creation` | cuota adicional en `POST /api/v1/guest-carts` (feature 034) | siempre la dirección de red | 20/h |
 | `newsletter` | cuota adicional compartida por `POST /api/v1/newsletter-subscriptions`, `/newsletter-subscription-confirmations` y `/newsletter-unsubscriptions` (feature 034) | siempre la dirección de red | 5/h |
+| `contact` | cuota adicional de `POST /api/v1/contact-messages` (feature 034) | siempre la dirección de red | 5/h |
 | `general` | cualquier otra petición | `sub` del JWT válido; si no hay token válido, la dirección | 120/min |
 
 - Las rutas anónimas de identity, catálogo, inventario y reseñas (`GET /api/v1/products/{id}/reviews`) cuentan **siempre por dirección**, aunque la petición
@@ -42,6 +43,7 @@ al controlador ni cuenta como inicio de sesión fallido.
 | `MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR` | `mangateca.rate-limit.password-recovery-requests-per-hour` | `10` |
 | `MANGATECA_RATE_LIMIT_GUEST_CART_CREATIONS_PER_HOUR` | `mangateca.rate-limit.guest-cart-creations-per-hour` | `20` (`600` en `dev`) |
 | `MANGATECA_RATE_LIMIT_NEWSLETTER_REQUESTS_PER_HOUR` | `mangateca.rate-limit.newsletter-requests-per-hour` | `5` (`600` en `dev`) |
+| `MANGATECA_RATE_LIMIT_CONTACT_REQUESTS_PER_HOUR` | `mangateca.rate-limit.contact-requests-per-hour` | `5` (`600` en `dev`) |
 
 Un valor menor que 1 impide arrancar. Los tests usan `100000` en el perfil `test`.
 

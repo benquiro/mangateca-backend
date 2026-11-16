@@ -118,6 +118,10 @@ mangateca:
     cleanup:
       enabled: true
       cron: "0 15 4 * * *"
+  contact:
+    retention:
+      enabled: true
+      cron: "0 30 4 * * *"
   catalog:
     sales-refresh:
       enabled: true
@@ -167,6 +171,8 @@ mangateca:
     guest-cart-creations-per-hour: 20
     # Feature 034 R14: peticiones a las tres rutas anonimas del boletin por origen y hora.
     newsletter-requests-per-hour: 5
+    # Feature 034 R15: envios del formulario de contacto por origen y hora.
+    contact-requests-per-hour: 5
 
 springdoc:
   writer-with-order-by-keys: true

@@ -1,0 +1,86 @@
+package com.mangateca.api.contact.web;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.mangateca.api.contact.application.ContactMessageAdminService;
+import com.mangateca.api.contact.domain.ContactMessageStatus;
+
+/** Bandeja de los mensajes de contacto. Rol ADMIN por URL y por {@code @PreAuthorize}. */
+@RestController
+@RequestMapping("/api/v1/admin/contact-messages")
+@Tag(name = "Admin Contact")
+public class AdminContactMessageController {
+
+	private final ContactMessageAdminService service;
+
+	private final ContactMapper mapper;
+
+	public AdminContactMessageController(ContactMessageAdminService service, ContactMapper mapper) {
+		this.service = service;
+		this.mapper = mapper;
+	}
+
+	@GetMapping
+	@Operation(operationId = "listContactMessages", summary = "Listar los mensajes de contacto (US10)",
+			description = "Del más reciente al más antiguo (`createdAt` descendente y `id`), sin el cuerpo del mensaje. `status` (`PENDING` o `HANDLED`) filtra por estado. `size` máximo 100; fuera de rango responde 400.")
+	@ApiResponse(responseCode = "200", description = "Página de mensajes")
+	@ApiResponse(responseCode = "400", description = "Paginación o filtro inválidos",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "403", description = "El usuario no es administrador",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public PageResponse<ContactMessageSummaryResponse> list(
+			@RequestParam(required = false) @Nullable ContactMessageStatus status,
+			@Valid @ModelAttribute PageParams paging) {
+		return PageResponse.from(this.service.list(status, paging.toPageRequest()).map(this.mapper::toSummary));
+	}
+
+	@GetMapping("/{id}")
+	@Operation(operationId = "getContactMessage", summary = "Leer un mensaje de contacto completo (US10)")
+	@ApiResponse(responseCode = "200", description = "Mensaje completo")
+	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "403", description = "El usuario no es administrador",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "404", description = "El mensaje no existe",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public ContactMessageResponse get(@PathVariable UUID id) {
+		return this.mapper.toResponse(this.service.get(id));
+	}
+
+	@PutMapping("/{id}/status")
+	@Operation(operationId = "updateContactMessageStatus", summary = "Marcar un mensaje como atendido (US10)",
+			description = "`PENDING → HANDLED`. Es idempotente: marcar un mensaje ya atendido responde 200 y conserva su `handledAt`.")
+	@ApiResponse(responseCode = "200", description = "Mensaje atendido")
+	@ApiResponse(responseCode = "400", description = "Estado ausente o distinto de `HANDLED`",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "403", description = "El usuario no es administrador",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	@ApiResponse(responseCode = "404", description = "El mensaje no existe",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+	public ContactMessageResponse updateStatus(@PathVariable UUID id,
+			@Valid @RequestBody ContactMessageStatusRequest request) {
+		return this.mapper.toResponse(this.service.markHandled(id));
+	}
+
+}

@@ -75,7 +75,7 @@ class FlywayMigrationIT {
 		assertThat(tables).containsExactlyInAnyOrder("flyway_schema_history", "event_publication", "users",
 				"refresh_tokens", "products", "authors", "publishers", "genres", "series", "product_authors",
 				"product_genres", "stock_levels", "stock_movements", "carts", "cart_items", "orders", "order_lines",
-				"order_status_changes", "shipment_corrections", "payment_attempts", "payment_idempotency_keys", "payment_notifications", "refunds", "shipping_addresses", "admin_audit_entries", "reviews", "wishlist_items", "restock_alerts", "password_recovery_tokens", "restock_email_preferences", "restock_email_log", "shedlock", "product_metrics", "product_images", "collections", "collection_products", "product_offers", "newsletter_subscriptions");
+				"order_status_changes", "shipment_corrections", "payment_attempts", "payment_idempotency_keys", "payment_notifications", "refunds", "shipping_addresses", "admin_audit_entries", "reviews", "wishlist_items", "restock_alerts", "password_recovery_tokens", "restock_email_preferences", "restock_email_log", "shedlock", "product_metrics", "product_images", "collections", "collection_products", "product_offers", "newsletter_subscriptions", "contact_messages");
 	}
 
 	@Test

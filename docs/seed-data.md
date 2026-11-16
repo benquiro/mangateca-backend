@@ -339,6 +339,8 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US9 | **Suscripción pendiente vencida**: `…0017-…0002` (`vencida@boletin.example`), creada hace 9 días; confirmarla responde 404 `newsletter-link-invalid` y borra la fila (el trabajo diario también). Confirmación `MangatecaSeedNewsletterExpConfirm-000000000` | `POST /api/v1/newsletter-subscription-confirmations` ⇒ 404 |
 | US9 | **Suscripción confirmada**: `…0017-…0003` (`confirmada@boletin.example`), única que lista el administrador. Baja `MangatecaSeedNewsletterConfUnsub-0000000000` | `GET /api/v1/admin/newsletter-subscriptions` y `POST /api/v1/newsletter-unsubscriptions {"token": "…"}` ⇒ 204 |
 | US9 | **Suscripción dada de baja**: `…0017-…0004`, sin correo ni credenciales (FR-028a); no aparece en ningún listado | consulta directa a `newsletter_subscriptions` |
+| US10 | **Mensaje de contacto pendiente**: `5eed0000-0018-4000-8000-000000000001` (`marina@contacto.example`), recibido hace 2 días | `GET /api/v1/admin/contact-messages?status=PENDING`; se atiende con `PUT /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000001/status {"status": "HANDLED"}` |
+| US10 | **Mensaje de contacto atendido**: `…0018-…0002` (`tomas@contacto.example`), recibido hace 10 días y atendido hace 9 | `GET /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000002` (`handledAt` informado); repetir el `PUT` no cambia la fecha |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
 visibles y órdenes. Invariante `offers-no-overlap`: ningún producto tiene dos ofertas con periodos solapados.
@@ -364,7 +366,7 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0011` | review | `0012` | restock_alert |
 | `0013` | password_recovery_token | `0014` | payment_notification |
 | `0015` | shipment_correction | `0016` | collection (feature 034) |
-| `0017` | newsletter_subscription (feature 034) | | |
+| `0017` | newsletter_subscription (feature 034) | `0018` | contact_message (feature 034) |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 

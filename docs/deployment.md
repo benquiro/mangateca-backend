@@ -73,6 +73,7 @@ Los secretos se reciben únicamente por entorno. Ningún fallo de arranque impri
 | `MANGATECA_RATE_LIMIT_PASSWORD_RECOVERY_REQUESTS_PER_HOUR` | No | `10` | Cuota por hora de recuperación de contraseña por origen |
 | `MANGATECA_RATE_LIMIT_GUEST_CART_CREATIONS_PER_HOUR` | No | `20` | Cuota por hora de creación de carritos de invitado por origen |
 | `MANGATECA_RATE_LIMIT_NEWSLETTER_REQUESTS_PER_HOUR` | No | `5` | Cuota por hora de peticiones a las tres rutas anónimas del boletín por origen |
+| `MANGATECA_RATE_LIMIT_CONTACT_REQUESTS_PER_HOUR` | No | `5` | Cuota por hora de envíos del formulario de contacto por origen |
 | `MANGATECA_PAYMENTS_GATEWAY` | No | *(sin valor)* | Solo `simulated` para dev/test/smoke sin pasarela externa; sin valor y sin adaptador real de `PaymentGateway`, la API rechaza arrancar |
 | `MANGATECA_OBSERVABILITY_METRICS_PASSWORD` | No | *(sin valor)* | Si no se define, `/actuator/prometheus` permanece cerrado |
 | `MANGATECA_SHUTDOWN_TIMEOUT` | No | `30s` | Plazo máximo para completar peticiones en curso al recibir `SIGTERM` |

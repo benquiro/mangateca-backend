@@ -58,7 +58,8 @@ class OpenApiContractIT {
 			"POST /api/v1/guest-carts", "GET /api/v1/guest-carts/current", "POST /api/v1/guest-carts/current/items",
 			"DELETE /api/v1/guest-carts/current/items", "PUT /api/v1/guest-carts/current/items/{productId}",
 			"DELETE /api/v1/guest-carts/current/items/{productId}", "POST /api/v1/newsletter-subscriptions",
-			"POST /api/v1/newsletter-subscription-confirmations", "POST /api/v1/newsletter-unsubscriptions");
+			"POST /api/v1/newsletter-subscription-confirmations", "POST /api/v1/newsletter-unsubscriptions",
+			"POST /api/v1/contact-messages");
 
 	private static final Set<String> ROLES = Set.of("CUSTOMER", "ADMIN");
 

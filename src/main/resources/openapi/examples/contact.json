@@ -1,0 +1,148 @@
+{
+  "sendContactMessage": {
+    "request": {
+      "consulta-de-pedido": {
+        "summary": "Consulta sobre un pedido; nombre, correo, asunto y mensaje son obligatorios",
+        "value": {
+          "name": "Lectora Frecuente",
+          "email": "lectora@example.com",
+          "subject": "Consulta sobre mi pedido",
+          "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?"
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "consulta-de-pedido": {
+          "summary": "Mensaje registrado como PENDING; no se reenvían los datos escritos",
+          "value": {
+            "id": "ea000000-0018-4000-8000-000000000001",
+            "status": "PENDING",
+            "createdAt": "2026-11-16T12:00:00Z"
+          }
+        }
+      },
+      "400": {
+        "campos-invalidos": {
+          "summary": "Mensaje vacío y correo mal formado: un error por campo",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/contact-messages",
+            "errors": [
+              {
+                "field": "email",
+                "message": "debe ser una dirección de correo electrónico con formato correcto"
+              },
+              {
+                "field": "message",
+                "message": "el mensaje es obligatorio"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listContactMessages": {
+    "responses": {
+      "200": {
+        "bandeja-de-la-semilla": {
+          "summary": "Mensajes de la semilla, el más reciente primero y sin el cuerpo del mensaje",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0018-4000-8000-000000000001",
+                "name": "Marina Lectora",
+                "email": "marina@contacto.example",
+                "subject": "Consulta sobre mi pedido",
+                "status": "PENDING",
+                "createdAt": "2026-11-14T12:00:00Z",
+                "handledAt": null
+              },
+              {
+                "id": "5eed0000-0018-4000-8000-000000000002",
+                "name": "Tomás Coleccionista",
+                "email": "tomas@contacto.example",
+                "subject": "Ediciones de colección",
+                "status": "HANDLED",
+                "createdAt": "2026-11-06T12:00:00Z",
+                "handledAt": "2026-11-07T12:00:00Z"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 2,
+              "totalPages": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "getContactMessage": {
+    "parameters": {
+      "id": {
+        "mensaje-pendiente": {
+          "summary": "Mensaje pendiente de la semilla",
+          "value": "5eed0000-0018-4000-8000-000000000001"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "mensaje-completo": {
+          "summary": "Mensaje completo, con su cuerpo",
+          "value": {
+            "id": "5eed0000-0018-4000-8000-000000000001",
+            "name": "Marina Lectora",
+            "email": "marina@contacto.example",
+            "subject": "Consulta sobre mi pedido",
+            "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
+            "status": "PENDING",
+            "createdAt": "2026-11-14T12:00:00Z",
+            "handledAt": null
+          }
+        }
+      }
+    }
+  },
+  "updateContactMessageStatus": {
+    "parameters": {
+      "id": {
+        "mensaje-a-atender": {
+          "summary": "Mensaje pendiente que se marca como atendido",
+          "value": "5eed0000-0018-4000-8000-000000000001"
+        }
+      }
+    },
+    "request": {
+      "atender": {
+        "summary": "HANDLED es el único destino; repetirlo no cambia handledAt",
+        "value": {
+          "status": "HANDLED"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "atender": {
+          "summary": "Mensaje atendido",
+          "value": {
+            "id": "5eed0000-0018-4000-8000-000000000001",
+            "name": "Marina Lectora",
+            "email": "marina@contacto.example",
+            "subject": "Consulta sobre mi pedido",
+            "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
+            "status": "HANDLED",
+            "createdAt": "2026-11-14T12:00:00Z",
+            "handledAt": "2026-11-16T12:00:00Z"
+          }
+        }
+      }
+    }
+  }
+}

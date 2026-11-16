@@ -42,6 +42,9 @@
     "description" : "Libreta de direcciones de envío del usuario autenticado (máximo 10). Las usan los roles `CUSTOMER` y `ADMIN`; solo se puede ver y modificar las direcciones propias, y una dirección ajena responde igual que una inexistente. Una sola de ellas es la predeterminada.",
     "name" : "Addresses"
   }, {
+    "description" : "Formulario de contacto sin sesión. Límite: 5 peticiones por hora desde la misma IP.",
+    "name" : "Contact"
+  }, {
     "description" : "Boletín con doble confirmación, sin sesión: suscribirse, confirmar con el enlace del correo y darse de baja. Ninguna respuesta revela si un correo está suscrito. Límite: 5 peticiones por hora desde la misma IP, compartido por las tres operaciones.",
     "name" : "Newsletter"
   }, {
@@ -2179,6 +2182,472 @@
         },
         "summary" : "Publicar o retirar una colección",
         "tags" : [ "Admin Collections" ]
+      }
+    },
+    "/api/v1/admin/contact-messages" : {
+      "get" : {
+        "description" : "Del más reciente al más antiguo (`createdAt` descendente y `id`), sin el cuerpo del mensaje. `status` (`PENDING` o `HANDLED`) filtra por estado. `size` máximo 100; fuera de rango responde 400.",
+        "operationId" : "listContactMessages",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PENDING", "HANDLED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 500,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "bandeja-de-la-semilla" : {
+                    "summary" : "Mensajes de la semilla, el más reciente primero y sin el cuerpo del mensaje",
+                    "value" : {
+                      "content" : [ {
+                        "createdAt" : "2026-11-14T12:00:00Z",
+                        "email" : "marina@contacto.example",
+                        "handledAt" : null,
+                        "id" : "5eed0000-0018-4000-8000-000000000001",
+                        "name" : "Marina Lectora",
+                        "status" : "PENDING",
+                        "subject" : "Consulta sobre mi pedido"
+                      }, {
+                        "createdAt" : "2026-11-06T12:00:00Z",
+                        "email" : "tomas@contacto.example",
+                        "handledAt" : "2026-11-07T12:00:00Z",
+                        "id" : "5eed0000-0018-4000-8000-000000000002",
+                        "name" : "Tomás Coleccionista",
+                        "status" : "HANDLED",
+                        "subject" : "Ediciones de colección"
+                      } ],
+                      "page" : {
+                        "number" : 0,
+                        "size" : 20,
+                        "totalElements" : 2,
+                        "totalPages" : 1
+                      }
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseContactMessageSummaryResponse"
+                }
+              }
+            },
+            "description" : "Página de mensajes",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Paginación o filtro inválidos",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Listar los mensajes de contacto (US10)",
+        "tags" : [ "Admin Contact" ]
+      }
+    },
+    "/api/v1/admin/contact-messages/{id}" : {
+      "get" : {
+        "operationId" : "getContactMessage",
+        "parameters" : [ {
+          "examples" : {
+            "mensaje-pendiente" : {
+              "summary" : "Mensaje pendiente de la semilla",
+              "value" : "5eed0000-0018-4000-8000-000000000001"
+            }
+          },
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "mensaje-completo" : {
+                    "summary" : "Mensaje completo, con su cuerpo",
+                    "value" : {
+                      "createdAt" : "2026-11-14T12:00:00Z",
+                      "email" : "marina@contacto.example",
+                      "handledAt" : null,
+                      "id" : "5eed0000-0018-4000-8000-000000000001",
+                      "message" : "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
+                      "name" : "Marina Lectora",
+                      "status" : "PENDING",
+                      "subject" : "Consulta sobre mi pedido"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContactMessageResponse"
+                }
+              }
+            },
+            "description" : "Mensaje completo",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El mensaje no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Leer un mensaje de contacto completo (US10)",
+        "tags" : [ "Admin Contact" ]
+      }
+    },
+    "/api/v1/admin/contact-messages/{id}/status" : {
+      "put" : {
+        "description" : "`PENDING → HANDLED`. Es idempotente: marcar un mensaje ya atendido responde 200 y conserva su `handledAt`.",
+        "operationId" : "updateContactMessageStatus",
+        "parameters" : [ {
+          "examples" : {
+            "mensaje-a-atender" : {
+              "summary" : "Mensaje pendiente que se marca como atendido",
+              "value" : "5eed0000-0018-4000-8000-000000000001"
+            }
+          },
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "atender" : {
+                  "summary" : "HANDLED es el único destino; repetirlo no cambia handledAt",
+                  "value" : {
+                    "status" : "HANDLED"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactMessageStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "atender" : {
+                    "summary" : "Mensaje atendido",
+                    "value" : {
+                      "createdAt" : "2026-11-14T12:00:00Z",
+                      "email" : "marina@contacto.example",
+                      "handledAt" : "2026-11-16T12:00:00Z",
+                      "id" : "5eed0000-0018-4000-8000-000000000001",
+                      "message" : "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
+                      "name" : "Marina Lectora",
+                      "status" : "HANDLED",
+                      "subject" : "Consulta sobre mi pedido"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContactMessageResponse"
+                }
+              }
+            },
+            "description" : "Mensaje atendido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Estado ausente o distinto de `HANDLED`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario no es administrador",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El mensaje no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Marcar un mensaje como atendido (US10)",
+        "tags" : [ "Admin Contact" ]
       }
     },
     "/api/v1/admin/genres" : {
@@ -11489,6 +11958,126 @@
         "security" : [ ],
         "summary" : "Colección publicada con sus productos publicados, en orden",
         "tags" : [ "Collections" ]
+      }
+    },
+    "/api/v1/contact-messages" : {
+      "post" : {
+        "description" : "Registra el mensaje como `PENDING` y responde solo `id`, `status` y `createdAt`, sin reenviar los datos escritos. `name` y `subject` no pueden estar vacíos; `message` admite hasta 5.000 caracteres. Se conserva 24 meses. Límite: 5 peticiones por hora desde la misma IP.",
+        "operationId" : "sendContactMessage",
+        "parameters" : [ {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "consulta-de-pedido" : {
+                  "summary" : "Consulta sobre un pedido; nombre, correo, asunto y mensaje son obligatorios",
+                  "value" : {
+                    "email" : "lectora@example.com",
+                    "message" : "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
+                    "name" : "Lectora Frecuente",
+                    "subject" : "Consulta sobre mi pedido"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/SendContactMessageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "consulta-de-pedido" : {
+                    "summary" : "Mensaje registrado como PENDING; no se reenvían los datos escritos",
+                    "value" : {
+                      "createdAt" : "2026-11-16T12:00:00Z",
+                      "id" : "ea000000-0018-4000-8000-000000000001",
+                      "status" : "PENDING"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContactMessageReceiptResponse"
+                }
+              }
+            },
+            "description" : "Mensaje registrado",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "campos-invalidos" : {
+                    "summary" : "Mensaje vacío y correo mal formado: un error por campo",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "email",
+                        "message" : "debe ser una dirección de correo electrónico con formato correcto"
+                      }, {
+                        "field" : "message",
+                        "message" : "el mensaje es obligatorio"
+                      } ],
+                      "instance" : "/api/v1/contact-messages",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Campos inválidos, con el detalle por campo",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones; cabecera `Retry-After`",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Enviar un mensaje de contacto (US10)",
+        "tags" : [ "Contact" ]
       }
     },
     "/api/v1/genres" : {
@@ -24018,6 +24607,96 @@
           }
         }
       },
+      "ContactMessageReceiptResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "HANDLED" ]
+          }
+        }
+      },
+      "ContactMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "handledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "HANDLED" ]
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ContactMessageStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "HANDLED" ]
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "ContactMessageSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "handledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "HANDLED" ]
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        }
+      },
       "CreateReviewRequest" : {
         "type" : "object",
         "properties" : {
@@ -24569,6 +25248,20 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CollectionSummaryResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "PageResponseContactMessageSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContactMessageSummaryResponse"
             }
           },
           "page" : {
@@ -25477,6 +26170,34 @@
             }
           }
         }
+      },
+      "SendContactMessageRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "pattern" : "[^@\\s]+@[^@\\s]+\\.[^@\\s]+"
+          },
+          "message" : {
+            "type" : "string",
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 150,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "message", "name", "subject" ]
       },
       "SeriesResponse" : {
         "type" : "object",

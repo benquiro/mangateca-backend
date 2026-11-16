@@ -637,36 +637,36 @@ fusionar y comprobar que el anónimo deja de existir (quickstart 14–15).
 
 ### Tests
 
-- [ ] T097 [US10] [TEST] `tcontact/ContactMessageIT.java` con `Clock` fijo: escenarios 1 (201 `{id, status:
+- [X] T097 [US10] [TEST] `tcontact/ContactMessageIT.java` con `Clock` fijo: escenarios 1 (201 `{id, status:
   PENDING, createdAt}` sin reenviar datos), 2 (mensaje vacío o correo mal formado ⇒ 400 por campo; mensaje >
   5.000 ⇒ 400), 3 (listado paginado `created_at DESC, id`, filtro `status`, `PENDING → HANDLED` idempotente);
   limpieza borra mensajes de 25 meses y conserva los de 23 — FR-024, FR-028a
-- [ ] T098 [P] [US10] [TEST] `tcontact/ContactSecurityIT.java`: 6.º envío en una hora desde la misma IP ⇒ 429
+- [X] T098 [P] [US10] [TEST] `tcontact/ContactSecurityIT.java`: 6.º envío en una hora desde la misma IP ⇒ 429
   con `Retry-After` (escenario 4); rutas admin sin token ⇒ 401, `CUSTOMER` ⇒ 403; ni nombre, ni correo, ni
   contenido en registros — FR-027, V
 
 ### Implementation
 
-- [ ] T099 [US10] [MIGRATION] `res/db/migration/V31__newsletter_contact.sql` (añadir; crear si US9 no existe):
+- [X] T099 [US10] [MIGRATION] `res/db/migration/V31__newsletter_contact.sql` (añadir; crear si US9 no existe):
   `contact_messages (id UUID PK, name VARCHAR(100) NOT NULL` no vacío, `email VARCHAR(254) NOT NULL, subject
   VARCHAR(150) NOT NULL` no vacío, `message VARCHAR(5000) NOT NULL` no vacío, `status VARCHAR(16) NOT NULL
   CHECK IN ('PENDING','HANDLED'), created_at TIMESTAMPTZ NOT NULL, handled_at TIMESTAMPTZ NULL`, `CHECK
   (status <> 'HANDLED' OR handled_at IS NOT NULL)`), índice `(status, created_at DESC)` — R15, data-model
-- [ ] T100 [US10] [CODE] Módulo nuevo `contact/package-info.java` (`@ApplicationModule(allowedDependencies =
+- [X] T100 [US10] [CODE] Módulo nuevo `contact/package-info.java` (`@ApplicationModule(allowedDependencies =
   {"platform"})`, `@NullMarked`); `contact/domain/ContactMessage.java` (formato de correo comprobado en el constructor, sin
   `identity.domain.Email`),
   `ContactMessageStatus.java`, `ContactMessageRepository.java` — R15
-- [ ] T101 [US10] [CODE] `contact/application/ContactMessageService.java` y `ContactMessageAdminService.java`
+- [X] T101 [US10] [CODE] `contact/application/ContactMessageService.java` y `ContactMessageAdminService.java`
   (`@PreAuthorize` ADMIN, listado paginado máx. 100, detalle, `markHandled` idempotente);
   `contact/scheduling/ContactMessageRetentionJob.java` (diario, `@SchedulerLock`, borra > 24 meses; cron en
   `res/application.yaml`) — R15, FR-028a
-- [ ] T102 [US10] [CODE] `contact/web/` (`sendContactMessage`, `listContactMessages`, `getContactMessage`,
+- [X] T102 [US10] [CODE] `contact/web/` (`sendContactMessage`, `listContactMessages`, `getContactMessage`,
   `updateContactMessageStatus`) según `contracts/newsletter-contact.yaml`, DTO con `@Email @Size(max = 254)`
   y `contact/web/ContactMapper.java` (MapStruct);
   `contact/config/ContactSecurityConfiguration.java` (cadena anónima para el `POST`); cuota `CONTACT` (5/h por
   IP) en `platform/security/Quota.java` (**Modifica**) — R15, R17, R18
-- [ ] T103 [US10] [SEED] `V13` (sección US10): un mensaje pendiente y uno atendido; documentar — FR-030
-- [ ] T104 [US10] [DOC] Ejemplos de las 4 operaciones de contacto en `res/openapi/examples/contact.json`;
+- [X] T103 [US10] [SEED] `V13` (sección US10): un mensaje pendiente y uno atendido; documentar — FR-030
+- [X] T104 [US10] [DOC] Ejemplos de las 4 operaciones de contacto en `res/openapi/examples/contact.json`;
   contrato regenerado — FR-031
 
 **Checkpoint**: quickstart 20; `ModularityTests` con `contact → {platform}`.

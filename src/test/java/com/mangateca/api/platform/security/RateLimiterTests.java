@@ -33,7 +33,7 @@ class RateLimiterTests {
 	private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
 
 	private RateLimiter limiter() {
-		return new RateLimiter(new RateLimitProperties(3, 5, 10, 20, 5), this.clock, this.registry);
+		return new RateLimiter(new RateLimitProperties(3, 5, 10, 20, 5, 5), this.clock, this.registry);
 	}
 
 	@Test
@@ -68,7 +68,7 @@ class RateLimiterTests {
 	@Test
 	@DisplayName("012 R11: PASSWORD_RECOVERY usa una ventana de 1 h; AUTH sigue en 60 s")
 	void shouldUseTheWindowOfEachQuota() {
-		RateLimiter limiter = new RateLimiter(new RateLimitProperties(1, 1, 2, 20, 5), this.clock, this.registry);
+		RateLimiter limiter = new RateLimiter(new RateLimitProperties(1, 1, 2, 20, 5, 5), this.clock, this.registry);
 		ClientKey recovery = ClientKey.address(Quota.PASSWORD_RECOVERY, "a");
 		limiter.tryAcquire(recovery);
 		limiter.tryAcquire(recovery);
@@ -234,7 +234,7 @@ class RateLimiterTests {
 	@Test
 	@DisplayName("FR-008: sin registro de métricas el límite funciona igual")
 	void shouldWorkWithoutMeterRegistry() {
-		RateLimiter limiter = new RateLimiter(new RateLimitProperties(1, 1, 10, 20, 5), this.clock, null);
+		RateLimiter limiter = new RateLimiter(new RateLimitProperties(1, 1, 10, 20, 5, 5), this.clock, null);
 
 		assertThat(limiter.tryAcquire(A)).isInstanceOf(Allowed.class);
 		assertThat(limiter.tryAcquire(A)).isInstanceOf(Rejected.class);

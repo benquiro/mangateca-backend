@@ -348,6 +348,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.POST, "/api/v1/newsletter-subscriptions", AccessPolicy.PUBLIC, "{}");
 		put(map, HttpMethod.POST, "/api/v1/newsletter-subscription-confirmations", AccessPolicy.PUBLIC, "{}");
 		put(map, HttpMethod.POST, "/api/v1/newsletter-unsubscriptions", AccessPolicy.PUBLIC, "{}");
+		put(map, HttpMethod.POST, "/api/v1/contact-messages", AccessPolicy.PUBLIC, "{}");
 		put(map, HttpMethod.GET, "/api/v1/stock-availabilities", AccessPolicy.PUBLIC, null);
 
 		// Authenticated (CUSTOMER or ADMIN)
@@ -400,6 +401,9 @@ class AuthorizationMatrixIT {
 		// ADMIN only
 		put(map, HttpMethod.GET, "/api/v1/admin/users", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.GET, "/api/v1/admin/newsletter-subscriptions", AccessPolicy.ADMIN_ONLY, null);
+		put(map, HttpMethod.GET, "/api/v1/admin/contact-messages", AccessPolicy.ADMIN_ONLY, null);
+		put(map, HttpMethod.GET, "/api/v1/admin/contact-messages/{id}", AccessPolicy.ADMIN_ONLY, null);
+		put(map, HttpMethod.PUT, "/api/v1/admin/contact-messages/{id}/status", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.GET, "/api/v1/admin/users/{userId}", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/users/{userId}/status", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/admin/users/{userId}/role", AccessPolicy.ADMIN_ONLY, "{}");
