@@ -55,6 +55,11 @@ public class CatalogCache {
 		return this.generations.current(Region.CATALOG);
 	}
 
+	/** Generación vigente de una región secundaria (valoraciones o ventas) que también invalida ciertas páginas. */
+	public long generation(Region region) {
+		return this.generations.current(region);
+	}
+
 	/**
 	 * Marca el catálogo como cambiado. Con una transacción activa, el incremento ocurre tras el commit y se omite si
 	 * se revierte; sin transacción, es inmediato. Llamar después de validar, dentro de la transacción de escritura.

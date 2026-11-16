@@ -34,6 +34,22 @@ public final class CatalogTestData {
 				""").update();
 	}
 
+	/** Fila de {@code product_metrics} del producto, creada o reemplazada por completo. */
+	public void metrics(UUID productId, boolean inStock, int unitsSold30d, int ratingCount, int ratingSum) {
+		this.jdbc.sql("""
+				INSERT INTO product_metrics (product_id, in_stock, units_sold_30d, rating_count, rating_sum)
+				VALUES (:id, :inStock, :units, :count, :sum)
+				ON CONFLICT (product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock,
+				  units_sold_30d = EXCLUDED.units_sold_30d, rating_count = EXCLUDED.rating_count,
+				  rating_sum = EXCLUDED.rating_sum""")
+			.param("id", productId)
+			.param("inStock", inStock)
+			.param("units", unitsSold30d)
+			.param("count", ratingCount)
+			.param("sum", ratingSum)
+			.update();
+	}
+
 	public UUID publisher(String name) {
 		return insertNamed("publishers", name);
 	}

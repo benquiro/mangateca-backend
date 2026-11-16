@@ -3,6 +3,9 @@ package com.mangateca.api.catalog.application.query;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -10,7 +13,10 @@ import org.springframework.stereotype.Service;
 import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.ProductRatings;
 import com.mangateca.api.catalog.application.CatalogCache;
+import com.mangateca.api.catalog.domain.ProductRanking;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
+import com.mangateca.api.platform.SharedGenerations;
+import com.mangateca.api.platform.SharedGenerations.Region;
 
 /**
  * Fachada de lectura pública del catálogo con caché (R2, FR-001). <strong>No</strong> es transaccional a propósito:
@@ -44,10 +50,31 @@ public class CatalogReads {
 		this.ratings = ratings;
 	}
 
+	/**
+	 * Las páginas ordenadas por valoración o ventas suman a la clave la generación de su región (una reseña o una
+	 * recarga horaria las invalida sin esperar al TTL). Con {@code available=true} no hay caché: el stock cambia sin
+	 * subir ninguna generación (research R4).
+	 */
 	public CatalogPage<ProductCard> searchProducts(ProductSearchCriteria criteria, Pageable pageable) {
-		return this.cache.get(CatalogCache.PRODUCT_PAGES, this.cache.generation(),
-				new ProductPageRequest(criteria, pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort()),
-				() -> this.views.toPage(this.products.search(criteria, pageable), this.views::toCard));
+		Supplier<CatalogPage<ProductCard>> loader = () -> this.views
+			.toPage(this.products.search(criteria, pageable), this.views::toCard);
+		if (Boolean.TRUE.equals(criteria.available())) {
+			return loader.get();
+		}
+		long generation = this.cache.generation();
+		long secondary = secondaryGeneration(criteria.ranking());
+		if (secondary < 0) {
+			generation = SharedGenerations.UNAVAILABLE;
+		}
+		return this.cache.get(CatalogCache.PRODUCT_PAGES, generation, new ProductPageRequest(criteria,
+				pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort(), secondary), loader);
+	}
+
+	private long secondaryGeneration(@Nullable ProductRanking ranking) {
+		if (ranking == null) {
+			return 0;
+		}
+		return this.cache.generation(ranking == ProductRanking.RATING ? Region.RATINGS : Region.SALES);
 	}
 
 	public ProductDetails product(UUID id) {
@@ -103,7 +130,7 @@ public class CatalogReads {
 	}
 
 	private record ProductPageRequest(ProductSearchCriteria criteria, int page, int size,
-			org.springframework.data.domain.Sort sort) {
+			org.springframework.data.domain.Sort sort, long secondaryGeneration) {
 
 	}
 

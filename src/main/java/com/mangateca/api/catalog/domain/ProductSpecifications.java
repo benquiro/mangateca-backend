@@ -1,8 +1,13 @@
 package com.mangateca.api.catalog.domain;
 
 import com.mangateca.api.catalog.Money;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
@@ -90,7 +95,67 @@ public final class ProductSpecifications {
 		return published().and(matching(criteria));
 	}
 
-	/** Filtros de búsqueda (texto, tipo, género, autor, editorial, serie y precio), sin condición de estado. */
+	/** Fecha de publicación dentro del rango, extremos inclusivos; un extremo ausente no limita ese lado. */
+	public static Specification<Product> publishedBetween(@Nullable LocalDate from, @Nullable LocalDate to) {
+		Specification<Product> spec = Specification.unrestricted();
+		if (from != null) {
+			spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.<LocalDate>get("publicationDate"), from));
+		}
+		if (to != null) {
+			spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.<LocalDate>get("publicationDate"), to));
+		}
+		return spec;
+	}
+
+	/** Con {@code true}, solo productos con stock según la proyección; {@code false} o ausente no filtra (FR-004). */
+	public static Specification<Product> available(@Nullable Boolean available) {
+		if (!Boolean.TRUE.equals(available)) {
+			return Specification.unrestricted();
+		}
+		return (root, query, cb) -> {
+			Subquery<Integer> sub = query.subquery(Integer.class);
+			Root<ProductMetric> metric = sub.from(ProductMetric.class);
+			sub.select(cb.literal(1))
+				.where(cb.equal(metric.get("productId"), root.get("id")), cb.isTrue(metric.get("inStock")));
+			return cb.exists(sub);
+		};
+	}
+
+	/**
+	 * Orden por métricas (research R2, R3). Une la proyección con un entity join izquierdo, así los productos sin fila
+	 * quedan al final en vez de excluirse, y aplica el {@code ORDER BY} solo fuera de la consulta de conteo.
+	 */
+	public static Specification<Product> rankedBy(@Nullable ProductRanking ranking) {
+		if (ranking == null) {
+			return Specification.unrestricted();
+		}
+		return (root, query, cb) -> {
+			Class<?> resultType = query.getResultType();
+			if (resultType == Long.class || resultType == long.class) {
+				return null;
+			}
+			Join<Product, ProductMetric> metric = root.join(ProductMetric.class, JoinType.LEFT);
+			metric.on(cb.equal(metric.get("productId"), root.get("id")));
+			if (ranking == ProductRanking.BEST_SELLING) {
+				Expression<Integer> sold = cb.coalesce(metric.<Integer>get("unitsSold30d"), 0);
+				query.orderBy(cb.desc(sold), cb.desc(root.get("firstPublishedAt")), cb.asc(root.get("id")));
+				return null;
+			}
+			Expression<Integer> count = cb.coalesce(metric.<Integer>get("ratingCount"), 0);
+			Expression<Integer> enough = cb.<Integer>selectCase().when(cb.ge(count, 3), 1).otherwise(0);
+			Expression<BigDecimal> average = cb.coalesce(
+					cb.function("round", BigDecimal.class,
+							cb.quot(cb.toBigDecimal(cb.coalesce(metric.<Integer>get("ratingSum"), 0)),
+									cb.toBigDecimal(cb.nullif(count, 0))),
+							cb.literal(1)),
+					BigDecimal.ZERO);
+			query.orderBy(cb.desc(enough), cb.desc(average), cb.desc(root.get("firstPublishedAt")),
+					cb.asc(root.get("id")));
+			return null;
+		};
+	}
+
+	/** Filtros de búsqueda (texto, tipo, género, autor, editorial, serie, precio, publicación y stock), sin estado. */
 	public static Specification<Product> matching(ProductSearchCriteria criteria) {
 		return Specification.<Product>unrestricted()
 			.and(matchesText(criteria.text()))
@@ -99,7 +164,9 @@ public final class ProductSpecifications {
 			.and(hasAuthor(criteria.authorId()))
 			.and(hasPublisher(criteria.publisherId()))
 			.and(hasSeries(criteria.seriesId()))
-			.and(priceBetween(criteria.minPrice(), criteria.maxPrice()));
+			.and(priceBetween(criteria.minPrice(), criteria.maxPrice()))
+			.and(publishedBetween(criteria.publishedFrom(), criteria.publishedTo()))
+			.and(available(criteria.available()));
 	}
 
 	private static Specification<Product> minPrice(@Nullable Money min) {

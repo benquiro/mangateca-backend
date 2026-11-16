@@ -31,6 +31,22 @@
         "segunda-pagina": {
           "summary": "Página 1 (se numera desde 0)",
           "value": 1
+        },
+        "mas-vendidos": {
+          "summary": "Primera página",
+          "value": 0
+        },
+        "mejor-valorados": {
+          "summary": "Primera página",
+          "value": 0
+        },
+        "solo-disponibles": {
+          "summary": "Primera página",
+          "value": 0
+        },
+        "lanzamientos-del-ano-2000": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
         }
       },
       "size": {
@@ -55,6 +71,22 @@
           "value": 3
         },
         "busqueda-combinada": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "mas-vendidos": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "mejor-valorados": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "solo-disponibles": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "lanzamientos-del-ano-2000": {
           "summary": "3 elementos por página",
           "value": 3
         }
@@ -111,6 +143,22 @@
         "busqueda-combinada": {
           "summary": "Orden por precio, de menor a mayor",
           "value": "price,asc"
+        },
+        "mas-vendidos": {
+          "summary": "Orden por unidades vendidas en los últimos 30 días",
+          "value": "bestSelling"
+        },
+        "mejor-valorados": {
+          "summary": "Orden por valoración media, de mejor a peor",
+          "value": "rating"
+        },
+        "solo-disponibles": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "lanzamientos-del-ano-2000": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
         }
       },
       "q": {
@@ -157,6 +205,24 @@
         "rango-de-precio": {
           "summary": "Precio máximo en pesos chilenos (CLP), entero mayor que 0",
           "value": 10990
+        }
+      },
+      "available": {
+        "solo-disponibles": {
+          "summary": "true deja solo productos con stock; false o ausente no filtra",
+          "value": true
+        }
+      },
+      "publishedFrom": {
+        "lanzamientos-del-ano-2000": {
+          "summary": "Fecha de publicación mínima, inclusiva",
+          "value": "2000-01-01"
+        }
+      },
+      "publishedTo": {
+        "lanzamientos-del-ano-2000": {
+          "summary": "Fecha de publicación máxima, inclusiva",
+          "value": "2000-12-31"
         }
       }
     },
@@ -233,7 +299,7 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 19,
+              "totalElements": 20,
               "totalPages": 7
             }
           }
@@ -317,7 +383,7 @@
             "page": {
               "size": 3,
               "number": 1,
-              "totalElements": 19,
+              "totalElements": 20,
               "totalPages": 7
             }
           }
@@ -481,7 +547,7 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 14,
+              "totalElements": 15,
               "totalPages": 5
             }
           }
@@ -922,72 +988,34 @@
           "value": {
             "content": [
               {
-                "id": "5eed0000-0005-4000-8000-000000000043",
-                "title": "Saga, Vol. 2",
-                "type": "COMIC",
-                "authors": [
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000032",
-                    "name": "Brian K. Vaughan"
-                  },
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000033",
-                    "name": "Fiona Staples"
-                  }
-                ],
-                "price": 9990,
-                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
-                "series": {
-                  "id": "5eed0000-0004-4000-8000-000000000011",
-                  "name": "Saga"
-                },
-                "volumeNumber": 2,
-                "rating": {
-                  "count": 0
-                }
-              },
-              {
-                "id": "5eed0000-0005-4000-8000-000000000030",
-                "title": "Saga, Vol. 1",
-                "type": "COMIC",
-                "authors": [
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000032",
-                    "name": "Brian K. Vaughan"
-                  },
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000033",
-                    "name": "Fiona Staples"
-                  }
-                ],
-                "price": 9990,
-                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
-                "series": {
-                  "id": "5eed0000-0004-4000-8000-000000000011",
-                  "name": "Saga"
-                },
-                "volumeNumber": 1,
-                "rating": {
-                  "count": 0
-                }
-              },
-              {
-                "id": "5eed0000-0005-4000-8000-000000000041",
-                "title": "Tokyo Ghoul, Vol. 2",
+                "id": "5eed0000-0005-4000-8000-000000003001",
+                "title": "Próximo lanzamiento",
                 "type": "MANGA",
-                "authors": [
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000007",
-                    "name": "Sui Ishida"
-                  }
-                ],
+                "authors": [],
+                "price": 12990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003002",
+                "title": "Novedad del mes",
+                "type": "LIBRO",
+                "authors": [],
                 "price": 13990,
-                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/114037l.jpg",
-                "series": {
-                  "id": "5eed0000-0004-4000-8000-000000000003",
-                  "name": "Tokyo Ghoul"
-                },
-                "volumeNumber": 2,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003003",
+                "title": "Agotado de la semana",
+                "type": "COMIC",
+                "authors": [],
+                "price": 15990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
                 "rating": {
                   "count": 0
                 }
@@ -996,8 +1024,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 54,
-              "totalPages": 18
+              "totalElements": 57,
+              "totalPages": 19
             }
           }
         },
@@ -1074,6 +1102,273 @@
               "number": 0,
               "totalElements": 7,
               "totalPages": 3
+            }
+          }
+        },
+        "mas-vendidos": {
+          "summary": "Los 3 productos más vendidos en pedidos pagados de los últimos 30 días",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 4.0,
+                  "count": 1
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000040",
+                "title": "One Piece, Vol. 3",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 3,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 57,
+              "totalPages": 19
+            }
+          }
+        },
+        "mejor-valorados": {
+          "summary": "Los 3 productos mejor valorados (con menos de 3 reseñas visibles van después)",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000010",
+                "title": "Harry Potter y la piedra filosofal",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000011",
+                    "name": "J.K. Rowling"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000016",
+                  "name": "Harry Potter"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 3.7,
+                  "count": 3
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000001",
+                "title": "Cien años de soledad",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000001",
+                    "name": "Gabriel García Márquez"
+                  }
+                ],
+                "price": 18990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780060883287-L.jpg",
+                "rating": {
+                  "average": 5.0,
+                  "count": 1
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 4.0,
+                  "count": 1
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 57,
+              "totalPages": 19
+            }
+          }
+        },
+        "solo-disponibles": {
+          "summary": "Solo productos con stock, por título",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000002",
+                "title": "1984",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000002",
+                    "name": "George Orwell"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780451524935-L.jpg",
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000025",
+                "title": "Akira, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000027",
+                    "name": "Katsuhiro Otomo"
+                  }
+                ],
+                "price": 14990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/271629l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000009",
+                  "name": "Akira"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000002010",
+                "title": "Alba sobre la cordillera",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000014",
+                    "name": "Harper Lee"
+                  }
+                ],
+                "price": 11990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780060935467-L.jpg",
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 54,
+              "totalPages": 18
+            }
+          }
+        },
+        "lanzamientos-del-ano-2000": {
+          "summary": "Productos publicados en el año 2000 (rango inclusivo)",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000002006",
+                "title": "Granja de leyendas",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000023",
+                    "name": "Hiromu Arakawa"
+                  }
+                ],
+                "price": 11990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000002001",
+                  "name": "Monster Rancher"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                }
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000033",
+                "title": "Persépolis",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000038",
+                    "name": "Marjane Satrapi"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780375714573-L.jpg",
+                "rating": {
+                  "count": 0
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 2,
+              "totalPages": 1
             }
           }
         }

@@ -26,6 +26,7 @@ class ProductMetricsRatingSync {
 	}
 
 	void refresh(UUID productId) {
+		reviewRepository.lockProductAggregate(productId);
 		RatingTotals totals = reviewRepository.totalsVisible(productId);
 		productMetrics.updateRating(productId, Math.toIntExact(totals.count()), Math.toIntExact(totals.sum()));
 	}

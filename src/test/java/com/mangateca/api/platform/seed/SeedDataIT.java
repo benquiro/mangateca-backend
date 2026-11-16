@@ -188,7 +188,10 @@ class SeedDataIT {
 		"Noches de feria",
 		"Mar abierto",
 		"La saga de Freezer",
-		"Alba sobre la cordillera");
+		"Alba sobre la cordillera",
+		"Próximo lanzamiento",
+		"Novedad del mes",
+		"Agotado de la semana");
 
 	private static final String BERSERK_1 = "5eed0000-0005-4000-8000-000000000003";
 
@@ -254,11 +257,11 @@ class SeedDataIT {
 
 	@Test
 	@Order(10)
-	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 54 titulos activos")
+	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 57 titulos activos")
 	void shouldExposeEveryActiveTitle() {
 		JsonNode page = get("/api/v1/products?size=100", null);
 
-		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(54);
+		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(57);
 		List<String> titles = new ArrayList<>();
 		page.get("content").forEach(item -> titles.add(item.get("title").asString()));
 		assertThat(titles).containsExactlyInAnyOrderElementsOf(ACTIVE_TITLES);
@@ -294,17 +297,39 @@ class SeedDataIT {
 
 	@Test
 	@Order(13)
-	@DisplayName("FR-007 / FR-008: 57 productos (54 PUBLISHED, 1 UNPUBLISHED, 2 DRAFT; 22/20/15 por tipo; 28 con serie)")
+	@DisplayName("FR-007 / FR-008: 60 productos (57 PUBLISHED, 1 UNPUBLISHED, 2 DRAFT; 23/21/16 por tipo; 28 con serie)")
 	void shouldHaveTheCatalogCounts() {
-		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(57);
-		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(54);
+		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(60);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(57);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'UNPUBLISHED'")).isEqualTo(1);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(2);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(22);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(20);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(15);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(23);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(21);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(16);
 		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(28);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(29);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(32);
+	}
+
+	@Test
+	@Order(17)
+	@DisplayName("034 US1 / FR-030: la semilla tiene ventas de 30 días, valoración mínima, próximo lanzamiento y agotado")
+	void shouldCoverStoreDiscoveryRankingScenarios() {
+		assertThat(count("SELECT count(*) FROM products p LEFT JOIN product_metrics m ON m.product_id = p.id "
+				+ "WHERE m.product_id IS NULL")).as("todo producto tiene su fila de métricas").isZero();
+		assertThat(count("SELECT count(*) FROM product_metrics WHERE units_sold_30d > 0"))
+			.as("productos con ventas recientes")
+			.isGreaterThanOrEqualTo(3);
+		assertThat(count("SELECT count(*) FROM product_metrics WHERE rating_count >= 3"))
+			.as("productos que superan el mínimo de reseñas")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM product_metrics WHERE rating_count BETWEEN 1 AND 2"))
+			.as("productos por debajo del mínimo de reseñas")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED' AND publication_date > current_date"))
+			.as("próximos lanzamientos")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM products p JOIN product_metrics m ON m.product_id = p.id "
+				+ "WHERE p.status = 'PUBLISHED' AND NOT m.in_stock")).as("publicados agotados").isGreaterThanOrEqualTo(1);
 	}
 
 	@Test

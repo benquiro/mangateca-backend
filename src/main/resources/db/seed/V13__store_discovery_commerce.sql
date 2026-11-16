@@ -1,0 +1,133 @@
+-- Feature 034 (seed) V13: descubrimiento, comercio y fidelización de la tienda. Un archivo, una sección por historia;
+-- cada sección añade sus escenarios y amplía las invariantes al final (seed.assert_invariants() envuelve la de V10).
+--
+-- US1 (ordenar y filtrar el catálogo): productos publicados 3001..3003 con fechas de publicación relativas a hoy
+--   3001 Próximo lanzamiento     publicación dentro de 20 días (sección «próximos lanzamientos»), stock 10
+--   3002 Novedad del mes         publicación hace 3 días, stock 10
+--   3003 Agotado de la semana    publicación hace 5 días, stock 0 sin movimientos (marca `available = false`)
+-- Además recalcula `product_metrics` de todos los productos con el mismo criterio que la migración V28: stock actual,
+-- reseñas VISIBLE y unidades de pedidos PAID/SHIPPED/DELIVERED pagados en los últimos 30 días (las órdenes y reseñas
+-- semilla anteriores aportan los productos con ventas y valoraciones; los demás quedan en 0).
+
+INSERT INTO products (id, type, status, title, synopsis, price, isbn, language, page_count, publication_date,
+                      cover_url, publisher_id, series_id, volume_number, created_at, updated_at, version,
+                      first_published_at)
+VALUES
+  ('5eed0000-0005-4000-8000-000000003001', 'MANGA', 'PUBLISHED', 'Próximo lanzamiento',
+   'Primer tomo de una saga de aventuras que llegará a las librerías dentro de las próximas semanas.',
+   12990, '9790000003019', 'es', 200, current_date + 20,
+   'https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', NULL, NULL,
+   now() - interval '3 days', now() - interval '3 days', 0, now() - interval '3 days'),
+  ('5eed0000-0005-4000-8000-000000003002', 'LIBRO', 'PUBLISHED', 'Novedad del mes',
+   'Novela recién publicada sobre un viaje en tren a través de tres países y una amistad inesperada.',
+   13990, '9790000003026', 'es', 280, current_date - 3,
+   'https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg',
+   '5eed0000-0001-4000-8000-000000000002', NULL, NULL,
+   now() - interval '3 days', now() - interval '3 days', 0, now() - interval '3 days'),
+  ('5eed0000-0005-4000-8000-000000003003', 'COMIC', 'PUBLISHED', 'Agotado de la semana',
+   'Edición de coleccionista que se agotó pocos días después de salir a la venta.',
+   15990, '9790000003033', 'es', 96, current_date - 5,
+   'https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg',
+   '5eed0000-0001-4000-8000-000000000006', NULL, NULL,
+   now() - interval '5 days', now() - interval '5 days', 0, now() - interval '5 days');
+
+INSERT INTO product_genres (product_id, genre_id) VALUES
+  ('5eed0000-0005-4000-8000-000000003001', '5eed0000-0003-4000-8000-000000000002'),
+  ('5eed0000-0005-4000-8000-000000003002', '5eed0000-0003-4000-8000-000000000002'),
+  ('5eed0000-0005-4000-8000-000000003003', '5eed0000-0003-4000-8000-000000000002');
+
+-- 3001 y 3002 con stock 10 (una reposición inicial); 3003 con fila de stock en 0 y sin movimientos.
+INSERT INTO stock_levels (product_id, quantity, version, updated_at)
+VALUES ('5eed0000-0005-4000-8000-000000003001', 10, 1, now() - interval '3 days'),
+       ('5eed0000-0005-4000-8000-000000003002', 10, 1, now() - interval '3 days'),
+       ('5eed0000-0005-4000-8000-000000003003', 0, 0, now() - interval '5 days');
+
+INSERT INTO stock_movements (id, product_id, delta, quantity_after, reason, note, admin_id, admin_email,
+                             stock_version, created_at)
+SELECT ('5eed0000-000d-4000-8000-' || lpad((9500 + row_number() OVER (ORDER BY p.id))::text, 12, '0'))::uuid,
+       p.id, 10, 10, 'RESTOCK', 'Stock inicial', a.id, a.email, 1, now() - interval '3 days'
+FROM products p
+JOIN LATERAL (SELECT a.id, a.email FROM users a WHERE a.role = 'ADMIN'
+        ORDER BY (lower(a.email) = 'operaciones@mangateca.example') DESC, a.created_at, a.id LIMIT 1) a ON true
+WHERE p.id IN ('5eed0000-0005-4000-8000-000000003001', '5eed0000-0005-4000-8000-000000003002');
+
+INSERT INTO admin_audit_entries (id, change_type, actor_id, actor_email, resource_type, resource_id,
+                                 previous_value, new_value, reason, note, refund_reference, occurred_at)
+SELECT ('5eed0000-0010-4000-8000-' || lpad((9500 + row_number() OVER (ORDER BY m.created_at, m.id))::text, 12, '0'))::uuid,
+       'STOCK_ADJUSTMENT', m.admin_id, m.admin_email, 'PRODUCT', m.product_id,
+       '0', m.quantity_after::text, m.reason, m.note, NULL, m.created_at
+FROM stock_movements m
+WHERE m.id::text LIKE '5eed0000-000d-4000-8000-0000000095%' AND m.admin_id IS NOT NULL;
+
+-- Dos productos con una sola reseña visible (por debajo del mínimo de 3 para ir primero en `sort=rating`): el autor es
+-- un cliente que recibió el producto en una orden DELIVERED propia y el producto aún no tenía reseñas.
+INSERT INTO reviews (id, product_id, author_id, rating, comment, status, created_at)
+SELECT ('5eed0000-0011-4000-8000-' || lpad((3000 + row_number() OVER (ORDER BY c.product_id))::text, 12, '0'))::uuid,
+       c.product_id, c.customer_id, CASE WHEN row_number() OVER (ORDER BY c.product_id) = 1 THEN 5 ELSE 4 END,
+       'Buena edición, la recomiendo.', 'VISIBLE', now() - interval '2 days'
+FROM (SELECT DISTINCT ON (l.product_id) l.product_id, o.customer_id
+      FROM order_lines l
+      JOIN orders o ON o.id = l.order_id AND o.status = 'DELIVERED'
+      JOIN users u ON u.id = o.customer_id AND u.role = 'CUSTOMER' AND lower(u.email) <> 'cliente@mangateca.example'
+      JOIN products p ON p.id = l.product_id AND p.status = 'PUBLISHED'
+      WHERE NOT EXISTS (SELECT 1 FROM reviews r WHERE r.product_id = l.product_id)
+      ORDER BY l.product_id, o.created_at, o.id
+      LIMIT 2) c;
+
+-- Recalcula la proyección de todos los productos (V28 solo cubre las filas que existían al migrar).
+INSERT INTO product_metrics (product_id, in_stock, units_sold_30d, sales_refreshed_at, rating_count, rating_sum)
+SELECT p.id,
+       COALESCE(s.quantity > 0, false),
+       COALESCE(u.units, 0),
+       now(),
+       COALESCE(r.rating_count, 0),
+       COALESCE(r.rating_sum, 0)
+FROM products p
+LEFT JOIN stock_levels s ON s.product_id = p.id
+LEFT JOIN (SELECT ol.product_id, sum(ol.quantity)::integer AS units
+           FROM order_lines ol
+           JOIN orders o ON o.id = ol.order_id
+           JOIN order_status_changes c ON c.order_id = o.id AND c.status = 'PAID'
+           WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')
+             AND c.changed_at >= now() - interval '30 days'
+           GROUP BY ol.product_id) u ON u.product_id = p.id
+LEFT JOIN (SELECT product_id, count(*)::integer AS rating_count, sum(rating)::integer AS rating_sum
+           FROM reviews
+           WHERE status = 'VISIBLE'
+           GROUP BY product_id) r ON r.product_id = p.id
+ON CONFLICT (product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock,
+                                       units_sold_30d = EXCLUDED.units_sold_30d,
+                                       sales_refreshed_at = EXCLUDED.sales_refreshed_at,
+                                       rating_count = EXCLUDED.rating_count,
+                                       rating_sum = EXCLUDED.rating_sum;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
+-- sus comprobaciones.
+-- ---------------------------------------------------------------------------------------------------------------
+ALTER FUNCTION seed.assert_invariants() RENAME TO assert_invariants_v10;
+
+CREATE FUNCTION seed.assert_invariants() RETURNS void
+  LANGUAGE plpgsql
+AS
+$$
+BEGIN
+  PERFORM seed.assert_invariants_v10();
+
+  -- metrics-coherent (feature 034): cada producto tiene su fila de métricas y coincide con stock, reseñas y ventas
+  PERFORM seed.violation('metrics-coherent', 'product_metrics',
+                         (SELECT p.id FROM products p
+                          LEFT JOIN product_metrics m ON m.product_id = p.id
+                          WHERE m.product_id IS NULL
+                             OR m.in_stock <> COALESCE((SELECT s.quantity > 0 FROM stock_levels s
+                                                        WHERE s.product_id = p.id), false)
+                             OR m.rating_count <> (SELECT count(*) FROM reviews r
+                                                   WHERE r.product_id = p.id AND r.status = 'VISIBLE')
+                             OR m.rating_sum <> COALESCE((SELECT sum(r.rating) FROM reviews r
+                                                          WHERE r.product_id = p.id AND r.status = 'VISIBLE'), 0)
+                          ORDER BY p.id LIMIT 1));
+END
+$$;
+
+SELECT seed.assert_invariants();

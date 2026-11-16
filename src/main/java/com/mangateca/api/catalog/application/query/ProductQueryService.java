@@ -46,7 +46,11 @@ public class ProductQueryService {
 		Pageable effectivePageable = publicSort(pageable);
 		Specification<Product> spec = ProductSpecifications.from(criteria);
 		Optional<SearchText> searchText = SearchText.parse(criteria.text());
-		boolean unsorted = effectivePageable.getSort().isUnsorted();
+		boolean ranked = criteria.ranking() != null;
+		boolean unsorted = effectivePageable.getSort().isUnsorted() && !ranked;
+		if (ranked) {
+			spec = spec.and(ProductSpecifications.rankedBy(criteria.ranking()));
+		}
 		if (searchText.isPresent() && unsorted) {
 			spec = spec.and(ProductTextSearch.orderedByRelevance(searchText.get()));
 		}
@@ -56,7 +60,10 @@ public class ProductQueryService {
 			productRepository.useFuzzyPrefilterThreshold();
 			Specification<Product> fallback = ProductSpecifications.from(criteria.withoutText())
 				.and(ProductTextSearch.resembles(searchText.get()));
-			if (unsorted) {
+			if (ranked) {
+				fallback = fallback.and(ProductSpecifications.rankedBy(criteria.ranking()));
+			}
+			else if (unsorted) {
 				fallback = fallback.and(ProductTextSearch.orderedBySimilarity(searchText.get()));
 			}
 			return productRepository.findPage(fallback, effectivePageable);

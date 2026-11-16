@@ -160,7 +160,7 @@ listado con cada orden y filtro nuevo y comprobar orden y contenido (quickstart 
 
 ### Tests
 
-- [ ] T011 [US1] [TEST] `tcatalog/application/query/ProductQueryServiceIT.java` (**Modifica (031)**, solo
+- [X] T011 [US1] [TEST] `tcatalog/application/query/ProductQueryServiceIT.java` (**Modifica (031)**, solo
   casos nuevos): escenarios 1 (10, 3, 0 ventas), 3 (media 4,5 con 12 reseñas antes que media 5 con 1), 4
   (rango del mes actual), 5 (`available=true` sin stock 0), 6 (orden nuevo + texto, género, autor,
   editorial, serie, tipo y precio a la vez); empates por `first_published_at DESC, id` y paginación estable;
@@ -169,47 +169,47 @@ listado con cada orden y filtro nuevo y comprobar orden y contenido (quickstart 
   novedades del mes) sale de una sola petición al listado; por HTTP (`RestTestClient`): `sort` desconocido,
   `publishedFrom > publishedTo` y fecha mal formada ⇒ 400, `available=false` o ausente no filtra —
   FR-001–FR-004, FR-011, SC-001, edge cases
-- [ ] T012 [P] [US1] [TEST] `tcatalog/scheduling/ProductSalesRefreshJobIT.java` con `Clock` fijo: escenario 2
+- [X] T012 [P] [US1] [TEST] `tcatalog/scheduling/ProductSalesRefreshJobIT.java` con `Clock` fijo: escenario 2
   (50 unidades de hace 40 días ⇒ 0); pedidos cancelados y pendientes de pago no cuentan; segunda ejecución
   pone 0 a lo que salió de la ventana; cada ejecución sube la generación `SALES` y una página
   `sort=bestSelling` cacheada antes refleja las ventas nuevas en la siguiente petición — FR-001, edge case
 
 ### Implementation
 
-- [ ] T013 [US1] [CODE] Puerto `catalog/RecentProductSales.java` (`Map<UUID, Long> unitsSoldSince(Instant
+- [X] T013 [US1] [CODE] Puerto `catalog/RecentProductSales.java` (`Map<UUID, Long> unitsSoldSince(Instant
   since)`; única interfaz nueva, excepción 1 de VII) e implementación
   `order/application/reporting/RecentProductSalesAdapter.java` reutilizando la consulta de
   `order/domain/OrderReportRepository.java` (pedidos `PAID`, `SHIPPED`, `DELIVERED` fechados por su fila
   `PAID`) — R2
-- [ ] T014 [US1] [CODE] `catalog/scheduling/ProductSalesRefreshJob.java`: `@Scheduled` cada hora +
+- [X] T014 [US1] [CODE] `catalog/scheduling/ProductSalesRefreshJob.java`: `@Scheduled` cada hora +
   `@SchedulerLock` (mismo patrón que `cart/scheduling/AbandonedCartCleanupJob.java`), ventana fija
   `Duration.ofDays(30)` con `Clock`, llama a `ProductMetrics.replaceUnitsSold` y, tras confirmar, sube la
   generación nueva `SALES` (**Modifica** `platform/SharedGenerations.java`, `Region.SALES`); cron y lock en
   `res/application.yaml` — R2, FR-001
-- [ ] T015 [US1] [CODE] **Modifica (003/031)** `catalog/web/ProductSearchRequest.java`: valores de `sort`
+- [X] T015 [US1] [CODE] **Modifica (003/031)** `catalog/web/ProductSearchRequest.java`: valores de `sort`
   `bestSelling` y `rating`; `publishedFrom`/`publishedTo` (`LocalDate` ISO, opcionales, inclusivos);
   `available` (`Boolean`); validación de clase nueva `catalog/web/ValidPublicationRange.java` +
   `ValidPublicationRangeValidator.java` (como `ValidPriceRange`) — R4, FR-003, FR-004, FR-011
-- [ ] T016 [US1] [CODE] **Modifica (003/031)** `catalog/domain/ProductSearchCriteria.java` y
+- [X] T016 [US1] [CODE] **Modifica (003/031)** `catalog/domain/ProductSearchCriteria.java` y
   `catalog/domain/ProductSpecifications.java`: filtro de rango sobre `Product.publicationDate`; filtro
   `available` con entity join JPA 3.2 `root.join(ProductMetric.class, JoinType.LEFT)` + `on` y `in_stock =
   true`; órdenes `bestSelling` = `coalesce(units_sold_30d, 0) DESC, first_published_at DESC, id` y `rating` =
   `(rating_count >= 3) DESC, round(rating_sum::numeric / nullif(rating_count, 0), 1) DESC NULLS LAST,
   first_published_at DESC, id` (1 decimal, mismo redondeo `HALF_UP` que `catalog/ProductRating.java`) — R2, R3, R4
-- [ ] T017 [US1] [CODE] **Modifica (003)** `catalog/domain/ProductRepository.java` y
+- [X] T017 [US1] [CODE] **Modifica (003)** `catalog/domain/ProductRepository.java` y
   `catalog/application/query/ProductQueryService.java`: los órdenes nuevos solo afectan al paso de
   identificadores de la paginación en dos pasos; límites de página actuales sin cambios — R2, FR-011
-- [ ] T018 [US1] [CODE] **Modifica (003)** `catalog/application/CatalogCache.java`: las páginas con
+- [X] T018 [US1] [CODE] **Modifica (003)** `catalog/application/CatalogCache.java`: las páginas con
   `sort=rating` añaden a la clave la generación `RATINGS` de `platform/SharedGenerations.java` además de
   `CATALOG`, y las de `sort=bestSelling` la generación `SALES` (retraso ≤ 1 h sin sumar el TTL); las páginas con `available=true` no usan la caché de páginas (el stock cambia sin subir la
   generación; mismo criterio que R6) — R3, R4
-- [ ] T019 [US1] [SEED] Crear `res/db/seed/V13__store_discovery_commerce.sql` (sección US1): pedidos pagados
+- [X] T019 [US1] [SEED] Crear `res/db/seed/V13__store_discovery_commerce.sql` (sección US1): pedidos pagados
   en los últimos 30 días que ordenan ≥ 3 productos (10, 3, 0 unidades); un producto con ventas solo de hace
   40 días; un producto con ≥ 3 reseñas visibles y media alta, otro con media 5 y 1 reseña, uno con una reseña
   oculta; productos con `publication_date` en el mes siguiente y en el actual; recalcula `product_metrics`
   con el mismo criterio que V28; amplía `seed.assert_invariants()` (`product_metrics` coherente con stock y
   reseñas); documenta ids en `docs/seed-data.md` — FR-030, R19
-- [ ] T020 [US1] [DOC] Ejemplos de `listProducts` con los parámetros nuevos en
+- [X] T020 [US1] [DOC] Ejemplos de `listProducts` con los parámetros nuevos en
   `res/openapi/examples/` (archivo del catálogo) y contrato regenerado con `./mvnw test
   -Dtest=OpenApiContractIT -Dmangateca.openapi.update=true` — FR-031
 

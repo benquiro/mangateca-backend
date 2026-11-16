@@ -57,4 +57,8 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>, JpaSpecif
 			where r.status = com.mangateca.api.review.domain.ReviewStatus.VISIBLE and r.productId = :productId""")
 	RatingTotals totalsVisible(@Param("productId") UUID productId);
 
+	/** Serializa hasta el fin de la transacción las recalculaciones de agregado de un mismo producto. */
+	@Query(nativeQuery = true, value = "SELECT pg_advisory_xact_lock(hashtextextended(CAST(:productId AS text), 0)) IS NULL")
+	boolean lockProductAggregate(@Param("productId") UUID productId);
+
 }

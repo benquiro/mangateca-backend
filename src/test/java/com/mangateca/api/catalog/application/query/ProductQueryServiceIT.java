@@ -38,6 +38,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import com.mangateca.api.TestcontainersConfiguration;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.domain.Product;
+import com.mangateca.api.catalog.domain.ProductRanking;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.catalog.domain.ProductType;
 import com.mangateca.api.catalog.Money;
@@ -822,6 +823,145 @@ class ProductQueryServiceIT {
 		assertThat(String.join("\n", plan))
 			.contains("Bitmap Index Scan")
 			.contains("products_title_trgm_idx");
+	}
+
+	@Test
+	@DisplayName("US1 Escenario 1 / FR-001: bestSelling ordena por ventas; sin ventas al final por primera publicación")
+	void shouldOrderByBestSelling() {
+		UUID top = this.data.product("Top", this.publisher).createdAt(BASE).insert();
+		UUID mid = this.data.product("Medio", this.publisher).createdAt(BASE.plusSeconds(1)).insert();
+		UUID zeroOld = this.data.product("Cero viejo", this.publisher).createdAt(BASE.plusSeconds(2)).insert();
+		UUID noRowNew = this.data.product("Sin fila nuevo", this.publisher).createdAt(BASE.plusSeconds(3)).insert();
+		this.data.metrics(top, true, 10, 0, 0);
+		this.data.metrics(mid, true, 3, 0, 0);
+		this.data.metrics(zeroOld, true, 0, 0, 0);
+		this.entityManager.clear();
+
+		Page<Product> page = this.service.search(ranked(ProductRanking.BEST_SELLING), PageRequest.of(0, 10));
+
+		assertThat(page.getTotalElements()).isEqualTo(4);
+		assertThat(page.getContent()).extracting(Product::getId).containsExactly(top, mid, noRowNew, zeroOld);
+	}
+
+	@Test
+	@DisplayName("US1 Escenario 3 / FR-002: rating pone antes media 4,5 con 12 reseñas que media 5 con 1; sin reseñas al final")
+	void shouldOrderByRatingWithMinimumReviews() {
+		UUID solid = this.data.product("Sólido", this.publisher).createdAt(BASE).insert();
+		UUID single = this.data.product("Una reseña", this.publisher).createdAt(BASE.plusSeconds(1)).insert();
+		UUID none = this.data.product("Sin reseñas", this.publisher).createdAt(BASE.plusSeconds(2)).insert();
+		UUID three = this.data.product("Tres reseñas", this.publisher).createdAt(BASE.plusSeconds(3)).insert();
+		this.data.metrics(solid, true, 0, 12, 54);
+		this.data.metrics(single, true, 0, 1, 5);
+		this.data.metrics(three, true, 0, 3, 12);
+		this.entityManager.clear();
+
+		Page<Product> page = this.service.search(ranked(ProductRanking.RATING), PageRequest.of(0, 10));
+
+		assertThat(page.getContent()).extracting(Product::getId).containsExactly(solid, three, single, none);
+	}
+
+	@Test
+	@DisplayName("US1 Escenario 4 / FR-003: publishedFrom/publishedTo son inclusivos y se combinan con el orden")
+	void shouldFilterByPublicationRangeInclusive() {
+		UUID before = this.data.product("Antes", this.publisher).publicationDate(LocalDate.of(2026, 10, 31)).insert();
+		UUID first = this.data.product("Primero", this.publisher).publicationDate(LocalDate.of(2026, 11, 1)).insert();
+		UUID last = this.data.product("Último", this.publisher).publicationDate(LocalDate.of(2026, 11, 30)).insert();
+		UUID after = this.data.product("Después", this.publisher).publicationDate(LocalDate.of(2026, 12, 1)).insert();
+		this.entityManager.clear();
+
+		ProductSearchCriteria month = new ProductSearchCriteria(null, null, null, null, null, null, null, null,
+				LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null, null);
+		Page<Product> page = this.service.search(month, PageRequest.of(0, 10, Sort.by("publicationDate", "id")));
+
+		assertThat(page.getContent()).extracting(Product::getId).containsExactly(first, last);
+		assertThat(page.getContent()).extracting(Product::getId).doesNotContain(before, after);
+
+		ProductSearchCriteria open = new ProductSearchCriteria(null, null, null, null, null, null, null, null,
+				LocalDate.of(2026, 12, 1), null, null, null);
+		assertThat(this.service.search(open, PageRequest.of(0, 10)).getContent()).extracting(Product::getId)
+			.containsExactly(after);
+	}
+
+	@Test
+	@DisplayName("US1 Escenario 5 / FR-004: available=true deja solo productos con stock; false no filtra")
+	void shouldFilterAvailable() {
+		UUID stocked = this.data.product("Con stock", this.publisher).createdAt(BASE).insert();
+		UUID empty = this.data.product("Sin stock", this.publisher).createdAt(BASE.plusSeconds(1)).insert();
+		UUID noRow = this.data.product("Sin fila", this.publisher).createdAt(BASE.plusSeconds(2)).insert();
+		this.data.metrics(stocked, true, 0, 0, 0);
+		this.data.metrics(empty, false, 0, 0, 0);
+		this.entityManager.clear();
+
+		ProductSearchCriteria onlyAvailable = new ProductSearchCriteria(null, null, null, null, null, null, null,
+				null, null, null, true, null);
+		ProductSearchCriteria notFiltering = new ProductSearchCriteria(null, null, null, null, null, null, null,
+				null, null, null, false, null);
+
+		assertThat(this.service.search(onlyAvailable, PageRequest.of(0, 10)).getContent())
+			.extracting(Product::getId)
+			.containsExactly(stocked);
+		assertThat(this.service.search(notFiltering, PageRequest.of(0, 10)).getContent())
+			.extracting(Product::getId)
+			.containsExactlyInAnyOrder(stocked, empty, noRow);
+	}
+
+	@Test
+	@DisplayName("US1 Escenario 6 / FR-011: orden nuevo combinado con texto, género, autor, editorial, serie, tipo, precio y stock")
+	void shouldCombineRankingWithAllFilters() {
+		UUID action = this.data.genre("Acción");
+		UUID author = this.data.author("Oda");
+		UUID series = this.data.series("One Piece", "Piratas");
+		UUID match = this.data.product("One Piece 1", this.publisher)
+			.type(ProductType.MANGA)
+			.price(5000)
+			.series(series, 1)
+			.authors(author)
+			.genres(action)
+			.insert();
+		UUID wrongType = this.data.product("One Piece 2", this.publisher)
+			.type(ProductType.LIBRO)
+			.price(5000)
+			.series(series, 2)
+			.authors(author)
+			.genres(action)
+			.insert();
+		this.data.metrics(match, true, 4, 3, 12);
+		this.data.metrics(wrongType, true, 9, 3, 15);
+		this.entityManager.clear();
+
+		ProductSearchCriteria criteria = new ProductSearchCriteria("one piece", ProductType.MANGA, action, author,
+				this.publisher, series, Money.clp(1000), Money.clp(9000), null, null, true,
+				ProductRanking.BEST_SELLING);
+
+		assertThat(this.service.search(criteria, PageRequest.of(0, 10)).getContent()).extracting(Product::getId)
+			.containsExactly(match);
+	}
+
+	@Test
+	@DisplayName("US1 / FR-011: los órdenes por métricas paginan de forma estable, sin repetir ni omitir")
+	void shouldPageRankedResultsStably() {
+		List<UUID> ids = new ArrayList<>();
+		for (int i = 0; i < 7; i++) {
+			UUID id = this.data.product("Producto " + i, this.publisher).createdAt(BASE.plusSeconds(i)).insert();
+			this.data.metrics(id, true, i % 2, 0, 0);
+			ids.add(id);
+		}
+		this.entityManager.clear();
+
+		List<UUID> seen = new ArrayList<>();
+		for (int page = 0; page < 3; page++) {
+			seen.addAll(this.service.search(ranked(ProductRanking.BEST_SELLING), PageRequest.of(page, 3))
+				.getContent()
+				.stream()
+				.map(Product::getId)
+				.toList());
+		}
+
+		assertThat(seen).hasSize(7).doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(ids);
+	}
+
+	private static ProductSearchCriteria ranked(ProductRanking ranking) {
+		return new ProductSearchCriteria(null, null, null, null, null, null, null, null, null, null, null, ranking);
 	}
 
 	private static ProductSearchCriteria text(String text) {

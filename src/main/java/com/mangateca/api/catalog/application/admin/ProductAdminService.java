@@ -83,12 +83,13 @@ public class ProductAdminService {
 	@Transactional(readOnly = true)
 	public Page<Product> list(ProductSearchCriteria criteria, @Nullable PublicationStatus status,
 			Pageable pageable) {
-		Pageable effectivePageable = pageable.getSort().isSorted() ? pageable
+		boolean ranked = criteria.ranking() != null;
+		Pageable effectivePageable = pageable.getSort().isSorted() || ranked ? pageable
 				: PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
 						Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-		return productRepository.findPage(
-				ProductSpecifications.matching(criteria).and(ProductSpecifications.hasStatus(status)),
-				effectivePageable);
+		return productRepository.findPage(ProductSpecifications.matching(criteria)
+			.and(ProductSpecifications.hasStatus(status))
+			.and(ProductSpecifications.rankedBy(criteria.ranking())), effectivePageable);
 	}
 
 	@Transactional(readOnly = true)

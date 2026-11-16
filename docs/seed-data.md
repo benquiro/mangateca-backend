@@ -308,6 +308,21 @@ Consultas de ejemplo sobre `GET /api/v1/products`:
 | `q=ana` | Devuelve *El diario de Ana Frank*; excluye *Alba sobre la cordillera* («mañana» no es palabra completa) |
 | `q=berserc` | Tolerancia a error de escritura (`FR-009`): incluye *Berserk, Vol. 1* entre los 3 primeros resultados |
 
+### Descubrimiento y comercio (034) (`V13__store_discovery_commerce.sql`)
+
+Un único archivo con una sección por historia de la feature 034; cada sección documenta aquí sus escenarios. Envuelve
+la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las suyas.
+
+| Historia | Escenario | Dónde verlo |
+|----------|-----------|-------------|
+| US1 | **Ventas de 30 días**: `product_metrics` se recalcula con las órdenes semilla `PAID`/`SHIPPED`/`DELIVERED` pagadas en los últimos 30 días; los productos sin ventas quedan en 0 (p. ej. One Piece, Vol. 1 encabeza `sort=bestSelling`) | `GET /api/v1/products?sort=bestSelling` |
+| US1 | **Valoración y mínimo de 3 reseñas**: Harry Potter y la piedra filosofal (3 reseñas, media 3,7) va antes que dos productos con una sola reseña (Cien años de soledad 5,0 y One Piece, Vol. 1 4,0, reseñas `5eed0000-0011-…-00000000300x` de clientes que recibieron el producto); el resto sin reseñas va al final | `GET /api/v1/products?sort=rating` |
+| US1 | **Próximo lanzamiento** `5eed0000-0005-4000-8000-000000003001` (`publication_date` = hoy + 20 días) y **Novedad del mes** `…3002` (hoy − 3 días); fechas relativas a `current_date` | `publishedFrom=<mañana>&sort=publicationDate` |
+| US1 | **Agotado de la semana** `5eed0000-0005-4000-8000-000000003003`: publicado, stock 0 sin movimientos (`available = false`) | `available=true` lo excluye |
+
+Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
+visibles y órdenes.
+
 ## Patrón de IDs
 
 `5eed0000-EEEE-4000-8000-NNNNNNNNNNNN`: `EEEE` es el código de entidad y `NNNN…` conserva el `id` del JSON
