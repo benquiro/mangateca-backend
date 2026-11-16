@@ -56,7 +56,19 @@ public final class NewsletterClient {
 	}
 
 	public EntityExchangeResult<String> list(@Nullable String bearer, String query) {
-		RestTestClient.RequestHeadersSpec<?> request = this.client.get().uri(ADMIN_URI + query);
+		return get(bearer, ADMIN_URI + query);
+	}
+
+	public EntityExchangeResult<String> summary(@Nullable String bearer) {
+		return get(bearer, ADMIN_URI + "/summary");
+	}
+
+	public EntityExchangeResult<String> export(@Nullable String bearer) {
+		return get(bearer, ADMIN_URI + "/export");
+	}
+
+	private EntityExchangeResult<String> get(@Nullable String bearer, String uri) {
+		RestTestClient.RequestHeadersSpec<?> request = this.client.get().uri(uri);
 		if (bearer != null) {
 			request = request.header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer);
 		}

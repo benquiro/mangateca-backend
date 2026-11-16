@@ -247,34 +247,86 @@ class NewsletterIT {
 	}
 
 	@Test
-	@DisplayName("el listado de administración muestra solo las CONFIRMED, la confirmación más reciente primero y paginado")
+	@DisplayName("el listado de administración expone status, createdAt y unsubscribedAt, filtra por status y q, y entrega /summary y /export CSV")
 	void adminListShowsOnlyConfirmedNewestFirst() {
-		String first = email();
-		String second = email();
-		String third = email();
-		String pending = email();
+		// Alta y baja antiguas (> 30 días): no deben contar en las métricas de los últimos 30 días
+		String oldActive = "antiguo-" + email();
+		this.newsletter.subscribe(oldActive);
+		this.newsletter.confirm(confirmationToken(awaitConfirmationEmailTo(oldActive)));
+		String oldUnsub = "baja-antigua-" + email();
+		this.newsletter.subscribe(oldUnsub);
+		MimeMessage oldUnsubMsg = awaitConfirmationEmailTo(oldUnsub);
+		this.newsletter.confirm(confirmationToken(oldUnsubMsg));
+		this.newsletter.unsubscribe(unsubscribeToken(oldUnsubMsg));
+
+		this.clock.advance(Duration.ofDays(35));
+
+		String first = "uno-" + email();
+		String second = "dos-" + email();
+		String third = "tres-" + email();
+		String pending = "pend-" + email();
+		String recentUnsub = "baja-reciente-" + email();
 		for (String email : List.of(first, second, third)) {
 			this.newsletter.subscribe(email);
 			this.newsletter.confirm(confirmationToken(awaitConfirmationEmailTo(email)));
 			this.clock.advance(Duration.ofMinutes(5));
 		}
 		this.newsletter.subscribe(pending);
+		this.newsletter.subscribe(recentUnsub);
+		MimeMessage recentUnsubMsg = awaitConfirmationEmailTo(recentUnsub);
+		this.newsletter.confirm(confirmationToken(recentUnsubMsg));
+		this.clock.advance(Duration.ofMinutes(1));
+		this.newsletter.unsubscribe(unsubscribeToken(recentUnsubMsg));
+
 		String admin = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"));
 
-		EntityExchangeResult<String> page = this.newsletter.list(admin, "?size=2");
-		EntityExchangeResult<String> rest = this.newsletter.list(admin, "?size=2&page=1");
+		EntityExchangeResult<String> page = this.newsletter.list(admin, "?status=ACTIVE&size=2");
+		EntityExchangeResult<String> rest = this.newsletter.list(admin, "?status=ACTIVE&size=2&page=1");
+		EntityExchangeResult<String> all = this.newsletter.list(admin, "?size=20");
+		EntityExchangeResult<String> unsubscribed = this.newsletter.list(admin, "?status=UNSUBSCRIBED");
+		EntityExchangeResult<String> byQuery = this.newsletter.list(admin, "?q=DOS-");
 
 		assertThat(page.getStatus().value()).isEqualTo(200);
 		JsonNode content = json(page).path("content");
 		assertThat(content).hasSize(2);
 		assertThat(content.get(0).path("email").asString()).isEqualTo(third);
+		assertThat(content.get(0).path("status").asString()).isEqualTo("ACTIVE");
+		assertThat(content.get(0).path("createdAt").asString()).isNotBlank();
+		assertThat(content.get(0).path("unsubscribedAt").isNull()).isTrue();
 		assertThat(content.get(1).path("email").asString()).isEqualTo(second);
 		assertThat(content.get(0).path("id").asString()).isNotBlank();
 		assertThat(content.get(0).path("confirmedAt").asString()).isNotBlank();
-		assertThat(json(page).path("page").path("totalElements").asLong()).isEqualTo(3L);
-		assertThat(json(rest).path("content")).hasSize(1);
+		assertThat(json(page).path("page").path("totalElements").asLong()).isEqualTo(4L);
+		assertThat(json(rest).path("content")).hasSize(2);
 		assertThat(json(rest).path("content").get(0).path("email").asString()).isEqualTo(first);
+		assertThat(json(rest).path("content").get(1).path("email").asString()).isEqualTo(oldActive);
 		assertThat(page.getResponseBody()).doesNotContain(pending);
+
+		assertThat(json(all).path("page").path("totalElements").asLong()).isEqualTo(7L);
+		assertThat(json(unsubscribed).path("content")).hasSize(2);
+		assertThat(json(unsubscribed).path("content").get(0).path("status").asString()).isEqualTo("UNSUBSCRIBED");
+		assertThat(json(unsubscribed).path("content").get(0).path("email").isNull()).isTrue();
+		assertThat(json(unsubscribed).path("content").get(0).path("unsubscribedAt").isNull()).isFalse();
+		assertThat(json(byQuery).path("content")).hasSize(1);
+		assertThat(json(byQuery).path("content").get(0).path("email").asString()).isEqualTo(second);
+		assertThat(this.newsletter.list(admin, "?status=BOGUS").getStatus().value()).isEqualTo(400);
+
+		EntityExchangeResult<String> summaryRes = this.newsletter.summary(admin);
+		assertThat(summaryRes.getStatus().value()).isEqualTo(200);
+		JsonNode summary = json(summaryRes);
+		assertThat(summary.path("activeCount").asLong()).isEqualTo(4L);
+		assertThat(summary.path("signupsLast30Days").asLong()).isEqualTo(4L);
+		assertThat(summary.path("unsubscribesLast30Days").asLong()).isEqualTo(1L);
+
+		EntityExchangeResult<String> csvRes = this.newsletter.export(admin);
+		assertThat(csvRes.getStatus().value()).isEqualTo(200);
+		assertThat(csvRes.getResponseHeaders().getContentType().toString()).contains("text/csv");
+		assertThat(csvRes.getResponseHeaders().getFirst("Content-Disposition"))
+			.contains("newsletter-subscriptions.csv");
+		String csv = csvRes.getResponseBody();
+		assertThat(csv).startsWith("email,confirmedAt,createdAt\r\n");
+		assertThat(csv).contains(third).contains(second).contains(first).contains(oldActive);
+		assertThat(csv).doesNotContain(pending);
 	}
 
 	@Test
