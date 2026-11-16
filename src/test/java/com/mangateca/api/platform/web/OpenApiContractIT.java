@@ -51,7 +51,8 @@ class OpenApiContractIT {
 			"POST /api/v1/auth/password-resets", "GET /api/v1/products",
 			"GET /api/v1/products/{id}", "GET /api/v1/series", "GET /api/v1/series/{id}",
 			"GET /api/v1/series/{id}/volumes", "GET /api/v1/genres", "GET /api/v1/authors",
-			"GET /api/v1/publishers", "GET /api/v1/product-facets", "GET /api/v1/stock-availabilities",
+			"GET /api/v1/publishers", "GET /api/v1/authors/{id}", "GET /api/v1/publishers/{id}",
+			"GET /api/v1/product-facets", "GET /api/v1/stock-availabilities",
 			"GET /api/v1/products/{productId}/reviews", "POST /api/v1/webhooks/payments");
 
 	private static final Set<String> ROLES = Set.of("CUSTOMER", "ADMIN");

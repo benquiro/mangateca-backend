@@ -23,6 +23,7 @@ public class CatalogSecurityConfiguration {
 	private static final String[] PUBLIC_CATALOG_PATHS = {
 		"/api/v1/products", "/api/v1/products/*", "/api/v1/series", "/api/v1/series/*",
 		"/api/v1/series/*/volumes", "/api/v1/genres", "/api/v1/authors", "/api/v1/publishers",
+		"/api/v1/authors/*", "/api/v1/publishers/*",
 		"/api/v1/product-facets"
 	};
 

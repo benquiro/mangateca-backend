@@ -35,6 +35,9 @@ public class CatalogCache {
 
 	public static final String SERIES_DETAILS = "catalog.series-details";
 
+	/** Fichas públicas de autores y editoriales. */
+	public static final String CLASSIFICATION_PROFILES = "catalog.classification-profiles";
+
 	/** Páginas de géneros, autores, editoriales y series. */
 	public static final String CLASSIFICATION_PAGES = "catalog.classification-pages";
 
@@ -106,7 +109,7 @@ public class CatalogCache {
 
 	private void clearLocalCaches() {
 		for (String name : new String[] { PRODUCT_PAGES, PRODUCT_DETAILS, SERIES_VOLUMES, SERIES_DETAILS,
-				CLASSIFICATION_PAGES, PRODUCT_FACETS }) {
+				CLASSIFICATION_PAGES, PRODUCT_FACETS, CLASSIFICATION_PROFILES }) {
 			Cache cache = this.cacheManager.getCache(name);
 			if (cache != null) {
 				cache.clear();

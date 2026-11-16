@@ -8,10 +8,12 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.mangateca.api.catalog.ProductRating;
+import com.mangateca.api.catalog.application.query.AuthorProfileView;
 import com.mangateca.api.catalog.application.query.NamedView;
 import com.mangateca.api.catalog.application.query.ProductCard;
 import com.mangateca.api.catalog.application.query.ProductDetails;
 import com.mangateca.api.catalog.application.query.ProductFacets;
+import com.mangateca.api.catalog.application.query.PublisherProfileView;
 import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
@@ -39,6 +41,10 @@ public interface CatalogMapper {
 	AdminProductDetailResponse toAdminDetail(Product product);
 
 	NamedResponse toNamed(NamedView view);
+
+	AuthorProfileResponse toProfile(AuthorProfileView view);
+
+	PublisherProfileResponse toProfile(PublisherProfileView view);
 
 	ProductFacetsResponse toFacets(ProductFacets facets);
 

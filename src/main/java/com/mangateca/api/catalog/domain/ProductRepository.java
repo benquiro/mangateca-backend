@@ -28,6 +28,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
 	boolean existsBySeriesId(UUID seriesId);
 
+	long countByAuthorsIdAndStatus(UUID authorId, PublicationStatus status);
+
+	long countByPublisherIdAndStatus(UUID publisherId, PublicationStatus status);
+
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsById(UUID id);
 

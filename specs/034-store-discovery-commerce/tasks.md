@@ -279,33 +279,33 @@ inexistente ⇒ 404 (quickstart 7).
 
 ### Tests
 
-- [ ] T029 [US3] [TEST] `tcatalog/ClassificationProfileIT.java`: escenarios 1 (nombre, biografía, imagen y
+- [X] T029 [US3] [TEST] `tcatalog/ClassificationProfileIT.java`: escenarios 1 (nombre, biografía, imagen y
   `publishedTitleCount` solo de `PUBLISHED`), 2 (campos nulos sin error), 3 (404), 4 (`imageUrl` no https ⇒
   400; biografía > 2.000 ⇒ 400); **compatibilidad**: el `PUT` existente de autor/editorial (1.1.0) no borra
   `biography`/`description` ni `imageUrl`; editorial con la misma batería — FR-009, FR-010, FR-029
-- [ ] T030 [P] [US3] [TEST] `tcatalog/AdminSecurityIT.java` (**Modifica (004)**): `PUT …/profile` sin token ⇒
+- [X] T030 [P] [US3] [TEST] `tcatalog/AdminSecurityIT.java` (**Modifica (004)**): `PUT …/profile` sin token ⇒
   401, con `CUSTOMER` ⇒ 403 — V
 
 ### Implementation
 
-- [ ] T031 [US3] [CODE] **Modifica (003)** `catalog/domain/Author.java` y `catalog/domain/Publisher.java`:
+- [X] T031 [US3] [CODE] **Modifica (003)** `catalog/domain/Author.java` y `catalog/domain/Publisher.java`:
   campos `biography`/`description` (≤ 2.000) e `imageUrl` (https, misma longitud y regex que
   `Product.COVER_URL_*`) validados en un método `updateProfile(…)` del dominio — R9, II
-- [ ] T032 [US3] [CODE] `catalog/application/admin/ClassificationProfileService.java` (`@PreAuthorize("hasRole('ADMIN')")`,
+- [X] T032 [US3] [CODE] `catalog/application/admin/ClassificationProfileService.java` (`@PreAuthorize("hasRole('ADMIN')")`,
   sube la generación `CATALOG`) y lectura pública en
   `catalog/application/query/ClassificationQueryService.java` (**Modifica (003)**) con `publishedTitleCount`
   calculado al leer (no se guarda) — R9
-- [ ] T033 [US3] [CODE] `catalog/web/ClassificationController.java` (**Modifica**: `getAuthor`,
+- [X] T033 [US3] [CODE] `catalog/web/ClassificationController.java` (**Modifica**: `getAuthor`,
   `getPublisher`), `catalog/web/AdminClassificationController.java` (**Modifica**: `updateAuthorProfile`,
   `updatePublisherProfile`), DTO nuevos `catalog/web/AdminAuthorProfileRequest.java`,
   `AdminPublisherProfileRequest.java`, `AuthorProfileResponse.java`, `PublisherProfileResponse.java` (mapeo en
   `CatalogMapper`) según
   `contracts/catalog.yaml` (`@Valid`, `@Size(max = 2000)`, patrón https) — R9
-- [ ] T034 [US3] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
+- [X] T034 [US3] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
   /api/v1/authors/*` y `/api/v1/publishers/*` anónimos — R18
-- [ ] T035 [US3] [SEED] `V13` (sección US3): un autor y una editorial con ficha completa (biografía o
+- [X] T035 [US3] [SEED] `V13` (sección US3): un autor y una editorial con ficha completa (biografía o
   descripción + imagen https); uno de cada sin ellas; documentar ids — FR-030
-- [ ] T036 [US3] [DOC] Ejemplos de `getAuthor`, `getPublisher`, `updateAuthorProfile`,
+- [X] T036 [US3] [DOC] Ejemplos de `getAuthor`, `getPublisher`, `updateAuthorProfile`,
   `updatePublisherProfile`; contrato regenerado — FR-031
 
 **Checkpoint**: quickstart 7; `SeedDataIT` verde.

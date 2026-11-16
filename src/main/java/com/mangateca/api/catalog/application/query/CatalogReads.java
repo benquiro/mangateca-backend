@@ -116,6 +116,16 @@ public class CatalogReads {
 				() -> this.views.toSeries(this.classifications.seriesDetail(id)));
 	}
 
+	public AuthorProfileView authorProfile(UUID id) {
+		return this.cache.get(CatalogCache.CLASSIFICATION_PROFILES, this.cache.generation(),
+				new ProfileRequest(Kind.AUTHORS, id), () -> this.classifications.authorProfile(id));
+	}
+
+	public PublisherProfileView publisherProfile(UUID id) {
+		return this.cache.get(CatalogCache.CLASSIFICATION_PROFILES, this.cache.generation(),
+				new ProfileRequest(Kind.PUBLISHERS, id), () -> this.classifications.publisherProfile(id));
+	}
+
 	public CatalogPage<NamedView> genres(Pageable pageable) {
 		return classification(Kind.GENRES, pageable,
 				() -> this.views.toPage(this.classifications.listGenres(pageable), this.views::toNamed));
@@ -160,6 +170,10 @@ public class CatalogReads {
 	private <T> CatalogPage<T> classification(Kind kind, Pageable pageable, java.util.function.Supplier<CatalogPage<T>> loader) {
 		return this.cache.get(CatalogCache.CLASSIFICATION_PAGES, this.cache.generation(),
 				new ClassificationRequest(kind, pageable.getPageNumber(), pageable.getPageSize()), loader);
+	}
+
+	private record ProfileRequest(Kind kind, UUID id) {
+
 	}
 
 	private enum Kind {

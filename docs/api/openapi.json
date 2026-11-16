@@ -865,6 +865,166 @@
         "tags" : [ "Admin Classifications" ]
       }
     },
+    "/api/v1/admin/authors/{id}/profile" : {
+      "put" : {
+        "description" : "Reemplaza biografía (hasta 2.000 caracteres) e imagen (https) de la ficha; `null` u omitir un campo lo borra. El nombre no cambia y el `PUT /admin/authors/{id}` de renombrado no toca la ficha.",
+        "operationId" : "updateAuthorProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "ficha-completa" : {
+                  "summary" : "Biografía e imagen de la ficha",
+                  "value" : {
+                    "biography" : "Mangaka japonés (1966-2021), creador de Berserk.",
+                    "imageUrl" : "https://images.mangateca.example/authors/kentaro-miura.jpg"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminAuthorProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "ficha-completa" : {
+                    "summary" : "Ficha actualizada",
+                    "value" : {
+                      "biography" : "Mangaka japonés (1966-2021), creador de Berserk.",
+                      "id" : "5eed0000-0002-4000-8000-000000000003",
+                      "imageUrl" : "https://images.mangateca.example/authors/kentaro-miura.jpg",
+                      "name" : "Kentaro Miura",
+                      "publishedTitleCount" : 3
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthorProfileResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Editar la ficha pública de un autor",
+        "tags" : [ "Admin Classifications" ]
+      }
+    },
     "/api/v1/admin/genres" : {
       "get" : {
         "operationId" : "adminListGenres",
@@ -4209,6 +4369,166 @@
         "tags" : [ "Admin Classifications" ]
       }
     },
+    "/api/v1/admin/publishers/{id}/profile" : {
+      "put" : {
+        "description" : "Reemplaza descripción (hasta 2.000 caracteres) e imagen (https) de la ficha; `null` u omitir un campo lo borra. El nombre no cambia y el `PUT /admin/publishers/{id}` de renombrado no toca la ficha.",
+        "operationId" : "updatePublisherProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "examples" : {
+                "ficha-completa" : {
+                  "summary" : "Descripción e imagen de la ficha",
+                  "value" : {
+                    "description" : "Editorial estadounidense de manga y anime.",
+                    "imageUrl" : "https://images.mangateca.example/publishers/viz-media.png"
+                  }
+                }
+              },
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminPublisherProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "examples" : {
+                  "ficha-completa" : {
+                    "summary" : "Ficha actualizada",
+                    "value" : {
+                      "description" : "Editorial estadounidense de manga y anime.",
+                      "id" : "5eed0000-0001-4000-8000-000000000004",
+                      "imageUrl" : "https://images.mangateca.example/publishers/viz-media.png",
+                      "name" : "VIZ Media",
+                      "publishedTitleCount" : 16
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublisherProfileResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuerpo o parámetro inválido, identificador mal formado o referencia inexistente; cada campo afectado aparece en `errors`",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "unauthorized" : {
+                    "$ref" : "#/components/examples/unauthorized"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o token inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "forbidden-role" : {
+                    "$ref" : "#/components/examples/forbidden-role"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token válido sin rol ADMIN",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El recurso no existe",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "summary" : "Editar la ficha pública de una editorial",
+        "tags" : [ "Admin Classifications" ]
+      }
+    },
     "/api/v1/admin/reports/best-sellers" : {
       "get" : {
         "description" : "Solo cuentan las líneas de órdenes que cuentan como venta en el rango (mismas reglas que ventas). Orden: unidades desc, monto desc, productId asc (FR-011). Título actual del catálogo o, si el producto ya no existe, el último título congelado en una venta. Período sin ventas => `items` vacío.",
@@ -7393,6 +7713,156 @@
         },
         "security" : [ ],
         "summary" : "Autores con al menos un producto publicado, en orden alfabético",
+        "tags" : [ "Classifications" ]
+      }
+    },
+    "/api/v1/authors/{id}" : {
+      "get" : {
+        "description" : "Operación anónima: no requiere autenticación ni rol. Devuelve nombre, biografía e imagen (nulas si no se han completado) y el número de títulos publicados; un autor inexistente responde 404.",
+        "operationId" : "getAuthor",
+        "parameters" : [ {
+          "examples" : {
+            "con-ficha" : {
+              "summary" : "Autor con ficha completa (Kentaro Miura)",
+              "value" : "5eed0000-0002-4000-8000-000000000003"
+            },
+            "sin-ficha" : {
+              "summary" : "Autor sin biografía ni imagen (Eiichiro Oda)",
+              "value" : "5eed0000-0002-4000-8000-000000000004"
+            }
+          },
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "con-ficha" : {
+                    "summary" : "Ficha con biografía, imagen y títulos publicados",
+                    "value" : {
+                      "biography" : "Mangaka japonés (1966-2021), creador de Berserk, una de las obras de fantasía oscura más influyentes del manga.",
+                      "id" : "5eed0000-0002-4000-8000-000000000003",
+                      "imageUrl" : "https://images.mangateca.example/authors/kentaro-miura.jpg",
+                      "name" : "Kentaro Miura",
+                      "publishedTitleCount" : 3
+                    }
+                  },
+                  "sin-ficha" : {
+                    "summary" : "Sin biografía ni imagen: los campos vienen en null",
+                    "value" : {
+                      "biography" : null,
+                      "id" : "5eed0000-0002-4000-8000-000000000004",
+                      "imageUrl" : null,
+                      "name" : "Eiichiro Oda",
+                      "publishedTitleCount" : 3
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthorProfileResponse"
+                }
+              }
+            },
+            "description" : "Ficha del autor",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "identificador-invalido" : {
+                    "summary" : "El identificador no es un UUID",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "id",
+                        "message" : "Formato de valor inválido."
+                      } ],
+                      "instance" : "/api/v1/authors/xyz",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Identificador con formato inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "autor-inexistente" : {
+                    "summary" : "No existe un autor con ese identificador",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/authors/ea000000-0002-4000-8000-0000000000ff",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Autor inexistente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Ficha pública de un autor",
         "tags" : [ "Classifications" ]
       }
     },
@@ -12506,6 +12976,156 @@
         },
         "security" : [ ],
         "summary" : "Editoriales con al menos un producto publicado, en orden alfabético",
+        "tags" : [ "Classifications" ]
+      }
+    },
+    "/api/v1/publishers/{id}" : {
+      "get" : {
+        "description" : "Operación anónima: no requiere autenticación ni rol. Devuelve nombre, descripción e imagen (nulas si no se han completado) y el número de títulos publicados; una editorial inexistente responde 404.",
+        "operationId" : "getPublisher",
+        "parameters" : [ {
+          "examples" : {
+            "con-ficha" : {
+              "summary" : "Editorial con ficha completa (VIZ Media)",
+              "value" : "5eed0000-0001-4000-8000-000000000004"
+            },
+            "sin-ficha" : {
+              "summary" : "Editorial sin descripción ni imagen (Dark Horse Comics)",
+              "value" : "5eed0000-0001-4000-8000-000000000003"
+            }
+          },
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "$ref" : "#/components/parameters/RequestId"
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "examples" : {
+                  "con-ficha" : {
+                    "summary" : "Ficha con descripción, imagen y títulos publicados",
+                    "value" : {
+                      "description" : "Editorial estadounidense especializada en manga y anime, responsable de la publicación en inglés de One Piece y Naruto.",
+                      "id" : "5eed0000-0001-4000-8000-000000000004",
+                      "imageUrl" : "https://images.mangateca.example/publishers/viz-media.png",
+                      "name" : "VIZ Media",
+                      "publishedTitleCount" : 16
+                    }
+                  },
+                  "sin-ficha" : {
+                    "summary" : "Sin descripción ni imagen: los campos vienen en null",
+                    "value" : {
+                      "description" : null,
+                      "id" : "5eed0000-0001-4000-8000-000000000003",
+                      "imageUrl" : null,
+                      "name" : "Dark Horse Comics",
+                      "publishedTitleCount" : 6
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublisherProfileResponse"
+                }
+              }
+            },
+            "description" : "Ficha de la editorial",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "identificador-invalido" : {
+                    "summary" : "El identificador no es un UUID",
+                    "value" : {
+                      "detail" : "La petición contiene campos inválidos.",
+                      "errors" : [ {
+                        "field" : "id",
+                        "message" : "Formato de valor inválido."
+                      } ],
+                      "instance" : "/api/v1/publishers/xyz",
+                      "status" : 400,
+                      "title" : "Bad Request",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Identificador con formato inválido",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "editorial-inexistente" : {
+                    "summary" : "No existe una editorial con ese identificador",
+                    "value" : {
+                      "detail" : "Recurso no encontrado.",
+                      "instance" : "/api/v1/publishers/ea000000-0001-4000-8000-0000000000ff",
+                      "status" : 404,
+                      "title" : "Not Found",
+                      "type" : "about:blank"
+                    }
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Editorial inexistente",
+            "headers" : {
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "examples" : {
+                  "too-many-requests" : {
+                    "$ref" : "#/components/examples/too-many-requests"
+                  }
+                },
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Demasiadas peticiones.",
+            "headers" : {
+              "Retry-After" : {
+                "$ref" : "#/components/headers/RetryAfter"
+              },
+              "X-Request-Id" : {
+                "$ref" : "#/components/headers/RequestId"
+              }
+            }
+          }
+        },
+        "security" : [ ],
+        "summary" : "Ficha pública de una editorial",
         "tags" : [ "Classifications" ]
       }
     },
@@ -17717,6 +18337,22 @@
         },
         "required" : [ "actor", "changeType", "id", "newValue", "occurredAt", "resource" ]
       },
+      "AdminAuthorProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "biography" : {
+            "type" : [ "string", "null" ],
+            "description" : "Biografía, hasta 2.000 caracteres"
+          },
+          "imageUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Imagen: dirección https",
+            "maxLength" : 2048,
+            "minLength" : 0,
+            "pattern" : "^https://\\S+$"
+          }
+        }
+      },
       "AdminGenreRequest" : {
         "type" : "object",
         "properties" : {
@@ -18136,6 +18772,22 @@
           }
         }
       },
+      "AdminPublisherProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ],
+            "description" : "Descripción, hasta 2.000 caracteres"
+          },
+          "imageUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Imagen: dirección https",
+            "maxLength" : 2048,
+            "minLength" : 0,
+            "pattern" : "^https://\\S+$"
+          }
+        }
+      },
       "AdminReviewResponse" : {
         "type" : "object",
         "properties" : {
@@ -18359,6 +19011,32 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "AuthorProfileResponse" : {
+        "type" : "object",
+        "description" : "Ficha pública de un autor",
+        "properties" : {
+          "biography" : {
+            "type" : [ "string", "null" ],
+            "description" : "Biografía; nula si no se ha completado"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "imageUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Imagen https; nula si no se ha completado"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "publishedTitleCount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Productos con estado PUBLISHED de este autor"
+          }
+        }
       },
       "BestSellerItem" : {
         "type" : "object",
@@ -19457,6 +20135,32 @@
           },
           "verifiedPurchase" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "PublisherProfileResponse" : {
+        "type" : "object",
+        "description" : "Ficha pública de una editorial",
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ],
+            "description" : "Descripción; nula si no se ha completado"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "imageUrl" : {
+            "type" : [ "string", "null" ],
+            "description" : "Imagen https; nula si no se ha completado"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "publishedTitleCount" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Productos con estado PUBLISHED de esta editorial"
           }
         }
       },

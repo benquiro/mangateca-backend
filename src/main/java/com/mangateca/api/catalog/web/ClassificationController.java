@@ -8,10 +8,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -68,6 +70,40 @@ public class ClassificationController {
 									schema = @Schema(implementation = ProblemDetail.class))) })
 	public PageResponse<NamedResponse> publishers(@Valid @ModelAttribute PageParams params) {
 		return PageResponse.from(this.reads.publishers(params.toPageRequest()).map(this.mapper::toNamed));
+	}
+
+	@GetMapping("/authors/{id}")
+	@SecurityRequirements
+	@Operation(operationId = "getAuthor", summary = "Ficha pública de un autor",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve nombre, biografía e imagen (nulas si no se han completado) y el número de títulos publicados; un autor inexistente responde 404.",
+			responses = { @ApiResponse(responseCode = "200", description = "Ficha del autor",
+							content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+									schema = @Schema(implementation = AuthorProfileResponse.class))),
+					@ApiResponse(responseCode = "400", description = "Identificador con formato inválido",
+							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+									schema = @Schema(implementation = ProblemDetail.class))),
+					@ApiResponse(responseCode = "404", description = "Autor inexistente",
+							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+									schema = @Schema(implementation = ProblemDetail.class))) })
+	public AuthorProfileResponse author(@PathVariable UUID id) {
+		return this.mapper.toProfile(this.reads.authorProfile(id));
+	}
+
+	@GetMapping("/publishers/{id}")
+	@SecurityRequirements
+	@Operation(operationId = "getPublisher", summary = "Ficha pública de una editorial",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve nombre, descripción e imagen (nulas si no se han completado) y el número de títulos publicados; una editorial inexistente responde 404.",
+			responses = { @ApiResponse(responseCode = "200", description = "Ficha de la editorial",
+							content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+									schema = @Schema(implementation = PublisherProfileResponse.class))),
+					@ApiResponse(responseCode = "400", description = "Identificador con formato inválido",
+							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+									schema = @Schema(implementation = ProblemDetail.class))),
+					@ApiResponse(responseCode = "404", description = "Editorial inexistente",
+							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+									schema = @Schema(implementation = ProblemDetail.class))) })
+	public PublisherProfileResponse publisher(@PathVariable UUID id) {
+		return this.mapper.toProfile(this.reads.publisherProfile(id));
 	}
 
 }

@@ -14,6 +14,8 @@ import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.GenreRepository;
+import com.mangateca.api.catalog.domain.ProductRepository;
+import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.domain.PublisherRepository;
 import com.mangateca.api.catalog.domain.Series;
@@ -31,8 +33,12 @@ public class ClassificationQueryService {
 
 	private final SeriesRepository seriesRepository;
 
+	private final ProductRepository productRepository;
+
 	public ClassificationQueryService(GenreRepository genreRepository, AuthorRepository authorRepository,
-			PublisherRepository publisherRepository, SeriesRepository seriesRepository) {
+			PublisherRepository publisherRepository, SeriesRepository seriesRepository,
+			ProductRepository productRepository) {
+		this.productRepository = productRepository;
 		this.genreRepository = genreRepository;
 		this.authorRepository = authorRepository;
 		this.publisherRepository = publisherRepository;
@@ -41,6 +47,20 @@ public class ClassificationQueryService {
 
 	public Series seriesDetail(UUID id) {
 		return seriesRepository.findVisibleById(id).orElseThrow(CatalogNotFoundException::new);
+	}
+
+	/** Ficha pública de un autor; el recuento de títulos publicados se calcula al leer. */
+	public AuthorProfileView authorProfile(UUID id) {
+		Author author = authorRepository.findById(id).orElseThrow(CatalogNotFoundException::new);
+		return new AuthorProfileView(author.getId(), author.getName(), author.getBiography(), author.getImageUrl(),
+				productRepository.countByAuthorsIdAndStatus(id, PublicationStatus.PUBLISHED));
+	}
+
+	/** Ficha pública de una editorial; el recuento de títulos publicados se calcula al leer. */
+	public PublisherProfileView publisherProfile(UUID id) {
+		Publisher publisher = publisherRepository.findById(id).orElseThrow(CatalogNotFoundException::new);
+		return new PublisherProfileView(publisher.getId(), publisher.getName(), publisher.getDescription(),
+				publisher.getImageUrl(), productRepository.countByPublisherIdAndStatus(id, PublicationStatus.PUBLISHED));
 	}
 
 	public Page<Genre> listGenres(Pageable pageable) {

@@ -291,6 +291,10 @@ class AdminSecurityIT {
 			ops.add(new Operation(HttpMethod.PUT, item, body, "{}"));
 			ops.add(new Operation(HttpMethod.DELETE, item, null, null));
 		}
+		for (String type : List.of("authors", "publishers")) {
+			ops.add(new Operation(HttpMethod.PUT, "/api/v1/admin/" + type + "/" + ID + "/profile",
+					"{\"imageUrl\":\"https://img.example/a.jpg\"}", "{\"imageUrl\":\"http://x\"}"));
+		}
 		return ops.stream();
 	}
 

@@ -321,6 +321,8 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US1 | **Agotado de la semana** `5eed0000-0005-4000-8000-000000003003`: publicado, stock 0 sin movimientos (`available = false`) | `available=true` lo excluye |
 | US2 | **Disponibilidad en la misma página**: *Próximo lanzamiento* (`…3001`) y *Novedad del mes* (`…3002`) con stock 10 y *Agotado de la semana* (`…3003`) en 0 aparecen juntos con `available` `true`, `true` y `false` | `GET /api/v1/products?sort=publicationDate` |
 | US2 | **Recuento solo de publicados**: *Borrador de la semana* (`…3004`, `DRAFT`) comparte género con los publicados `…3001`–`…3003` y no entra en `GET /api/v1/product-facets` (`total` y recuento del género no lo cuentan) | `GET /api/v1/product-facets?genreId=5eed0000-0003-4000-8000-000000000002` |
+| US3 | **Ficha completa**: el autor Kentaro Miura (`5eed0000-0002-4000-8000-000000000003`) y la editorial VIZ Media (`5eed0000-0001-4000-8000-000000000004`) tienen biografía o descripción e imagen https | `GET /api/v1/authors/5eed0000-0002-4000-8000-000000000003`, `GET /api/v1/publishers/5eed0000-0001-4000-8000-000000000004` |
+| US3 | **Ficha vacía**: el autor Eiichiro Oda (`…0004`) y la editorial Dark Horse Comics (`5eed0000-0001-4000-8000-000000000003`) devuelven el nombre con `biography`/`description` e `imageUrl` en `null`, sin error | `GET /api/v1/authors/5eed0000-0002-4000-8000-000000000004` |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
 visibles y órdenes.

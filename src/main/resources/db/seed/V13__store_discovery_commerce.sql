@@ -122,6 +122,18 @@ VALUES ('5eed0000-0005-4000-8000-000000003004', '5eed0000-0003-4000-8000-0000000
 
 INSERT INTO product_metrics (product_id) VALUES ('5eed0000-0005-4000-8000-000000003004');
 
+-- US3 (fichas de autor y de editorial): Kentaro Miura y VIZ Media con ficha completa (texto + imagen https); Eiichiro Oda
+-- y Dark Horse Comics sin ficha (`biography`, `description` e `image_url` nulos) para ver el caso vacío.
+UPDATE authors
+SET biography = 'Mangaka japonés (1966-2021), creador de Berserk, una de las obras de fantasía oscura más influyentes del manga.',
+    image_url = 'https://images.mangateca.example/authors/kentaro-miura.jpg'
+WHERE id = '5eed0000-0002-4000-8000-000000000003';
+
+UPDATE publishers
+SET description = 'Editorial estadounidense especializada en manga y anime, responsable de la publicación en inglés de One Piece y Naruto.',
+    image_url = 'https://images.mangateca.example/publishers/viz-media.png'
+WHERE id = '5eed0000-0001-4000-8000-000000000004';
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.
