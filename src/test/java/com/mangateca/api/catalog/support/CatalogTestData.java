@@ -2,11 +2,13 @@ package com.mangateca.api.catalog.support;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.awaitility.Awaitility;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import com.mangateca.api.catalog.domain.ProductType;
@@ -26,8 +28,15 @@ public final class CatalogTestData {
 
 	/**
 	 * Borra todo el catálogo y sus tablas dependientes en un solo TRUNCATE para evitar cascadas O(N) en tests masivos.
+	 * Espera primero a que terminen las publicaciones asíncronas de {@code StockLevelInitializer} para evitar deadlocks.
 	 */
 	public void clear() {
+		Awaitility.await().atMost(Duration.ofSeconds(15)).until(() -> this.jdbc.sql("""
+				SELECT count(*) FROM event_publication
+				WHERE completion_date IS NULL
+				  AND status <> 'FAILED'
+				  AND listener_id LIKE '%StockLevelInitializer%'
+				""").query(Long.class).single() == 0L);
 		this.jdbc.sql("""
 				TRUNCATE TABLE product_authors, product_genres, product_metrics, product_images, collection_products, collections, product_offers, stock_movements, stock_levels, cart_items,
 				  products, series, authors, genres, publishers

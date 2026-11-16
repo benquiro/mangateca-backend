@@ -183,6 +183,12 @@ class ReturnReceiptIT {
 		assertThat(audit.get("new_value")).isEqualTo("ACCEPTED");
 		assertThat(audit.get("note")).isEqualTo("Envíalo a la bodega");
 		assertThat(audit.get("actor_email")).isEqualTo("x-admin@example.com");
+
+		JsonNode customerReturn = json(this.client.get(orderId, this.customerToken)).path("returnRequests").get(0);
+		assertThat(customerReturn.path("status").asString()).isEqualTo("ACCEPTED");
+		assertThat(customerReturn.path("deliveredAt").asString()).isEqualTo(DELIVERED_AT.toString());
+		assertThat(customerReturn.path("decidedBy").isNull()).isTrue();
+		assertThat(customerReturn.path("customer").isNull()).isTrue();
 	}
 
 	@Test

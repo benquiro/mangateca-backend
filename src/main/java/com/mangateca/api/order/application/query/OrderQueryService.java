@@ -60,7 +60,7 @@ public class OrderQueryService {
 	public OrderDetail get(UUID customerId, UUID orderId) {
 		Order order = orderRepository.findCustomerOrder(orderId, customerId).orElseThrow(OrderNotFoundException::new);
 		List<ReturnRequestView> returnRequests = returnRequestViews
-			.of(returnRequestRepository.findByOrderIdWithLines(orderId));
+			.ofForCustomer(returnRequestRepository.findByOrderIdWithLines(orderId));
 		return OrderDetail.of(order).withReturnRequests(returnRequests);
 	}
 

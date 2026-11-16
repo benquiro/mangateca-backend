@@ -89,7 +89,7 @@ public class ReturnRequestService {
 		});
 		ReturnRequest request = ReturnRequest.request(order, reason, comment, requested, now);
 		returnRequestRepository.save(request);
-		return views.of(request);
+		return views.ofForCustomer(request);
 	}
 
 	private static Map<UUID, Integer> validatedQuantities(List<ReturnLineCommand> lines,

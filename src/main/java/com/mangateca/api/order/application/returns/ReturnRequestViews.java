@@ -30,6 +30,23 @@ public class ReturnRequestViews {
 	}
 
 	public List<ReturnRequestView> of(List<ReturnRequest> requests) {
+		return buildViews(requests, true);
+	}
+
+	public ReturnRequestView of(ReturnRequest request) {
+		return of(List.of(request)).get(0);
+	}
+
+	/** Vistas para el cliente propietario: omiten datos del actor administrador y del bloque {@code customer}. */
+	public List<ReturnRequestView> ofForCustomer(List<ReturnRequest> requests) {
+		return buildViews(requests, false);
+	}
+
+	public ReturnRequestView ofForCustomer(ReturnRequest request) {
+		return ofForCustomer(List.of(request)).get(0);
+	}
+
+	private List<ReturnRequestView> buildViews(List<ReturnRequest> requests, boolean includeAdminDetails) {
 		if (requests.isEmpty()) {
 			return List.of();
 		}
@@ -44,25 +61,30 @@ public class ReturnRequestViews {
 		Set<UUID> orderIds = requests.stream().map(ReturnRequest::getOrderId).collect(Collectors.toSet());
 		Map<UUID, ReturnOrderMetadata> metadataByOrder = new HashMap<>();
 		repository.findOrderMetadata(orderIds).forEach(meta -> metadataByOrder.put(meta.getOrderId(), meta));
-		Set<UUID> customerIds = requests.stream().map(ReturnRequest::getCustomerId).collect(Collectors.toSet());
-		Map<UUID, String> displayNames = customerIds.isEmpty() ? Map.of() : userDisplayNames.findByIds(customerIds);
+		Map<UUID, String> displayNames = Map.of();
+		if (includeAdminDetails) {
+			Set<UUID> customerIds = requests.stream().map(ReturnRequest::getCustomerId).collect(Collectors.toSet());
+			if (!customerIds.isEmpty()) {
+				displayNames = userDisplayNames.findByIds(customerIds);
+			}
+		}
+		Map<UUID, String> resolvedNames = displayNames;
 		return requests.stream().map(request -> {
 			@Nullable ReturnOrderMetadata meta = metadataByOrder.get(request.getOrderId());
 			ReturnRequestView.@Nullable Customer customer = null;
 			@Nullable Instant deliveredAt = null;
 			if (meta != null) {
-				String displayName = displayNames.get(meta.getCustomerId());
-				String resolvedName = (displayName != null && !displayName.isBlank()
-						&& !"__test_token_user__".equals(displayName)) ? displayName : meta.getRecipientName();
-				customer = new ReturnRequestView.Customer(meta.getCustomerId(), resolvedName, meta.getCustomerEmail());
 				deliveredAt = meta.getDeliveredAt();
+				if (includeAdminDetails) {
+					String displayName = resolvedNames.get(meta.getCustomerId());
+					String resolvedName = (displayName != null && !displayName.isBlank()
+							&& !"__test_token_user__".equals(displayName)) ? displayName : meta.getRecipientName();
+					customer = new ReturnRequestView.Customer(meta.getCustomerId(), resolvedName,
+							meta.getCustomerEmail());
+				}
 			}
-			return ReturnRequestView.of(request, orderLines, customer, deliveredAt);
+			return ReturnRequestView.of(request, orderLines, customer, deliveredAt, includeAdminDetails);
 		}).toList();
-	}
-
-	public ReturnRequestView of(ReturnRequest request) {
-		return of(List.of(request)).get(0);
 	}
 
 }
