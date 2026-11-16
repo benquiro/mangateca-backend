@@ -98,7 +98,7 @@ public class ProductQueryService {
 	}
 
 	public Page<Product> volumes(UUID seriesId, Pageable pageable) {
-		return volumes(seriesId, null, pageable);
+		return volumes(seriesId, null, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
 	}
 
 	public Page<Product> volumes(UUID seriesId, @org.jspecify.annotations.Nullable Boolean available, Pageable pageable) {
