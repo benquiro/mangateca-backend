@@ -6,7 +6,7 @@
         "value": {
           "name": "Lectora Frecuente",
           "email": "lectora@example.com",
-          "subject": "Consulta sobre mi pedido",
+          "subject": "ORDER",
           "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?"
         }
       }
@@ -57,7 +57,9 @@
                 "id": "5eed0000-0018-4000-8000-000000000001",
                 "name": "Marina Lectora",
                 "email": "marina@contacto.example",
-                "subject": "Consulta sobre mi pedido",
+                "subject": "ORDER",
+                "orderId": null,
+                "productId": null,
                 "status": "PENDING",
                 "createdAt": "2026-11-14T12:00:00Z",
                 "handledAt": null
@@ -66,7 +68,9 @@
                 "id": "5eed0000-0018-4000-8000-000000000002",
                 "name": "Tomás Coleccionista",
                 "email": "tomas@contacto.example",
-                "subject": "Ediciones de colección",
+                "subject": "PRODUCT",
+                "orderId": null,
+                "productId": null,
                 "status": "HANDLED",
                 "createdAt": "2026-11-06T12:00:00Z",
                 "handledAt": "2026-11-07T12:00:00Z"
@@ -100,7 +104,9 @@
             "id": "5eed0000-0018-4000-8000-000000000001",
             "name": "Marina Lectora",
             "email": "marina@contacto.example",
-            "subject": "Consulta sobre mi pedido",
+            "subject": "ORDER",
+            "orderId": null,
+            "productId": null,
             "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
             "status": "PENDING",
             "createdAt": "2026-11-14T12:00:00Z",
@@ -135,7 +141,9 @@
             "id": "5eed0000-0018-4000-8000-000000000001",
             "name": "Marina Lectora",
             "email": "marina@contacto.example",
-            "subject": "Consulta sobre mi pedido",
+            "subject": "ORDER",
+            "orderId": null,
+            "productId": null,
             "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
             "status": "HANDLED",
             "createdAt": "2026-11-14T12:00:00Z",

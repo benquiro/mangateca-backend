@@ -316,11 +316,13 @@ VALUES ('5eed0000-0018-4000-8000-000000000001', 'Marina Lectora', 'marina@contac
 -- 6 días) queda sin solicitudes para crear una en el recorrido manual. Las fechas son relativas al momento de carga y
 -- siguen a la entrega. Ids: 0019 <0001..0005> solicitudes, 000d <9801> movimiento RETURN.
 INSERT INTO return_requests (id, order_id, customer_id, reason, customer_comment, status, admin_comment, refund_amount,
-                             refund_gateway_reference, refund_failure_count, created_at, decided_at, received_at,
-                             refunded_at, updated_at)
+                             refund_gateway_reference, refund_failure_count, created_at, decided_at, decided_by_id,
+                             decided_by, received_at, refunded_at, updated_at)
 SELECT v.id::uuid, o.id, o.customer_id, v.reason, v.comment, v.status, v.admin_comment, 9990, v.reference, v.failures,
        now() - v.created_days * interval '1 day',
        CASE WHEN v.decided_days IS NOT NULL THEN now() - v.decided_days * interval '1 day' END,
+       CASE WHEN v.decided_days IS NOT NULL THEN '5eed0000-0006-4000-8000-000000000001'::uuid END,
+       CASE WHEN v.decided_days IS NOT NULL THEN 'admin@mangateca.example' END,
        CASE WHEN v.received_days IS NOT NULL THEN now() - v.received_days * interval '1 day' END,
        CASE WHEN v.status = 'REFUNDED' THEN now() - v.received_days * interval '1 day' END,
        now() - COALESCE(v.received_days, v.decided_days, v.created_days) * interval '1 day'
@@ -375,6 +377,9 @@ FROM (SELECT m.product_id, sum(m.delta) AS total, count(*) AS movements, max(m.c
       FROM stock_movements m GROUP BY m.product_id) x
 WHERE x.product_id = s.product_id;
 
+UPDATE product_metrics m
+SET stock_quantity = COALESCE((SELECT s.quantity FROM stock_levels s WHERE s.product_id = m.product_id), 0);
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.
@@ -395,6 +400,8 @@ BEGIN
                           WHERE m.product_id IS NULL
                              OR m.in_stock <> COALESCE((SELECT s.quantity > 0 FROM stock_levels s
                                                         WHERE s.product_id = p.id), false)
+                             OR m.stock_quantity <> COALESCE((SELECT s.quantity FROM stock_levels s
+                                                              WHERE s.product_id = p.id), 0)
                              OR m.rating_count <> (SELECT count(*) FROM reviews r
                                                    WHERE r.product_id = p.id AND r.status = 'VISIBLE')
                              OR m.rating_sum <> COALESCE((SELECT sum(r.rating) FROM reviews r
