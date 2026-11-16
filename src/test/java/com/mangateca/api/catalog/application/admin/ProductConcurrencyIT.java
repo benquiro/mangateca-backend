@@ -2,6 +2,7 @@ package com.mangateca.api.catalog.application.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -11,6 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -68,6 +70,13 @@ class ProductConcurrencyIT {
 
 	@AfterEach
 	void tearDown() {
+		// StockLevelInitializer runs asynchronously after each product creation; truncating while it inserts
+		// into stock_levels deadlocks, so wait until every event publication has completed.
+		Awaitility.await()
+			.atMost(Duration.ofSeconds(15))
+			.until(() -> this.jdbc.sql("SELECT count(*) FROM event_publication WHERE completion_date IS NULL")
+				.query(Long.class)
+				.single() == 0L);
 		this.data.clear();
 	}
 
