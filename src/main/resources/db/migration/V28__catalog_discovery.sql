@@ -102,7 +102,8 @@ CREATE TABLE collection_products (
 
 CREATE INDEX collection_products_product_idx ON collection_products (product_id);
 
--- Sugerencias por prefijo de palabra (R7). Sin CONCURRENTLY: Flyway corre cada migración en una transacción.
+-- Sugerencias por prefijo de palabra (R7). Sin CONCURRENTLY: la construcción bloquea las escrituras de estas tablas,
+-- aceptable mientras sean pequeñas; con tablas grandes iría en una migración propia con executeInTransaction=false.
 CREATE INDEX products_title_fts_idx ON products USING GIN (to_tsvector('simple', catalog_normalize(title)));
 CREATE INDEX authors_name_fts_idx ON authors USING GIN (to_tsvector('simple', catalog_normalize(name)));
 CREATE INDEX series_name_fts_idx ON series USING GIN (to_tsvector('simple', catalog_normalize(name)));

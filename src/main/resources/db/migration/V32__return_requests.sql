@@ -3,7 +3,7 @@
 CREATE TABLE return_requests (
     id                       UUID          PRIMARY KEY,
     order_id                 UUID          NOT NULL
-        CONSTRAINT return_requests_order_id_fkey REFERENCES orders (id),
+        CONSTRAINT return_requests_order_id_fkey REFERENCES orders (id) ON DELETE RESTRICT,
     customer_id              UUID          NOT NULL,
     reason                   VARCHAR(24)   NOT NULL,
     customer_comment         VARCHAR(1000) NULL,
@@ -37,7 +37,7 @@ CREATE TABLE return_request_lines (
     return_request_id UUID     NOT NULL
         CONSTRAINT return_request_lines_request_fkey REFERENCES return_requests (id) ON DELETE CASCADE,
     order_line_id     UUID     NOT NULL
-        CONSTRAINT return_request_lines_order_line_fkey REFERENCES order_lines (id),
+        CONSTRAINT return_request_lines_order_line_fkey REFERENCES order_lines (id) ON DELETE RESTRICT,
     quantity          SMALLINT NOT NULL CONSTRAINT return_request_lines_quantity_ck CHECK (quantity > 0),
     PRIMARY KEY (return_request_id, order_line_id)
 );
@@ -45,13 +45,14 @@ CREATE TABLE return_request_lines (
 CREATE INDEX return_request_lines_order_line_idx ON return_request_lines (order_line_id);
 
 -- Motivo de movimiento RETURN (reposición tras reembolso): siempre con order_id y sin administrador, como ORDER y RELEASE.
+-- stock_movements crece con cada pedido: las constraints se añaden NOT VALID y se validan en V33, sin bloquear escrituras.
 ALTER TABLE stock_movements
     DROP CONSTRAINT stock_movements_reason_ck,
     DROP CONSTRAINT stock_movements_origin_ck,
     ADD CONSTRAINT stock_movements_reason_ck
-        CHECK (reason IN ('RESTOCK', 'CORRECTION', 'LOSS', 'ORDER', 'RELEASE', 'RETURN')),
+        CHECK (reason IN ('RESTOCK', 'CORRECTION', 'LOSS', 'ORDER', 'RELEASE', 'RETURN')) NOT VALID,
     ADD CONSTRAINT stock_movements_origin_ck CHECK (
         (reason IN ('RESTOCK', 'CORRECTION', 'LOSS')
             AND admin_id IS NOT NULL AND admin_email IS NOT NULL AND order_id IS NULL)
      OR (reason IN ('ORDER', 'RELEASE', 'RETURN')
-            AND admin_id IS NULL AND admin_email IS NULL AND order_id IS NOT NULL));
+            AND admin_id IS NULL AND admin_email IS NULL AND order_id IS NOT NULL)) NOT VALID;
