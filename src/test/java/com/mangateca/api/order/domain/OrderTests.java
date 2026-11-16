@@ -452,4 +452,37 @@ class OrderTests {
 		return Stream.of(OrderStatus.SHIPPED, OrderStatus.DELIVERED, OrderStatus.CANCELLED);
 	}
 
+	@Nested
+	class ReturnRefundCap {
+
+		@Test
+		@DisplayName("deliveredAt es el instante del último cambio a DELIVERED y vacío si la orden no se entregó")
+		void shouldExposeDeliveryInstant() {
+			assertThat(placed().deliveredAt()).isEmpty();
+			assertThat(inStatus(OrderStatus.SHIPPED).deliveredAt()).isEmpty();
+			assertThat(inStatus(OrderStatus.DELIVERED).deliveredAt()).contains(NOW);
+		}
+
+		@Test
+		@DisplayName("lo reembolsado por devoluciones más el importe nuevo hasta el total pagado es válido (FR-026c)")
+		void shouldAllowRefundsUpToTotal() {
+			Order order = inStatus(OrderStatus.DELIVERED);
+
+			order.requireReturnRefundWithinTotal(Money.zero(), Money.clp(3000));
+			order.requireReturnRefundWithinTotal(Money.clp(2000), Money.clp(1000));
+		}
+
+		@Test
+		@DisplayName("superar el total pagado con lo ya reembolsado más el nuevo importe → IllegalStateException (FR-026c)")
+		void shouldRejectRefundsAboveTotal() {
+			Order order = inStatus(OrderStatus.DELIVERED);
+
+			assertThatThrownBy(() -> order.requireReturnRefundWithinTotal(Money.clp(2000), Money.clp(1001)))
+				.isInstanceOf(IllegalStateException.class);
+			assertThatThrownBy(() -> order.requireReturnRefundWithinTotal(Money.zero(), Money.clp(3001)))
+				.isInstanceOf(IllegalStateException.class);
+		}
+
+	}
+
 }

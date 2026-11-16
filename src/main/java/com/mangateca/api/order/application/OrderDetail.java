@@ -2,6 +2,7 @@ package com.mangateca.api.order.application;
 
 import com.mangateca.api.catalog.Money;
 import com.mangateca.api.order.domain.CancellationReason;
+import com.mangateca.api.order.application.returns.ReturnRequestView;
 import com.mangateca.api.order.domain.Carrier;
 import com.mangateca.api.order.domain.Order;
 import com.mangateca.api.order.domain.OrderLine;
@@ -26,13 +27,29 @@ import org.jspecify.annotations.Nullable;
 public record OrderDetail(OrderSummary summary, @Nullable CancellationReason cancellationReason,
 		Instant paymentDeadline, ShippingAddress shippingAddress, List<Line> lines, List<StatusChange> statusHistory,
 		List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment,
-		List<CorrectionView> shipmentCorrections) {
+		List<CorrectionView> shipmentCorrections, List<ReturnRequestView> returnRequests) {
 
 	public OrderDetail {
 		lines = List.copyOf(lines);
 		statusHistory = List.copyOf(statusHistory);
 		paymentAttempts = List.copyOf(paymentAttempts);
 		shipmentCorrections = List.copyOf(shipmentCorrections);
+		returnRequests = List.copyOf(returnRequests);
+	}
+
+	/** Detalle sin solicitudes de devolución cargadas (todo lo que no es la lectura del cliente). */
+	public OrderDetail(OrderSummary summary, @Nullable CancellationReason cancellationReason, Instant paymentDeadline,
+			ShippingAddress shippingAddress, List<Line> lines, List<StatusChange> statusHistory,
+			List<Attempt> paymentAttempts, @Nullable RefundView refund, @Nullable ShipmentView shipment,
+			List<CorrectionView> shipmentCorrections) {
+		this(summary, cancellationReason, paymentDeadline, shippingAddress, lines, statusHistory, paymentAttempts, refund,
+				shipment, shipmentCorrections, List.of());
+	}
+
+	/** Mismo detalle con las solicitudes de devolución de la orden, de la más antigua a la más reciente (feature 034). */
+	public OrderDetail withReturnRequests(List<ReturnRequestView> returnRequests) {
+		return new OrderDetail(summary, cancellationReason, paymentDeadline, shippingAddress, lines, statusHistory,
+				paymentAttempts, refund, shipment, shipmentCorrections, returnRequests);
 	}
 
 	/**
@@ -64,10 +81,10 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 				shipment == null ? null : ShipmentView.of(shipment), corrections);
 	}
 
-	public record Line(UUID productId, String title, Money unitPrice, int quantity, Money subtotal) {
+	public record Line(UUID id, UUID productId, String title, Money unitPrice, int quantity, Money subtotal) {
 
 		static Line of(OrderLine line) {
-			return new Line(line.getProductId(), line.getTitle(), line.getUnitPrice(), line.getQuantity(),
+			return new Line(line.getId(), line.getProductId(), line.getTitle(), line.getUnitPrice(), line.getQuantity(),
 					line.getSubtotal());
 		}
 

@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -197,6 +198,25 @@ public class Order implements Persistable<UUID> {
 	/** Reembolso de la orden, si un administrador la canceló estando pagada. */
 	public Optional<Refund> getRefund() {
 		return refunds.stream().findFirst();
+	}
+
+	/** Instante de la entrega: el último cambio a {@code DELIVERED} del historial; vacío si la orden no se entregó. */
+	public Optional<Instant> deliveredAt() {
+		return statusHistory.stream()
+			.filter(change -> change.getStatus() == OrderStatus.DELIVERED)
+			.map(OrderStatusChange::getChangedAt)
+			.max(Comparator.naturalOrder());
+	}
+
+	/**
+	 * Tope de las devoluciones (FR-026c): lo ya reembolsado por devoluciones más el importe nuevo no puede superar el
+	 * total pagado. Superarlo es un dato inconsistente (las unidades y el precio están acotados por la orden) →
+	 * {@link IllegalStateException} sin modificar nada.
+	 */
+	public void requireReturnRefundWithinTotal(Money alreadyRefunded, Money newAmount) {
+		if (alreadyRefunded.plus(newAmount).compareTo(total) > 0) {
+			throw new IllegalStateException("la suma reembolsada por devoluciones supera el total pagado de la orden");
+		}
 	}
 
 	/** Intento de pago aprobado (como máximo uno). */

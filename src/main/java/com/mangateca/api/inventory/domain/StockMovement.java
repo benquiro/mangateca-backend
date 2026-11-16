@@ -110,12 +110,12 @@ public class StockMovement implements Persistable<UUID> {
 	}
 
 	/**
-	 * Movimiento de una reserva ({@code ORDER}) o liberación ({@code RELEASE}) ya aplicada a {@code stock}, sin
-	 * administrador. Otro motivo → {@link IllegalArgumentException}.
+	 * Movimiento de una reserva ({@code ORDER}), liberación ({@code RELEASE}) o reposición por devolución
+	 * ({@code RETURN}) ya aplicada a {@code stock}, sin administrador. Otro motivo → {@link IllegalArgumentException}.
 	 */
 	static StockMovement forOrder(StockLevel stock, int delta, MovementReason reason, UUID orderId, Instant at,
 			long stockVersion) {
-		if (reason != MovementReason.ORDER && reason != MovementReason.RELEASE) {
+		if (reason != MovementReason.ORDER && reason != MovementReason.RELEASE && reason != MovementReason.RETURN) {
 			throw new IllegalArgumentException("motivo no válido para un movimiento de orden");
 		}
 		return new StockMovement(stock.getProductId(), delta, stock.getQuantity(), reason, null, null, orderId, at,

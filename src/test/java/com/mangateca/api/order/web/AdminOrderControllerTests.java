@@ -470,7 +470,7 @@ class AdminOrderControllerTests {
 		return new OrderDetail(summary, null, NOW.plusSeconds(1800),
 				new ShippingAddress("Ana Pérez", "Av. Siempre Viva 742", "Depto 5", "Providencia", "Metropolitana",
 						"+56911111111"),
-				List.of(new OrderDetail.Line(UUID.randomUUID(), "One Piece Vol. 1", Money.clp(1050), 2, total)),
+				List.of(new OrderDetail.Line(UUID.randomUUID(), UUID.randomUUID(), "One Piece Vol. 1", Money.clp(1050), 2, total)),
 				List.of(new OrderDetail.StatusChange(OrderStatus.PENDING_PAYMENT, null, NOW, null, null),
 						new OrderDetail.StatusChange(status, null, NOW, null, null)),
 				List.of(), null, null, List.of());
