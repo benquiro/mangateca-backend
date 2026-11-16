@@ -62,7 +62,7 @@ public class MyReviewController {
 	public MyReviewResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateReviewRequest request) {
 		return mapper.toResponse(authorService.create(CurrentUser.id(jwt),
 				Objects.requireNonNull(request.productId()), Objects.requireNonNull(request.rating()),
-				request.comment()));
+				request.title(), request.comment()));
 	}
 
 	@GetMapping("/reviews")
@@ -98,7 +98,7 @@ public class MyReviewController {
 	public MyReviewResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID reviewId,
 			@Valid @RequestBody UpdateReviewRequest request) {
 		return mapper.toResponse(authorService.edit(CurrentUser.id(jwt), reviewId,
-				Objects.requireNonNull(request.rating()), request.comment()));
+				Objects.requireNonNull(request.rating()), request.title(), request.comment()));
 	}
 
 	@DeleteMapping("/reviews/{reviewId}")

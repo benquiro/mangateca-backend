@@ -189,7 +189,30 @@ class ReviewCreateIT {
 				Map.of("productId", this.product, "rating", 4, "comment", "  " + "a".repeat(2001) + "  "));
 		assertThat(tooLong.getStatus().value()).isEqualTo(400);
 		assertThat(json(tooLong).path("errors").findValuesAsString("field")).contains("comment");
+		EntityExchangeResult<String> tooLongTitle = create(customer,
+				Map.of("productId", this.product, "rating", 4, "title", "  " + "t".repeat(101) + "  "));
+		assertThat(tooLongTitle.getStatus().value()).isEqualTo(400);
+		assertThat(json(tooLongTitle).path("errors").findValuesAsString("field")).contains("title");
 		assertThat(this.reviews.count()).isZero();
+	}
+
+	@Test
+	@DisplayName("035 S2 (#4): crear y consultar reseña con title opcional recortado en respuesta propia, pública y admin")
+	void shouldPersistAndExposeOptionalTitleAcrossEndpoints() {
+		UUID customer = this.reviews.customer("Ana");
+		UUID admin = this.reviews.admin("Admin");
+		order(customer, OrderStatus.DELIVERED, this.product);
+
+		EntityExchangeResult<String> created = create(customer,
+				Map.of("productId", this.product, "rating", 5, "title", "  Obra maestra  ", "comment", "Excelente"));
+		assertThat(created.getStatus().value()).isEqualTo(201);
+		assertThat(json(created).path("title").asString()).isEqualTo("Obra maestra");
+
+		EntityExchangeResult<String> publicList = this.client.productReviews(this.product, "", null);
+		assertThat(json(publicList).path("content").path(0).path("title").asString()).isEqualTo("Obra maestra");
+
+		EntityExchangeResult<String> adminList = this.client.adminList("", adminToken(admin));
+		assertThat(json(adminList).path("content").path(0).path("title").asString()).isEqualTo("Obra maestra");
 	}
 
 	@Test
