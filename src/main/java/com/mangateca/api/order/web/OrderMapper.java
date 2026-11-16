@@ -3,6 +3,7 @@ package com.mangateca.api.order.web;
 import com.mangateca.api.catalog.Money;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.OrderSummary;
+import com.mangateca.api.order.application.returns.ReturnRequestView;
 import com.mangateca.api.order.domain.ShippingAddress;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -50,6 +51,11 @@ public interface OrderMapper {
 	ShipmentCorrectionResponse toResponse(OrderDetail.CorrectionView correction);
 
 	PaymentAttemptResponse toResponse(OrderDetail.Attempt attempt);
+
+	@Mapping(target = "status", source = "status")
+	ReturnRequestResponse toResponse(ReturnRequestView request);
+
+	ReturnRequestLineResponse toResponse(ReturnRequestView.Line line);
 
 	default long amount(Money amount) {
 		return amount.clpValue();

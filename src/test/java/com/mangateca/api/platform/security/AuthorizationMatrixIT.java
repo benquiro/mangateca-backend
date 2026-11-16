@@ -376,6 +376,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.GET, "/api/v1/orders/{orderId}", AccessPolicy.CUSTOMER_ONLY, null);
 		put(map, HttpMethod.POST, "/api/v1/orders/{orderId}/payments", AccessPolicy.CUSTOMER_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/orders/{orderId}/status", AccessPolicy.CUSTOMER_ONLY, "{}");
+		put(map, HttpMethod.POST, "/api/v1/orders/{orderId}/return-requests", AccessPolicy.CUSTOMER_ONLY, "{}");
 
 		put(map, HttpMethod.PUT, "/api/v1/users/me/wishlist-items/{productId}", AccessPolicy.CUSTOMER_ONLY, null);
 		put(map, HttpMethod.DELETE, "/api/v1/users/me/wishlist-items/{productId}", AccessPolicy.CUSTOMER_ONLY, null);
@@ -462,6 +463,10 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.GET, "/api/v1/admin/orders", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.GET, "/api/v1/admin/orders/{orderId}", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/orders/{orderId}/status", AccessPolicy.ADMIN_ONLY, "{}");
+		put(map, HttpMethod.GET, "/api/v1/admin/return-requests", AccessPolicy.ADMIN_ONLY, null);
+		put(map, HttpMethod.GET, "/api/v1/admin/return-requests/{id}", AccessPolicy.ADMIN_ONLY, null);
+		put(map, HttpMethod.PUT, "/api/v1/admin/return-requests/{id}/status", AccessPolicy.ADMIN_ONLY, "{}");
+		put(map, HttpMethod.PUT, "/api/v1/admin/return-requests/{id}/receipt", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/orders/{orderId}/shipment", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.GET, "/api/v1/admin/reports/sales", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.GET, "/api/v1/admin/reports/best-sellers", AccessPolicy.ADMIN_ONLY, null);

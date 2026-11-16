@@ -31,12 +31,13 @@ public class OrderTestData {
 
 	/**
 	 * Borra todas las órdenes; líneas, cambios de estado e intentos caen por la cascada de V7. Los reembolsos se borran
-	 * antes porque referencian intentos de pago (V8).
+	 * antes porque referencian intentos de pago (V8); las devoluciones, porque referencian órdenes y líneas (V32).
 	 */
 	public void clear() {
 		jdbc.sql("DELETE FROM payment_notifications").update();
 		jdbc.sql("DELETE FROM payment_idempotency_keys").update();
 		jdbc.sql("DELETE FROM refunds").update();
+		jdbc.sql("DELETE FROM return_requests").update();
 		jdbc.sql("DELETE FROM orders").update();
 	}
 
