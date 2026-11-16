@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.mangateca.api.catalog.application.admin.ClassificationAdminService;
+import com.mangateca.api.catalog.application.admin.ClassificationProfileService;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
@@ -45,6 +46,9 @@ class AdminClassificationControllerTests {
 
 	@MockitoBean
 	private ClassificationAdminService service;
+
+	@MockitoBean
+	private ClassificationProfileService profiles;
 
 	@Test
 	@DisplayName("US1 Escenario 8 / FR-001 / FR-022: POST de serie sin descripción responde 400 problem+json con errors[field=description]")

@@ -134,6 +134,84 @@ SET description = 'Editorial estadounidense especializada en manga y anime, resp
     image_url = 'https://images.mangateca.example/publishers/viz-media.png'
 WHERE id = '5eed0000-0001-4000-8000-000000000004';
 
+-- US4 (sugerencias y productos relacionados): la serie «Crónicas del Ámbar» con 5 tomos publicados (3011..3015), su autora
+-- «Úrsula Ámbar» con otro título fuera de la serie (3016, «Relatos del Ámbar») y un producto aislado (3017) con autor,
+-- género (*Divulgación ilustrada*) y sin serie propios, mientras la serie y su autora comparten el género *Fantasía épica*; los nombres llevan tildes para probar `search-suggestions` sin distinguir acentos.
+INSERT INTO genres (id, name) VALUES
+  ('5eed0000-0003-4000-8000-000000003001', 'Divulgación ilustrada'),
+  ('5eed0000-0003-4000-8000-000000003002', 'Fantasía épica');
+
+INSERT INTO authors (id, name) VALUES
+  ('5eed0000-0002-4000-8000-000000003001', 'Úrsula Ámbar'),
+  ('5eed0000-0002-4000-8000-000000003002', 'Ñandú Solitario');
+
+INSERT INTO series (id, name, description)
+VALUES ('5eed0000-0004-4000-8000-000000003001', 'Crónicas del Ámbar',
+        'Saga de fantasía en cinco tomos ambientada en un reino de resina y ceniza.');
+
+INSERT INTO products (id, type, status, title, synopsis, price, isbn, language, page_count, publication_date,
+                      cover_url, publisher_id, series_id, volume_number, created_at, updated_at, version,
+                      first_published_at)
+VALUES
+  ('5eed0000-0005-4000-8000-000000003011', 'COMIC', 'PUBLISHED', 'Crónicas del Ámbar, Vol. 1',
+   'Tomo 1 de una saga de fantasía ambientada en un reino de resina y ceniza.',
+   16100, '9790000003118', 'es', 192, current_date - 370,
+   'https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', '5eed0000-0004-4000-8000-000000003001', 1,
+   now() - interval '290 days', now() - interval '290 days', 0, now() - interval '290 days'),
+  ('5eed0000-0005-4000-8000-000000003012', 'COMIC', 'PUBLISHED', 'Crónicas del Ámbar, Vol. 2',
+   'Tomo 2 de una saga de fantasía ambientada en un reino de resina y ceniza.',
+   16200, '9790000003125', 'es', 192, current_date - 340,
+   'https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', '5eed0000-0004-4000-8000-000000003001', 2,
+   now() - interval '280 days', now() - interval '280 days', 0, now() - interval '280 days'),
+  ('5eed0000-0005-4000-8000-000000003013', 'COMIC', 'PUBLISHED', 'Crónicas del Ámbar, Vol. 3',
+   'Tomo 3 de una saga de fantasía ambientada en un reino de resina y ceniza.',
+   16300, '9790000003132', 'es', 192, current_date - 310,
+   'https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', '5eed0000-0004-4000-8000-000000003001', 3,
+   now() - interval '270 days', now() - interval '270 days', 0, now() - interval '270 days'),
+  ('5eed0000-0005-4000-8000-000000003014', 'COMIC', 'PUBLISHED', 'Crónicas del Ámbar, Vol. 4',
+   'Tomo 4 de una saga de fantasía ambientada en un reino de resina y ceniza.',
+   16400, '9790000003149', 'es', 192, current_date - 280,
+   'https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', '5eed0000-0004-4000-8000-000000003001', 4,
+   now() - interval '260 days', now() - interval '260 days', 0, now() - interval '260 days'),
+  ('5eed0000-0005-4000-8000-000000003015', 'COMIC', 'PUBLISHED', 'Crónicas del Ámbar, Vol. 5',
+   'Tomo 5 de una saga de fantasía ambientada en un reino de resina y ceniza.',
+   16500, '9790000003156', 'es', 192, current_date - 250,
+   'https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', '5eed0000-0004-4000-8000-000000003001', 5,
+   now() - interval '250 days', now() - interval '250 days', 0, now() - interval '250 days'),
+  ('5eed0000-0005-4000-8000-000000003016', 'LIBRO', 'PUBLISHED', 'Relatos del Ámbar',
+   'Cuentos sueltos de la autora de «Crónicas del Ámbar», fuera de la saga principal.',
+   11990, '9790000003163', 'es', 160, current_date - 200,
+   'https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', NULL, NULL,
+   now() - interval '200 days', now() - interval '200 days', 0, now() - interval '200 days'),
+  ('5eed0000-0005-4000-8000-000000003017', 'COMIC', 'PUBLISHED', 'Ñandú: un viaje solitario',
+   'Novela gráfica sobre un naturalista que cruza la pampa sin compañía; no comparte serie, autor ni género con otro título.',
+   16990, '9790000003170', 'es', 120, current_date - 150,
+   'https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg',
+   '5eed0000-0001-4000-8000-000000000004', NULL, NULL,
+   now() - interval '150 days', now() - interval '150 days', 0, now() - interval '150 days');
+
+INSERT INTO product_authors (product_id, author_id)
+SELECT p.id, '5eed0000-0002-4000-8000-000000003001'
+FROM products p WHERE p.id::text BETWEEN '5eed0000-0005-4000-8000-000000003011' AND '5eed0000-0005-4000-8000-000000003016';
+INSERT INTO product_authors (product_id, author_id)
+VALUES ('5eed0000-0005-4000-8000-000000003017', '5eed0000-0002-4000-8000-000000003002');
+
+INSERT INTO product_genres (product_id, genre_id)
+SELECT p.id, '5eed0000-0003-4000-8000-000000003002'
+FROM products p WHERE p.id::text BETWEEN '5eed0000-0005-4000-8000-000000003011' AND '5eed0000-0005-4000-8000-000000003016';
+INSERT INTO product_genres (product_id, genre_id)
+VALUES ('5eed0000-0005-4000-8000-000000003017', '5eed0000-0003-4000-8000-000000003001');
+
+INSERT INTO product_metrics (product_id)
+SELECT p.id FROM products p
+WHERE p.id::text BETWEEN '5eed0000-0005-4000-8000-000000003011' AND '5eed0000-0005-4000-8000-000000003017';
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.

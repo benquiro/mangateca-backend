@@ -191,7 +191,14 @@ class SeedDataIT {
 		"Alba sobre la cordillera",
 		"Próximo lanzamiento",
 		"Novedad del mes",
-		"Agotado de la semana");
+		"Agotado de la semana",
+		"Crónicas del Ámbar, Vol. 1",
+		"Crónicas del Ámbar, Vol. 2",
+		"Crónicas del Ámbar, Vol. 3",
+		"Crónicas del Ámbar, Vol. 4",
+		"Crónicas del Ámbar, Vol. 5",
+		"Relatos del Ámbar",
+		"Ñandú: un viaje solitario");
 
 	private static final String BERSERK_1 = "5eed0000-0005-4000-8000-000000000003";
 
@@ -257,11 +264,11 @@ class SeedDataIT {
 
 	@Test
 	@Order(10)
-	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 57 titulos activos")
+	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 64 titulos activos")
 	void shouldExposeEveryActiveTitle() {
 		JsonNode page = get("/api/v1/products?size=100", null);
 
-		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(57);
+		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(64);
 		List<String> titles = new ArrayList<>();
 		page.get("content").forEach(item -> titles.add(item.get("title").asString()));
 		assertThat(titles).containsExactlyInAnyOrderElementsOf(ACTIVE_TITLES);
@@ -297,17 +304,17 @@ class SeedDataIT {
 
 	@Test
 	@Order(13)
-	@DisplayName("FR-007 / FR-008: 61 productos (57 PUBLISHED, 1 UNPUBLISHED, 3 DRAFT; 23/22/16 por tipo; 28 con serie)")
+	@DisplayName("FR-007 / FR-008: 68 productos (64 PUBLISHED, 1 UNPUBLISHED, 3 DRAFT; 24/22/22 por tipo; 33 con serie)")
 	void shouldHaveTheCatalogCounts() {
-		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(61);
-		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(57);
+		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(68);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(64);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'UNPUBLISHED'")).isEqualTo(1);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(3);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(23);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(24);
 		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(22);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(16);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(28);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(33);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(22);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(33);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(35);
 	}
 
 	@Test

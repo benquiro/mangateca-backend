@@ -1,6 +1,7 @@
 package com.mangateca.api.catalog.application.query;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -49,9 +50,12 @@ public class CatalogReads {
 
 	private final ProductMetricRepository metrics;
 
+	private final RelatedProductService related;
+
 	public CatalogReads(CatalogCache cache, ProductQueryService products, ClassificationQueryService classifications,
 			CatalogViewMapper views, ProductRatings ratings, ProductFacetService facets,
-			ProductMetricRepository metrics) {
+			ProductMetricRepository metrics, RelatedProductService related) {
+		this.related = related;
 		this.facets = facets;
 		this.metrics = metrics;
 		this.cache = cache;
@@ -114,6 +118,12 @@ public class CatalogReads {
 	public SeriesView series(UUID id) {
 		return this.cache.get(CatalogCache.SERIES_DETAILS, this.cache.generation(), id,
 				() -> this.views.toSeries(this.classifications.seriesDetail(id)));
+	}
+
+	/** Tarjetas de los productos relacionados, en orden de prioridad (R8); valoración y stock se completan después. */
+	public List<ProductCard> related(UUID id) {
+		return this.cache.get(CatalogCache.RELATED_PRODUCTS, this.cache.generation(), id,
+				() -> this.related.related(id).stream().map(this.views::toCard).toList());
 	}
 
 	public AuthorProfileView authorProfile(UUID id) {

@@ -321,12 +321,12 @@ inexistente ⇒ 404 (quickstart 7).
 
 ### Tests
 
-- [ ] T037 [US4] [TEST] `tcatalog/domain/ProductSuggestionRepositoryIT.java` (`@DataJpaTest` +
+- [X] T037 [US4] [TEST] `tcatalog/domain/ProductSuggestionRepositoryIT.java` (`@DataJpaTest` +
   Testcontainers, `@Import(SearchSuggestionService.class)`): escenario 1 (hasta 5 por tipo, prefijo de palabra: «piece» encuentra «One Piece», sin
   mayúsculas ni tildes; «on pi» también encuentra «One Piece»); autores y series sin publicados no aparecen; producto retirado no aparece; texto con
   operadores `& | ! : ( ) '` no rompe la consulta ni inyecta operadores; escenario 2 (`q` con menos de 2
   caracteres útiles ⇒ listas vacías sin consultar la BD) — FR-007, R7, edge cases
-- [ ] T038 [P] [US4] [TEST] `tcatalog/application/query/RelatedProductServiceIT.java`: escenarios 3 (serie por
+- [X] T038 [P] [US4] [TEST] `tcatalog/application/query/RelatedProductServiceIT.java`: escenarios 3 (serie por
   `volumeNumber`, luego autor, luego género por `first_published_at DESC`; sin repetidos ni el propio; ≤ 12),
   4 (lista vacía), 5 (producto no publicado ⇒ 404 como la ficha); un tomo, título del autor o del género no
   publicado nunca aparece como relacionado; al retirar de la publicación un producto que ya salía en una
@@ -335,24 +335,24 @@ inexistente ⇒ 404 (quickstart 7).
 
 ### Implementation
 
-- [ ] T039 [US4] [CODE] `catalog/domain/ProductSuggestionRepository.java`: tres consultas nativas con
+- [X] T039 [US4] [CODE] `catalog/domain/ProductSuggestionRepository.java`: tres consultas nativas con
   `to_tsvector('simple', catalog_normalize(name)) @@ to_tsquery('simple', :query)` y `LIMIT 5` (títulos
   publicados por `first_published_at DESC`; autores y series con `EXISTS` de un producto publicado, por
   nombre), parámetro enlazado; constructor de `tsquery` en `catalog/domain/SuggestionQuery.java` que
   normaliza, reduce a caracteres de palabra y une `w1:* & w2:* & wN:*` (cada palabra como prefijo) — R7
-- [ ] T040 [US4] [CODE] `catalog/application/query/SearchSuggestionService.java` (`readOnly`, sin caché) y
+- [X] T040 [US4] [CODE] `catalog/application/query/SearchSuggestionService.java` (`readOnly`, sin caché) y
   `catalog/web/SearchSuggestionController.java` + `SearchSuggestionsResponse.java` (`titles`, `authors`,
   `series`) según `contracts/catalog.yaml` (`getSearchSuggestions`); cuota `GENERAL` existente (FR-027) — R7
-- [ ] T041 [US4] [CODE] `catalog/application/query/RelatedProductService.java`: tres consultas acotadas en
+- [X] T041 [US4] [CODE] `catalog/application/query/RelatedProductService.java`: tres consultas acotadas en
   orden de prioridad deduplicadas en Java hasta 12; región de caché `catalog.related-products` (clave = id +
   generación `CATALOG`); tarjetas completadas como el listado; endpoint `listRelatedProducts` en
   `catalog/web/ProductController.java` (**Modifica**) — R8
-- [ ] T042 [US4] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
+- [X] T042 [US4] [CODE] **Modifica** `catalog/config/CatalogSecurityConfiguration.java`: `GET
   /api/v1/search-suggestions` y `/api/v1/products/*/related` anónimos — R18
-- [ ] T043 [US4] [SEED] `V13` (sección US4): una serie con 5 tomos publicados, un autor con otros títulos fuera
+- [X] T043 [US4] [SEED] `V13` (sección US4): una serie con 5 tomos publicados, un autor con otros títulos fuera
   de la serie, y un producto aislado sin serie, autor ni género compartidos; nombres con tildes para las
   sugerencias; documentar — FR-030
-- [ ] T044 [US4] [DOC] Ejemplos de `getSearchSuggestions` y `listRelatedProducts`; contrato regenerado — FR-031
+- [X] T044 [US4] [DOC] Ejemplos de `getSearchSuggestions` y `listRelatedProducts`; contrato regenerado — FR-031
 
 **Checkpoint**: quickstart 8–9; P1 completo (US1–US4) entregable como incremento.
 

@@ -559,8 +559,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 15,
-              "totalPages": 5
+              "totalElements": 21,
+              "totalPages": 7
             }
           }
         },
@@ -1056,8 +1056,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 57,
-              "totalPages": 19
+              "totalElements": 64,
+              "totalPages": 22
             }
           }
         },
@@ -1215,8 +1215,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 57,
-              "totalPages": 19
+              "totalElements": 64,
+              "totalPages": 22
             }
           }
         },
@@ -1292,8 +1292,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 57,
-              "totalPages": 19
+              "totalElements": 64,
+              "totalPages": 22
             }
           }
         },
@@ -1795,6 +1795,261 @@
               {
                 "field": "minPrice",
                 "message": "minPrice no puede ser mayor que maxPrice"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listRelatedProducts": {
+    "parameters": {
+      "id": {
+        "tomo-3-de-serie": {
+          "summary": "Tomo 3 de «Crónicas del Ámbar»: primero los otros tomos, luego otros títulos de la autora",
+          "value": "5eed0000-0005-4000-8000-000000003013"
+        },
+        "producto-aislado": {
+          "summary": "Producto sin serie, autor ni género compartidos",
+          "value": "5eed0000-0005-4000-8000-000000003017"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "tomo-3-de-serie": {
+          "summary": "Otros 4 tomos por volumen y luego el título de la misma autora",
+          "value": [
+            {
+              "id": "5eed0000-0005-4000-8000-000000003011",
+              "title": "Crónicas del Ámbar, Vol. 1",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16100,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 1,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003012",
+              "title": "Crónicas del Ámbar, Vol. 2",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16200,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 2,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003014",
+              "title": "Crónicas del Ámbar, Vol. 4",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16400,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 4,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003015",
+              "title": "Crónicas del Ámbar, Vol. 5",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16500,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 5,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003016",
+              "title": "Relatos del Ámbar",
+              "type": "LIBRO",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 11990,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            }
+          ]
+        },
+        "producto-aislado": {
+          "summary": "Sin productos relacionados: lista vacía",
+          "value": []
+        }
+      },
+      "404": {
+        "producto-inexistente": {
+          "summary": "No existe un producto publicado con ese identificador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/products/ea000000-0005-4000-8000-0000000000ff/related"
+          }
+        }
+      },
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/products/xyz/related",
+            "errors": [
+              {
+                "field": "id",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getSearchSuggestions": {
+    "parameters": {
+      "q": {
+        "sin-tildes": {
+          "summary": "Prefijo de palabra sin tildes: encuentra «Ámbar»",
+          "value": "ambar"
+        },
+        "con-tildes": {
+          "summary": "Prefijo con tilde y mayúscula: encuentra a «Úrsula Ámbar»",
+          "value": "Úrsula"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "sin-tildes": {
+          "summary": "Hasta 5 títulos (los más recientes), la serie y la autora que contienen una palabra que empieza por «ambar»",
+          "value": {
+            "titles": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000003016",
+                "title": "Relatos del Ámbar",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003015",
+                "title": "Crónicas del Ámbar, Vol. 5",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003014",
+                "title": "Crónicas del Ámbar, Vol. 4",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003013",
+                "title": "Crónicas del Ámbar, Vol. 3",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003012",
+                "title": "Crónicas del Ámbar, Vol. 2",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              }
+            ],
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "series": [
+              {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              }
+            ]
+          }
+        },
+        "con-tildes": {
+          "summary": "Solo la autora cuyo nombre empieza por «Úrsula»",
+          "value": {
+            "titles": [],
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "series": []
+          }
+        }
+      },
+      "400": {
+        "q-obligatorio": {
+          "summary": "Falta el parámetro `q`",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/search-suggestions",
+            "errors": [
+              {
+                "field": "q",
+                "message": "q es obligatorio"
               }
             ]
           }

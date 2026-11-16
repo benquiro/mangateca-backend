@@ -36,8 +36,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 17,
-              "totalPages": 6
+              "totalElements": 19,
+              "totalPages": 7
             }
           }
         }
@@ -170,8 +170,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 41,
-              "totalPages": 14
+              "totalElements": 43,
+              "totalPages": 15
             }
           }
         },
@@ -195,8 +195,8 @@
             "page": {
               "size": 3,
               "number": 1,
-              "totalElements": 41,
-              "totalPages": 14
+              "totalElements": 43,
+              "totalPages": 15
             }
           }
         }
@@ -311,7 +311,7 @@
             "name": "VIZ Media",
             "description": "Editorial estadounidense especializada en manga y anime, responsable de la publicación en inglés de One Piece y Naruto.",
             "imageUrl": "https://images.mangateca.example/publishers/viz-media.png",
-            "publishedTitleCount": 16
+            "publishedTitleCount": 23
           }
         },
         "sin-ficha": {
@@ -401,7 +401,7 @@
             "name": "VIZ Media",
             "description": "Editorial estadounidense de manga y anime.",
             "imageUrl": "https://images.mangateca.example/publishers/viz-media.png",
-            "publishedTitleCount": 16
+            "publishedTitleCount": 23
           }
         }
       }

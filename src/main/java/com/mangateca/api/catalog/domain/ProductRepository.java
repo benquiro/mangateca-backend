@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,21 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	boolean existsByPublisherId(UUID publisherId);
 
 	boolean existsBySeriesId(UUID seriesId);
+
+	/** Ids de los demás productos publicados de la serie, por número de volumen (R8). */
+	@Query("select p.id from Product p where p.series.id = :seriesId and p.status = com.mangateca.api.catalog.domain.PublicationStatus.PUBLISHED and p.id <> :excludedId order by p.volumeNumber, p.id")
+	List<UUID> findRelatedIdsBySeries(@Param("seriesId") UUID seriesId, @Param("excludedId") UUID excludedId,
+			Limit limit);
+
+	/** Ids de los demás productos publicados con alguno de los autores, del más reciente al más antiguo (R8). */
+	@Query("select p.id from Product p where p.status = com.mangateca.api.catalog.domain.PublicationStatus.PUBLISHED and p.id <> :excludedId and exists (select 1 from p.authors a where a.id in :authorIds) order by p.firstPublishedAt desc, p.id")
+	List<UUID> findRelatedIdsByAuthors(@Param("authorIds") Collection<UUID> authorIds,
+			@Param("excludedId") UUID excludedId, Limit limit);
+
+	/** Ids de los demás productos publicados con alguno de los géneros, del más reciente al más antiguo (R8). */
+	@Query("select p.id from Product p where p.status = com.mangateca.api.catalog.domain.PublicationStatus.PUBLISHED and p.id <> :excludedId and exists (select 1 from p.genres g where g.id in :genreIds) order by p.firstPublishedAt desc, p.id")
+	List<UUID> findRelatedIdsByGenres(@Param("genreIds") Collection<UUID> genreIds,
+			@Param("excludedId") UUID excludedId, Limit limit);
 
 	long countByAuthorsIdAndStatus(UUID authorId, PublicationStatus status);
 

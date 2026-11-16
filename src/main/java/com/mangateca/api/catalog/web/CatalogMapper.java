@@ -14,6 +14,7 @@ import com.mangateca.api.catalog.application.query.ProductCard;
 import com.mangateca.api.catalog.application.query.ProductDetails;
 import com.mangateca.api.catalog.application.query.ProductFacets;
 import com.mangateca.api.catalog.application.query.PublisherProfileView;
+import com.mangateca.api.catalog.application.query.SearchSuggestions;
 import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.Genre;
@@ -41,6 +42,8 @@ public interface CatalogMapper {
 	AdminProductDetailResponse toAdminDetail(Product product);
 
 	NamedResponse toNamed(NamedView view);
+
+	SearchSuggestionsResponse toSuggestions(SearchSuggestions suggestions);
 
 	AuthorProfileResponse toProfile(AuthorProfileView view);
 

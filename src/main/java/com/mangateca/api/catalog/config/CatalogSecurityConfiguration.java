@@ -24,7 +24,7 @@ public class CatalogSecurityConfiguration {
 		"/api/v1/products", "/api/v1/products/*", "/api/v1/series", "/api/v1/series/*",
 		"/api/v1/series/*/volumes", "/api/v1/genres", "/api/v1/authors", "/api/v1/publishers",
 		"/api/v1/authors/*", "/api/v1/publishers/*",
-		"/api/v1/product-facets"
+		"/api/v1/product-facets", "/api/v1/search-suggestions", "/api/v1/products/*/related"
 	};
 
 	private static final HttpMethod[] PUBLIC_CATALOG_METHODS = {HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS};

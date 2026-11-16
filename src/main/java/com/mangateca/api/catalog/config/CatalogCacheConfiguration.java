@@ -35,6 +35,7 @@ class CatalogCacheConfiguration {
 			register(manager, CatalogCache.CLASSIFICATION_PAGES, 500, timeToLive);
 			register(manager, CatalogCache.PRODUCT_FACETS, 1_000, timeToLive);
 			register(manager, CatalogCache.CLASSIFICATION_PROFILES, 2_000, timeToLive);
+			register(manager, CatalogCache.RELATED_PRODUCTS, 5_000, timeToLive);
 		};
 	}
 
