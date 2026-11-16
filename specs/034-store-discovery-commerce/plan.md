@@ -183,9 +183,9 @@ src/main/java/com/mangateca/api/
 │   ├── config/         # cadena de seguridad de /guest-carts
 │   └── web/            # GuestCartController, CartMergeController
 ├── order/
-│   ├── RecentProductSalesAdapter (application/report)    # implementa el puerto del catálogo
 │   ├── domain/         # ReturnRequest, ReturnRequestLine, ReturnReason, ReturnStatus, Order (+ tope)
-│   ├── application/    # ReturnRequestService, AdminReturnRequestService
+│   ├── application/    # ReturnRequestService, AdminReturnRequestService,
+│   │                   # reporting/RecentProductSalesAdapter (implementa el puerto del catálogo)
 │   └── web/            # ReturnRequestController, AdminReturnRequestController, OrderDetailResponse (+ returnRequests)
 ├── inventory/
 │   ├── InventoryReturns.java                     # fachada pública
