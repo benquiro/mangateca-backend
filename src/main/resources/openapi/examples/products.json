@@ -1538,6 +1538,10 @@
         "en-oferta": {
           "summary": "Identificador de Relatos del Ámbar (con oferta vigente)",
           "value": "5eed0000-0005-4000-8000-000000003016"
+        },
+        "con-galeria": {
+          "summary": "Identificador de Crónicas del Ámbar, Vol. 1 (con galería de 3 imágenes)",
+          "value": "5eed0000-0005-4000-8000-000000003011"
         }
       }
     },
@@ -1605,7 +1609,8 @@
                   "count": 0
                 }
               ]
-            }
+            },
+            "images": []
           }
         },
         "harry-potter-piedra-filosofal": {
@@ -1671,7 +1676,8 @@
                   "count": 0
                 }
               ]
-            }
+            },
+            "images": []
           }
         },
         "akira-vol-1": {
@@ -1736,7 +1742,8 @@
                   "count": 0
                 }
               ]
-            }
+            },
+            "images": []
           }
         },
         "en-oferta": {
@@ -1797,7 +1804,83 @@
               "salePrice": 9990,
               "previousPrice": 11990,
               "endsAt": "2026-12-16T00:00:00Z"
-            }
+            },
+            "images": []
+          }
+        },
+        "con-galeria": {
+          "summary": "Detalle con `images`: galería adicional en orden, con texto alternativo",
+          "value": {
+            "id": "5eed0000-0005-4000-8000-000000003011",
+            "title": "Crónicas del Ámbar, Vol. 1",
+            "type": "COMIC",
+            "synopsis": "Tomo 1 de una saga de fantasía ambientada en un reino de resina y ceniza.",
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000004",
+              "name": "VIZ Media"
+            },
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000003002",
+                "name": "Fantasía épica"
+              }
+            ],
+            "isbn": "9790000003118",
+            "language": "es",
+            "pageCount": 192,
+            "publicationDate": "2025-11-11",
+            "price": 16100,
+            "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+            "series": {
+              "id": "5eed0000-0004-4000-8000-000000003001",
+              "name": "Crónicas del Ámbar"
+            },
+            "volumeNumber": 1,
+            "rating": {
+              "count": 0,
+              "distribution": [
+                {
+                  "stars": 5,
+                  "count": 0
+                },
+                {
+                  "stars": 4,
+                  "count": 0
+                },
+                {
+                  "stars": 3,
+                  "count": 0
+                },
+                {
+                  "stars": 2,
+                  "count": 0
+                },
+                {
+                  "stars": 1,
+                  "count": 0
+                }
+              ]
+            },
+            "images": [
+              {
+                "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/interior-1.jpg",
+                "altText": "Doble página del interior del primer tomo"
+              },
+              {
+                "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/contraportada.jpg",
+                "altText": "Contraportada con la sinopsis y el código de barras"
+              },
+              {
+                "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/lomo.jpg",
+                "altText": "Lomo del tomo junto al resto de la serie"
+              }
+            ]
           }
         }
       },

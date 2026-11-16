@@ -12,5 +12,6 @@ import com.mangateca.api.catalog.domain.ProductType;
 public record ProductDetailResponse(UUID id, String title, ProductType type, String synopsis,
 		List<NamedResponse> authors, NamedResponse publisher, List<NamedResponse> genres, @Nullable String isbn,
 		String language, int pageCount, LocalDate publicationDate, long price, String coverUrl,
-		@Nullable NamedResponse series, @Nullable Integer volumeNumber, RatingSummaryResponse rating, @Nullable OfferResponse offer) {
+		@Nullable NamedResponse series, @Nullable Integer volumeNumber, RatingSummaryResponse rating, @Nullable OfferResponse offer,
+		List<ProductImageResponse> images) {
 }

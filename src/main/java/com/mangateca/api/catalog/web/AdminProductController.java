@@ -2,6 +2,7 @@ package com.mangateca.api.catalog.web;
 
 import com.mangateca.api.catalog.application.admin.ProductAdmin;
 import com.mangateca.api.catalog.application.admin.ProductAdminService;
+import com.mangateca.api.catalog.application.admin.ProductImageAdminService;
 import com.mangateca.api.catalog.domain.PublicationStatus;
 import com.mangateca.api.identity.AccountEmails;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -45,8 +47,12 @@ public class AdminProductController {
 
 	private final AccountEmails accountEmails;
 
-	public AdminProductController(ProductAdminService service, CatalogMapper mapper, AccountEmails accountEmails) {
+	private final ProductImageAdminService imageService;
+
+	public AdminProductController(ProductAdminService service, ProductImageAdminService imageService, CatalogMapper mapper,
+			AccountEmails accountEmails) {
 		this.service = service;
+		this.imageService = imageService;
 		this.mapper = mapper;
 		this.accountEmails = accountEmails;
 	}
@@ -95,6 +101,20 @@ public class AdminProductController {
 		Long version = request.version();
 		return this.mapper.toAdminDetail(
 				this.service.replace(id, Objects.requireNonNull(version), request.toCommand(), adminFrom(jwt)));
+	}
+
+	@PutMapping("/{id}/images")
+	@Operation(operationId = "replaceProductImages", summary = "Reemplazar la galería de imágenes de un producto",
+			description = "Sustituye la galería completa (0 a 10 imágenes, en el orden enviado; `[]` la vacía). Cada `url` debe ser https y cada `altText` no vacío, de hasta 300 caracteres (400 por campo). Devuelve la galería guardada; la ficha pública la sirve en `images`.")
+	@ApiResponse(responseCode = "200", description = "Galería guardada, en orden")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public List<ProductImageResponse> replaceImages(@PathVariable UUID id,
+			@Valid @RequestBody AdminProductImagesRequest request) {
+		return this.imageService.replace(id, request.toInputs())
+			.stream()
+			.map(image -> new ProductImageResponse(image.url(), image.altText()))
+			.toList();
 	}
 
 	@PutMapping("/{id}/status")

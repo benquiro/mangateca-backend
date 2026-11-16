@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.mangateca.api.catalog.application.admin.ProductAdminService;
+import com.mangateca.api.catalog.application.admin.ProductImageAdminService;
 import com.mangateca.api.catalog.config.CatalogSecurityConfiguration;
 import com.mangateca.api.identity.AccountEmails;
 import com.mangateca.api.identity.config.IdentitySecurityConfiguration;
@@ -52,6 +53,9 @@ class AdminProductControllerTests {
 
 	@MockitoBean
 	private ProductAdminService service;
+
+	@MockitoBean
+	private ProductImageAdminService imageService;
 
 	@MockitoBean
 	private AccountEmails accountEmails;

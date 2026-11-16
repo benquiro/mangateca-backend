@@ -473,24 +473,24 @@ slug (quickstart 13).
 
 ### Tests
 
-- [ ] T066 [US8] [TEST] `tcatalog/ProductImageIT.java`: escenarios 1 (orden y `altText`, además de la
+- [X] T066 [US8] [TEST] `tcatalog/ProductImageIT.java`: escenarios 1 (orden y `altText`, además de la
   portada), 2 (lista vacía), 3 (11 imágenes ⇒ 400; URL no https ⇒ 400; `altText` vacío o > 300 ⇒ 400);
   reemplazo completo; sin N+1 en la ficha; y en `tcatalog/AdminSecurityIT.java` (**Modifica**, como
   T030/T048/T059) `PUT …/images` sin token ⇒ 401 y con `CUSTOMER` ⇒ 403 — FR-020, V
 
 ### Implementation
 
-- [ ] T067 [US8] [CODE] `catalog/domain/ProductImage.java` + `ProductImageRepository.java` (PK `(product_id,
+- [X] T067 [US8] [CODE] `catalog/domain/ProductImage.java` + `ProductImageRepository.java` (PK `(product_id,
   position)`, `position` 0..9, `alt_text VARCHAR(300) NOT NULL` no vacío) — R11
-- [ ] T068 [US8] [CODE] `catalog/application/admin/ProductImageAdminService.java` (`@PreAuthorize` ADMIN,
+- [X] T068 [US8] [CODE] `catalog/application/admin/ProductImageAdminService.java` (`@PreAuthorize` ADMIN,
   reemplaza la lista 0..10, sube `CATALOG`); `replaceProductImages` en
   `catalog/web/AdminProductController.java` (**Modifica**) con `AdminProductImagesRequest.java`
   (`@Size(max = 10)`, https, `@NotBlank @Size(max = 300) altText`) — R11
-- [ ] T069 [US8] [CODE] **Modifica** `catalog/application/query/ProductDetails.java`,
+- [X] T069 [US8] [CODE] **Modifica** `catalog/application/query/ProductDetails.java`,
   `ProductQueryService.java` y `catalog/web/ProductDetailResponse.java`: `images: [{url, altText}]` en orden,
   cargadas con la ficha en una consulta por id — R11
-- [ ] T070 [US8] [SEED] `V13` (sección US8): un producto con 3 imágenes; documentar — FR-030
-- [ ] T071 [US8] [DOC] Ejemplo de `replaceProductImages` y del campo `images` en `getProduct`; contrato
+- [X] T070 [US8] [SEED] `V13` (sección US8): un producto con 3 imágenes; documentar — FR-030
+- [X] T071 [US8] [DOC] Ejemplo de `replaceProductImages` y del campo `images` en `getProduct`; contrato
   regenerado — FR-031
 
 **Checkpoint**: quickstart 16.

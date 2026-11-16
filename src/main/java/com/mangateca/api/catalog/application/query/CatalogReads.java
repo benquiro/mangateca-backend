@@ -58,13 +58,16 @@ public class CatalogReads {
 
 	private final CollectionService collections;
 
+	private final ProductGallery gallery;
+
 	private final Clock clock;
 
 	public CatalogReads(CatalogCache cache, ProductQueryService products, ClassificationQueryService classifications,
 			CatalogViewMapper views, ProductRatings ratings, ProductFacetService facets,
 			ProductMetricRepository metrics, RelatedProductService related, ProductOfferWindows offerWindows,
-			CollectionService collections, Clock clock) {
+			CollectionService collections, ProductGallery gallery, Clock clock) {
 		this.collections = collections;
+		this.gallery = gallery;
 		this.offerWindows = offerWindows;
 		this.clock = clock;
 		this.related = related;
@@ -121,7 +124,7 @@ public class CatalogReads {
 
 	public ProductDetails product(UUID id) {
 		return this.cache.get(CatalogCache.PRODUCT_DETAILS, this.cache.generation(), id,
-				() -> withOffers(this.views.toDetails(this.products.detail(id))));
+				() -> withGallery(withOffers(this.views.toDetails(this.products.detail(id)))));
 	}
 
 	public CatalogPage<ProductCard> volumes(UUID seriesId, Pageable pageable) {
@@ -205,7 +208,15 @@ public class CatalogReads {
 		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
 				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
 				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
-				windows);
+				windows, details.images());
+	}
+
+	/** La misma ficha con su galería, cargada con una sola consulta por id (R11). */
+	private ProductDetails withGallery(ProductDetails details) {
+		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
+				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
+				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
+				details.offers(), this.gallery.of(details.id()));
 	}
 
 	private CollectionDetails withOffers(CollectionDetails details) {

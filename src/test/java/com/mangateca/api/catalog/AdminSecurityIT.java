@@ -297,6 +297,8 @@ class AdminSecurityIT {
 		ops.add(new Operation(HttpMethod.POST, offers, offerBody, "{}"));
 		ops.add(new Operation(HttpMethod.PUT, offers + "/" + ID, offerBody, "{}"));
 		ops.add(new Operation(HttpMethod.DELETE, offers + "/" + ID, null, null));
+		ops.add(new Operation(HttpMethod.PUT, product + "/images",
+				"{\"images\":[{\"url\":\"https://cdn.example.com/a.jpg\",\"altText\":\"a\"}]}", "{\"images\":\"x\"}"));
 		String collections = "/api/v1/admin/collections";
 		String collectionBody = "{\"slug\":\"coleccionismo\",\"title\":\"Coleccionismo\",\"position\":1}";
 		String invalidCollectionBody = "{\"slug\":\"No Valido\",\"title\":\"\",\"position\":-1}";

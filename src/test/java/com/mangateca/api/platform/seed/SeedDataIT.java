@@ -372,6 +372,17 @@ class SeedDataIT {
 	}
 
 	@Test
+	@Order(20)
+	@DisplayName("034 US8 / FR-030: la semilla tiene un producto con 3 imágenes ordenadas y ninguno con más de 10")
+	void shouldCoverProductGalleryScenario() {
+		assertThat(count("SELECT count(*) FROM (SELECT product_id FROM product_images GROUP BY product_id "
+				+ "HAVING count(*) = 3) gallery")).as("productos con 3 imágenes").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM product_images WHERE btrim(alt_text) = ''")).isZero();
+		assertThat(count("SELECT count(*) FROM (SELECT product_id FROM product_images GROUP BY product_id "
+				+ "HAVING count(*) > 10) oversized")).isZero();
+	}
+
+	@Test
 	@Order(16)
 	@DisplayName("031 FR-013 / SC-001: V12 demuestra niveles 2..8, ISBN 1, sinopsis, serie, palabra completa, tolerancia FR-009 y 23 consultas de referencia")
 	void shouldSupportCatalogSearchScenariosAndReferenceQueries() {

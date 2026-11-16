@@ -253,6 +253,16 @@ VALUES ('5eed0000-0016-4000-8000-000000000001', '5eed0000-0005-4000-8000-0000000
        ('5eed0000-0016-4000-8000-000000000002', '5eed0000-0005-4000-8000-000000003004', 2),
        ('5eed0000-0016-4000-8000-000000000003', '5eed0000-0005-4000-8000-000000003017', 0);
 
+-- US8 (galería de imágenes): «Crónicas del Ámbar, Vol. 1» (3011) tiene 3 imágenes adicionales, con texto alternativo,
+-- en un orden explícito; el resto de productos tiene la galería vacía (`images: []`).
+INSERT INTO product_images (product_id, position, url, alt_text)
+VALUES ('5eed0000-0005-4000-8000-000000003011', 0, 'https://images.mangateca.example/products/cronicas-del-ambar-1/interior-1.jpg',
+        'Doble página del interior del primer tomo'),
+       ('5eed0000-0005-4000-8000-000000003011', 1, 'https://images.mangateca.example/products/cronicas-del-ambar-1/contraportada.jpg',
+        'Contraportada con la sinopsis y el código de barras'),
+       ('5eed0000-0005-4000-8000-000000003011', 2, 'https://images.mangateca.example/products/cronicas-del-ambar-1/lomo.jpg',
+        'Lomo del tomo junto al resto de la serie');
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Invariantes (feature 034): la función de V10 pasa a ser la base y la nueva la envuelve. Cada historia añade aquí
 -- sus comprobaciones.

@@ -415,6 +415,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.POST, "/api/v1/admin/products/{id}/offers", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/admin/products/{id}/offers/{offerId}", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.DELETE, "/api/v1/admin/products/{id}/offers/{offerId}", AccessPolicy.ADMIN_ONLY, null);
+		put(map, HttpMethod.PUT, "/api/v1/admin/products/{id}/images", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/admin/authors/{id}/profile", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.GET, "/api/v1/admin/collections", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.POST, "/api/v1/admin/collections", AccessPolicy.ADMIN_ONLY, "{}");

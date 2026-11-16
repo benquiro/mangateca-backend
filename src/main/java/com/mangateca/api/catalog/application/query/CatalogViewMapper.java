@@ -27,6 +27,7 @@ public interface CatalogViewMapper {
 	ProductCard toCard(Product product);
 
 	@Mapping(target = "offers", ignore = true)
+	@Mapping(target = "images", ignore = true)
 	ProductDetails toDetails(Product product);
 
 	SeriesView toSeries(Series series);

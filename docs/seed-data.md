@@ -332,10 +332,12 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US6 | **Colección publicada con orden**: «coleccionismo» (`5eed0000-0016-4000-8000-000000000001`, posición 1) lista *Relatos del Ámbar* (`…3016`, con su oferta vigente), *Crónicas del Ámbar, Vol. 1* (`…3011`) y *Agotado de la semana* (`…3003`, `available = false`) en ese orden | `GET /api/v1/collections/coleccionismo` |
 | US6 | **Producto retirado de una colección**: «bloque-principal» (`…0016-…0002`, posición 2) incluye 3001, 3002 y el borrador 3004; solo 3001 y 3002 se muestran y 3004 volvería a aparecer si se publicara | `GET /api/v1/collections/bloque-principal` |
 | US6 | **Colección en borrador**: «proximamente» (`…0016-…0003`, posición 3) no figura en el listado y su slug responde 404; se publica con `PUT /api/v1/admin/collections/5eed0000-0016-4000-8000-000000000003/status` | `GET /api/v1/collections` (solo 2), `GET /api/v1/admin/collections?status=DRAFT` |
+| US8 | **Producto con galería**: *Crónicas del Ámbar, Vol. 1* (`5eed0000-0005-4000-8000-000000003011`) tiene 3 imágenes adicionales con `altText`, en orden; los demás productos devuelven `images: []` | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003011`; se reemplaza con `PUT /api/v1/admin/products/5eed0000-0005-4000-8000-000000003011/images` |
 
 Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
 visibles y órdenes. Invariante `offers-no-overlap`: ningún producto tiene dos ofertas con periodos solapados.
-Invariante `collections-max-50`: ninguna colección tiene más de 50 productos.
+Invariante `collections-max-50`: ninguna colección tiene más de 50 productos. Las galerías (`product_images`) admiten
+hasta 10 imágenes por producto por CHECK de posición (0..9) y por la clave `(product_id, position)`.
 
 ## Patrón de IDs
 
