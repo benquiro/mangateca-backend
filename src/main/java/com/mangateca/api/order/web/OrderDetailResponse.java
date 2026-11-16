@@ -22,5 +22,6 @@ public record OrderDetailResponse(UUID id, Instant createdAt, OrderStatus status
 		@Schema(description = "Del primer cambio (creación) al último.") List<StatusChangeResponse> statusHistory,
 		@Schema(description = "Del más antiguo al más reciente.") List<PaymentAttemptResponse> paymentAttempts,
 		@Schema(description = "Siempre presente; null si la orden no tiene reembolso.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable RefundResponse refund,
-		@Schema(description = "Solo en órdenes SHIPPED o DELIVERED despachadas desde 1.1.0; null en otro caso.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable ShipmentResponse shipment) {
+		@Schema(description = "Solo en órdenes SHIPPED o DELIVERED despachadas desde 1.1.0; null en otro caso.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable ShipmentResponse shipment,
+		@Schema(description = "Solicitudes de devolución de la orden, de la más antigua a la más reciente (feature 034); vacía si no hay.") List<ReturnRequestResponse> returnRequests) {
 }

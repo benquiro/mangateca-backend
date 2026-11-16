@@ -33,7 +33,7 @@ class CartTests {
 
 	private static final UUID P3 = UUID.randomUUID();
 
-	private final Cart cart = Cart.open(UUID.randomUUID(), OPENED.instant());
+	private final Cart cart = Cart.forCustomer(UUID.randomUUID(), OPENED.instant());
 
 	private static List<Object> state(Cart cart) {
 		return cart.getItems().stream().map(i -> (Object) List.of(i.getProductId(), i.getQuantity(), i.getPosition())).toList();

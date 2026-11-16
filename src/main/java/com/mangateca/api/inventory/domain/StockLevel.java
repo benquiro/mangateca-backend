@@ -113,6 +113,28 @@ public class StockLevel {
 		return StockMovement.forOrder(this, quantity, MovementReason.RELEASE, orderId, updatedAt, version + 1);
 	}
 
+	/**
+	 * Repone {@code quantity} unidades devueltas de una orden y su movimiento {@code RETURN}. Si algo falla no modifica
+	 * nada: {@link IllegalArgumentException} (cantidad no positiva o resultado mayor que {@link Integer#MAX_VALUE}).
+	 */
+	public StockMovement restock(int quantity, UUID orderId, Clock clock) {
+		if (quantity <= 0) {
+			throw new IllegalArgumentException("la cantidad a reponer debe ser positiva");
+		}
+		long result = (long) this.quantity + quantity;
+		if (result > Integer.MAX_VALUE) {
+			throw new IllegalArgumentException("el stock resultante supera el máximo representable");
+		}
+		this.quantity = (int) result;
+		this.updatedAt = clock.instant();
+		return StockMovement.forOrder(this, quantity, MovementReason.RETURN, orderId, updatedAt, version + 1);
+	}
+
+	/** Indica si hay unidades disponibles; única fuente de la regla {@code quantity > 0} de la proyección del catálogo. */
+	public boolean isInStock() {
+		return quantity > 0;
+	}
+
 	/** Indica si la cantidad es menor o igual que el umbral de stock bajo. */
 	public boolean isLow(int threshold) {
 		return quantity <= threshold;

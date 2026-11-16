@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import com.mangateca.api.catalog.domain.OfferWindow;
 import com.mangateca.api.catalog.domain.ProductType;
 
 /**
@@ -15,11 +16,14 @@ import com.mangateca.api.catalog.domain.ProductType;
 public record ProductDetails(UUID id, String title, ProductType type, String synopsis, List<NamedView> authors,
 		NamedView publisher, List<NamedView> genres, @Nullable String isbn, String language, int pageCount,
 		LocalDate publicationDate, long price, String coverUrl, @Nullable NamedView series,
-		@Nullable Integer volumeNumber) {
+		@Nullable Integer volumeNumber, List<OfferWindow> offers, List<ProductImageView> images) {
 
 	public ProductDetails {
 		authors = List.copyOf(authors);
 		genres = List.copyOf(genres);
+		offers = offers == null ? List.of() : List.copyOf(offers);
+		images = images == null ? List.of() : List.copyOf(images);
 	}
+
 
 }

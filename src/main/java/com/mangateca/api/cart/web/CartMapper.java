@@ -2,6 +2,9 @@ package com.mangateca.api.cart.web;
 
 import com.mangateca.api.cart.application.CartLine;
 import com.mangateca.api.cart.application.CartSummary;
+import com.mangateca.api.cart.application.GuestCartCreated;
+import com.mangateca.api.cart.application.MergeOutcome;
+import com.mangateca.api.cart.domain.MergeResult.AdjustedLine;
 import java.math.BigDecimal;
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
@@ -22,6 +25,15 @@ public interface CartMapper {
 	@Mapping(target = "unitPrice", source = "unitPrice", qualifiedByName = "optionalAmount")
 	@Mapping(target = "subtotal", source = "subtotal", qualifiedByName = "optionalAmount")
 	CartItemResponse toResponse(CartLine line);
+
+	@Mapping(target = "guestCartToken", source = "guestCartToken")
+	GuestCartCreatedResponse toResponse(GuestCartCreated created);
+
+	@Mapping(target = "cart", source = "cart")
+	@Mapping(target = "adjustedLines", source = "result.adjustedLines")
+	MergeGuestCartResponse toResponse(MergeOutcome outcome);
+
+	AdjustedLineResponse toResponse(AdjustedLine line);
 
 	@Named("amount")
 	default long amount(BigDecimal amount) {

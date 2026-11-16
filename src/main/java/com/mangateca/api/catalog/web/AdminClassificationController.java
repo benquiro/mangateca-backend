@@ -1,6 +1,7 @@
 package com.mangateca.api.catalog.web;
 
 import com.mangateca.api.catalog.application.admin.ClassificationAdminService;
+import com.mangateca.api.catalog.application.admin.ClassificationProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,10 +30,14 @@ public class AdminClassificationController {
 
 	private final ClassificationAdminService service;
 
+	private final ClassificationProfileService profiles;
+
 	private final CatalogMapper mapper;
 
-	public AdminClassificationController(ClassificationAdminService service, CatalogMapper mapper) {
+	public AdminClassificationController(ClassificationAdminService service, ClassificationProfileService profiles,
+			CatalogMapper mapper) {
 		this.service = service;
+		this.profiles = profiles;
 		this.mapper = mapper;
 	}
 
@@ -177,6 +182,29 @@ public class AdminClassificationController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public void deleteGenre(@PathVariable UUID id) {
 		this.service.deleteGenre(id);
+	}
+
+	@PutMapping("/authors/{id}/profile")
+	@Operation(operationId = "updateAuthorProfile", summary = "Editar la ficha pública de un autor",
+			description = "Reemplaza biografía (hasta 2.000 caracteres) e imagen (https) de la ficha; `null` u omitir un campo lo borra. El nombre no cambia y el `PUT /admin/authors/{id}` de renombrado no toca la ficha.")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public AuthorProfileResponse updateAuthorProfile(@PathVariable UUID id,
+			@Valid @RequestBody AdminAuthorProfileRequest request) {
+		return this.mapper.toProfile(this.profiles.updateAuthorProfile(id, request.biography(), request.imageUrl()));
+	}
+
+	@PutMapping("/publishers/{id}/profile")
+	@Operation(operationId = "updatePublisherProfile", summary = "Editar la ficha pública de una editorial",
+			description = "Reemplaza descripción (hasta 2.000 caracteres) e imagen (https) de la ficha; `null` u omitir un campo lo borra. El nombre no cambia y el `PUT /admin/publishers/{id}` de renombrado no toca la ficha.")
+	@ApiResponse(responseCode = "200", description = "OK")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public PublisherProfileResponse updatePublisherProfile(@PathVariable UUID id,
+			@Valid @RequestBody AdminPublisherProfileRequest request) {
+		return this.mapper
+			.toProfile(this.profiles.updatePublisherProfile(id, request.description(), request.imageUrl()));
 	}
 
 }

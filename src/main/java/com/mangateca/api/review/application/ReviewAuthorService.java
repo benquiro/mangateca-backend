@@ -38,8 +38,12 @@ public class ReviewAuthorService {
 
 	private final RatingCache ratingCache;
 
+	private final ProductMetricsRatingSync metricsSync;
+
 	public ReviewAuthorService(ReviewRepository reviewRepository, CatalogProducts catalogProducts,
-			CustomerPurchases customerPurchases, Clock clock, RatingCache ratingCache) {
+			CustomerPurchases customerPurchases, Clock clock, RatingCache ratingCache,
+			ProductMetricsRatingSync metricsSync) {
+		this.metricsSync = metricsSync;
 		this.ratingCache = ratingCache;
 		this.reviewRepository = reviewRepository;
 		this.catalogProducts = catalogProducts;
@@ -71,6 +75,7 @@ public class ReviewAuthorService {
 			}
 			throw ex;
 		}
+		metricsSync.refresh(productId);
 		return MyReview.of(review, product.title());
 	}
 
@@ -92,6 +97,7 @@ public class ReviewAuthorService {
 		catch (ReviewTransitionException ex) {
 			throw new ReviewStatusConflictException();
 		}
+		metricsSync.refresh(review.getProductId());
 		return MyReview.of(review, product.title());
 	}
 
@@ -101,6 +107,7 @@ public class ReviewAuthorService {
 		ratingCache.invalidateAfterCommit();
 		Review review = reviewRepository.findOwnForUpdate(reviewId, authorId).orElseThrow(ReviewNotFoundException::new);
 		reviewRepository.delete(review);
+		metricsSync.refresh(review.getProductId());
 	}
 
 	private ProductSnapshot publishedProduct(UUID productId) {

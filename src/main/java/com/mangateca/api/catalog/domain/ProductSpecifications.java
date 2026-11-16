@@ -1,8 +1,17 @@
 package com.mangateca.api.catalog.domain;
 
 import com.mangateca.api.catalog.Money;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
@@ -41,8 +50,9 @@ public final class ProductSpecifications {
 		return (root, query, cb) -> cb.equal(root.get("series").get("id"), seriesId);
 	}
 
-	public static Specification<Product> priceBetween(@Nullable Money min, @Nullable Money max) {
-		return minPrice(min).and(maxPrice(max));
+	/** Rango sobre el precio efectivo en {@code at} (la oferta vigente si la hay, si no el precio normal). */
+	public static Specification<Product> priceBetween(@Nullable Money min, @Nullable Money max, Instant at) {
+		return minPrice(min, at).and(maxPrice(max, at));
 	}
 
 	public static Specification<Product> hasAuthor(@Nullable UUID authorId) {
@@ -90,8 +100,69 @@ public final class ProductSpecifications {
 		return published().and(matching(criteria));
 	}
 
-	/** Filtros de búsqueda (texto, tipo, género, autor, editorial, serie y precio), sin condición de estado. */
+	/** Fecha de publicación dentro del rango, extremos inclusivos; un extremo ausente no limita ese lado. */
+	public static Specification<Product> publishedBetween(@Nullable LocalDate from, @Nullable LocalDate to) {
+		Specification<Product> spec = Specification.unrestricted();
+		if (from != null) {
+			spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.<LocalDate>get("publicationDate"), from));
+		}
+		if (to != null) {
+			spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.<LocalDate>get("publicationDate"), to));
+		}
+		return spec;
+	}
+
+	/** Con {@code true}, solo productos con stock según la proyección; {@code false} o ausente no filtra (FR-004). */
+	public static Specification<Product> available(@Nullable Boolean available) {
+		if (!Boolean.TRUE.equals(available)) {
+			return Specification.unrestricted();
+		}
+		return (root, query, cb) -> {
+			Subquery<Integer> sub = query.subquery(Integer.class);
+			Root<ProductMetric> metric = sub.from(ProductMetric.class);
+			sub.select(cb.literal(1))
+				.where(cb.equal(metric.get("productId"), root.get("id")), cb.isTrue(metric.get("inStock")));
+			return cb.exists(sub);
+		};
+	}
+
+	/**
+	 * Orden por métricas (research R2, R3). Une la proyección con un entity join izquierdo, así los productos sin fila
+	 * quedan al final en vez de excluirse, y aplica el {@code ORDER BY} solo fuera de la consulta de conteo.
+	 */
+	public static Specification<Product> rankedBy(@Nullable ProductRanking ranking) {
+		if (ranking == null) {
+			return Specification.unrestricted();
+		}
+		return (root, query, cb) -> {
+			Class<?> resultType = query.getResultType();
+			if (resultType == Long.class || resultType == long.class) {
+				return null;
+			}
+			Join<Product, ProductMetric> metric = root.join(ProductMetric.class, JoinType.LEFT);
+			metric.on(cb.equal(metric.get("productId"), root.get("id")));
+			if (ranking == ProductRanking.BEST_SELLING) {
+				Expression<Integer> sold = cb.coalesce(metric.<Integer>get("unitsSold30d"), 0);
+				query.orderBy(cb.desc(sold), cb.desc(root.get("firstPublishedAt")), cb.asc(root.get("id")));
+				return null;
+			}
+			Expression<Integer> count = cb.coalesce(metric.<Integer>get("ratingCount"), 0);
+			Expression<Integer> enough = cb.<Integer>selectCase().when(cb.ge(count, 3), 1).otherwise(0);
+			Expression<BigDecimal> average = cb.coalesce(
+					cb.function("round", BigDecimal.class,
+							cb.quot(cb.toBigDecimal(cb.coalesce(metric.<Integer>get("ratingSum"), 0)),
+									cb.toBigDecimal(cb.nullif(count, 0))),
+							cb.literal(1)),
+					BigDecimal.ZERO);
+			query.orderBy(cb.desc(enough), cb.desc(average), cb.desc(root.get("firstPublishedAt")),
+					cb.asc(root.get("id")));
+			return null;
+		};
+	}
+
+	/** Filtros de búsqueda (texto, tipo, género, autor, editorial, serie, precio, publicación y stock), sin estado. */
 	public static Specification<Product> matching(ProductSearchCriteria criteria) {
+		Instant at = criteria.at() != null ? criteria.at() : Instant.now();
 		return Specification.<Product>unrestricted()
 			.and(matchesText(criteria.text()))
 			.and(hasType(criteria.type()))
@@ -99,21 +170,66 @@ public final class ProductSpecifications {
 			.and(hasAuthor(criteria.authorId()))
 			.and(hasPublisher(criteria.publisherId()))
 			.and(hasSeries(criteria.seriesId()))
-			.and(priceBetween(criteria.minPrice(), criteria.maxPrice()));
+			.and(priceBetween(criteria.minPrice(), criteria.maxPrice(), at))
+			.and(onSale(criteria.onSale(), at))
+			.and(publishedBetween(criteria.publishedFrom(), criteria.publishedTo()))
+			.and(available(criteria.available()));
 	}
 
-	private static Specification<Product> minPrice(@Nullable Money min) {
+	private static Specification<Product> minPrice(@Nullable Money min, Instant at) {
 		if (min == null) {
 			return Specification.unrestricted();
 		}
-		return (root, query, cb) -> cb.greaterThanOrEqualTo(root.<Money>get("price"), min);
+		return (root, query, cb) -> cb.greaterThanOrEqualTo(effectivePrice(root, query, cb, at), min);
 	}
 
-	private static Specification<Product> maxPrice(@Nullable Money max) {
+	private static Specification<Product> maxPrice(@Nullable Money max, Instant at) {
 		if (max == null) {
 			return Specification.unrestricted();
 		}
-		return (root, query, cb) -> cb.lessThanOrEqualTo(root.<Money>get("price"), max);
+		return (root, query, cb) -> cb.lessThanOrEqualTo(effectivePrice(root, query, cb, at), max);
+	}
+
+	/** Con {@code true}, solo productos con una oferta vigente en {@code at}; {@code false} o ausente no filtra. */
+	public static Specification<Product> onSale(@Nullable Boolean onSale, Instant at) {
+		if (!Boolean.TRUE.equals(onSale)) {
+			return Specification.unrestricted();
+		}
+		return (root, query, cb) -> {
+			Subquery<Integer> sub = query.subquery(Integer.class);
+			Root<ProductOffer> offer = sub.from(ProductOffer.class);
+			sub.select(cb.literal(1)).where(activeAt(offer, cb, root, at));
+			return cb.exists(sub);
+		};
+	}
+
+	/** Ordena por el precio efectivo en {@code at}, con el id como desempate, fuera de la consulta de conteo. */
+	public static Specification<Product> orderedByEffectivePrice(boolean descending, Instant at) {
+		return (root, query, cb) -> {
+			Class<?> resultType = query.getResultType();
+			if (resultType == Long.class || resultType == long.class) {
+				return null;
+			}
+			Expression<Money> price = effectivePrice(root, query, cb, at);
+			query.orderBy(descending ? cb.desc(price) : cb.asc(price),
+					descending ? cb.desc(root.get("id")) : cb.asc(root.get("id")));
+			return null;
+		};
+	}
+
+	private static Expression<Money> effectivePrice(Root<Product> root, CriteriaQuery<?> query, CriteriaBuilder cb,
+			Instant at) {
+		Subquery<Money> sub = query.subquery(Money.class);
+		Root<ProductOffer> offer = sub.from(ProductOffer.class);
+		sub.select(offer.<Money>get("salePrice")).where(activeAt(offer, cb, root, at));
+		return cb.coalesce(sub, root.<Money>get("price"));
+	}
+
+	private static Predicate[] activeAt(Root<ProductOffer> offer, CriteriaBuilder cb, Root<Product> root,
+			Instant at) {
+		return new Predicate[] { cb.equal(offer.get("productId"), root.get("id")),
+				cb.lessThanOrEqualTo(offer.<Instant>get("startsAt"), at),
+				cb.greaterThan(offer.<Instant>get("endsAt"), at) };
 	}
 
 }

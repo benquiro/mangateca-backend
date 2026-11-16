@@ -71,7 +71,9 @@ class ApiExamplesSeedIT {
 			Map.entry("000b", "payment_attempts"), Map.entry("000c", "refunds"), Map.entry("000d", "stock_movements"),
 			Map.entry("000e", "carts"), Map.entry("000f", "cart_items"), Map.entry("0010", "admin_audit_entries"),
 			Map.entry("0011", "reviews"), Map.entry("0012", "restock_alerts"),
-			Map.entry("0013", "payment_idempotency_keys"), Map.entry("0014", "payment_notifications"));
+			Map.entry("0013", "payment_idempotency_keys"), Map.entry("0014", "payment_notifications"),
+			Map.entry("0016", "collections"), Map.entry("0017", "newsletter_subscriptions"),
+			Map.entry("0018", "contact_messages"), Map.entry("0019", "return_requests"));
 
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
@@ -280,7 +282,20 @@ class ApiExamplesSeedIT {
 				pathVariables.put(parameter.path("name").asString(), value == null ? "" : text(value));
 			}
 		}
-		RestTestClient.RequestHeadersSpec<?> spec = this.client.get().uri(builder -> uri(builder, operation, query, pathVariables));
+		// Los parametros de cabecera (p. ej. Guest-Cart-Token) viajan como cabecera, no como parametro de consulta.
+		Map<String, JsonNode> queryParameters = new LinkedHashMap<>(query);
+		Map<String, String> headers = new LinkedHashMap<>();
+		for (JsonNode parameter : operation.node().path("parameters")) {
+			String name = parameter.path("name").asString();
+			if ("header".equals(parameter.path("in").asString()) && queryParameters.containsKey(name)) {
+				headers.put(name, text(queryParameters.remove(name)));
+			}
+		}
+		RestTestClient.RequestHeadersSpec<?> spec = this.client.get()
+			.uri(builder -> uri(builder, operation, queryParameters, pathVariables));
+		for (Map.Entry<String, String> header : headers.entrySet()) {
+			spec = spec.header(header.getKey(), header.getValue());
+		}
 		if (token != null) {
 			spec = spec.header("Authorization", "Bearer " + token);
 		}

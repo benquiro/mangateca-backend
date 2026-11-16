@@ -31,6 +31,26 @@
         "segunda-pagina": {
           "summary": "Página 1 (se numera desde 0)",
           "value": 1
+        },
+        "mas-vendidos": {
+          "summary": "Primera página",
+          "value": 0
+        },
+        "mejor-valorados": {
+          "summary": "Primera página",
+          "value": 0
+        },
+        "solo-disponibles": {
+          "summary": "Primera página",
+          "value": 0
+        },
+        "lanzamientos-del-ano-2000": {
+          "summary": "Primera página (se numera desde 0)",
+          "value": 0
+        },
+        "en-oferta": {
+          "summary": "Primera página",
+          "value": 0
         }
       },
       "size": {
@@ -55,6 +75,26 @@
           "value": 3
         },
         "busqueda-combinada": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "mas-vendidos": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "mejor-valorados": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "solo-disponibles": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "lanzamientos-del-ano-2000": {
+          "summary": "3 elementos por página",
+          "value": 3
+        },
+        "en-oferta": {
           "summary": "3 elementos por página",
           "value": 3
         }
@@ -111,6 +151,22 @@
         "busqueda-combinada": {
           "summary": "Orden por precio, de menor a mayor",
           "value": "price,asc"
+        },
+        "mas-vendidos": {
+          "summary": "Orden por unidades vendidas en los últimos 30 días",
+          "value": "bestSelling"
+        },
+        "mejor-valorados": {
+          "summary": "Orden por valoración media, de mejor a peor",
+          "value": "rating"
+        },
+        "solo-disponibles": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
+        },
+        "lanzamientos-del-ano-2000": {
+          "summary": "Orden alfabético por título, ascendente",
+          "value": "title,asc"
         }
       },
       "q": {
@@ -158,6 +214,30 @@
           "summary": "Precio máximo en pesos chilenos (CLP), entero mayor que 0",
           "value": 10990
         }
+      },
+      "available": {
+        "solo-disponibles": {
+          "summary": "true deja solo productos con stock; false o ausente no filtra",
+          "value": true
+        }
+      },
+      "publishedFrom": {
+        "lanzamientos-del-ano-2000": {
+          "summary": "Fecha de publicación mínima, inclusiva",
+          "value": "2000-01-01"
+        }
+      },
+      "publishedTo": {
+        "lanzamientos-del-ano-2000": {
+          "summary": "Fecha de publicación máxima, inclusiva",
+          "value": "2000-12-31"
+        }
+      },
+      "onSale": {
+        "en-oferta": {
+          "summary": "true deja solo productos con una oferta vigente; false o ausente no filtra",
+          "value": true
+        }
       }
     },
     "responses": {
@@ -185,7 +265,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000003",
@@ -206,7 +287,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -227,13 +309,14 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 19,
+              "totalElements": 20,
               "totalPages": 7
             }
           }
@@ -261,7 +344,8 @@
                 "volumeNumber": 3,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000024",
@@ -286,7 +370,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000042",
@@ -311,13 +396,14 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
               "size": 3,
               "number": 1,
-              "totalElements": 19,
+              "totalElements": 20,
               "totalPages": 7
             }
           }
@@ -345,7 +431,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -366,7 +453,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -387,7 +475,8 @@
                 "volumeNumber": 3,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -425,7 +514,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000043",
@@ -450,7 +540,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": false
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000036",
@@ -475,14 +566,15 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 14,
-              "totalPages": 5
+              "totalElements": 21,
+              "totalPages": 7
             }
           }
         },
@@ -513,7 +605,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000042",
@@ -538,7 +631,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000022",
@@ -559,7 +653,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000023",
@@ -580,7 +675,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000020",
@@ -601,7 +697,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -635,7 +732,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -656,7 +754,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -677,7 +776,8 @@
                 "volumeNumber": 3,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -711,7 +811,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000003",
@@ -732,7 +833,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -753,7 +855,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -787,7 +890,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000010",
@@ -809,7 +913,8 @@
                 "rating": {
                   "average": 3.7,
                   "count": 3
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -843,7 +948,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -864,7 +970,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -885,7 +992,8 @@
                 "volumeNumber": 3,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000023",
@@ -906,7 +1014,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -922,82 +1031,47 @@
           "value": {
             "content": [
               {
-                "id": "5eed0000-0005-4000-8000-000000000043",
-                "title": "Saga, Vol. 2",
-                "type": "COMIC",
-                "authors": [
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000032",
-                    "name": "Brian K. Vaughan"
-                  },
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000033",
-                    "name": "Fiona Staples"
-                  }
-                ],
-                "price": 9990,
-                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
-                "series": {
-                  "id": "5eed0000-0004-4000-8000-000000000011",
-                  "name": "Saga"
-                },
-                "volumeNumber": 2,
-                "rating": {
-                  "count": 0
-                }
-              },
-              {
-                "id": "5eed0000-0005-4000-8000-000000000030",
-                "title": "Saga, Vol. 1",
-                "type": "COMIC",
-                "authors": [
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000032",
-                    "name": "Brian K. Vaughan"
-                  },
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000033",
-                    "name": "Fiona Staples"
-                  }
-                ],
-                "price": 9990,
-                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
-                "series": {
-                  "id": "5eed0000-0004-4000-8000-000000000011",
-                  "name": "Saga"
-                },
-                "volumeNumber": 1,
-                "rating": {
-                  "count": 0
-                }
-              },
-              {
-                "id": "5eed0000-0005-4000-8000-000000000041",
-                "title": "Tokyo Ghoul, Vol. 2",
+                "id": "5eed0000-0005-4000-8000-000000003001",
+                "title": "Próximo lanzamiento",
                 "type": "MANGA",
-                "authors": [
-                  {
-                    "id": "5eed0000-0002-4000-8000-000000000007",
-                    "name": "Sui Ishida"
-                  }
-                ],
-                "price": 13990,
-                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/114037l.jpg",
-                "series": {
-                  "id": "5eed0000-0004-4000-8000-000000000003",
-                  "name": "Tokyo Ghoul"
-                },
-                "volumeNumber": 2,
+                "authors": [],
+                "price": 12990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003002",
+                "title": "Novedad del mes",
+                "type": "LIBRO",
+                "authors": [],
+                "price": 13990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003003",
+                "title": "Agotado de la semana",
+                "type": "COMIC",
+                "authors": [],
+                "price": 15990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781607066019-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": false
               }
             ],
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 54,
-              "totalPages": 18
+              "totalElements": 64,
+              "totalPages": 22
             }
           }
         },
@@ -1024,7 +1098,8 @@
                 "volumeNumber": 1,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -1045,7 +1120,8 @@
                 "volumeNumber": 2,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -1066,7 +1142,8 @@
                 "volumeNumber": 3,
                 "rating": {
                   "count": 0
-                }
+                },
+                "available": true
               }
             ],
             "page": {
@@ -1074,6 +1151,319 @@
               "number": 0,
               "totalElements": 7,
               "totalPages": 3
+            }
+          }
+        },
+        "mas-vendidos": {
+          "summary": "Los 3 productos más vendidos en pedidos pagados de los últimos 30 días",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 4.0,
+                  "count": 1
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000040",
+                "title": "One Piece, Vol. 3",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 3,
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000039",
+                "title": "One Piece, Vol. 2",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 2,
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 64,
+              "totalPages": 22
+            }
+          }
+        },
+        "mejor-valorados": {
+          "summary": "Los 3 productos mejor valorados (con menos de 3 reseñas visibles van después)",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000010",
+                "title": "Harry Potter y la piedra filosofal",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000011",
+                    "name": "J.K. Rowling"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000016",
+                  "name": "Harry Potter"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 3.7,
+                  "count": 3
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000001",
+                "title": "Cien años de soledad",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000001",
+                    "name": "Gabriel García Márquez"
+                  }
+                ],
+                "price": 18990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780060883287-L.jpg",
+                "rating": {
+                  "average": 5.0,
+                  "count": 1
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000002",
+                  "name": "One Piece"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "average": 4.0,
+                  "count": 1
+                },
+                "available": true
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 64,
+              "totalPages": 22
+            }
+          }
+        },
+        "solo-disponibles": {
+          "summary": "Solo productos con stock, por título",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000000002",
+                "title": "1984",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000002",
+                    "name": "George Orwell"
+                  }
+                ],
+                "price": 12990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780451524935-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000025",
+                "title": "Akira, Vol. 1",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000027",
+                    "name": "Katsuhiro Otomo"
+                  }
+                ],
+                "price": 14990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/271629l.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000009",
+                  "name": "Akira"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000002010",
+                "title": "Alba sobre la cordillera",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000014",
+                    "name": "Harper Lee"
+                  }
+                ],
+                "price": 11990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780060935467-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 54,
+              "totalPages": 18
+            }
+          }
+        },
+        "lanzamientos-del-ano-2000": {
+          "summary": "Productos publicados en el año 2000 (rango inclusivo)",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000002006",
+                "title": "Granja de leyendas",
+                "type": "MANGA",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000023",
+                    "name": "Hiromu Arakawa"
+                  }
+                ],
+                "price": 11990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000002001",
+                  "name": "Monster Rancher"
+                },
+                "volumeNumber": 1,
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000000033",
+                "title": "Persépolis",
+                "type": "COMIC",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000038",
+                    "name": "Marjane Satrapi"
+                  }
+                ],
+                "price": 16990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780375714573-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": true
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 2,
+              "totalPages": 1
+            }
+          }
+        },
+        "en-oferta": {
+          "summary": "Productos con oferta vigente: `price` ya es el precio de venta y `offer` trae el precio anterior y cuándo termina",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000003016",
+                "title": "Relatos del Ámbar",
+                "type": "LIBRO",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000003001",
+                    "name": "Úrsula Ámbar"
+                  }
+                ],
+                "price": 9990,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+                "rating": {
+                  "count": 0
+                },
+                "available": false,
+                "offer": {
+                  "salePrice": 9990,
+                  "previousPrice": 11990,
+                  "endsAt": "2026-12-16T00:00:00Z"
+                }
+              }
+            ],
+            "page": {
+              "size": 3,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
             }
           }
         }
@@ -1144,6 +1534,14 @@
         "akira-vol-1": {
           "summary": "Identificador de Akira, Vol. 1",
           "value": "5eed0000-0005-4000-8000-000000000025"
+        },
+        "en-oferta": {
+          "summary": "Identificador de Relatos del Ámbar (con oferta vigente)",
+          "value": "5eed0000-0005-4000-8000-000000003016"
+        },
+        "con-galeria": {
+          "summary": "Identificador de Crónicas del Ámbar, Vol. 1 (con galería de 3 imágenes)",
+          "value": "5eed0000-0005-4000-8000-000000003011"
         }
       }
     },
@@ -1211,7 +1609,8 @@
                   "count": 0
                 }
               ]
-            }
+            },
+            "images": []
           }
         },
         "harry-potter-piedra-filosofal": {
@@ -1277,7 +1676,8 @@
                   "count": 0
                 }
               ]
-            }
+            },
+            "images": []
           }
         },
         "akira-vol-1": {
@@ -1342,7 +1742,145 @@
                   "count": 0
                 }
               ]
-            }
+            },
+            "images": []
+          }
+        },
+        "en-oferta": {
+          "summary": "Detalle de Relatos del Ámbar con oferta vigente",
+          "value": {
+            "id": "5eed0000-0005-4000-8000-000000003016",
+            "title": "Relatos del Ámbar",
+            "type": "LIBRO",
+            "synopsis": "Cuentos sueltos de la autora de «Crónicas del Ámbar», fuera de la saga principal.",
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000004",
+              "name": "VIZ Media"
+            },
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000003002",
+                "name": "Fantasía épica"
+              }
+            ],
+            "isbn": "9790000003163",
+            "language": "es",
+            "pageCount": 160,
+            "publicationDate": "2026-05-01",
+            "price": 9990,
+            "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+            "rating": {
+              "count": 0,
+              "distribution": [
+                {
+                  "stars": 5,
+                  "count": 0
+                },
+                {
+                  "stars": 4,
+                  "count": 0
+                },
+                {
+                  "stars": 3,
+                  "count": 0
+                },
+                {
+                  "stars": 2,
+                  "count": 0
+                },
+                {
+                  "stars": 1,
+                  "count": 0
+                }
+              ]
+            },
+            "offer": {
+              "salePrice": 9990,
+              "previousPrice": 11990,
+              "endsAt": "2026-12-16T00:00:00Z"
+            },
+            "images": []
+          }
+        },
+        "con-galeria": {
+          "summary": "Detalle con `images`: galería adicional en orden, con texto alternativo",
+          "value": {
+            "id": "5eed0000-0005-4000-8000-000000003011",
+            "title": "Crónicas del Ámbar, Vol. 1",
+            "type": "COMIC",
+            "synopsis": "Tomo 1 de una saga de fantasía ambientada en un reino de resina y ceniza.",
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000004",
+              "name": "VIZ Media"
+            },
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000003002",
+                "name": "Fantasía épica"
+              }
+            ],
+            "isbn": "9790000003118",
+            "language": "es",
+            "pageCount": 192,
+            "publicationDate": "2025-11-11",
+            "price": 16100,
+            "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+            "series": {
+              "id": "5eed0000-0004-4000-8000-000000003001",
+              "name": "Crónicas del Ámbar"
+            },
+            "volumeNumber": 1,
+            "rating": {
+              "count": 0,
+              "distribution": [
+                {
+                  "stars": 5,
+                  "count": 0
+                },
+                {
+                  "stars": 4,
+                  "count": 0
+                },
+                {
+                  "stars": 3,
+                  "count": 0
+                },
+                {
+                  "stars": 2,
+                  "count": 0
+                },
+                {
+                  "stars": 1,
+                  "count": 0
+                }
+              ]
+            },
+            "images": [
+              {
+                "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/interior-1.jpg",
+                "altText": "Doble página del interior del primer tomo"
+              },
+              {
+                "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/contraportada.jpg",
+                "altText": "Contraportada con la sinopsis y el código de barras"
+              },
+              {
+                "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/lomo.jpg",
+                "altText": "Lomo del tomo junto al resto de la serie"
+              }
+            ]
           }
         }
       },
@@ -1371,6 +1909,349 @@
               {
                 "field": "id",
                 "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getProductFacets": {
+    "parameters": {
+      "q": {
+        "busqueda-por-texto": {
+          "summary": "Palabras a buscar en título, autor, serie o palabra completa en sinopsis, sin distinguir mayúsculas ni tildes (o un ISBN exacto)",
+          "value": "berserk"
+        }
+      },
+      "minPrice": {
+        "rango-de-precio-invertido": {
+          "summary": "Precio mínimo en pesos chilenos (CLP), entero mayor que 0",
+          "value": 20000
+        }
+      },
+      "maxPrice": {
+        "rango-de-precio-invertido": {
+          "summary": "Precio máximo en pesos chilenos (CLP), entero mayor que 0",
+          "value": 10000
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "busqueda-por-texto": {
+          "summary": "Recuentos de los productos que coinciden con «berserk»: cada grupo se cuenta con todos los filtros salvo el suyo",
+          "value": {
+            "total": 3,
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000000004",
+                "name": "Fantasía",
+                "count": 3
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000009",
+                "name": "Seinen",
+                "count": 3
+              }
+            ],
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000003",
+                "name": "Kentaro Miura",
+                "count": 3
+              }
+            ],
+            "publishers": [
+              {
+                "id": "5eed0000-0001-4000-8000-000000000003",
+                "name": "Dark Horse Comics",
+                "count": 3
+              }
+            ],
+            "series": [
+              {
+                "id": "5eed0000-0004-4000-8000-000000000001",
+                "name": "Berserk",
+                "count": 3
+              }
+            ]
+          }
+        }
+      },
+      "400": {
+        "rango-de-precio-invertido": {
+          "summary": "El precio mínimo es mayor que el máximo",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/product-facets",
+            "errors": [
+              {
+                "field": "minPrice",
+                "message": "minPrice no puede ser mayor que maxPrice"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "listRelatedProducts": {
+    "parameters": {
+      "id": {
+        "tomo-3-de-serie": {
+          "summary": "Tomo 3 de «Crónicas del Ámbar»: primero los otros tomos, luego otros títulos de la autora",
+          "value": "5eed0000-0005-4000-8000-000000003013"
+        },
+        "producto-aislado": {
+          "summary": "Producto sin serie, autor ni género compartidos",
+          "value": "5eed0000-0005-4000-8000-000000003017"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "tomo-3-de-serie": {
+          "summary": "Otros 4 tomos por volumen y luego el título de la misma autora",
+          "value": [
+            {
+              "id": "5eed0000-0005-4000-8000-000000003011",
+              "title": "Crónicas del Ámbar, Vol. 1",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16100,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 1,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003012",
+              "title": "Crónicas del Ámbar, Vol. 2",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16200,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 2,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003014",
+              "title": "Crónicas del Ámbar, Vol. 4",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16400,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 4,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003015",
+              "title": "Crónicas del Ámbar, Vol. 5",
+              "type": "COMIC",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 16500,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+              "series": {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              },
+              "volumeNumber": 5,
+              "rating": {
+                "count": 0
+              },
+              "available": false
+            },
+            {
+              "id": "5eed0000-0005-4000-8000-000000003016",
+              "title": "Relatos del Ámbar",
+              "type": "LIBRO",
+              "authors": [
+                {
+                  "id": "5eed0000-0002-4000-8000-000000003001",
+                  "name": "Úrsula Ámbar"
+                }
+              ],
+              "price": 9990,
+              "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
+              "rating": {
+                "count": 0
+              },
+              "available": false,
+              "offer": {
+                "salePrice": 9990,
+                "previousPrice": 11990,
+                "endsAt": "2026-12-16T00:00:00Z"
+              }
+            }
+          ]
+        },
+        "producto-aislado": {
+          "summary": "Sin productos relacionados: lista vacía",
+          "value": []
+        }
+      },
+      "404": {
+        "producto-inexistente": {
+          "summary": "No existe un producto publicado con ese identificador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/products/ea000000-0005-4000-8000-0000000000ff/related"
+          }
+        }
+      },
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/products/xyz/related",
+            "errors": [
+              {
+                "field": "id",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getSearchSuggestions": {
+    "parameters": {
+      "q": {
+        "sin-tildes": {
+          "summary": "Prefijo de palabra sin tildes: encuentra «Ámbar»",
+          "value": "ambar"
+        },
+        "con-tildes": {
+          "summary": "Prefijo con tilde y mayúscula: encuentra a «Úrsula Ámbar»",
+          "value": "Úrsula"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "sin-tildes": {
+          "summary": "Hasta 5 títulos (los más recientes), la serie y la autora que contienen una palabra que empieza por «ambar»",
+          "value": {
+            "titles": [
+              {
+                "id": "5eed0000-0005-4000-8000-000000003016",
+                "title": "Relatos del Ámbar",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003015",
+                "title": "Crónicas del Ámbar, Vol. 5",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003014",
+                "title": "Crónicas del Ámbar, Vol. 4",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003013",
+                "title": "Crónicas del Ámbar, Vol. 3",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              },
+              {
+                "id": "5eed0000-0005-4000-8000-000000003012",
+                "title": "Crónicas del Ámbar, Vol. 2",
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg"
+              }
+            ],
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "series": [
+              {
+                "id": "5eed0000-0004-4000-8000-000000003001",
+                "name": "Crónicas del Ámbar"
+              }
+            ]
+          }
+        },
+        "con-tildes": {
+          "summary": "Solo la autora cuyo nombre empieza por «Úrsula»",
+          "value": {
+            "titles": [],
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000003001",
+                "name": "Úrsula Ámbar"
+              }
+            ],
+            "series": []
+          }
+        }
+      },
+      "400": {
+        "q-obligatorio": {
+          "summary": "Falta el parámetro `q`",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/search-suggestions",
+            "errors": [
+              {
+                "field": "q",
+                "message": "q es obligatorio"
               }
             ]
           }

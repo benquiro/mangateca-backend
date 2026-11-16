@@ -4,6 +4,7 @@ import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.springframework.data.domain.Page;
 
 import com.mangateca.api.catalog.domain.Author;
@@ -22,8 +23,11 @@ import com.mangateca.api.catalog.domain.Series;
 @Mapper(componentModel = "spring")
 public interface CatalogViewMapper {
 
+	@Mapping(target = "offers", ignore = true)
 	ProductCard toCard(Product product);
 
+	@Mapping(target = "offers", ignore = true)
+	@Mapping(target = "images", ignore = true)
 	ProductDetails toDetails(Product product);
 
 	SeriesView toSeries(Series series);

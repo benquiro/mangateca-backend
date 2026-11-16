@@ -1,0 +1,105 @@
+{
+  "listProductOffers": {
+    "parameters": {
+      "id": {
+        "producto-con-oferta": {
+          "summary": "Producto con una oferta",
+          "value": "5eed0000-0005-4000-8000-000000003016"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "producto-con-oferta": {
+          "summary": "Ofertas del producto por inicio; `active` indica si rige ahora",
+          "value": [
+            {
+              "id": "5eed0000-0012-4000-8000-000000000001",
+              "salePrice": 9990,
+              "previousPrice": 11990,
+              "startsAt": "2026-11-14T00:00:00Z",
+              "endsAt": "2026-12-16T00:00:00Z",
+              "active": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "createProductOffer": {
+    "parameters": {
+      "id": {
+        "oferta-nueva": {
+          "summary": "Producto al que se añade la oferta",
+          "value": "5eed0000-0005-4000-8000-000000003016"
+        }
+      }
+    },
+    "request": {
+      "oferta-nueva": {
+        "summary": "Oferta con vigencia [startsAt, endsAt)",
+        "value": {
+          "salePrice": 9990,
+          "previousPrice": 11990,
+          "startsAt": "2026-11-14T00:00:00Z",
+          "endsAt": "2026-12-16T00:00:00Z"
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "oferta-nueva": {
+          "summary": "Oferta creada",
+          "value": {
+            "id": "5eed0000-0012-4000-8000-000000000001",
+            "salePrice": 9990,
+            "previousPrice": 11990,
+            "startsAt": "2026-11-14T00:00:00Z",
+            "endsAt": "2026-12-16T00:00:00Z",
+            "active": true
+          }
+        }
+      },
+      "409": {
+        "oferta-solapada": {
+          "summary": "Otra oferta del producto se solapa con ese periodo",
+          "value": {
+            "type": "urn:mangateca:problem:offer-overlap",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El producto ya tiene una oferta que se solapa con ese periodo.",
+            "instance": "/api/v1/admin/products/5eed0000-0005-4000-8000-000000003016/offers"
+          }
+        }
+      }
+    }
+  },
+  "updateProductOffer": {
+    "request": {
+      "oferta-editada": {
+        "summary": "Reemplaza precios y periodo",
+        "value": {
+          "salePrice": 9990,
+          "previousPrice": 11990,
+          "startsAt": "2026-11-14T00:00:00Z",
+          "endsAt": "2026-12-16T00:00:00Z"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "oferta-editada": {
+          "summary": "Oferta actualizada",
+          "value": {
+            "id": "5eed0000-0012-4000-8000-000000000001",
+            "salePrice": 9990,
+            "previousPrice": 11990,
+            "startsAt": "2026-11-14T00:00:00Z",
+            "endsAt": "2026-12-16T00:00:00Z",
+            "active": true
+          }
+        }
+      }
+    }
+  }
+}

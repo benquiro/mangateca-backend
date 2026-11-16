@@ -29,9 +29,25 @@ public final class CatalogTestData {
 	 */
 	public void clear() {
 		this.jdbc.sql("""
-				TRUNCATE TABLE product_authors, product_genres, stock_movements, stock_levels, cart_items,
+				TRUNCATE TABLE product_authors, product_genres, product_metrics, product_images, collection_products, collections, product_offers, stock_movements, stock_levels, cart_items,
 				  products, series, authors, genres, publishers
 				""").update();
+	}
+
+	/** Fila de {@code product_metrics} del producto, creada o reemplazada por completo. */
+	public void metrics(UUID productId, boolean inStock, int unitsSold30d, int ratingCount, int ratingSum) {
+		this.jdbc.sql("""
+				INSERT INTO product_metrics (product_id, in_stock, units_sold_30d, rating_count, rating_sum)
+				VALUES (:id, :inStock, :units, :count, :sum)
+				ON CONFLICT (product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock,
+				  units_sold_30d = EXCLUDED.units_sold_30d, rating_count = EXCLUDED.rating_count,
+				  rating_sum = EXCLUDED.rating_sum""")
+			.param("id", productId)
+			.param("inStock", inStock)
+			.param("units", unitsSold30d)
+			.param("count", ratingCount)
+			.param("sum", ratingSum)
+			.update();
 	}
 
 	public UUID publisher(String name) {

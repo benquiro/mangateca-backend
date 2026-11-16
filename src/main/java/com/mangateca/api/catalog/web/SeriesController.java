@@ -4,6 +4,7 @@ import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.CatalogPage;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.ProductPricing;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -32,7 +34,10 @@ public class SeriesController {
 
 	private final CatalogMapper mapper;
 
-	public SeriesController(CatalogReads reads, CatalogMapper mapper) {
+	private final ProductPricing pricing;
+
+	public SeriesController(CatalogReads reads, CatalogMapper mapper, ProductPricing pricing) {
+		this.pricing = pricing;
 		this.reads = reads;
 		this.mapper = mapper;
 	}
@@ -84,8 +89,9 @@ public class SeriesController {
 			@Valid @ModelAttribute PageParams params) {
 		CatalogPage<ProductCard> page = this.reads.volumes(id, params.toPageRequest());
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
+		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
-				ratings.getOrDefault(card.id(), ProductRating.empty()))));
+				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()), this.pricing)));
 	}
 
 }

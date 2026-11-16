@@ -156,6 +156,10 @@
         "orden-inexistente": {
           "summary": "Orden que no existe",
           "value": "ea000000-0008-4000-8000-0000000000ff"
+        },
+        "orden-entregada-con-devoluciones": {
+          "summary": "Orden entregada de la semilla con solicitudes de devolución en todos los estados",
+          "value": "5eed0000-0008-4000-8000-000000003008"
         }
       }
     },
@@ -182,6 +186,7 @@
             },
             "lines": [
               {
+                "id": "ea000000-0009-4000-8000-000000000001",
                 "productId": "5eed0000-0005-4000-8000-000000000004",
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
@@ -189,6 +194,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000002",
                 "productId": "5eed0000-0005-4000-8000-000000000039",
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
@@ -196,6 +202,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000003",
                 "productId": "5eed0000-0005-4000-8000-000000000022",
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
@@ -217,7 +224,8 @@
                 "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
                 "attemptedAt": "2026-11-12T15:32:00Z"
               }
-            ]
+            ],
+            "returnRequests": []
           }
         },
         "orden-pagada-tras-rechazo": {
@@ -339,6 +347,179 @@
               "refundedAt": "2026-10-29T17:53:01Z"
             }
           }
+        },
+        "orden-entregada-con-devoluciones": {
+          "summary": "Orden entregada con `returnRequests` (de la más antigua a la más reciente); `lines[].id` es el `orderLineId` de una devolución",
+          "value": {
+            "id": "5eed0000-0008-4000-8000-000000003008",
+            "createdAt": "2026-11-08T12:00:00Z",
+            "status": "DELIVERED",
+            "productsSubtotal": 59940,
+            "shippingCost": 0,
+            "total": 59940,
+            "totalQuantity": 6,
+            "paymentDeadline": "2026-11-08T12:30:00Z",
+            "shippingAddress": {
+              "recipient": "Emilia Cliente",
+              "street": "Pasaje Los Aromos 115",
+              "additionalInfo": null,
+              "commune": "Maipú",
+              "region": "Metropolitana",
+              "phone": "+56955550015"
+            },
+            "lines": [
+              {
+                "id": "5eed0000-0009-4000-8000-000000004008",
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "unitPrice": 9990,
+                "quantity": 6,
+                "subtotal": 59940
+              }
+            ],
+            "statusHistory": [
+              {
+                "status": "PENDING_PAYMENT",
+                "changedAt": "2026-11-08T12:00:00Z",
+                "note": null
+              },
+              {
+                "status": "PAID",
+                "changedAt": "2026-11-08T12:02:00Z",
+                "note": null
+              },
+              {
+                "status": "SHIPPED",
+                "changedAt": "2026-11-09T12:00:00Z",
+                "note": "Despachado con Starken"
+              },
+              {
+                "status": "DELIVERED",
+                "changedAt": "2026-11-11T12:00:00Z",
+                "note": "Entregado con envío gratis"
+              }
+            ],
+            "paymentAttempts": [
+              {
+                "result": "APPROVED",
+                "amount": 59940,
+                "gatewayReference": "sim_5eed0000-000b-4000-8000-000000003008",
+                "attemptedAt": "2026-11-08T12:01:00Z"
+              }
+            ],
+            "returnRequests": [
+              {
+                "id": "5eed0000-0019-4000-8000-000000000002",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "REJECTED",
+                "reason": "CHANGED_MIND",
+                "comment": "Me arrepentí de la compra.",
+                "adminComment": "El producto no admite devolución por arrepentimiento.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-12T12:00:00Z",
+                "decidedAt": "2026-11-13T12:00:00Z",
+                "receivedAt": null,
+                "refundedAt": null
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000001",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "PENDING",
+                "reason": "DAMAGED",
+                "comment": "La cubierta llegó doblada.",
+                "adminComment": null,
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-12T12:00:00Z",
+                "decidedAt": null,
+                "receivedAt": null,
+                "refundedAt": null
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000004",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "REFUNDED",
+                "reason": "NOT_AS_DESCRIBED",
+                "comment": "La edición no corresponde a la descripción.",
+                "adminComment": "Recibido en buen estado.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-12T12:00:00Z",
+                "decidedAt": "2026-11-13T12:00:00Z",
+                "receivedAt": "2026-11-15T12:00:00Z",
+                "refundedAt": "2026-11-15T12:00:00Z"
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000003",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "ACCEPTED",
+                "reason": "WRONG_ITEM",
+                "comment": "Recibí otro tomo.",
+                "adminComment": "Envíalo a la bodega con la boleta.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-13T12:00:00Z",
+                "decidedAt": "2026-11-14T12:00:00Z",
+                "receivedAt": null,
+                "refundedAt": null
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000005",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "REFUND_FAILED",
+                "reason": "DAMAGED",
+                "comment": "Páginas sueltas.",
+                "adminComment": "Aceptada.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-13T12:00:00Z",
+                "decidedAt": "2026-11-14T12:00:00Z",
+                "receivedAt": "2026-11-15T12:00:00Z",
+                "refundedAt": null
+              }
+            ]
+          }
         }
       },
       "400": {
@@ -413,6 +594,7 @@
             },
             "lines": [
               {
+                "id": "ea000000-0009-4000-8000-000000000001",
                 "productId": "5eed0000-0005-4000-8000-000000000004",
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
@@ -420,6 +602,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000002",
                 "productId": "5eed0000-0005-4000-8000-000000000039",
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
@@ -427,6 +610,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000003",
                 "productId": "5eed0000-0005-4000-8000-000000000022",
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
@@ -441,7 +625,8 @@
                 "note": null
               }
             ],
-            "paymentAttempts": []
+            "paymentAttempts": [],
+            "returnRequests": []
           }
         }
       },
@@ -555,6 +740,7 @@
             },
             "lines": [
               {
+                "id": "ea000000-0009-4000-8000-000000000001",
                 "productId": "5eed0000-0005-4000-8000-000000000004",
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
@@ -562,6 +748,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000002",
                 "productId": "5eed0000-0005-4000-8000-000000000039",
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
@@ -569,6 +756,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000003",
                 "productId": "5eed0000-0005-4000-8000-000000000022",
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
@@ -590,7 +778,8 @@
                 "gatewayReference": "sim_ea000000-000b-4000-8000-000000000001",
                 "attemptedAt": "2026-11-12T15:32:00Z"
               }
-            ]
+            ],
+            "returnRequests": []
           }
         }
       },
@@ -811,6 +1000,7 @@
             },
             "lines": [
               {
+                "id": "ea000000-0009-4000-8000-000000000101",
                 "productId": "5eed0000-0005-4000-8000-000000000004",
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
@@ -818,6 +1008,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000102",
                 "productId": "5eed0000-0005-4000-8000-000000000039",
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
@@ -825,6 +1016,7 @@
                 "subtotal": 9990
               },
               {
+                "id": "ea000000-0009-4000-8000-000000000103",
                 "productId": "5eed0000-0005-4000-8000-000000000022",
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
@@ -845,7 +1037,8 @@
                 "note": null
               }
             ],
-            "paymentAttempts": []
+            "paymentAttempts": [],
+            "returnRequests": []
           }
         }
       },

@@ -39,7 +39,7 @@ class CatalogSecurityIT {
 	private static final String ID = UUID.fromString("00000000-0000-0000-0000-000000000001").toString();
 
 	private static final List<String> WRITE_ROUTES = List.of("/api/v1/products", "/api/v1/products/" + ID,
-			"/api/v1/series", "/api/v1/genres", "/api/v1/authors", "/api/v1/publishers");
+			"/api/v1/series", "/api/v1/genres", "/api/v1/authors", "/api/v1/publishers", "/api/v1/product-facets");
 
 	@Autowired
 	private RestTestClient client;

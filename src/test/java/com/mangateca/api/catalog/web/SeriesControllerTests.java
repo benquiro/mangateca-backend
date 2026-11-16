@@ -43,7 +43,8 @@ import tools.jackson.databind.node.ObjectNode;
 @ActiveProfiles("test")
 @Import({ SecurityConfiguration.class, IdentitySecurityConfiguration.class, JwtKeyConfiguration.class,
 		ProblemDetailsResponseWriter.class, ProblemDetailsAuthenticationEntryPoint.class,
-		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, CatalogMapperImpl.class })
+		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, CatalogMapperImpl.class,
+		com.mangateca.api.catalog.application.query.ProductPricing.class })
 class SeriesControllerTests {
 
 	private static final String SERIES = "/api/v1/series";

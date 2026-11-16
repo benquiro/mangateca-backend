@@ -84,4 +84,18 @@ public interface OrderReportRepository extends Repository<Order, UUID> {
 			LIMIT :limit""")
 	List<BestSellerRow> bestSellers(@Param("from") Instant from, @Param("to") Instant to, @Param("limit") int limit);
 
+	/**
+	 * Unidades vendidas por producto desde {@code since}, con el mismo criterio de venta que {@link #bestSellers}: orden
+	 * {@code PAID}, {@code SHIPPED} o {@code DELIVERED} fechada por su fila {@code PAID} del historial.
+	 */
+	@Query(nativeQuery = true, value = """
+			SELECT l.product_id, CAST(sum(l.quantity) AS bigint) AS units
+			FROM orders o
+			JOIN order_status_changes c ON c.order_id = o.id AND c.status = 'PAID'
+			JOIN order_lines l ON l.order_id = o.id
+			WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')
+			  AND c.changed_at >= :since
+			GROUP BY l.product_id""")
+	List<ProductUnitsRow> unitsSoldSince(@Param("since") Instant since);
+
 }

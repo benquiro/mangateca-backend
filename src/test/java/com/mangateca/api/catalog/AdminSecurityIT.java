@@ -291,6 +291,30 @@ class AdminSecurityIT {
 			ops.add(new Operation(HttpMethod.PUT, item, body, "{}"));
 			ops.add(new Operation(HttpMethod.DELETE, item, null, null));
 		}
+		String offers = product + "/offers";
+		String offerBody = "{\"salePrice\":5000,\"previousPrice\":9000,\"startsAt\":\"2026-01-01T00:00:00Z\",\"endsAt\":\"2026-02-01T00:00:00Z\"}";
+		ops.add(new Operation(HttpMethod.GET, offers, null, null));
+		ops.add(new Operation(HttpMethod.POST, offers, offerBody, "{}"));
+		ops.add(new Operation(HttpMethod.PUT, offers + "/" + ID, offerBody, "{}"));
+		ops.add(new Operation(HttpMethod.DELETE, offers + "/" + ID, null, null));
+		ops.add(new Operation(HttpMethod.PUT, product + "/images",
+				"{\"images\":[{\"url\":\"https://cdn.example.com/a.jpg\",\"altText\":\"a\"}]}", "{\"images\":\"x\"}"));
+		String collections = "/api/v1/admin/collections";
+		String collectionBody = "{\"slug\":\"coleccionismo\",\"title\":\"Coleccionismo\",\"position\":1}";
+		String invalidCollectionBody = "{\"slug\":\"No Valido\",\"title\":\"\",\"position\":-1}";
+		ops.add(new Operation(HttpMethod.GET, collections, null, null));
+		ops.add(new Operation(HttpMethod.POST, collections, collectionBody, invalidCollectionBody));
+		ops.add(new Operation(HttpMethod.GET, collections + "/" + ID, null, null));
+		ops.add(new Operation(HttpMethod.PUT, collections + "/" + ID, collectionBody, invalidCollectionBody));
+		ops.add(new Operation(HttpMethod.DELETE, collections + "/" + ID, null, null));
+		ops.add(new Operation(HttpMethod.PUT, collections + "/" + ID + "/status", "{\"status\":\"PUBLISHED\"}",
+				"{\"status\":\"X\"}"));
+		ops.add(new Operation(HttpMethod.PUT, collections + "/" + ID + "/products", "{\"productIds\":[]}",
+				"{\"productIds\":\"x\"}"));
+		for (String type : List.of("authors", "publishers")) {
+			ops.add(new Operation(HttpMethod.PUT, "/api/v1/admin/" + type + "/" + ID + "/profile",
+					"{\"imageUrl\":\"https://img.example/a.jpg\"}", "{\"imageUrl\":\"http://x\"}"));
+		}
 		return ops.stream();
 	}
 

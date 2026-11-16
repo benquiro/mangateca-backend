@@ -1,13 +1,20 @@
 package com.mangateca.api.catalog;
 
 import com.mangateca.api.catalog.domain.ProductHeader;
+import com.mangateca.api.catalog.domain.ProductOffer;
+import com.mangateca.api.catalog.domain.ProductOfferRepository;
 import com.mangateca.api.catalog.domain.ProductRepository;
 import com.mangateca.api.catalog.domain.ProductSaleHeader;
 import com.mangateca.api.catalog.domain.PublicationStatus;
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,8 +28,15 @@ public class CatalogProducts {
 
 	private final ProductRepository productRepository;
 
-	public CatalogProducts(ProductRepository productRepository) {
+	private final ProductOfferRepository offerRepository;
+
+	private final Clock clock;
+
+	public CatalogProducts(ProductRepository productRepository, ProductOfferRepository offerRepository,
+			Clock clock) {
 		this.productRepository = productRepository;
+		this.offerRepository = offerRepository;
+		this.clock = clock;
 	}
 
 	/** Los productos existentes entre {@code ids}, en cualquier estado y sin orden garantizado. */
@@ -33,12 +47,23 @@ public class CatalogProducts {
 		return productRepository.findHeadersByIdIn(ids).stream().map(CatalogProducts::toSnapshot).toList();
 	}
 
-	/** Datos de venta de los productos existentes entre {@code ids}, en cualquier estado y sin orden garantizado. */
+	/**
+	 * Datos de venta de los productos existentes entre {@code ids}, en cualquier estado y sin orden garantizado. El
+	 * precio es el efectivo en el instante de la llamada (la oferta vigente si la hay): carrito y pedido lo leen aquí,
+	 * así que ninguno de los dos cambia (R5, FR-014a).
+	 */
 	public List<ProductSaleInfo> findSaleInfoById(Collection<UUID> ids) {
 		if (ids.isEmpty()) {
 			return List.of();
 		}
-		return productRepository.findSaleInfoByIdIn(ids).stream().map(CatalogProducts::toSaleInfo).toList();
+		Map<UUID, BigDecimal> salePrices = this.offerRepository.findActiveByProductIdIn(ids, this.clock.instant())
+			.stream()
+			.collect(Collectors.toMap(ProductOffer::getProductId, offer -> offer.getSalePrice().amount(),
+					(first, second) -> first));
+		return productRepository.findSaleInfoByIdIn(ids)
+			.stream()
+			.map(header -> toSaleInfo(header, salePrices.get(header.id())))
+			.toList();
 	}
 
 	/** IDs de todos los productos en el estado dado. */
@@ -51,9 +76,9 @@ public class CatalogProducts {
 				header.createdAt());
 	}
 
-	private static ProductSaleInfo toSaleInfo(ProductSaleHeader header) {
-		return new ProductSaleInfo(header.id(), header.title(), header.coverUrl(), header.price().amount(),
-				toProductStatus(header.status()));
+	private static ProductSaleInfo toSaleInfo(ProductSaleHeader header, @Nullable BigDecimal salePrice) {
+		return new ProductSaleInfo(header.id(), header.title(), header.coverUrl(),
+				salePrice != null ? salePrice : header.price().amount(), toProductStatus(header.status()));
 	}
 
 	private static ProductStatus toProductStatus(PublicationStatus status) {

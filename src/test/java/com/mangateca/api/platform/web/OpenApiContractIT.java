@@ -51,8 +51,15 @@ class OpenApiContractIT {
 			"POST /api/v1/auth/password-resets", "GET /api/v1/products",
 			"GET /api/v1/products/{id}", "GET /api/v1/series", "GET /api/v1/series/{id}",
 			"GET /api/v1/series/{id}/volumes", "GET /api/v1/genres", "GET /api/v1/authors",
-			"GET /api/v1/publishers", "GET /api/v1/stock-availabilities",
-			"GET /api/v1/products/{productId}/reviews", "POST /api/v1/webhooks/payments");
+			"GET /api/v1/publishers", "GET /api/v1/authors/{id}", "GET /api/v1/publishers/{id}", "GET /api/v1/search-suggestions",
+			"GET /api/v1/products/{id}/related", "GET /api/v1/collections", "GET /api/v1/collections/{slug}",
+			"GET /api/v1/product-facets", "GET /api/v1/stock-availabilities",
+			"GET /api/v1/products/{productId}/reviews", "POST /api/v1/webhooks/payments",
+			"POST /api/v1/guest-carts", "GET /api/v1/guest-carts/current", "POST /api/v1/guest-carts/current/items",
+			"DELETE /api/v1/guest-carts/current/items", "PUT /api/v1/guest-carts/current/items/{productId}",
+			"DELETE /api/v1/guest-carts/current/items/{productId}", "POST /api/v1/newsletter-subscriptions",
+			"POST /api/v1/newsletter-subscription-confirmations", "POST /api/v1/newsletter-unsubscriptions",
+			"POST /api/v1/contact-messages");
 
 	private static final Set<String> ROLES = Set.of("CUSTOMER", "ADMIN");
 

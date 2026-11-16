@@ -22,6 +22,9 @@ mangateca:
   rate-limit:
     auth-requests-per-minute: 60
     general-requests-per-minute: 600
+    guest-cart-creations-per-hour: 600
+    newsletter-requests-per-hour: 600
+    contact-requests-per-hour: 600
   identity:
     jwt:
       issuer: http://localhost:8080

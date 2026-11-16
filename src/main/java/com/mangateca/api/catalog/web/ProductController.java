@@ -4,14 +4,17 @@ import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.CatalogPage;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.ProductPricing;
 import com.mangateca.api.catalog.application.query.ProductDetails;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -34,7 +37,10 @@ public class ProductController {
 
 	private final CatalogMapper mapper;
 
-	public ProductController(CatalogReads reads, CatalogMapper mapper) {
+	private final ProductPricing pricing;
+
+	public ProductController(CatalogReads reads, CatalogMapper mapper, ProductPricing pricing) {
+		this.pricing = pricing;
 		this.reads = reads;
 		this.mapper = mapper;
 	}
@@ -51,8 +57,9 @@ public class ProductController {
 	public PageResponse<ProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request) {
 		CatalogPage<ProductCard> page = this.reads.searchProducts(request.toCriteria(), request.toPageable());
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
+		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
-				ratings.getOrDefault(card.id(), ProductRating.empty()))));
+				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()), this.pricing)));
 	}
 
 	@GetMapping("/{id}")
@@ -72,7 +79,32 @@ public class ProductController {
 	public ProductDetailResponse get(@PathVariable UUID id) {
 		ProductDetails product = this.reads.product(id);
 		ProductRating rating = this.reads.ratingsOf(Set.of(id)).getOrDefault(id, ProductRating.empty());
-		return this.mapper.toDetail(product, rating);
+		return this.mapper.toDetail(product, rating, this.pricing);
+	}
+
+	@GetMapping("/{id}/related")
+	@SecurityRequirements
+	@Operation(operationId = "listRelatedProducts", summary = "Hasta 12 productos relacionados",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve hasta 12 productos publicados relacionados, en este orden de prioridad y sin repetidos ni el propio producto: otros tomos de la misma serie (por número de volumen), otros títulos de los mismos autores y otros del mismo género (los dos últimos del más reciente al más antiguo). Cada elemento es un resumen como el de `listProducts`. Responde 404 si el producto no existe o no está publicado, y 400 si el identificador no es un UUID.",
+			responses = {
+					@ApiResponse(responseCode = "200", description = "Productos relacionados",
+							content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+									array = @ArraySchema(schema = @Schema(implementation = ProductSummaryResponse.class)))),
+					@ApiResponse(responseCode = "400", description = "Identificador con formato inválido",
+							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+									schema = @Schema(implementation = ProblemDetail.class))),
+					@ApiResponse(responseCode = "404", description = "Producto no encontrado",
+							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+									schema = @Schema(implementation = ProblemDetail.class))) })
+	public List<ProductSummaryResponse> related(@PathVariable UUID id) {
+		List<ProductCard> cards = this.reads.related(id);
+		List<UUID> ids = cards.stream().map(ProductCard::id).toList();
+		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(ids);
+		Set<UUID> available = this.reads.availableAmong(ids);
+		return cards.stream()
+			.map(card -> this.mapper.toSummary(card, ratings.getOrDefault(card.id(), ProductRating.empty()),
+					available.contains(card.id()), this.pricing))
+			.toList();
 	}
 
 }

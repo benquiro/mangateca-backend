@@ -26,11 +26,23 @@ public class CatalogCache {
 	/** Páginas de productos por criterios, orden, página y tamaño. */
 	public static final String PRODUCT_PAGES = "catalog.product-pages";
 
+	/** Recuentos por grupo del listado. */
+	public static final String PRODUCT_FACETS = "catalog.product-facets";
+
 	public static final String PRODUCT_DETAILS = "catalog.product-details";
 
 	public static final String SERIES_VOLUMES = "catalog.series-volumes";
 
 	public static final String SERIES_DETAILS = "catalog.series-details";
+
+	/** Productos relacionados por producto. */
+	public static final String RELATED_PRODUCTS = "catalog.related-products";
+
+	/** Fichas públicas de autores y editoriales. */
+	public static final String CLASSIFICATION_PROFILES = "catalog.classification-profiles";
+
+	/** Colecciones editoriales publicadas: páginas y detalle por slug. */
+	public static final String COLLECTIONS = "catalog.collections";
 
 	/** Páginas de géneros, autores, editoriales y series. */
 	public static final String CLASSIFICATION_PAGES = "catalog.classification-pages";
@@ -53,6 +65,11 @@ public class CatalogCache {
 	/** Generación vigente. Toda lectura la toma <strong>antes</strong> de consultar la base de datos. */
 	public long generation() {
 		return this.generations.current(Region.CATALOG);
+	}
+
+	/** Generación vigente de una región secundaria (valoraciones o ventas) que también invalida ciertas páginas. */
+	public long generation(Region region) {
+		return this.generations.current(region);
 	}
 
 	/**
@@ -98,7 +115,8 @@ public class CatalogCache {
 
 	private void clearLocalCaches() {
 		for (String name : new String[] { PRODUCT_PAGES, PRODUCT_DETAILS, SERIES_VOLUMES, SERIES_DETAILS,
-				CLASSIFICATION_PAGES }) {
+				CLASSIFICATION_PAGES, PRODUCT_FACETS, CLASSIFICATION_PROFILES,
+				RELATED_PRODUCTS }) {
 			Cache cache = this.cacheManager.getCache(name);
 			if (cache != null) {
 				cache.clear();

@@ -84,3 +84,6 @@ odd/
 
 # Archify diagrams
 .archify/
+
+# Local audit report
+/AUDITORIA.md

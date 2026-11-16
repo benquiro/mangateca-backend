@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import com.mangateca.api.catalog.application.CatalogCache;
 
 /**
- * Registra las cinco cachés del catálogo en el {@link CaffeineCacheManager} que autoconfigura Spring Boot (R6). Cada
+ * Registra las cachés del catálogo en el {@link CaffeineCacheManager} que autoconfigura Spring Boot (R6). Cada
  * módulo registra las suyas en su paquete {@code config}: {@code catalog} no importa nada de {@code review} ni de
  * {@code platform.cache} (R5). Con {@code spring.cache.type=none} el personalizador no se aplica y Boot usa un
  * {@code NoOpCacheManager}.
@@ -33,6 +33,10 @@ class CatalogCacheConfiguration {
 			register(manager, CatalogCache.SERIES_VOLUMES, 2_000, timeToLive);
 			register(manager, CatalogCache.SERIES_DETAILS, 2_000, timeToLive);
 			register(manager, CatalogCache.CLASSIFICATION_PAGES, 500, timeToLive);
+			register(manager, CatalogCache.PRODUCT_FACETS, 1_000, timeToLive);
+			register(manager, CatalogCache.CLASSIFICATION_PROFILES, 2_000, timeToLive);
+			register(manager, CatalogCache.RELATED_PRODUCTS, 5_000, timeToLive);
+			register(manager, CatalogCache.COLLECTIONS, 500, timeToLive);
 		};
 	}
 

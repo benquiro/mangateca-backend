@@ -5,10 +5,10 @@ import jakarta.validation.ConstraintValidatorContext;
 import org.jspecify.annotations.Nullable;
 
 /** Valida el rango de precios y registra la violación en el nodo {@code minPrice}. */
-public class ValidPriceRangeValidator implements ConstraintValidator<ValidPriceRange, ProductSearchRequest> {
+public class ValidPriceRangeValidator implements ConstraintValidator<ValidPriceRange, RangeFilters> {
 
 	@Override
-	public boolean isValid(@Nullable ProductSearchRequest value, ConstraintValidatorContext context) {
+	public boolean isValid(@Nullable RangeFilters value, ConstraintValidatorContext context) {
 		if (value == null || value.minPrice() == null || value.maxPrice() == null
 				|| value.minPrice() <= value.maxPrice()) {
 			return true;

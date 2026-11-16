@@ -60,7 +60,8 @@ public class SecurityConfiguration {
 		configuration.setAllowedOrigins(properties.allowedOrigins());
 		configuration.setAllowCredentials(true);
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", CorrelationId.HEADER, "Idempotency-Key"));
+		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", CorrelationId.HEADER, "Idempotency-Key",
+				"Guest-Cart-Token"));
 		configuration.setExposedHeaders(List.of("Location", "Retry-After", CorrelationId.HEADER, "Idempotent-Replayed"));
 		configuration.setMaxAge(Duration.ofHours(1));
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

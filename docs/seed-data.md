@@ -308,6 +308,55 @@ Consultas de ejemplo sobre `GET /api/v1/products`:
 | `q=ana` | Devuelve *El diario de Ana Frank*; excluye *Alba sobre la cordillera* («mañana» no es palabra completa) |
 | `q=berserc` | Tolerancia a error de escritura (`FR-009`): incluye *Berserk, Vol. 1* entre los 3 primeros resultados |
 
+### Descubrimiento y comercio (034) (`V13__store_discovery_commerce.sql`)
+
+Un único archivo con una sección por historia de la feature 034; cada sección documenta aquí sus escenarios. Envuelve
+la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las suyas.
+
+| Historia | Escenario | Dónde verlo |
+|----------|-----------|-------------|
+| US1 | **Ventas de 30 días**: `product_metrics` se recalcula con las órdenes semilla `PAID`/`SHIPPED`/`DELIVERED` pagadas en los últimos 30 días; los productos sin ventas quedan en 0 (p. ej. One Piece, Vol. 1 encabeza `sort=bestSelling`) | `GET /api/v1/products?sort=bestSelling` |
+| US1 | **Valoración y mínimo de 3 reseñas**: Harry Potter y la piedra filosofal (3 reseñas, media 3,7) va antes que dos productos con una sola reseña (Cien años de soledad 5,0 y One Piece, Vol. 1 4,0, reseñas `5eed0000-0011-…-00000000300x` de clientes que recibieron el producto); el resto sin reseñas va al final | `GET /api/v1/products?sort=rating` |
+| US1 | **Próximo lanzamiento** `5eed0000-0005-4000-8000-000000003001` (`publication_date` = hoy + 20 días) y **Novedad del mes** `…3002` (hoy − 3 días); fechas relativas a `current_date` | `publishedFrom=<mañana>&sort=publicationDate` |
+| US1 | **Agotado de la semana** `5eed0000-0005-4000-8000-000000003003`: publicado, stock 0 sin movimientos (`available = false`) | `available=true` lo excluye |
+| US2 | **Disponibilidad en la misma página**: *Próximo lanzamiento* (`…3001`) y *Novedad del mes* (`…3002`) con stock 10 y *Agotado de la semana* (`…3003`) en 0 aparecen juntos con `available` `true`, `true` y `false` | `GET /api/v1/products?sort=publicationDate` |
+| US2 | **Recuento solo de publicados**: *Borrador de la semana* (`…3004`, `DRAFT`) comparte género con los publicados `…3001`–`…3003` y no entra en `GET /api/v1/product-facets` (`total` y recuento del género no lo cuentan) | `GET /api/v1/product-facets?genreId=5eed0000-0003-4000-8000-000000000002` |
+| US3 | **Ficha completa**: el autor Kentaro Miura (`5eed0000-0002-4000-8000-000000000003`) y la editorial VIZ Media (`5eed0000-0001-4000-8000-000000000004`) tienen biografía o descripción e imagen https | `GET /api/v1/authors/5eed0000-0002-4000-8000-000000000003`, `GET /api/v1/publishers/5eed0000-0001-4000-8000-000000000004` |
+| US3 | **Ficha vacía**: el autor Eiichiro Oda (`…0004`) y la editorial Dark Horse Comics (`5eed0000-0001-4000-8000-000000000003`) devuelven el nombre con `biography`/`description` e `imageUrl` en `null`, sin error | `GET /api/v1/authors/5eed0000-0002-4000-8000-000000000004` |
+| US4 | **Serie con 5 tomos**: *Crónicas del Ámbar* (`5eed0000-0004-4000-8000-000000003001`), tomos `5eed0000-0005-4000-8000-000000003011`–`…3015`, de la autora *Úrsula Ámbar* (`5eed0000-0002-4000-8000-000000003001`); el tomo 3 (`…3013`) relaciona primero los otros 4 tomos por volumen y después *Relatos del Ámbar* (`…3016`, misma autora y género *Fantasía épica*, fuera de la serie), sin más relleno porque ningún otro producto comparte ese género | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003013/related` |
+| US4 | **Producto aislado**: *Ñandú: un viaje solitario* (`…3017`) tiene autor (*Ñandú Solitario*), género (*Divulgación ilustrada*) y sin serie propios, así que su lista de relacionados es vacía | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003017/related` |
+| US4 | **Sugerencias con tildes**: `q=ambar` o `q=úrsula` encuentran títulos, la serie y la autora sin distinguir acentos; `q=nandu` encuentra el título y el autor del producto aislado | `GET /api/v1/search-suggestions?q=ambar` |
+| US5 | **Oferta vigente**: *Relatos del Ámbar* (`5eed0000-0005-4000-8000-000000003016`) a 9.990 (antes 11.990), desde hace 2 días hasta dentro de 30; `price` ya es 9.990 y `offer` trae `previousPrice` y `endsAt` | `GET /api/v1/products?onSale=true`, `GET /api/v1/products/5eed0000-0005-4000-8000-000000003016` |
+| US5 | **Oferta futura**: *Ñandú: un viaje solitario* (`…3017`) tendrá 12.990 entre dentro de 10 y 20 días; hoy su `price` es 16.990 y no trae `offer` | `GET /api/v1/admin/products/5eed0000-0005-4000-8000-000000003017/offers` |
+| US5 | **Oferta vencida**: *Crónicas del Ámbar, Vol. 5* (`…3015`) tuvo 14.000 hasta hace 10 días; hoy muestra su precio normal sin `offer` | `GET /api/v1/admin/products/5eed0000-0005-4000-8000-000000003015/offers` |
+| US6 | **Colección publicada con orden**: «coleccionismo» (`5eed0000-0016-4000-8000-000000000001`, posición 1) lista *Relatos del Ámbar* (`…3016`, con su oferta vigente), *Crónicas del Ámbar, Vol. 1* (`…3011`) y *Agotado de la semana* (`…3003`, `available = false`) en ese orden | `GET /api/v1/collections/coleccionismo` |
+| US6 | **Producto retirado de una colección**: «bloque-principal» (`…0016-…0002`, posición 2) incluye 3001, 3002 y el borrador 3004; solo 3001 y 3002 se muestran y 3004 volvería a aparecer si se publicara | `GET /api/v1/collections/bloque-principal` |
+| US6 | **Colección en borrador**: «proximamente» (`…0016-…0003`, posición 3) no figura en el listado y su slug responde 404; se publica con `PUT /api/v1/admin/collections/5eed0000-0016-4000-8000-000000000003/status` | `GET /api/v1/collections` (solo 2), `GET /api/v1/admin/collections?status=DRAFT` |
+| US8 | **Producto con galería**: *Crónicas del Ámbar, Vol. 1* (`5eed0000-0005-4000-8000-000000003011`) tiene 3 imágenes adicionales con `altText`, en orden; los demás productos devuelven `images: []` | `GET /api/v1/products/5eed0000-0005-4000-8000-000000003011`; se reemplaza con `PUT /api/v1/admin/products/5eed0000-0005-4000-8000-000000003011/images` |
+| US7 | **Carrito de invitado vigente**: `5eed0000-000e-4000-8000-000000002001` (sin cuenta) con *One Piece, Vol. 1* ×1 y *Berserk, Vol. 1* ×2; actividad de hace 1 día, así que caduca 29 días después de cargar la semilla. Credencial en claro: `MangatecaSeedGuestCartCredential-0000000001` | `GET /api/v1/guest-carts/current` con la cabecera `Guest-Cart-Token`; se fusiona con `POST /api/v1/carts/me/merges` |
+| US7 | **Carrito de invitado caducado**: `5eed0000-000e-4000-8000-000000002002` con *Fullmetal Alchemist, Vol. 1* ×1, sin escrituras desde hace 31 días; responde el mismo 404 que una credencial inventada hasta que el trabajo de limpieza lo borra. Credencial en claro: `MangatecaSeedGuestCartCredential-0000000002` | `GET /api/v1/guest-carts/current` con esa credencial ⇒ 404 |
+| US9 | **Suscripción pendiente vigente**: `5eed0000-0017-4000-8000-000000000001` (`pendiente@boletin.example`), la credencial de confirmación vale 6 días más. Confirmación `MangatecaSeedNewsletterPendConfirm-00000000`; baja `MangatecaSeedNewsletterPendUnsub-0000000000` | `POST /api/v1/newsletter-subscription-confirmations {"token": "…"}` ⇒ 204 y queda `CONFIRMED` |
+| US9 | **Suscripción pendiente vencida**: `…0017-…0002` (`vencida@boletin.example`), creada hace 9 días; confirmarla responde 404 `newsletter-link-invalid` y borra la fila (el trabajo diario también). Confirmación `MangatecaSeedNewsletterExpConfirm-000000000` | `POST /api/v1/newsletter-subscription-confirmations` ⇒ 404 |
+| US9 | **Suscripción confirmada**: `…0017-…0003` (`confirmada@boletin.example`), única que lista el administrador. Baja `MangatecaSeedNewsletterConfUnsub-0000000000` | `GET /api/v1/admin/newsletter-subscriptions` y `POST /api/v1/newsletter-unsubscriptions {"token": "…"}` ⇒ 204 |
+| US9 | **Suscripción dada de baja**: `…0017-…0004`, sin correo ni credenciales (FR-028a); no aparece en ningún listado | consulta directa a `newsletter_subscriptions` |
+| US10 | **Mensaje de contacto pendiente**: `5eed0000-0018-4000-8000-000000000001` (`marina@contacto.example`), recibido hace 2 días | `GET /api/v1/admin/contact-messages?status=PENDING`; se atiende con `PUT /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000001/status {"status": "HANDLED"}` |
+| US10 | **Mensaje de contacto atendido**: `…0018-…0002` (`tomas@contacto.example`), recibido hace 10 días y atendido hace 9 | `GET /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000002` (`handledAt` informado); repetir el `PUT` no cambia la fecha |
+| US11 | **Solicitud de devolución pendiente**: `5eed0000-0019-4000-8000-000000000001` sobre la orden entregada `5eed0000-0008-4000-8000-000000003008` (cliente15@, 6 unidades de One Piece, Vol. 1, entregada hace unos 5 días), 1 unidad, creada hace 4 días | `GET /api/v1/admin/return-requests?status=PENDING`; se decide con `PUT /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000001/status {"status": "ACCEPTED"}` |
+| US11 | **Solicitud rechazada**: `…0019-…0002`, con el comentario del administrador; sus unidades quedan libres | `GET /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000002` |
+| US11 | **Solicitud aceptada (esperando recepción)**: `…0019-…0003`; la recepción reembolsa 9.990 y repone 1 unidad | `PUT /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000003/receipt` (repetirla responde `REFUNDED` sin otro reembolso ni otra reposición) |
+| US11 | **Solicitud reembolsada**: `…0019-…0004`, con `refundGatewayReference` y su movimiento de stock `RETURN` (`5eed0000-000d-4000-8000-000000009801`, con el id de la orden) | `GET /api/v1/admin/products/5eed0000-0005-4000-8000-000000000004/stock-movements` (motivo `RETURN`) |
+| US11 | **Solicitud con reembolso fallido**: `…0019-…0005` (`REFUND_FAILED`, 1 fallo, sin stock repuesto) | `PUT /api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000005/receipt` ⇒ `REFUNDED` sin doble reembolso |
+| US11 | **Orden entregada sin solicitudes**: `5eed0000-0008-4000-8000-000000003007` (cliente14@, entregada hace unos 6 días, dentro de los 10 días) para crear una devolución. En la orden `…3008` quedan 2 de las 6 unidades libres: las 4 de las solicitudes no rechazadas están ocupadas | `POST /api/v1/orders/5eed0000-0008-4000-8000-000000003007/return-requests` ⇒ 201 |
+
+Invariante `metrics-coherent`: todo producto tiene su fila de `product_metrics` y coincide con stock, reseñas
+visibles y órdenes. Invariante `offers-no-overlap`: ningún producto tiene dos ofertas con periodos solapados.
+Invariante `collections-max-50`: ninguna colección tiene más de 50 productos. Invariante `carts-max-50-lines`:
+ningún carrito, de cliente o de invitado, tiene más de 50 líneas. Invariantes `return-units`, `return-refund-cap` y
+`return-restock`: las unidades devueltas por línea (solicitudes no rechazadas) no superan las compradas y solo en órdenes
+entregadas del mismo cliente, lo reembolsado no supera el total pagado y cada solicitud `REFUNDED` tiene su movimiento
+`RETURN` (y solo ella). Las galerías (`product_images`) admiten
+hasta 10 imágenes por producto por CHECK de posición (0..9) y por la clave `(product_id, position)`.
+
 ## Patrón de IDs
 
 `5eed0000-EEEE-4000-8000-NNNNNNNNNNNN`: `EEEE` es el código de entidad y `NNNN…` conserva el `id` del JSON
@@ -325,7 +374,9 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0008` | order | `0010` | admin_audit_entry |
 | `0011` | review | `0012` | restock_alert |
 | `0013` | password_recovery_token | `0014` | payment_notification |
-| `0015` | shipment_correction | | |
+| `0015` | shipment_correction | `0016` | collection (feature 034) |
+| `0017` | newsletter_subscription (feature 034) | `0018` | contact_message (feature 034) |
+| `0019` | return_request (feature 034) | | |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 

@@ -48,9 +48,12 @@ public class ReviewModerationService {
 
 	private final ApplicationEventPublisher events;
 
+	private final ProductMetricsRatingSync metricsSync;
+
 	public ReviewModerationService(ReviewRepository reviewRepository, CatalogProducts catalogProducts,
 			UserDisplayNames userDisplayNames, AccountEmails accountEmails, Clock clock, RatingCache ratingCache,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, ProductMetricsRatingSync metricsSync) {
+		this.metricsSync = metricsSync;
 		this.ratingCache = ratingCache;
 		this.reviewRepository = reviewRepository;
 		this.catalogProducts = catalogProducts;
@@ -96,6 +99,7 @@ public class ReviewModerationService {
 		catch (ReviewTransitionException ex) {
 			throw new ReviewStatusConflictException();
 		}
+		metricsSync.refresh(review.getProductId());
 		events.publishEvent(new ReviewModerated(review.getId(), previousStatus.name(), review.getStatus().name(),
 				review.getHiddenReason(), adminId, adminEmail, now));
 		Map<UUID, String> titles = productTitles(Set.of(review.getProductId()));

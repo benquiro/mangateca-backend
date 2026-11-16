@@ -114,6 +114,18 @@ mangateca:
       enabled: true
       retention: P30D
       cron: "0 45 3 * * *"
+  newsletter:
+    cleanup:
+      enabled: true
+      cron: "0 15 4 * * *"
+  contact:
+    retention:
+      enabled: true
+      cron: "0 30 4 * * *"
+  catalog:
+    sales-refresh:
+      enabled: true
+      cron: "0 5 * * * *"
   shipping:
     flat-rate: ${MANGATECA_SHIPPING_FLAT_RATE:3990}
     free-threshold: ${MANGATECA_SHIPPING_FREE_THRESHOLD:50000}
@@ -155,6 +167,12 @@ mangateca:
     general-requests-per-minute: 120
     # FR-021 / research R11: solicitudes de recuperacion de contrasena por origen y hora.
     password-recovery-requests-per-hour: 10
+    # Feature 034 R17: creaciones de carritos de invitado por origen y hora.
+    guest-cart-creations-per-hour: 20
+    # Feature 034 R14: peticiones a las tres rutas anonimas del boletin por origen y hora.
+    newsletter-requests-per-hour: 5
+    # Feature 034 R15: envios del formulario de contacto por origen y hora.
+    contact-requests-per-hour: 5
 
 springdoc:
   writer-with-order-by-keys: true

@@ -36,8 +36,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 17,
-              "totalPages": 6
+              "totalElements": 19,
+              "totalPages": 7
             }
           }
         }
@@ -170,8 +170,8 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 41,
-              "totalPages": 14
+              "totalElements": 43,
+              "totalPages": 15
             }
           }
         },
@@ -195,8 +195,8 @@
             "page": {
               "size": 3,
               "number": 1,
-              "totalElements": 41,
-              "totalPages": 14
+              "totalElements": 43,
+              "totalPages": 15
             }
           }
         }
@@ -216,6 +216,192 @@
                 "message": "size debe ser menor o igual que 100"
               }
             ]
+          }
+        }
+      }
+    }
+  },
+  "getAuthor": {
+    "parameters": {
+      "id": {
+        "con-ficha": {
+          "summary": "Autor con ficha completa (Kentaro Miura)",
+          "value": "5eed0000-0002-4000-8000-000000000003"
+        },
+        "sin-ficha": {
+          "summary": "Autor sin biografía ni imagen (Eiichiro Oda)",
+          "value": "5eed0000-0002-4000-8000-000000000004"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "con-ficha": {
+          "summary": "Ficha con biografía, imagen y títulos publicados",
+          "value": {
+            "id": "5eed0000-0002-4000-8000-000000000003",
+            "name": "Kentaro Miura",
+            "biography": "Mangaka japonés (1966-2021), creador de Berserk, una de las obras de fantasía oscura más influyentes del manga.",
+            "imageUrl": "https://images.mangateca.example/authors/kentaro-miura.jpg",
+            "publishedTitleCount": 3
+          }
+        },
+        "sin-ficha": {
+          "summary": "Sin biografía ni imagen: los campos vienen en null",
+          "value": {
+            "id": "5eed0000-0002-4000-8000-000000000004",
+            "name": "Eiichiro Oda",
+            "biography": null,
+            "imageUrl": null,
+            "publishedTitleCount": 3
+          }
+        }
+      },
+      "404": {
+        "autor-inexistente": {
+          "summary": "No existe un autor con ese identificador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/authors/ea000000-0002-4000-8000-0000000000ff"
+          }
+        }
+      },
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/authors/xyz",
+            "errors": [
+              {
+                "field": "id",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getPublisher": {
+    "parameters": {
+      "id": {
+        "con-ficha": {
+          "summary": "Editorial con ficha completa (VIZ Media)",
+          "value": "5eed0000-0001-4000-8000-000000000004"
+        },
+        "sin-ficha": {
+          "summary": "Editorial sin descripción ni imagen (Dark Horse Comics)",
+          "value": "5eed0000-0001-4000-8000-000000000003"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "con-ficha": {
+          "summary": "Ficha con descripción, imagen y títulos publicados",
+          "value": {
+            "id": "5eed0000-0001-4000-8000-000000000004",
+            "name": "VIZ Media",
+            "description": "Editorial estadounidense especializada en manga y anime, responsable de la publicación en inglés de One Piece y Naruto.",
+            "imageUrl": "https://images.mangateca.example/publishers/viz-media.png",
+            "publishedTitleCount": 23
+          }
+        },
+        "sin-ficha": {
+          "summary": "Sin descripción ni imagen: los campos vienen en null",
+          "value": {
+            "id": "5eed0000-0001-4000-8000-000000000003",
+            "name": "Dark Horse Comics",
+            "description": null,
+            "imageUrl": null,
+            "publishedTitleCount": 6
+          }
+        }
+      },
+      "404": {
+        "editorial-inexistente": {
+          "summary": "No existe una editorial con ese identificador",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/publishers/ea000000-0001-4000-8000-0000000000ff"
+          }
+        }
+      },
+      "400": {
+        "identificador-invalido": {
+          "summary": "El identificador no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/publishers/xyz",
+            "errors": [
+              {
+                "field": "id",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "updateAuthorProfile": {
+    "request": {
+      "ficha-completa": {
+        "summary": "Biografía e imagen de la ficha",
+        "value": {
+          "biography": "Mangaka japonés (1966-2021), creador de Berserk.",
+          "imageUrl": "https://images.mangateca.example/authors/kentaro-miura.jpg"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "ficha-completa": {
+          "summary": "Ficha actualizada",
+          "value": {
+            "id": "5eed0000-0002-4000-8000-000000000003",
+            "name": "Kentaro Miura",
+            "biography": "Mangaka japonés (1966-2021), creador de Berserk.",
+            "imageUrl": "https://images.mangateca.example/authors/kentaro-miura.jpg",
+            "publishedTitleCount": 3
+          }
+        }
+      }
+    }
+  },
+  "updatePublisherProfile": {
+    "request": {
+      "ficha-completa": {
+        "summary": "Descripción e imagen de la ficha",
+        "value": {
+          "description": "Editorial estadounidense de manga y anime.",
+          "imageUrl": "https://images.mangateca.example/publishers/viz-media.png"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "ficha-completa": {
+          "summary": "Ficha actualizada",
+          "value": {
+            "id": "5eed0000-0001-4000-8000-000000000004",
+            "name": "VIZ Media",
+            "description": "Editorial estadounidense de manga y anime.",
+            "imageUrl": "https://images.mangateca.example/publishers/viz-media.png",
+            "publishedTitleCount": 23
           }
         }
       }

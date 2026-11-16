@@ -38,7 +38,8 @@ public class SharedGenerations {
 	public enum Region {
 
 		CATALOG("mangateca:cache:generation:catalog"),
-		RATINGS("mangateca:cache:generation:ratings");
+		RATINGS("mangateca:cache:generation:ratings"),
+		SALES("mangateca:cache:generation:sales");
 
 		private final String key;
 

@@ -1,0 +1,54 @@
+{
+  "replaceProductImages": {
+    "parameters": {
+      "id": {
+        "producto-con-galeria": {
+          "summary": "Producto cuya galería se reemplaza",
+          "value": "5eed0000-0005-4000-8000-000000003011"
+        }
+      }
+    },
+    "request": {
+      "producto-con-galeria": {
+        "summary": "Galería completa en el orden en que se mostrará (hasta 10 imágenes; `[]` la vacía)",
+        "value": {
+          "images": [
+            {
+              "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/interior-1.jpg",
+              "altText": "Doble página del interior del primer tomo"
+            },
+            {
+              "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/contraportada.jpg",
+              "altText": "Contraportada con la sinopsis y el código de barras"
+            },
+            {
+              "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/lomo.jpg",
+              "altText": "Lomo del tomo junto al resto de la serie"
+            }
+          ]
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "producto-con-galeria": {
+          "summary": "Galería guardada, en orden",
+          "value": [
+            {
+              "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/interior-1.jpg",
+              "altText": "Doble página del interior del primer tomo"
+            },
+            {
+              "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/contraportada.jpg",
+              "altText": "Contraportada con la sinopsis y el código de barras"
+            },
+            {
+              "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/lomo.jpg",
+              "altText": "Lomo del tomo junto al resto de la serie"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

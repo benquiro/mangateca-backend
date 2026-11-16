@@ -187,6 +187,49 @@ class AbandonedCartCleanupIT {
         assertThat(this.carts.hasCart(activeCustomer)).isTrue();
     }
 
+    @Test
+    @Order(5)
+    @DisplayName("034 US7 / FR-019: purga carritos de invitado con 30 días o más sin escrituras y conserva los de 29; la regla de clientes no cambia")
+    void purgesExpiredGuestCartsAndKeepsRecentOnesWithoutChangingTheCustomerRule() {
+        UUID product = CartTestData.publishedProduct(this.catalog, this.inventory, "Manga Invitado", 1200, 10);
+        Instant now = this.mutableClock.instant();
+
+        String expiredHash = "e".repeat(64);
+        UUID expiredCart = this.carts.guestCart(expiredHash, now.minus(Duration.ofDays(31)));
+        this.carts.line(expiredCart, product, 2, 1);
+        String boundaryHash = "b".repeat(64);
+        this.carts.guestCart(boundaryHash, now.minus(Duration.ofDays(30)));
+        String recentHash = "a".repeat(64);
+        UUID recentCart = this.carts.guestCart(recentHash, now.minus(Duration.ofDays(29)));
+        this.carts.line(recentCart, product, 1, 1);
+        // Cada regla toca solo lo suyo: un carrito de cliente reciente y un invitado con updated_at antiguo pero
+        // actividad reciente (la regla de invitados mira last_activity_at, no updated_at).
+        UUID customer = UUID.randomUUID();
+        insertCartAt(customer, now.minus(Duration.ofDays(3)));
+        String staleUpdateHash = "d".repeat(64);
+        this.carts.guestCart(staleUpdateHash, now.minus(Duration.ofDays(2)));
+        this.jdbc.sql("UPDATE carts SET updated_at = :ts WHERE guest_token_hash = :hash")
+                .param("ts", Timestamp.from(now.minus(Duration.ofDays(90))))
+                .param("hash", staleUpdateHash)
+                .update();
+        double before = counterValue();
+
+        int deleted = this.cleanupService.purgeAbandoned();
+
+        assertThat(deleted).isEqualTo(2);
+        assertThat(counterValue() - before).isEqualTo(2.0);
+        assertThat(this.carts.hasGuestCart(expiredHash)).isFalse();
+        assertThat(this.carts.hasGuestCart(boundaryHash)).isFalse();
+        assertThat(this.carts.hasGuestCart(recentHash)).isTrue();
+        assertThat(this.carts.hasGuestCart(staleUpdateHash)).isTrue();
+        assertThat(this.carts.hasCart(customer)).isTrue();
+        assertThat(this.jdbc.sql("SELECT count(*) FROM cart_items WHERE cart_id = :id")
+                        .param("id", expiredCart)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
     private double counterValue() {
         return this.meterRegistry.get("mangateca.cart.abandoned.carts.cleaned").counter().count();
     }

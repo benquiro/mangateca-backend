@@ -411,5 +411,508 @@
         }
       }
     }
+  },
+  "createGuestCart": {
+    "request": {
+      "primera-linea-berserk-1": {
+        "summary": "Crear el carrito con 2 unidades de Berserk, Vol. 1",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000003",
+          "quantity": 2
+        }
+      },
+      "producto-inexistente": {
+        "summary": "Producto que no existe en el catálogo",
+        "value": {
+          "productId": "ea000000-0005-4000-8000-0000000000ff",
+          "quantity": 1
+        }
+      },
+      "stock-insuficiente": {
+        "summary": "4 unidades de Tokyo Ghoul, Vol. 1 cuando solo hay 3 en stock",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000006",
+          "quantity": 4
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "primera-linea-berserk-1": {
+          "summary": "Carrito de invitado con su credencial, que no se vuelve a mostrar",
+          "value": {
+            "guestCartToken": "ExampleGuestCartCredential-0000000000000000",
+            "cart": {
+              "items": [
+                {
+                  "productId": "5eed0000-0005-4000-8000-000000000003",
+                  "title": "Berserk, Vol. 1",
+                  "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                  "unitPrice": 10990,
+                  "quantity": 2,
+                  "subtotal": 21980,
+                  "status": "AVAILABLE"
+                }
+              ],
+              "productsSubtotal": 21980,
+              "shippingCost": 3990,
+              "total": 25970,
+              "missingForFreeShipping": 28020,
+              "totalQuantity": 2
+            }
+          }
+        }
+      },
+      "404": {
+        "producto-inexistente": {
+          "summary": "El producto no existe, está en borrador o fue despublicado",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/guest-carts"
+          }
+        }
+      },
+      "409": {
+        "stock-insuficiente": {
+          "summary": "La primera línea supera el stock: el carrito no se crea",
+          "value": {
+            "type": "urn:mangateca:problem:cart-insufficient-stock",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "No hay stock suficiente para la cantidad pedida.",
+            "instance": "/api/v1/guest-carts"
+          }
+        }
+      },
+      "400": {
+        "cantidad-fuera-de-rango": {
+          "summary": "La cantidad de la primera línea supera 10 unidades",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/guest-carts",
+            "errors": [
+              {
+                "field": "quantity",
+                "message": "la cantidad de la línea debe estar entre 1 y 10"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "getGuestCart": {
+    "parameters": {
+      "Guest-Cart-Token": {
+        "carrito-de-invitado-de-la-semilla": {
+          "summary": "Credencial del carrito de invitado vigente de la semilla",
+          "value": "MangatecaSeedGuestCartCredential-0000000001"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "carrito-de-invitado-de-la-semilla": {
+          "summary": "Carrito de invitado de la semilla: One Piece, Vol. 1 ×1 y Berserk, Vol. 1 ×2",
+          "value": {
+            "items": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg",
+                "unitPrice": 9990,
+                "quantity": 1,
+                "subtotal": 9990,
+                "status": "AVAILABLE"
+              },
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "unitPrice": 10990,
+                "quantity": 2,
+                "subtotal": 21980,
+                "status": "AVAILABLE"
+              }
+            ],
+            "productsSubtotal": 31970,
+            "shippingCost": 3990,
+            "total": 35960,
+            "missingForFreeShipping": 18030,
+            "totalQuantity": 3
+          }
+        }
+      },
+      "404": {
+        "credencial-invalida-caducada-o-fusionada": {
+          "summary": "La credencial no existe, caducó (30 días sin escrituras) o ya se fusionó: siempre el mismo 404",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/guest-carts/current"
+          }
+        }
+      },
+      "400": {
+        "credencial-mal-formada": {
+          "summary": "La cabecera Guest-Cart-Token no tiene 43 caracteres Base64 URL",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/guest-carts/current",
+            "errors": [
+              {
+                "field": "token",
+                "message": "la credencial del carrito debe tener 43 caracteres Base64 URL"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "addGuestCartItem": {
+    "request": {
+      "anadir-berserk-1": {
+        "summary": "Añadir 2 unidades de Berserk, Vol. 1",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000003",
+          "quantity": 2
+        }
+      },
+      "stock-insuficiente": {
+        "summary": "4 unidades de Tokyo Ghoul, Vol. 1 cuando solo hay 3 en stock",
+        "value": {
+          "productId": "5eed0000-0005-4000-8000-000000000006",
+          "quantity": 4
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "anadir-berserk-1": {
+          "summary": "Carrito de invitado con 2 unidades de Berserk, Vol. 1",
+          "value": {
+            "items": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "unitPrice": 10990,
+                "quantity": 2,
+                "subtotal": 21980,
+                "status": "AVAILABLE"
+              }
+            ],
+            "productsSubtotal": 21980,
+            "shippingCost": 3990,
+            "total": 25970,
+            "missingForFreeShipping": 28020,
+            "totalQuantity": 2
+          }
+        }
+      },
+      "409": {
+        "stock-insuficiente": {
+          "summary": "La cantidad resultante supera el stock disponible",
+          "value": {
+            "type": "urn:mangateca:problem:cart-insufficient-stock",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "No hay stock suficiente para la cantidad pedida.",
+            "instance": "/api/v1/guest-carts/current/items"
+          }
+        }
+      },
+      "400": {
+        "cantidad-fuera-de-rango": {
+          "summary": "La cantidad resultante de la línea supera 10 unidades",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/guest-carts/current/items",
+            "errors": [
+              {
+                "field": "quantity",
+                "message": "la cantidad de la línea debe estar entre 1 y 10"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "credencial-invalida-caducada-o-fusionada": {
+          "summary": "La credencial no existe, caducó o ya se fusionó; también responde 404 un producto inexistente o no publicado",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/guest-carts/current/items"
+          }
+        }
+      }
+    }
+  },
+  "updateGuestCartItem": {
+    "request": {
+      "cambiar-cantidad-berserk-1": {
+        "summary": "Dejar Berserk, Vol. 1 en 1 unidad",
+        "value": {
+          "quantity": 1
+        }
+      }
+    },
+    "parameters": {
+      "productId": {
+        "cambiar-cantidad-berserk-1": {
+          "summary": "Berserk, Vol. 1",
+          "value": "5eed0000-0005-4000-8000-000000000003"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "cambiar-cantidad-berserk-1": {
+          "summary": "Carrito de invitado con 1 unidad de Berserk, Vol. 1",
+          "value": {
+            "items": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "title": "Berserk, Vol. 1",
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                "unitPrice": 10990,
+                "quantity": 1,
+                "subtotal": 10990,
+                "status": "AVAILABLE"
+              }
+            ],
+            "productsSubtotal": 10990,
+            "shippingCost": 3990,
+            "total": 14980,
+            "missingForFreeShipping": 39010,
+            "totalQuantity": 1
+          }
+        }
+      },
+      "404": {
+        "linea-inexistente": {
+          "summary": "El producto no está en el carrito, o no está publicado",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000006"
+          }
+        }
+      },
+      "400": {
+        "cantidad-fuera-de-rango": {
+          "summary": "La cantidad de la línea debe estar entre 1 y 10",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000003",
+            "errors": [
+              {
+                "field": "quantity",
+                "message": "la cantidad de la línea debe estar entre 1 y 10"
+              }
+            ]
+          }
+        }
+      },
+      "409": {
+        "stock-insuficiente": {
+          "summary": "La cantidad nueva supera el stock disponible",
+          "value": {
+            "type": "urn:mangateca:problem:cart-insufficient-stock",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "No hay stock suficiente para la cantidad pedida.",
+            "instance": "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000006"
+          }
+        }
+      }
+    }
+  },
+  "removeGuestCartItem": {
+    "parameters": {
+      "productId": {
+        "quitar-berserk-1": {
+          "summary": "Berserk, Vol. 1",
+          "value": "5eed0000-0005-4000-8000-000000000003"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "quitar-berserk-1": {
+          "summary": "Carrito de invitado sin ninguna línea",
+          "value": {
+            "items": [],
+            "productsSubtotal": 0,
+            "shippingCost": 0,
+            "total": 0,
+            "missingForFreeShipping": 50000,
+            "totalQuantity": 0
+          }
+        }
+      },
+      "404": {
+        "producto-fuera-del-carrito": {
+          "summary": "El producto no está en el carrito",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/guest-carts/current/items/5eed0000-0005-4000-8000-000000000006"
+          }
+        }
+      },
+      "400": {
+        "identificador-mal-formado": {
+          "summary": "El identificador del producto no es un UUID",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/guest-carts/current/items/no-es-un-uuid",
+            "errors": [
+              {
+                "field": "productId",
+                "message": "Formato de valor inválido."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mergeGuestCart": {
+    "request": {
+      "fusionar-carrito-de-invitado": {
+        "summary": "Fusionar el carrito de invitado de la semilla tras iniciar sesión",
+        "value": {
+          "guestCartToken": "MangatecaSeedGuestCartCredential-0000000001"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "fusionar-carrito-de-invitado": {
+          "summary": "El cliente tenía 8 unidades de Berserk, Vol. 1 y el invitado 4: la línea queda en 10 (máximo por línea)",
+          "value": {
+            "cart": {
+              "items": [
+                {
+                  "productId": "5eed0000-0005-4000-8000-000000000003",
+                  "title": "Berserk, Vol. 1",
+                  "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
+                  "unitPrice": 10990,
+                  "quantity": 10,
+                  "subtotal": 109900,
+                  "status": "AVAILABLE"
+                }
+              ],
+              "productsSubtotal": 109900,
+              "shippingCost": 0,
+              "total": 109900,
+              "missingForFreeShipping": 0,
+              "totalQuantity": 10
+            },
+            "adjustedLines": [
+              {
+                "productId": "5eed0000-0005-4000-8000-000000000003",
+                "requestedQuantity": 12,
+                "resultingQuantity": 10,
+                "reason": "LINE_MAXIMUM"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "credencial-invalida-caducada-o-fusionada": {
+          "summary": "La credencial no existe, caducó o ya se fusionó; repetir la fusión también responde 404 y no cambia el carrito del cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/carts/me/merges"
+          }
+        }
+      },
+      "400": {
+        "credencial-mal-formada": {
+          "summary": "El cuerpo no lleva una credencial de 43 caracteres Base64 URL",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/carts/me/merges",
+            "errors": [
+              {
+                "field": "guestCartToken",
+                "message": "la credencial del carrito debe tener 43 caracteres Base64 URL"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "clearGuestCart": {
+    "responses": {
+      "400": {
+        "credencial-mal-formada": {
+          "summary": "La cabecera Guest-Cart-Token no tiene 43 caracteres Base64 URL",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/guest-carts/current/items",
+            "errors": [
+              {
+                "field": "token",
+                "message": "la credencial del carrito debe tener 43 caracteres Base64 URL"
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "credencial-invalida-caducada-o-fusionada": {
+          "summary": "La credencial no existe, caducó o ya se fusionó",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/guest-carts/current/items"
+          }
+        }
+      }
+    }
   }
 }

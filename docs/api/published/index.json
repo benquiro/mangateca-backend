@@ -1,6 +1,14 @@
 {
-  "current" : "1.1.0",
+  "current" : "1.2.0",
   "versions" : [ {
+    "version" : "1.2.0",
+    "publishedOn" : "2026-11-16",
+    "openapiSha256" : "e39b2e64850bc35f8f3a3370bfd55f1b446e10da92e8c5b4350f918a4a1dc11c",
+    "changelogSha256" : "72cb81e59bbd649d4ad5dd64b113f95792f9a165225147188967aeb8985fe7a4",
+    "changelogHtmlSha256" : "5de15e14b88251125c7a7e147eb9d79dde2a1ae892cacc0e585bd3b835b95683",
+    "initial" : false,
+    "acknowledgedIncompatibilities" : 2
+  }, {
     "version" : "1.1.0",
     "publishedOn" : "2026-11-15",
     "openapiSha256" : "911530375e4e04c44251294754714f176bd5cd549e94362f23b5974e66fa9f09",

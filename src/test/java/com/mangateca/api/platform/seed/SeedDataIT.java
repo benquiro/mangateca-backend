@@ -188,7 +188,17 @@ class SeedDataIT {
 		"Noches de feria",
 		"Mar abierto",
 		"La saga de Freezer",
-		"Alba sobre la cordillera");
+		"Alba sobre la cordillera",
+		"Próximo lanzamiento",
+		"Novedad del mes",
+		"Agotado de la semana",
+		"Crónicas del Ámbar, Vol. 1",
+		"Crónicas del Ámbar, Vol. 2",
+		"Crónicas del Ámbar, Vol. 3",
+		"Crónicas del Ámbar, Vol. 4",
+		"Crónicas del Ámbar, Vol. 5",
+		"Relatos del Ámbar",
+		"Ñandú: un viaje solitario");
 
 	private static final String BERSERK_1 = "5eed0000-0005-4000-8000-000000000003";
 
@@ -254,11 +264,11 @@ class SeedDataIT {
 
 	@Test
 	@Order(10)
-	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 54 titulos activos")
+	@DisplayName("US1-1 / SC-002: el catalogo publico muestra exactamente los 64 titulos activos")
 	void shouldExposeEveryActiveTitle() {
 		JsonNode page = get("/api/v1/products?size=100", null);
 
-		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(54);
+		assertThat(page.at("/page/totalElements").asInt()).isEqualTo(64);
 		List<String> titles = new ArrayList<>();
 		page.get("content").forEach(item -> titles.add(item.get("title").asString()));
 		assertThat(titles).containsExactlyInAnyOrderElementsOf(ACTIVE_TITLES);
@@ -294,17 +304,145 @@ class SeedDataIT {
 
 	@Test
 	@Order(13)
-	@DisplayName("FR-007 / FR-008: 57 productos (54 PUBLISHED, 1 UNPUBLISHED, 2 DRAFT; 22/20/15 por tipo; 28 con serie)")
+	@DisplayName("FR-007 / FR-008: 68 productos (64 PUBLISHED, 1 UNPUBLISHED, 3 DRAFT; 24/22/22 por tipo; 33 con serie)")
 	void shouldHaveTheCatalogCounts() {
-		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(57);
-		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(54);
+		assertThat(count("SELECT count(*) FROM products WHERE id::text LIKE '5eed0000-%'")).isEqualTo(68);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED'")).isEqualTo(64);
 		assertThat(count("SELECT count(*) FROM products WHERE status = 'UNPUBLISHED'")).isEqualTo(1);
-		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(2);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(22);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(20);
-		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(15);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(28);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(29);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'DRAFT'")).isEqualTo(3);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(24);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(22);
+		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(22);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(33);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(35);
+	}
+
+	@Test
+	@Order(17)
+	@DisplayName("034 US1 / FR-030: la semilla tiene ventas de 30 días, valoración mínima, próximo lanzamiento y agotado")
+	void shouldCoverStoreDiscoveryRankingScenarios() {
+		assertThat(count("SELECT count(*) FROM products p LEFT JOIN product_metrics m ON m.product_id = p.id "
+				+ "WHERE m.product_id IS NULL")).as("todo producto tiene su fila de métricas").isZero();
+		assertThat(count("SELECT count(*) FROM product_metrics WHERE units_sold_30d > 0"))
+			.as("productos con ventas recientes")
+			.isGreaterThanOrEqualTo(3);
+		assertThat(count("SELECT count(*) FROM product_metrics WHERE rating_count >= 3"))
+			.as("productos que superan el mínimo de reseñas")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM product_metrics WHERE rating_count BETWEEN 1 AND 2"))
+			.as("productos por debajo del mínimo de reseñas")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM products WHERE status = 'PUBLISHED' AND publication_date > current_date"))
+			.as("próximos lanzamientos")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM products p JOIN product_metrics m ON m.product_id = p.id "
+				+ "WHERE p.status = 'PUBLISHED' AND NOT m.in_stock")).as("publicados agotados").isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(18)
+	@DisplayName("034 US2 / FR-030: la semilla tiene un género con publicados con y sin stock y un borrador que no cuenta")
+	void shouldCoverAvailabilityAndFacetScenarios() {
+		assertThat(count("SELECT count(*) FROM (SELECT g.genre_id FROM product_genres g "
+				+ "JOIN products p ON p.id = g.product_id JOIN product_metrics m ON m.product_id = p.id "
+				+ "WHERE p.status = 'PUBLISHED' GROUP BY g.genre_id "
+				+ "HAVING bool_or(m.in_stock) AND bool_or(NOT m.in_stock)) with_both"))
+			.as("géneros con publicados con y sin stock")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM (SELECT g.genre_id FROM product_genres g "
+				+ "JOIN products p ON p.id = g.product_id GROUP BY g.genre_id "
+				+ "HAVING bool_or(p.status = 'PUBLISHED') AND bool_or(p.status <> 'PUBLISHED')) mixed"))
+			.as("géneros con publicados y no publicados para el recuento")
+			.isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(19)
+	@DisplayName("034 US6 / FR-030: la semilla tiene colecciones publicada y en borrador, y una con un producto no publicado")
+	void shouldCoverCollectionScenarios() {
+		assertThat(count("SELECT count(*) FROM collections WHERE status = 'PUBLISHED'")).isGreaterThanOrEqualTo(2);
+		assertThat(count("SELECT count(*) FROM collections WHERE status = 'DRAFT'")).isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM collections c JOIN collection_products cp ON cp.collection_id = c.id "
+				+ "JOIN products p ON p.id = cp.product_id WHERE c.status = 'PUBLISHED' AND p.status <> 'PUBLISHED'"))
+			.as("colección publicada con un producto retirado")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM (SELECT collection_id FROM collection_products "
+				+ "GROUP BY collection_id HAVING count(*) >= 3) ordered")).as("colecciones con 3 productos ordenados")
+			.isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(20)
+	@DisplayName("034 US8 / FR-030: la semilla tiene un producto con 3 imágenes ordenadas y ninguno con más de 10")
+	void shouldCoverProductGalleryScenario() {
+		assertThat(count("SELECT count(*) FROM (SELECT product_id FROM product_images GROUP BY product_id "
+				+ "HAVING count(*) = 3) gallery")).as("productos con 3 imágenes").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM product_images WHERE btrim(alt_text) = ''")).isZero();
+		assertThat(count("SELECT count(*) FROM (SELECT product_id FROM product_images GROUP BY product_id "
+				+ "HAVING count(*) > 10) oversized")).isZero();
+	}
+
+	@Test
+	@Order(21)
+	@DisplayName("034 US7 / FR-030: la semilla tiene un carrito de invitado vigente con líneas y uno caducado (≥ 30 días)")
+	void shouldCoverGuestCartScenario() {
+		assertThat(count("SELECT count(*) FROM carts WHERE guest_token_hash IS NOT NULL AND customer_id IS NULL "
+				+ "AND last_activity_at > now() - interval '30 days' "
+				+ "AND EXISTS (SELECT 1 FROM cart_items i WHERE i.cart_id = carts.id)")).as("invitados vigentes")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM carts WHERE guest_token_hash IS NOT NULL "
+				+ "AND last_activity_at <= now() - interval '30 days'")).as("invitados caducados")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM carts WHERE num_nonnulls(customer_id, guest_token_hash) <> 1")).isZero();
+	}
+
+	@Test
+	@Order(22)
+	@DisplayName("034 US9 / FR-030: la semilla tiene una suscripción al boletín en cada estado, con la baja sin correo")
+	void shouldCoverNewsletterScenario() {
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'PENDING' "
+				+ "AND confirmation_expires_at > now()")).as("pendientes vigentes").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'PENDING' "
+				+ "AND confirmation_expires_at <= now()")).as("pendientes vencidas").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'CONFIRMED'"))
+			.as("confirmadas").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM newsletter_subscriptions WHERE status = 'UNSUBSCRIBED' "
+				+ "AND email IS NULL AND confirmation_token_hash IS NULL AND unsubscribe_token_hash IS NULL"))
+			.as("bajas sin correo ni credenciales").isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(23)
+	@DisplayName("034 US10 / FR-030: la semilla tiene un mensaje de contacto pendiente y uno atendido con fecha de atención")
+	void shouldCoverContactScenario() {
+		assertThat(count("SELECT count(*) FROM contact_messages WHERE status = 'PENDING' AND handled_at IS NULL"))
+			.as("pendientes").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM contact_messages WHERE status = 'HANDLED' AND handled_at IS NOT NULL"))
+			.as("atendidos").isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(24)
+	@DisplayName("034 US11 / FR-030: la semilla tiene solicitudes de devolución pendiente, rechazada, aceptada, reembolsada (con su movimiento RETURN) y con reembolso fallido")
+	void shouldCoverReturnRequestScenarios() {
+		for (String status : List.of("PENDING", "REJECTED", "ACCEPTED", "REFUNDED", "REFUND_FAILED")) {
+			assertThat(count("SELECT count(*) FROM return_requests WHERE status = '" + status + "'")).as(status)
+				.isGreaterThanOrEqualTo(1);
+		}
+		assertThat(count("SELECT count(*) FROM return_requests r WHERE r.status = 'REJECTED' "
+				+ "AND r.admin_comment IS NOT NULL")).as("rechazada con comentario").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM return_requests r WHERE r.status = 'REFUNDED' "
+				+ "AND r.refund_gateway_reference IS NOT NULL AND EXISTS (SELECT 1 FROM stock_movements m "
+				+ "WHERE m.reason = 'RETURN' AND m.order_id = r.order_id AND m.created_at = r.refunded_at)"))
+			.as("reembolsada con su movimiento RETURN").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM return_requests WHERE status = 'REFUND_FAILED' "
+				+ "AND refund_failure_count >= 1 AND refund_gateway_reference IS NULL")).as("reembolso fallido")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM stock_movements WHERE reason = 'RETURN' "
+				+ "AND (admin_id IS NOT NULL OR order_id IS NULL)")).as("RETURN sin administrador y con orden").isZero();
+		assertThat(count("SELECT count(*) FROM orders o WHERE o.status = 'DELIVERED' AND NOT EXISTS ("
+				+ "SELECT 1 FROM return_requests r WHERE r.order_id = o.id) AND o.id = "
+				+ "'5eed0000-0008-4000-8000-000000003007'")).as("entregada sin solicitudes para el recorrido").isEqualTo(1);
 	}
 
 	@Test
@@ -565,7 +703,7 @@ class SeedDataIT {
 
 		Set<String> reasons = new HashSet<>(this.jdbc.queryForList("SELECT DISTINCT reason FROM stock_movements",
 				String.class));
-		assertThat(reasons).contains("RESTOCK", "CORRECTION", "LOSS", "ORDER", "RELEASE");
+		assertThat(reasons).contains("RESTOCK", "CORRECTION", "LOSS", "ORDER", "RELEASE", "RETURN");
 		assertThat(count("SELECT count(*) FROM stock_movements WHERE reason IN ('RESTOCK', 'CORRECTION', 'LOSS') "
 				+ "AND admin_email <> 'operaciones@mangateca.example'")).isZero();
 	}

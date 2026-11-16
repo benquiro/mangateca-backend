@@ -130,7 +130,7 @@ public class CartController {
 	}
 
 	/** UUID del cliente desde el {@code sub} del token; ausente o mal formado → 401 (research R4). */
-	private static UUID customerId(Jwt jwt) {
+	static UUID customerId(Jwt jwt) {
 		String subject = jwt.getSubject();
 		if (subject == null) {
 			throw new CartTokenException();

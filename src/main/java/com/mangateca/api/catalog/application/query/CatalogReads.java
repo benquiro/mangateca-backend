@@ -1,8 +1,15 @@
 package com.mangateca.api.catalog.application.query;
 
+import java.time.Clock;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.function.Supplier;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -10,7 +17,13 @@ import org.springframework.stereotype.Service;
 import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.ProductRatings;
 import com.mangateca.api.catalog.application.CatalogCache;
+import com.mangateca.api.catalog.domain.OfferWindow;
+import com.mangateca.api.catalog.domain.ProductMetric;
+import com.mangateca.api.catalog.domain.ProductMetricRepository;
+import com.mangateca.api.catalog.domain.ProductRanking;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
+import com.mangateca.api.platform.SharedGenerations;
+import com.mangateca.api.platform.SharedGenerations.Region;
 
 /**
  * Fachada de lectura pública del catálogo con caché (R2, FR-001). <strong>No</strong> es transaccional a propósito:
@@ -35,8 +48,31 @@ public class CatalogReads {
 
 	private final ProductRatings ratings;
 
+	private final ProductFacetService facets;
+
+	private final ProductMetricRepository metrics;
+
+	private final RelatedProductService related;
+
+	private final ProductOfferWindows offerWindows;
+
+	private final CollectionService collections;
+
+	private final ProductGallery gallery;
+
+	private final Clock clock;
+
 	public CatalogReads(CatalogCache cache, ProductQueryService products, ClassificationQueryService classifications,
-			CatalogViewMapper views, ProductRatings ratings) {
+			CatalogViewMapper views, ProductRatings ratings, ProductFacetService facets,
+			ProductMetricRepository metrics, RelatedProductService related, ProductOfferWindows offerWindows,
+			CollectionService collections, ProductGallery gallery, Clock clock) {
+		this.collections = collections;
+		this.gallery = gallery;
+		this.offerWindows = offerWindows;
+		this.clock = clock;
+		this.related = related;
+		this.facets = facets;
+		this.metrics = metrics;
 		this.cache = cache;
 		this.products = products;
 		this.classifications = classifications;
@@ -44,26 +80,91 @@ public class CatalogReads {
 		this.ratings = ratings;
 	}
 
+	/**
+	 * Las páginas ordenadas por valoración o ventas suman a la clave la generación de su región (una reseña o una
+	 * recarga horaria las invalida sin esperar al TTL). Con {@code available=true} no hay caché: el stock cambia sin
+	 * subir ninguna generación (research R4).
+	 */
 	public CatalogPage<ProductCard> searchProducts(ProductSearchCriteria criteria, Pageable pageable) {
-		return this.cache.get(CatalogCache.PRODUCT_PAGES, this.cache.generation(),
-				new ProductPageRequest(criteria, pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort()),
-				() -> this.views.toPage(this.products.search(criteria, pageable), this.views::toCard));
+		boolean priced = criteria.dependsOnEffectivePrice() || pageable.getSort().getOrderFor("price") != null;
+		ProductSearchCriteria resolved = priced ? criteria.at(this.clock.instant()) : criteria;
+		Supplier<CatalogPage<ProductCard>> loader = () -> withOffers(
+				this.views.toPage(this.products.search(resolved, pageable), this.views::toCard));
+		if (Boolean.TRUE.equals(criteria.available()) || priced) {
+			// Sin caché: el stock cambia sin subir la generación y el conjunto o el orden dependen del precio efectivo.
+			return loader.get();
+		}
+		long generation = this.cache.generation();
+		long secondary = secondaryGeneration(criteria.ranking());
+		if (secondary < 0) {
+			generation = SharedGenerations.UNAVAILABLE;
+		}
+		return this.cache.get(CatalogCache.PRODUCT_PAGES, generation, new ProductPageRequest(criteria,
+				pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort(), secondary), loader);
+	}
+
+	private long secondaryGeneration(@Nullable ProductRanking ranking) {
+		if (ranking == null) {
+			return 0;
+		}
+		return this.cache.generation(ranking == ProductRanking.RATING ? Region.RATINGS : Region.SALES);
+	}
+
+	/**
+	 * Recuentos por grupo. Con precio o {@code available=true} no hay caché: el rango admite infinitos valores y el
+	 * stock cambia sin subir la generación (research R6).
+	 */
+	public ProductFacets facets(ProductSearchCriteria criteria) {
+		if (criteria.dependsOnEffectivePrice() || Boolean.TRUE.equals(criteria.available())) {
+			return this.facets.facets(criteria.at(this.clock.instant()));
+		}
+		return this.cache.get(CatalogCache.PRODUCT_FACETS, this.cache.generation(), criteria,
+				() -> this.facets.facets(criteria));
 	}
 
 	public ProductDetails product(UUID id) {
 		return this.cache.get(CatalogCache.PRODUCT_DETAILS, this.cache.generation(), id,
-				() -> this.views.toDetails(this.products.detail(id)));
+				() -> withGallery(withOffers(this.views.toDetails(this.products.detail(id)))));
 	}
 
 	public CatalogPage<ProductCard> volumes(UUID seriesId, Pageable pageable) {
 		return this.cache.get(CatalogCache.SERIES_VOLUMES, this.cache.generation(),
 				new VolumesRequest(seriesId, pageable.getPageNumber(), pageable.getPageSize()),
-				() -> this.views.toPage(this.products.volumes(seriesId, pageable), this.views::toCard));
+				() -> withOffers(this.views.toPage(this.products.volumes(seriesId, pageable), this.views::toCard)));
 	}
 
 	public SeriesView series(UUID id) {
 		return this.cache.get(CatalogCache.SERIES_DETAILS, this.cache.generation(), id,
 				() -> this.views.toSeries(this.classifications.seriesDetail(id)));
+	}
+
+	/** Tarjetas de los productos relacionados, en orden de prioridad (R8); valoración y stock se completan después. */
+	public List<ProductCard> related(UUID id) {
+		return this.cache.get(CatalogCache.RELATED_PRODUCTS, this.cache.generation(), id,
+				() -> withOffers(this.related.related(id).stream().map(this.views::toCard).toList()));
+	}
+
+	/** Colecciones publicadas por posición y slug, sin productos. */
+	public CatalogPage<CollectionSummaryView> collections(Pageable pageable) {
+		return this.cache.get(CatalogCache.COLLECTIONS, this.cache.generation(),
+				new CollectionPageRequest(pageable.getPageNumber(), pageable.getPageSize()),
+				() -> this.views.toPage(this.collections.published(pageable), CollectionService::summary));
+	}
+
+	/** Colección publicada con sus productos publicados, en orden; el precio se resuelve al servir (R5, R10). */
+	public CollectionDetails collection(String slug) {
+		return this.cache.get(CatalogCache.COLLECTIONS, this.cache.generation(), new CollectionSlugRequest(slug),
+				() -> withOffers(this.collections.detail(slug)));
+	}
+
+	public AuthorProfileView authorProfile(UUID id) {
+		return this.cache.get(CatalogCache.CLASSIFICATION_PROFILES, this.cache.generation(),
+				new ProfileRequest(Kind.AUTHORS, id), () -> this.classifications.authorProfile(id));
+	}
+
+	public PublisherProfileView publisherProfile(UUID id) {
+		return this.cache.get(CatalogCache.CLASSIFICATION_PROFILES, this.cache.generation(),
+				new ProfileRequest(Kind.PUBLISHERS, id), () -> this.classifications.publisherProfile(id));
 	}
 
 	public CatalogPage<NamedView> genres(Pageable pageable) {
@@ -86,14 +187,79 @@ public class CatalogReads {
 				() -> this.views.toPage(this.classifications.listSeries(pageable), this.views::toSeries));
 	}
 
+	/** La misma tarjeta con las ventanas de oferta del producto (el precio se resuelve al servir, R5). */
+	private static ProductCard attach(ProductCard card, List<OfferWindow> windows) {
+		return new ProductCard(card.id(), card.title(), card.type(), card.authors(), card.price(), card.coverUrl(),
+				card.series(), card.volumeNumber(), windows);
+	}
+
+	private CatalogPage<ProductCard> withOffers(CatalogPage<ProductCard> page) {
+		Map<UUID, List<OfferWindow>> windows = this.offerWindows.of(page.content().stream().map(ProductCard::id).toList());
+		return page.map(card -> attach(card, windows.getOrDefault(card.id(), List.of())));
+	}
+
+	private List<ProductCard> withOffers(List<ProductCard> cards) {
+		Map<UUID, List<OfferWindow>> windows = this.offerWindows.of(cards.stream().map(ProductCard::id).toList());
+		return cards.stream().map(card -> attach(card, windows.getOrDefault(card.id(), List.of()))).toList();
+	}
+
+	private ProductDetails withOffers(ProductDetails details) {
+		List<OfferWindow> windows = this.offerWindows.of(List.of(details.id())).getOrDefault(details.id(), List.of());
+		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
+				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
+				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
+				windows, details.images());
+	}
+
+	/** La misma ficha con su galería, cargada con una sola consulta por id (R11). */
+	private ProductDetails withGallery(ProductDetails details) {
+		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
+				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
+				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
+				details.offers(), this.gallery.of(details.id()));
+	}
+
+	private CollectionDetails withOffers(CollectionDetails details) {
+		return new CollectionDetails(details.slug(), details.title(), details.description(), details.imageUrl(),
+				details.position(), withOffers(details.products()));
+	}
+
 	/** Calificaciones: delega en el puerto (su caché vive en {@code review}); nunca en {@code ProductQueryService}. */
 	public Map<UUID, ProductRating> ratingsOf(Collection<UUID> productIds) {
 		return this.ratings.findByProductIds(productIds);
 	}
 
+	/**
+	 * Ids de la página con stock según la proyección, en una sola consulta y siempre después de la caché de páginas
+	 * (FR-005): la marca no se guarda, porque el stock cambia sin subir ninguna generación. Sin fila de métricas, no
+	 * hay stock.
+	 */
+	public Set<UUID> availableAmong(Collection<UUID> productIds) {
+		if (productIds.isEmpty()) {
+			return Set.of();
+		}
+		return this.metrics.findAllByProductIdIn(productIds)
+			.stream()
+			.filter(ProductMetric::isInStock)
+			.map(ProductMetric::getProductId)
+			.collect(Collectors.toUnmodifiableSet());
+	}
+
 	private <T> CatalogPage<T> classification(Kind kind, Pageable pageable, java.util.function.Supplier<CatalogPage<T>> loader) {
 		return this.cache.get(CatalogCache.CLASSIFICATION_PAGES, this.cache.generation(),
 				new ClassificationRequest(kind, pageable.getPageNumber(), pageable.getPageSize()), loader);
+	}
+
+	private record CollectionPageRequest(int page, int size) {
+
+	}
+
+	private record CollectionSlugRequest(String slug) {
+
+	}
+
+	private record ProfileRequest(Kind kind, UUID id) {
+
 	}
 
 	private enum Kind {
@@ -103,7 +269,7 @@ public class CatalogReads {
 	}
 
 	private record ProductPageRequest(ProductSearchCriteria criteria, int page, int size,
-			org.springframework.data.domain.Sort sort) {
+			org.springframework.data.domain.Sort sort, long secondaryGeneration) {
 
 	}
 

@@ -3,8 +3,15 @@ package com.mangateca.api.order.application.query;
 import com.mangateca.api.order.application.OrderDetail;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderSummary;
+import com.mangateca.api.order.application.returns.ReturnRequestView;
+import com.mangateca.api.order.domain.Order;
+import com.mangateca.api.order.domain.OrderLine;
 import com.mangateca.api.order.domain.OrderRepository;
 import com.mangateca.api.order.domain.OrderStatus;
+import com.mangateca.api.order.domain.ReturnRequestRepository;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -27,8 +34,11 @@ public class OrderQueryService {
 
 	private final OrderRepository orderRepository;
 
-	public OrderQueryService(OrderRepository orderRepository) {
+	private final ReturnRequestRepository returnRequestRepository;
+
+	public OrderQueryService(OrderRepository orderRepository, ReturnRequestRepository returnRequestRepository) {
 		this.orderRepository = orderRepository;
+		this.returnRequestRepository = returnRequestRepository;
 	}
 
 	/** Órdenes del cliente, de la más reciente a la más antigua, opcionalmente filtradas por estado. */
@@ -40,13 +50,18 @@ public class OrderQueryService {
 	}
 
 	/**
-	 * Detalle de una orden propia con líneas, historial e intentos.
+	 * Detalle de una orden propia con líneas, historial, intentos y solicitudes de devolución (1 consulta más).
 	 * @throws OrderNotFoundException si no existe o es de otro cliente
 	 */
 	public OrderDetail get(UUID customerId, UUID orderId) {
-		return orderRepository.findCustomerOrder(orderId, customerId)
-			.map(OrderDetail::of)
-			.orElseThrow(OrderNotFoundException::new);
+		Order order = orderRepository.findCustomerOrder(orderId, customerId).orElseThrow(OrderNotFoundException::new);
+		Map<UUID, OrderLine> orderLines = new HashMap<>();
+		order.getLines().forEach(line -> orderLines.put(line.getId(), line));
+		List<ReturnRequestView> returnRequests = returnRequestRepository.findByOrderIdWithLines(orderId)
+			.stream()
+			.map(request -> ReturnRequestView.of(request, orderLines))
+			.toList();
+		return OrderDetail.of(order).withReturnRequests(returnRequests);
 	}
 
 }

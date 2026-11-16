@@ -1,0 +1,506 @@
+{
+  "createReturnRequest": {
+    "parameters": {
+      "orderId": {
+        "orden-entregada": {
+          "summary": "Orden entregada hace 10 días o menos, sin solicitudes",
+          "value": "5eed0000-0008-4000-8000-000000003007"
+        },
+        "orden-con-devoluciones": {
+          "summary": "Orden entregada con solicitudes en todos los estados",
+          "value": "5eed0000-0008-4000-8000-000000003008"
+        },
+        "orden-inexistente": {
+          "summary": "Orden que no existe",
+          "value": "ea000000-0008-4000-8000-0000000000ff"
+        }
+      }
+    },
+    "request": {
+      "devolucion-pendiente": {
+        "summary": "Una unidad dañada; `orderLineId` es el `id` de la línea en el detalle de la orden; el comentario es opcional",
+        "value": {
+          "reason": "DAMAGED",
+          "comment": "La cubierta llegó doblada.",
+          "lines": [
+            {
+              "orderLineId": "5eed0000-0009-4000-8000-000000004007",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "devolucion-pendiente": {
+          "summary": "Solicitud registrada como PENDING; el importe es la suma de precio × unidades",
+          "value": {
+            "id": "ea000000-0019-4000-8000-000000000001",
+            "orderId": "5eed0000-0008-4000-8000-000000003007",
+            "status": "PENDING",
+            "reason": "DAMAGED",
+            "comment": "La cubierta llegó doblada.",
+            "adminComment": null,
+            "lines": [
+              {
+                "orderLineId": "5eed0000-0009-4000-8000-000000004007",
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "quantity": 1,
+                "unitPrice": 9990
+              }
+            ],
+            "refundAmount": 9990,
+            "createdAt": "2026-11-16T12:00:00Z",
+            "decidedAt": null,
+            "receivedAt": null,
+            "refundedAt": null
+          }
+        }
+      },
+      "400": {
+        "cantidad-mayor-que-la-comprada": {
+          "summary": "Pide más unidades que las compradas en la línea",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/orders/5eed0000-0008-4000-8000-000000003007/return-requests",
+            "errors": [
+              {
+                "field": "lines[0].quantity",
+                "message": "La cantidad debe estar entre 1 y la comprada."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "orden-inexistente": {
+          "summary": "La orden no existe o es de otro cliente",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/orders/ea000000-0008-4000-8000-0000000000ff/return-requests"
+          }
+        }
+      },
+      "409": {
+        "orden-no-entregada": {
+          "summary": "La orden aún no fue entregada",
+          "value": {
+            "type": "urn:mangateca:problem:order-not-delivered",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "La orden aún no fue entregada.",
+            "instance": "/api/v1/orders/5eed0000-0008-4000-8000-000000003007/return-requests"
+          }
+        },
+        "plazo-vencido": {
+          "summary": "Pasaron más de 10 días desde la entrega",
+          "value": {
+            "type": "urn:mangateca:problem:return-window-closed",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "El plazo para solicitar la devolución terminó.",
+            "instance": "/api/v1/orders/5eed0000-0008-4000-8000-000000003007/return-requests"
+          }
+        },
+        "unidades-no-disponibles": {
+          "summary": "Las unidades ya están en una solicitud pendiente, aceptada, reembolsada o con reembolso fallido",
+          "value": {
+            "type": "urn:mangateca:problem:return-units-unavailable",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Alguna de las unidades ya está incluida en otra solicitud de devolución.",
+            "instance": "/api/v1/orders/5eed0000-0008-4000-8000-000000003008/return-requests"
+          }
+        }
+      }
+    }
+  },
+  "listReturnRequests": {
+    "parameters": {
+      "status": {
+        "pendientes": {
+          "summary": "Solo las pendientes de decisión",
+          "value": "PENDING"
+        }
+      },
+      "page": {
+        "primera-pagina": {
+          "summary": "Primera página",
+          "value": 0
+        }
+      },
+      "size": {
+        "veinte": {
+          "summary": "Veinte por página",
+          "value": 20
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "solicitudes-de-la-semilla": {
+          "summary": "Solicitudes de la semilla, la más reciente primero",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0019-4000-8000-000000000003",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "ACCEPTED",
+                "reason": "WRONG_ITEM",
+                "comment": "Recibí otro tomo.",
+                "adminComment": "Envíalo a la bodega con la boleta.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-13T12:00:00Z",
+                "decidedAt": "2026-11-14T12:00:00Z",
+                "receivedAt": null,
+                "refundedAt": null
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000005",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "REFUND_FAILED",
+                "reason": "DAMAGED",
+                "comment": "Páginas sueltas.",
+                "adminComment": "Aceptada.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-13T12:00:00Z",
+                "decidedAt": "2026-11-14T12:00:00Z",
+                "receivedAt": "2026-11-15T12:00:00Z",
+                "refundedAt": null
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000001",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "PENDING",
+                "reason": "DAMAGED",
+                "comment": "La cubierta llegó doblada.",
+                "adminComment": null,
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-12T12:00:00Z",
+                "decidedAt": null,
+                "receivedAt": null,
+                "refundedAt": null
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000002",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "REJECTED",
+                "reason": "CHANGED_MIND",
+                "comment": "Me arrepentí de la compra.",
+                "adminComment": "El producto no admite devolución por arrepentimiento.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-12T12:00:00Z",
+                "decidedAt": "2026-11-13T12:00:00Z",
+                "receivedAt": null,
+                "refundedAt": null
+              },
+              {
+                "id": "5eed0000-0019-4000-8000-000000000004",
+                "orderId": "5eed0000-0008-4000-8000-000000003008",
+                "status": "REFUNDED",
+                "reason": "NOT_AS_DESCRIBED",
+                "comment": "La edición no corresponde a la descripción.",
+                "adminComment": "Recibido en buen estado.",
+                "lines": [
+                  {
+                    "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                    "productId": "5eed0000-0005-4000-8000-000000000004",
+                    "title": "One Piece, Vol. 1",
+                    "quantity": 1,
+                    "unitPrice": 9990
+                  }
+                ],
+                "refundAmount": 9990,
+                "createdAt": "2026-11-12T12:00:00Z",
+                "decidedAt": "2026-11-13T12:00:00Z",
+                "receivedAt": "2026-11-15T12:00:00Z",
+                "refundedAt": "2026-11-15T12:00:00Z"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 5,
+              "totalPages": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "getReturnRequest": {
+    "parameters": {
+      "id": {
+        "solicitud-pendiente": {
+          "summary": "Solicitud pendiente de la semilla",
+          "value": "5eed0000-0019-4000-8000-000000000001"
+        },
+        "solicitud-inexistente": {
+          "summary": "Solicitud que no existe",
+          "value": "ea000000-0019-4000-8000-0000000000ff"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "solicitud-pendiente": {
+          "summary": "Solicitud pendiente de decisión",
+          "value": {
+            "id": "5eed0000-0019-4000-8000-000000000001",
+            "orderId": "5eed0000-0008-4000-8000-000000003008",
+            "status": "PENDING",
+            "reason": "DAMAGED",
+            "comment": "La cubierta llegó doblada.",
+            "adminComment": null,
+            "lines": [
+              {
+                "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "quantity": 1,
+                "unitPrice": 9990
+              }
+            ],
+            "refundAmount": 9990,
+            "createdAt": "2026-11-12T12:00:00Z",
+            "decidedAt": null,
+            "receivedAt": null,
+            "refundedAt": null
+          }
+        }
+      },
+      "404": {
+        "solicitud-inexistente": {
+          "summary": "La solicitud no existe",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/admin/return-requests/ea000000-0019-4000-8000-0000000000ff"
+          }
+        }
+      }
+    }
+  },
+  "decideReturnRequest": {
+    "parameters": {
+      "id": {
+        "solicitud-pendiente": {
+          "summary": "Solicitud pendiente que se decide",
+          "value": "5eed0000-0019-4000-8000-000000000001"
+        }
+      }
+    },
+    "request": {
+      "aceptar": {
+        "summary": "Aceptar: la solicitud queda esperando la recepción del producto; el comentario es opcional",
+        "value": {
+          "status": "ACCEPTED",
+          "comment": "Envíalo a la bodega con la boleta."
+        }
+      },
+      "rechazar": {
+        "summary": "Rechazar: el comentario es obligatorio y libera las unidades",
+        "value": {
+          "status": "REJECTED",
+          "comment": "El producto no admite devolución por arrepentimiento."
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "aceptar": {
+          "summary": "Solicitud aceptada, esperando la recepción",
+          "value": {
+            "id": "5eed0000-0019-4000-8000-000000000001",
+            "orderId": "5eed0000-0008-4000-8000-000000003008",
+            "status": "ACCEPTED",
+            "reason": "DAMAGED",
+            "comment": "La cubierta llegó doblada.",
+            "adminComment": "Envíalo a la bodega con la boleta.",
+            "lines": [
+              {
+                "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "quantity": 1,
+                "unitPrice": 9990
+              }
+            ],
+            "refundAmount": 9990,
+            "createdAt": "2026-11-12T12:00:00Z",
+            "decidedAt": "2026-11-16T12:00:00Z",
+            "receivedAt": null,
+            "refundedAt": null
+          }
+        }
+      },
+      "400": {
+        "rechazo-sin-comentario": {
+          "summary": "Rechazar sin comentario",
+          "value": {
+            "type": "about:blank",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "La petición contiene campos inválidos.",
+            "instance": "/api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000001/status",
+            "errors": [
+              {
+                "field": "comment",
+                "message": "El rechazo exige un comentario."
+              }
+            ]
+          }
+        }
+      },
+      "404": {
+        "solicitud-inexistente": {
+          "summary": "La solicitud no existe",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/admin/return-requests/ea000000-0019-4000-8000-0000000000ff/status"
+          }
+        }
+      },
+      "409": {
+        "solicitud-no-pendiente": {
+          "summary": "La solicitud ya fue decidida",
+          "value": {
+            "type": "urn:mangateca:problem:return-request-state",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "La solicitud de devolución no admite esta operación en su estado actual.",
+            "instance": "/api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000003/status"
+          }
+        }
+      }
+    }
+  },
+  "confirmReturnReceipt": {
+    "parameters": {
+      "id": {
+        "solicitud-aceptada": {
+          "summary": "Solicitud aceptada que espera la recepción",
+          "value": "5eed0000-0019-4000-8000-000000000003"
+        },
+        "reembolso-fallido": {
+          "summary": "Solicitud con reembolso fallido, que se reintenta con la misma llamada",
+          "value": "5eed0000-0019-4000-8000-000000000005"
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "reembolsada": {
+          "summary": "Recepción confirmada: reembolsada y con el stock repuesto (repetirla responde lo mismo sin reembolsar otra vez)",
+          "value": {
+            "id": "5eed0000-0019-4000-8000-000000000003",
+            "orderId": "5eed0000-0008-4000-8000-000000003008",
+            "status": "REFUNDED",
+            "reason": "WRONG_ITEM",
+            "comment": "Recibí otro tomo.",
+            "adminComment": "Envíalo a la bodega con la boleta.",
+            "lines": [
+              {
+                "orderLineId": "5eed0000-0009-4000-8000-000000004008",
+                "productId": "5eed0000-0005-4000-8000-000000000004",
+                "title": "One Piece, Vol. 1",
+                "quantity": 1,
+                "unitPrice": 9990
+              }
+            ],
+            "refundAmount": 9990,
+            "createdAt": "2026-11-13T12:00:00Z",
+            "decidedAt": "2026-11-14T12:00:00Z",
+            "receivedAt": "2026-11-16T12:00:00Z",
+            "refundedAt": "2026-11-16T12:00:00Z"
+          }
+        }
+      },
+      "404": {
+        "solicitud-inexistente": {
+          "summary": "La solicitud no existe",
+          "value": {
+            "type": "about:blank",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Recurso no encontrado.",
+            "instance": "/api/v1/admin/return-requests/ea000000-0019-4000-8000-0000000000ff/receipt"
+          }
+        }
+      },
+      "409": {
+        "solicitud-pendiente": {
+          "summary": "La solicitud está pendiente o rechazada",
+          "value": {
+            "type": "urn:mangateca:problem:return-request-state",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "La solicitud de devolución no admite esta operación en su estado actual.",
+            "instance": "/api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000001/receipt"
+          }
+        }
+      },
+      "502": {
+        "pasarela-fallo": {
+          "summary": "La pasarela falló: la solicitud queda REFUND_FAILED, sin tocar el stock; reintentar con la misma llamada",
+          "value": {
+            "type": "urn:mangateca:problem:refund-failed",
+            "title": "Bad Gateway",
+            "status": 502,
+            "detail": "La pasarela no pudo reembolsar; la solicitud queda con reembolso fallido y se puede reintentar.",
+            "instance": "/api/v1/admin/return-requests/5eed0000-0019-4000-8000-000000000003/receipt"
+          }
+        }
+      }
+    }
+  }
+}

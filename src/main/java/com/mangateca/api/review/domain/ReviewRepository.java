@@ -50,4 +50,16 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>, JpaSpecif
 			group by r.productId, r.rating""")
 	List<RatingCountRow> countVisibleByProductIdIn(@Param("productIds") Collection<UUID> productIds);
 
+	/** Total y suma de estrellas de las reseñas visibles de un producto; sin reseñas devuelve 0 y 0. */
+	@Query("""
+			select new com.mangateca.api.review.domain.RatingTotals(count(r), coalesce(sum(r.rating), 0))
+			from Review r
+			where r.status = com.mangateca.api.review.domain.ReviewStatus.VISIBLE and r.productId = :productId""")
+	RatingTotals totalsVisible(@Param("productId") UUID productId);
+
+	/** Serializa hasta el fin de la transacción las recalculaciones de agregado de un mismo producto. */
+	@Query(nativeQuery = true,
+			value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(CAST(:productId AS text), 0))) AS locked")
+	int lockProductAggregate(@Param("productId") UUID productId);
+
 }

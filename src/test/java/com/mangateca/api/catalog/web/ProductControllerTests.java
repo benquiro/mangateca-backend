@@ -56,7 +56,8 @@ import tools.jackson.databind.node.ObjectNode;
 @ActiveProfiles("test")
 @Import({ SecurityConfiguration.class, IdentitySecurityConfiguration.class, JwtKeyConfiguration.class,
 		ProblemDetailsResponseWriter.class, ProblemDetailsAuthenticationEntryPoint.class,
-		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, CatalogMapperImpl.class })
+		ProblemDetailsAccessDeniedHandler.class, CatalogSecurityConfiguration.class, CatalogMapperImpl.class,
+		com.mangateca.api.catalog.application.query.ProductPricing.class })
 class ProductControllerTests {
 
 	private static final String PRODUCTS = "/api/v1/products";
@@ -359,7 +360,9 @@ class ProductControllerTests {
 		body.propertyNames().forEach(fields::add);
 		assertThat(fields).containsExactlyInAnyOrder("id", "title", "type", "synopsis", "authors", "publisher",
 				"genres", "isbn", "language", "pageCount", "publicationDate", "price", "coverUrl", "series",
-				"volumeNumber", "rating");
+				"volumeNumber", "rating", "offer", "images");
+		assertThat(body.path("images").isArray()).isTrue();
+		assertThat(body.path("images")).isEmpty();
 		assertThat(fields).doesNotContain("status", "createdAt", "updatedAt");
 	}
 

@@ -55,6 +55,27 @@ public class CartTestData {
 				""").param("customerId", customerId).query().listOfRows();
 	}
 
+	/** Crea un carrito de invitado vacío con la última actividad indicada; devuelve su ID. */
+	public UUID guestCart(String tokenHash, java.time.Instant lastActivityAt) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO carts (id, guest_token_hash, created_at, updated_at, last_activity_at)
+				VALUES (:id, :hash, :at, :at, :at)
+				""").param("id", id).param("hash", tokenHash).param("at", java.sql.Timestamp.from(lastActivityAt)).update();
+		return id;
+	}
+
+	public boolean hasGuestCart(String tokenHash) {
+		return jdbc.sql("SELECT count(*) FROM carts WHERE guest_token_hash = :hash")
+			.param("hash", tokenHash)
+			.query(Long.class)
+			.single() > 0;
+	}
+
+	public long countGuestCarts() {
+		return jdbc.sql("SELECT count(*) FROM carts WHERE guest_token_hash IS NOT NULL").query(Long.class).single();
+	}
+
 	public boolean hasCart(UUID customerId) {
 		return jdbc.sql("SELECT count(*) FROM carts WHERE customer_id = :customerId")
 			.param("customerId", customerId)

@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: Mangateca API — newsletter and contact (feature 034)
+  version: 1.2.0
+  description: >
+    Anonymous public forms (constitution v9.0.0). Responses never reveal whether an email exists.
+    Rate limits per IP: NEWSLETTER 5/h (the three newsletter routes), CONTACT 5/h.
+paths:
+  /api/v1/newsletter-subscriptions:
+    post:
+      operationId: subscribeNewsletter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '202': { description: Always the same for new, pending and confirmed emails; a confirmation email may follow }
+        '400': { description: Malformed email }
+        '429': { description: Too many requests, Retry-After }
+  /api/v1/newsletter-subscription-confirmations:
+    post:
+      operationId: confirmNewsletterSubscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, maxLength: 64 }
+      responses:
+        '204': { description: Subscription confirmed }
+        '404': { description: 'urn:mangateca:problem:newsletter-link-invalid — unknown, used or expired (> 7 days) link; an expired pending subscription is deleted' }
+        '429': { description: Too many requests }
+  /api/v1/newsletter-unsubscriptions:
+    post:
+      operationId: unsubscribeNewsletter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, maxLength: 64 }
+      responses:
+        '204': { description: Always, whether or not the link matched; a match deletes the email }
+        '429': { description: Too many requests }
+  /api/v1/admin/newsletter-subscriptions:
+    get:
+      operationId: listNewsletterSubscriptions
+      summary: Confirmed subscriptions, newest confirmation first
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 500 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, email, confirmedAt]
+                      properties:
+                        id: { type: string, format: uuid }
+                        email: { type: string }
+                        confirmedAt: { type: string, format: date-time }
+  /api/v1/contact-messages:
+    post:
+      operationId: sendContactMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, subject, message]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 254 }
+                subject: { type: string, minLength: 1, maxLength: 150 }
+                message: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        '201':
+          description: Registered as PENDING
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, createdAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [PENDING] }
+                  createdAt: { type: string, format: date-time }
+        '400': { description: Per-field validation errors }
+        '429': { description: Too many requests, Retry-After }
+  /api/v1/admin/contact-messages:
+    get:
+      operationId: listContactMessages
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, HANDLED] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 500 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Page ordered by createdAt desc, then id }
+  /api/v1/admin/contact-messages/{id}:
+    get:
+      operationId: getContactMessage
+      security: [ { bearerAuth: [] } ]
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Full message }
+        '404': { description: Not found }
+  /api/v1/admin/contact-messages/{id}/status:
+    put:
+      operationId: updateContactMessageStatus
+      security: [ { bearerAuth: [] } ]
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [HANDLED] }
+      responses:
+        '200': { description: Handled (idempotent) }
+        '404': { description: Not found }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

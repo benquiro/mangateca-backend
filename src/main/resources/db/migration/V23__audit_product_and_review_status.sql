@@ -16,6 +16,4 @@ ALTER TABLE admin_audit_entries
         OR (change_type = 'REVIEW_STATUS' AND resource_type = 'REVIEW')
         OR (change_type IN ('ACCOUNT_ROLE', 'ACCOUNT_STATUS') AND resource_type = 'ACCOUNT')) NOT VALID;
 
-ALTER TABLE admin_audit_entries VALIDATE CONSTRAINT admin_audit_entries_change_type_ck;
-ALTER TABLE admin_audit_entries VALIDATE CONSTRAINT admin_audit_entries_resource_type_ck;
-ALTER TABLE admin_audit_entries VALIDATE CONSTRAINT admin_audit_entries_resource_match_ck;
+-- Validated in V33: VALIDATE in this same transaction would keep the ACCESS EXCLUSIVE lock for the whole scan.

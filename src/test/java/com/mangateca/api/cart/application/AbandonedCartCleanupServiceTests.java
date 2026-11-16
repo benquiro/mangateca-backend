@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mangateca.api.cart.config.CartCleanupProperties;
+import com.mangateca.api.cart.domain.Cart;
 import com.mangateca.api.cart.domain.CartRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -49,8 +50,10 @@ class AbandonedCartCleanupServiceTests {
 		int deleted = service.purgeAbandoned();
 
 		assertThat(deleted).isEqualTo(2250);
-		assertThat(commits.get()).isEqualTo(3);
+		// 3 lotes de carritos de cliente + 1 de la regla de invitados caducados (feature 034, FR-019).
+		assertThat(commits.get()).isEqualTo(4);
 		verify(repository, times(3)).deleteInactiveBeforeBatch(any(), eq(1000));
+		verify(repository).deleteExpiredGuestBatch(eq(now.minus(Cart.GUEST_TTL)), eq(1000));
 	}
 
 	private static final class CountingTransactionManager implements PlatformTransactionManager {
