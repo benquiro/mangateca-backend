@@ -21,8 +21,8 @@ public record SendContactMessageRequest(
 		@NotNull(message = "el motivo es obligatorio") ContactSubject subject,
 		@NotBlank(message = "el mensaje es obligatorio") @Size(max = ContactMessage.MAX_MESSAGE_LENGTH,
 				message = "el mensaje no puede superar 5000 caracteres") String message,
-		@Schema(nullable = true, description = "Pedido relacionado, si aplica.") @Nullable UUID orderId,
-		@Schema(nullable = true, description = "Producto relacionado, si aplica.") @Nullable UUID productId,
+		@Schema(nullable = true, description = "Pedido relacionado, si aplica. Solo con sesión y de un pedido del usuario; sin sesión se ignora.") @Nullable UUID orderId,
+		@Schema(nullable = true, description = "Producto relacionado, si aplica. Debe existir en el catálogo.") @Nullable UUID productId,
 		@Schema(nullable = true, description = "Campo trampa anti-spam; omitir o enviar vacío.") @Size(
 				max = ContactMessage.MAX_HONEYPOT_LENGTH) @Nullable String website) {
 }

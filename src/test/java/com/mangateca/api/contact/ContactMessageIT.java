@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.mangateca.api.TestSecurityConfiguration;
 import com.mangateca.api.TestSecurityConfiguration.TestTokens;
 import com.mangateca.api.TestcontainersConfiguration;
+import com.mangateca.api.catalog.support.CatalogTestData;
 import com.mangateca.api.contact.application.ContactMessageService;
 import com.mangateca.api.contact.support.ContactClient;
 import com.mangateca.api.order.support.MutableClock;
@@ -203,7 +204,8 @@ class ContactMessageIT {
 	@Test
 	@DisplayName("puntos 5 y 6: orderId y productId opcionales, validación de pedido propio con sesión y descarte silencioso del honeypot website")
 	void validatesSessionOrderOwnershipAndDiscardsHoneypot() {
-		UUID productId = UUID.randomUUID();
+		CatalogTestData catalog = new CatalogTestData(this.jdbc);
+		UUID productId = catalog.product("Tomo de contacto", catalog.publisher("Editorial contacto")).insert();
 		UUID customer = UUID.randomUUID();
 		String customerToken = this.tokens.token(customer.toString(), List.of("CUSTOMER"), "cli@contacto.example");
 		UUID foreignOrderId = UUID.randomUUID();
@@ -218,28 +220,51 @@ class ContactMessageIT {
 			.params(ownOrderId, customer, Timestamp.from(START), Timestamp.from(START.plus(Duration.ofMinutes(30))),
 					Timestamp.from(START))
 			.update();
+		try {
+			EntityExchangeResult<String> foreignAttempt = this.contact.send(customerToken, "Ana", "cli@contacto.example",
+					"ORDER", "Duda con pedido ajeno", foreignOrderId.toString(), null, null);
+			assertThat(foreignAttempt.getStatus().value()).isEqualTo(400);
+			assertThat(fields(foreignAttempt)).containsExactly("orderId");
 
-		EntityExchangeResult<String> foreignAttempt = this.contact.send(customerToken, "Ana", "cli@contacto.example",
-				"ORDER", "Duda con pedido ajeno", foreignOrderId.toString(), null, null);
-		assertThat(foreignAttempt.getStatus().value()).isEqualTo(400);
-		assertThat(fields(foreignAttempt)).containsExactly("orderId");
+			EntityExchangeResult<String> unknownProduct = this.contact.send(customerToken, "Ana", "cli@contacto.example",
+					"PRODUCT", "Duda con un producto", null, UUID.randomUUID().toString(), null);
+			assertThat(unknownProduct.getStatus().value()).isEqualTo(400);
+			assertThat(fields(unknownProduct)).containsExactly("productId");
+			assertThat(count()).isZero();
 
-		EntityExchangeResult<String> ownAttempt = this.contact.send(customerToken, "Ana", "cli@contacto.example",
-				"ORDER", "Duda con mi pedido", ownOrderId.toString(), productId.toString(), "");
-		assertThat(ownAttempt.getStatus().value()).isEqualTo(201);
-		String savedId = json(ownAttempt).path("id").asString();
+			EntityExchangeResult<String> ownAttempt = this.contact.send(customerToken, "Ana", "cli@contacto.example",
+					"ORDER", "Duda con mi pedido", ownOrderId.toString(), productId.toString(), "");
+			assertThat(ownAttempt.getStatus().value()).isEqualTo(201);
+			String savedId = json(ownAttempt).path("id").asString();
 
-		EntityExchangeResult<String> botAttempt = this.contact.send(null, "Bot", "bot@spam.example", "OTHER",
-				"Compra enlaces", null, null, "https://spam.example");
-		assertThat(botAttempt.getStatus().value()).isEqualTo(201);
-		assertThat(json(botAttempt).path("status").asString()).isEqualTo("PENDING");
-		assertThat(count()).isEqualTo(1L);
+			EntityExchangeResult<String> botAttempt = this.contact.send(null, "Bot", "bot@spam.example", "OTHER",
+					"Compra enlaces", null, null, "https://spam.example");
+			assertThat(botAttempt.getStatus().value()).isEqualTo(201);
+			assertThat(json(botAttempt).path("status").asString()).isEqualTo("PENDING");
+			assertThat(count()).isEqualTo(1L);
 
-		JsonNode detail = json(this.contact.get(this.admin, ContactClient.ADMIN_URI + "/" + savedId));
-		assertThat(detail.path("orderId").asString()).isEqualTo(ownOrderId.toString());
-		assertThat(detail.path("productId").asString()).isEqualTo(productId.toString());
+			JsonNode detail = json(this.contact.get(this.admin, ContactClient.ADMIN_URI + "/" + savedId));
+			assertThat(detail.path("orderId").asString()).isEqualTo(ownOrderId.toString());
+			assertThat(detail.path("productId").asString()).isEqualTo(productId.toString());
+		}
+		finally {
+			this.jdbc.sql("DELETE FROM orders WHERE id = ?").param(ownOrderId).update();
+			new CatalogTestData(this.jdbc).clear();
+		}
+	}
 
-		this.jdbc.sql("DELETE FROM orders WHERE id = ?").param(ownOrderId).update();
+	@Test
+	@DisplayName("sin sesión no se guarda un orderId que nadie pudo comprobar; el mensaje se registra igualmente")
+	void anonymousSenderCannotAttachAnOrderReference() {
+		UUID someoneElsesOrder = UUID.randomUUID();
+
+		EntityExchangeResult<String> sent = this.contact.send(null, "Lectora", "lectora@contacto.example", "ORDER",
+				"Duda con un pedido", someoneElsesOrder.toString(), null, null);
+
+		assertThat(sent.getStatus().value()).isEqualTo(201);
+		String id = json(sent).path("id").asString();
+		JsonNode detail = json(this.contact.get(this.admin, ContactClient.ADMIN_URI + "/" + id));
+		assertThat(detail.path("orderId").isNull()).isTrue();
 	}
 
 	@Test

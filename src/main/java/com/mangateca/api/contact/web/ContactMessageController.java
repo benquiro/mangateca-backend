@@ -43,7 +43,7 @@ public class ContactMessageController {
 	@SecurityRequirements
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(operationId = "sendContactMessage", summary = "Enviar un mensaje de contacto (US10)",
-			description = "Registra el mensaje como `PENDING` y responde solo `id`, `status` y `createdAt`, sin reenviar los datos escritos. `subject` admite `ORDER`, `SHIPPING`, `RETURN`, `PRODUCT`, `ACCOUNT` u `OTHER`; `orderId` y `productId` son opcionales (con sesión, `orderId` debe pertenecer al usuario). Si `website` viene relleno, el envío se descarta silenciosamente. Límite: 5 peticiones por hora desde la misma IP.")
+			description = "Registra el mensaje como `PENDING` y responde solo `id`, `status` y `createdAt`, sin reenviar los datos escritos. `subject` admite `ORDER`, `SHIPPING`, `RETURN`, `PRODUCT`, `ACCOUNT` u `OTHER`; `orderId` y `productId` son opcionales: con sesión, `orderId` debe pertenecer al usuario (400 si no); sin sesión se ignora; `productId` debe existir (400 si no). Si `website` viene relleno, el envío se descarta silenciosamente. Límite: 5 peticiones por hora desde la misma IP.")
 	@ApiResponse(responseCode = "201", description = "Mensaje registrado")
 	@ApiResponse(responseCode = "400", description = "Campos inválidos, con el detalle por campo",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
