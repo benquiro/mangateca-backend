@@ -10,5 +10,5 @@ import org.jspecify.annotations.Nullable;
 /** Fila del listado de administración: sin el cuerpo del mensaje, que se lee en el detalle. */
 public record ContactMessageSummaryResponse(UUID id, String name, String email, ContactSubject subject,
 		@Schema(nullable = true) @Nullable UUID orderId, @Schema(nullable = true) @Nullable UUID productId,
-		ContactMessageStatus status, Instant createdAt, @Nullable Instant handledAt) {
+		ContactMessageStatus status, Instant createdAt, @Schema(nullable = true) @Nullable Instant handledAt) {
 }

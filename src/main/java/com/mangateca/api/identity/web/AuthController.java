@@ -146,7 +146,12 @@ public class AuthController {
           "Operación pública para cuentas `CUSTOMER` y `ADMIN`. Devuelve un token de acceso Bearer "
               + "de corta duración y entrega el token de renovación solo en la cookie "
               + "refresh_token. Credenciales incorrectas, correo inexistente, cuenta bloqueada o "
-              + "deshabilitada producen la misma respuesta, para no revelar qué cuentas existen.",
+              + "deshabilitada producen la misma respuesta, para no revelar qué cuentas existen. "
+              + "Tras 5 intentos fallidos desde el mismo origen para un mismo correo se responde "
+              + "429 con `Retry-After` (15 minutos), incluso con la contraseña correcta; ese límite "
+              + "expira solo. Además, 20 fallos acumulados bloquean la cuenta temporalmente "
+              + "(`temporarilyLocked` en la administración de usuarios) y siguen respondiendo como "
+              + "credenciales inválidas.",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -198,7 +203,10 @@ public class AuthController {
           "Operación pública que obtiene un nuevo token de acceso a partir de la cookie "
               + "refresh_token, sin volver a enviar la contraseña. Cada uso invalida el token "
               + "recibido y entrega uno nuevo en la misma familia. Reutilizar un token ya rotado "
-              + "revoca toda la familia y obliga a iniciar sesión de nuevo.",
+              + "revoca toda la familia y obliga a iniciar sesión de nuevo, salvo que el reintento "
+              + "llegue dentro de los 15 segundos siguientes a la rotación (peticiones "
+              + "concurrentes del mismo cliente): en esa ventana de gracia no se considera "
+              + "reutilización.",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -219,6 +227,13 @@ public class AuthController {
             description =
                 "Token ausente, desconocido, expirado, reutilizado o usuario deshabilitado "
                     + "(tipo invalid-refresh-token).",
+            content =
+                @Content(
+                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(
+            responseCode = "403",
+            description = "Origen no permitido (CORS).",
             content =
                 @Content(
                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,

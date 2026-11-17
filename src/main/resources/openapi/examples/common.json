@@ -29,6 +29,16 @@
       "instance": "/api/v1/products"
     }
   },
+  "unsupported-media-type": {
+    "summary": "El cuerpo no se envió como application/json",
+    "value": {
+      "type": "about:blank",
+      "title": "Unsupported Media Type",
+      "status": 415,
+      "detail": "Tipo de contenido no soportado.",
+      "instance": "/api/v1/auth/login"
+    }
+  },
   "payment-unavailable": {
     "summary": "La pasarela de pago no está disponible",
     "value": {

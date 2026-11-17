@@ -59,6 +59,8 @@ public class AdminContactMessageController {
 	@GetMapping("/{id}")
 	@Operation(operationId = "getContactMessage", summary = "Leer un mensaje de contacto completo (US10)")
 	@ApiResponse(responseCode = "200", description = "Mensaje completo")
+	@ApiResponse(responseCode = "400", description = "Identificador mal formado",
+			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "403", description = "El usuario no es administrador",

@@ -15,8 +15,8 @@ public record ShipmentCorrectionResponse(
 		@Schema(format = "email",
 				description = "Correo del administrador que registró la corrección.") String adminEmail,
 		@Schema(description = "Instante en que se registró la corrección.") Instant correctedAt,
-		@Schema(description = "Transportista anterior; null si la orden no tenía despacho previo.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Carrier previousCarrier,
-		@Schema(description = "Número de guía anterior; null si la orden no tenía despacho previo.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String previousTrackingNumber,
+		@Schema(nullable = true, description = "Transportista anterior; null si la orden no tenía despacho previo.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable Carrier previousCarrier,
+		@Schema(nullable = true, description = "Número de guía anterior; null si la orden no tenía despacho previo.") @JsonInclude(JsonInclude.Include.ALWAYS) @Nullable String previousTrackingNumber,
 		@Schema(description = "Transportista corregido.") Carrier carrier,
 		@Schema(minLength = 4, maxLength = 40, pattern = TrackingNumber.PATTERN,
 				description = "Número de guía corregido.") String trackingNumber) {

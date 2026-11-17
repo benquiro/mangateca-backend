@@ -12,7 +12,9 @@ import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
@@ -25,6 +27,10 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import com.mangateca.api.platform.observability.CorrelationId;
 
@@ -83,6 +89,35 @@ class OpenApiConfiguration {
 		});
 	}
 
+	/** Declara el 415 (cuerpo con un {@code Content-Type} que no es JSON) en toda operacion con cuerpo bajo {@code /api/v1}. */
+	@Bean
+	@Order(1)
+	OpenApiCustomizer unsupportedMediaTypeCustomizer() {
+		return new OrderedCustomizer(1, openApi -> {
+			if (openApi.getPaths() == null) {
+				return;
+			}
+			openApi.getPaths().forEach((path, item) -> {
+				if (path.startsWith(API_PREFIX)) {
+					for (Operation operation : operations(item)) {
+						addUnsupportedMediaType(operation);
+					}
+				}
+			});
+		});
+	}
+
+	private static void addUnsupportedMediaType(Operation operation) {
+		if (operation.getRequestBody() == null || operation.getResponses() == null
+				|| operation.getResponses().containsKey("415")) {
+			return;
+		}
+		operation.getResponses()
+			.addApiResponse("415", new ApiResponse().description("El cuerpo no es `application/json`.")
+				.content(new Content().addMediaType("application/problem+json",
+						new MediaType().schema(new Schema<>().$ref("#/components/schemas/ProblemDetail")))));
+	}
+
 	private static void addTooManyRequests(Operation operation) {
 		if (operation.getResponses() == null) {
 			operation.setResponses(new ApiResponses());
@@ -118,6 +153,14 @@ class OpenApiConfiguration {
 			Schema<?> problem = (components.getSchemas() == null) ? null : components.getSchemas().get("ProblemDetail");
 			if (problem != null) {
 				problem.addProperty(CorrelationId.MDC_KEY, new StringSchema().maxLength(64));
+				ObjectSchema fieldError = new ObjectSchema();
+				fieldError.addProperty("field", new StringSchema());
+				fieldError.addProperty("message", new StringSchema());
+				fieldError.setRequired(List.of("field", "message"));
+				ArraySchema errors = new ArraySchema();
+				errors.setItems(fieldError);
+				errors.setDescription("Solo en los 400 de validación: un elemento por campo inválido.");
+				problem.addProperty("errors", errors);
 			}
 			if (openApi.getPaths() == null) {
 				return;
@@ -130,6 +173,50 @@ class OpenApiConfiguration {
 				}
 			});
 		});
+	}
+
+	/**
+	 * springdoc declara un campo anulable que referencia otro esquema como {@code {"type": "null", "$ref": ...}}, que
+	 * ningún validador puede satisfacer (nulo y objeto a la vez). Se reescribe como {@code oneOf [$ref, null]}.
+	 */
+	@Bean
+	@Order(3)
+	OpenApiCustomizer nullableReferenceCustomizer() {
+		return new OrderedCustomizer(3, openApi -> {
+			Components components = openApi.getComponents();
+			if (components == null || components.getSchemas() == null) {
+				return;
+			}
+			components.getSchemas().values().forEach(OpenApiConfiguration::rewriteNullableReferences);
+		});
+	}
+
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private static void rewriteNullableReferences(Schema<?> schema) {
+		if (schema.getProperties() == null) {
+			return;
+		}
+		Map<String, Schema> rewritten = new LinkedHashMap<>();
+		schema.getProperties().forEach((name, property) -> rewritten.put(name, nullableReference(property)));
+		schema.setProperties(rewritten);
+	}
+
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private static Schema nullableReference(Schema property) {
+		if (property.getTypes() != null && property.getTypes().contains("null") && property.getEnum() != null
+				&& !property.getEnum().contains(null)) {
+			// Un enum anulable debe listar null: con type ["string", "null"] y sin null en enum, null no valida.
+			List values = new java.util.ArrayList(property.getEnum());
+			values.add(null);
+			property.setEnum(values);
+		}
+		if (property.get$ref() == null || property.getTypes() == null || !property.getTypes().contains("null")) {
+			return property;
+		}
+		Schema wrapper = new Schema<>();
+		wrapper.setOneOf(List.of(new Schema<>().$ref(property.get$ref()), new Schema<>().types(Set.of("null"))));
+		wrapper.setDescription(property.getDescription());
+		return wrapper;
 	}
 
 	/**

@@ -10,5 +10,5 @@ import org.jspecify.annotations.Nullable;
 /** Mensaje de contacto completo, tal como lo ve el administrador. */
 public record ContactMessageResponse(UUID id, String name, String email, ContactSubject subject,
 		@Schema(nullable = true) @Nullable UUID orderId, @Schema(nullable = true) @Nullable UUID productId,
-		String message, ContactMessageStatus status, Instant createdAt, @Nullable Instant handledAt) {
+		String message, ContactMessageStatus status, Instant createdAt, @Schema(nullable = true) @Nullable Instant handledAt) {
 }

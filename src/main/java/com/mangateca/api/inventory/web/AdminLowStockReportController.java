@@ -28,7 +28,7 @@ public class AdminLowStockReportController {
 
 	@GetMapping
 	@Operation(operationId = "adminGetLowStockReport", summary = "Productos con stock bajo (US4)",
-			description = "Solo productos PUBLISHED. Stock bajo = cantidad <= umbral global (`threshold`); agotado = cantidad 0 (FR-013). Lista los 10 de menor cantidad, por cantidad asc y productId asc (FR-014).")
+			description = "Solo productos PUBLISHED. Stock bajo = cantidad <= umbral global (`threshold`); agotado = cantidad 0 (FR-013). Lista los 10 de menor cantidad, por cantidad asc y productId asc (FR-014). `totalUnits` suma las unidades en stock de esos mismos productos publicados.")
 	@ApiResponse(responseCode = "200", description = "Resumen de stock bajo.")
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

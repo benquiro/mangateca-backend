@@ -121,7 +121,9 @@ public class AdminUserController {
               + " habilitado (409 `last-admin`) -> efecto. `BLOCKED` sobre una cuenta habilitada la"
               + " deshabilita, revoca todas sus sesiones de renovación e invalida sus tokens de"
               + " acceso. `ENABLED` la habilita y reinicia el contador de fallos y el bloqueo"
-              + " temporal; no recupera sesiones. Mismo estado => 200 sin cambios.")
+              + " temporal de la cuenta (`temporarilyLocked`); no levanta el límite de intentos del"
+              + " login por origen (429 con `Retry-After`), que expira solo, ni recupera sesiones."
+              + " Mismo estado => 200 sin cambios.")
   @ApiResponse(responseCode = "200", description = "Estado vigente de la cuenta.")
   @ApiResponse(
       responseCode = "400",
