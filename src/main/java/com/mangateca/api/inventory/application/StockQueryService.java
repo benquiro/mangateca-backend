@@ -93,11 +93,11 @@ public class StockQueryService {
 	 */
 	public LowStockSummary lowStockSummary() {
 		int threshold = properties.lowStockThreshold();
-		long totalUnits = stockLevels.sumTotalUnits();
 		Set<UUID> published = catalogProducts.findIdsByStatus(ProductStatus.PUBLISHED);
 		if (published.isEmpty()) {
-			return new LowStockSummary(threshold, 0, 0, totalUnits, List.of());
+			return new LowStockSummary(threshold, 0, 0, 0, List.of());
 		}
+		long totalUnits = stockLevels.sumQuantity(published);
 		Page<StockLevel> page = stockLevels.findPage(threshold, published,
 				PageRequest.of(0, LowStockSummary.MAX_PRODUCTS));
 		return new LowStockSummary(threshold, page.getTotalElements(), stockLevels.count(0, published), totalUnits,

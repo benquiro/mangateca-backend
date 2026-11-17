@@ -165,6 +165,26 @@ class ProductOfferIT {
 	}
 
 	@Test
+	@DisplayName("US5: editar una oferta para que se solape con otra responde 409 offer-overlap y no la modifica")
+	void shouldRejectUpdatingAnOfferIntoAnOverlap() {
+		UUID product = product("P", 10000);
+		Instant start = this.now.plusSeconds(3600);
+		Instant end = this.now.plusSeconds(7200);
+		offer(product, 5000, 10000, start, end, 201);
+		JsonNode second = MAPPER.readTree(offer(product, 4000, 10000, end, end.plusSeconds(3600), 201).getResponseBody());
+		String uri = "/api/v1/admin/products/" + product + "/offers/" + second.path("id").asString();
+
+		EntityExchangeResult<String> overlapping = admin(uri, "PUT",
+				body(4000, 10000, start.plusSeconds(60), end.plusSeconds(3600)));
+
+		assertThat(overlapping.getStatus().value()).as(overlapping.getResponseBody()).isEqualTo(409);
+		assertThat(overlapping.getResponseBody()).contains("offer-overlap");
+		JsonNode unchanged = MAPPER.readTree(admin("/api/v1/admin/products/" + product + "/offers", "GET", null)
+			.getResponseBody());
+		assertThat(unchanged.get(1).path("startsAt").asString()).isEqualTo(end.toString());
+	}
+
+	@Test
 	@DisplayName("US5: dos altas solapadas concurrentes dejan una sola oferta (el respaldo 23P01 responde 409)")
 	void shouldKeepOneOfferUnderConcurrentOverlappingCreations() throws Exception {
 		UUID product = product("P", 10000);

@@ -133,6 +133,18 @@ class LowStockReportIT {
 	}
 
 	@Test
+	@DisplayName("totalUnits suma solo el stock de los productos publicados (no borradores ni despublicados)")
+	void shouldSumUnitsOfPublishedProductsOnly() {
+		product("Publicado", PublicationStatus.PUBLISHED, 4);
+		product("Borrador", PublicationStatus.DRAFT, 7);
+		product("Despublicado", PublicationStatus.UNPUBLISHED, 9);
+
+		JsonNode report = report();
+
+		assertThat(report.path("totalUnits").asLong()).isEqualTo(4);
+	}
+
+	@Test
 	@DisplayName("Sin productos publicados: 0, 0 y lista vacía")
 	void shouldReturnZerosWithoutPublishedProducts() {
 		product("Borrador", PublicationStatus.DRAFT, 0);

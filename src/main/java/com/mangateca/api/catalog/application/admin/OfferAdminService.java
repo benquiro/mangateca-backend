@@ -72,8 +72,10 @@ public class OfferAdminService {
 			Instant endsAt) {
 		ProductOffer offer = find(productId, offerId);
 		Instant now = this.clock.instant();
-		offer.update(Money.clp(salePrice), Money.clp(previousPrice), startsAt, endsAt, now);
+		// Antes de mutar la entidad gestionada: la consulta provocaría un auto-flush del cambio y la violación de la
+		// restricción de exclusión saldría fuera del try/catch de save() (500 en vez de 409).
 		requireNoOverlap(productId, offerId, startsAt, endsAt);
+		offer.update(Money.clp(salePrice), Money.clp(previousPrice), startsAt, endsAt, now);
 		this.catalogCache.invalidateAfterCommit();
 		return view(save(offer), now);
 	}
