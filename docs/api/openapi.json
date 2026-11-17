@@ -13110,7 +13110,7 @@
     },
     "/api/v1/contact-messages" : {
       "post" : {
-        "description" : "Registra el mensaje como `PENDING` y responde solo `id`, `status` y `createdAt`, sin reenviar los datos escritos. `subject` admite `ORDER`, `SHIPPING`, `RETURN`, `PRODUCT`, `ACCOUNT` u `OTHER`; `orderId` y `productId` son opcionales (con sesión, `orderId` debe pertenecer al usuario). Si `website` viene relleno, el envío se descarta silenciosamente. Límite: 5 peticiones por hora desde la misma IP.",
+        "description" : "Registra el mensaje como `PENDING` y responde solo `id`, `status` y `createdAt`, sin reenviar los datos escritos. `subject` admite `ORDER`, `SHIPPING`, `RETURN`, `PRODUCT`, `ACCOUNT` u `OTHER`; `orderId` y `productId` son opcionales: con sesión, `orderId` debe pertenecer al usuario (400 si no); sin sesión se ignora; `productId` debe existir (400 si no). Si `website` viene relleno, el envío se descarta silenciosamente. Límite: 5 peticiones por hora desde la misma IP.",
         "operationId" : "sendContactMessage",
         "parameters" : [ {
           "$ref" : "#/components/parameters/RequestId"
@@ -28386,12 +28386,12 @@
           "orderId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid",
-            "description" : "Pedido relacionado, si aplica."
+            "description" : "Pedido relacionado, si aplica. Solo con sesión y de un pedido del usuario; sin sesión se ignora."
           },
           "productId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid",
-            "description" : "Producto relacionado, si aplica."
+            "description" : "Producto relacionado, si aplica. Debe existir en el catálogo."
           },
           "subject" : {
             "type" : "string",
