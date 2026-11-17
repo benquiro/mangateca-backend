@@ -191,7 +191,8 @@
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000002",
@@ -199,7 +200,8 @@
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000003",
@@ -207,7 +209,8 @@
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
                 "quantity": 2,
-                "subtotal": 23980
+                "subtotal": 23980,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg"
               }
             ],
             "statusHistory": [
@@ -253,7 +256,8 @@
                 "title": "Hunter x Hunter, Vol. 1",
                 "unitPrice": 10990,
                 "quantity": 2,
-                "subtotal": 21980
+                "subtotal": 21980,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253119l.jpg"
               }
             ],
             "statusHistory": [
@@ -310,7 +314,8 @@
                 "title": "Frankenstein",
                 "unitPrice": 10990,
                 "quantity": 2,
-                "subtotal": 21980
+                "subtotal": 21980,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780486282114-L.jpg"
               }
             ],
             "statusHistory": [
@@ -374,7 +379,8 @@
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
                 "quantity": 6,
-                "subtotal": 59940
+                "subtotal": 59940,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               }
             ],
             "statusHistory": [
@@ -599,7 +605,8 @@
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000002",
@@ -607,7 +614,8 @@
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000003",
@@ -615,7 +623,8 @@
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
                 "quantity": 2,
-                "subtotal": 23980
+                "subtotal": 23980,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg"
               }
             ],
             "statusHistory": [
@@ -745,7 +754,8 @@
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000002",
@@ -753,7 +763,8 @@
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000003",
@@ -761,7 +772,8 @@
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
                 "quantity": 2,
-                "subtotal": 23980
+                "subtotal": 23980,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg"
               }
             ],
             "statusHistory": [
@@ -1005,7 +1017,8 @@
                 "title": "One Piece, Vol. 1",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000102",
@@ -1013,7 +1026,8 @@
                 "title": "One Piece, Vol. 2",
                 "unitPrice": 9990,
                 "quantity": 1,
-                "subtotal": 9990
+                "subtotal": 9990,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
               },
               {
                 "id": "ea000000-0009-4000-8000-000000000103",
@@ -1021,7 +1035,8 @@
                 "title": "Fullmetal Alchemist, Vol. 1",
                 "unitPrice": 11990,
                 "quantity": 2,
-                "subtotal": 23980
+                "subtotal": 23980,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/243675l.jpg"
               }
             ],
             "statusHistory": [

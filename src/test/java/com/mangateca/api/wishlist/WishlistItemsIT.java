@@ -233,6 +233,61 @@ class WishlistItemsIT {
 	}
 
 	@Test
+	@DisplayName("punto 21: un producto en oferta vigente trae offer con salePrice, previousPrice y endsAt; sin oferta o con oferta vencida no trae offer")
+	void shouldIncludeActiveOffer() {
+		UUID onSale = stocked("En oferta", PublicationStatus.PUBLISHED, 5);
+		UUID regular = stocked("Normal", PublicationStatus.PUBLISHED, 5);
+		UUID expired = stocked("Vencida", PublicationStatus.PUBLISHED, 5);
+		Instant endsAt = NOW.plusSeconds(86_400);
+		offer(onSale, 7990, 9990, NOW.minusSeconds(3_600), endsAt);
+		offer(expired, 5000, 9990, NOW.minusSeconds(7_200), NOW.minusSeconds(3_600));
+		this.wishlist.item(this.customer, onSale, NOW.minusSeconds(180));
+		this.wishlist.item(this.customer, regular, NOW.minusSeconds(120));
+		this.wishlist.item(this.customer, expired, NOW.minusSeconds(60));
+
+		JsonNode content = json(this.client.list("", this.customerToken)).path("content");
+
+		JsonNode expiredItem = content.get(0);
+		JsonNode regularItem = content.get(1);
+		JsonNode onSaleItem = content.get(2);
+		assertThat(onSaleItem.path("productId").asString()).isEqualTo(onSale.toString());
+		assertThat(onSaleItem.path("price").asLong()).isEqualTo(7990L);
+		assertThat(onSaleItem.path("offer").path("salePrice").asLong()).isEqualTo(7990L);
+		assertThat(onSaleItem.path("offer").path("previousPrice").asLong()).isEqualTo(9990L);
+		assertThat(Instant.parse(onSaleItem.path("offer").path("endsAt").asString())).isEqualTo(endsAt);
+		assertThat(regularItem.path("price").asLong()).isEqualTo(9990L);
+		assertThat(regularItem.has("offer")).isFalse();
+		assertThat(expiredItem.path("price").asLong()).isEqualTo(9990L);
+		assertThat(expiredItem.has("offer")).isFalse();
+	}
+
+	@Test
+	@DisplayName("punto 21: un producto UNPUBLISHED con oferta vigente no trae price ni offer")
+	void shouldOmitOfferWhenProductIsNotPublished() {
+		UUID product = stocked("Despublicado en oferta", PublicationStatus.UNPUBLISHED, 3);
+		offer(product, 7990, 9990, NOW.minusSeconds(3_600), NOW.plusSeconds(86_400));
+		this.wishlist.item(this.customer, product, NOW);
+
+		JsonNode item = json(this.client.list("", this.customerToken)).path("content").get(0);
+
+		assertThat(item.has("price")).isFalse();
+		assertThat(item.has("offer")).isFalse();
+	}
+
+	private void offer(UUID product, long sale, long previous, Instant starts, Instant ends) {
+		this.jdbc.sql("""
+				INSERT INTO product_offers (id, product_id, sale_price, previous_price, starts_at, ends_at, created_at,
+				  updated_at) VALUES (:id, :product, :sale, :previous, :starts, :ends, now(), now())""")
+			.param("id", UUID.randomUUID())
+			.param("product", product)
+			.param("sale", sale)
+			.param("previous", previous)
+			.param("starts", java.sql.Timestamp.from(starts))
+			.param("ends", java.sql.Timestamp.from(ends))
+			.update();
+	}
+
+	@Test
 	@DisplayName("US2-2 y US2-3: un producto UNPUBLISHED sigue en la lista, no disponible y sin price; al volver a PUBLISHED reaparece con precio y título nuevo")
 	void shouldReflectCurrentProductState() {
 		UUID product = stocked("Antes", PublicationStatus.UNPUBLISHED, 3);

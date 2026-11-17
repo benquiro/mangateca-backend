@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cambios de la versión 1.3.2 - Mangateca API</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<main>
+<h1>Cambios de la versión 1.3.2</h1>
+<p>Respecto de la versión 1.3.1.</p>
+<h2>Añadido</h2>
+<ul>
+<li>POST /api/v1/orders agregada la propiedad opcional `lines/items/coverUrl` a la respuesta con estado `201`</li>
+<li>GET /api/v1/orders/{orderId} agregada la propiedad opcional `lines/items/coverUrl` a la respuesta con estado `200`</li>
+<li>POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `lines/items/coverUrl` a la respuesta con estado `202`</li>
+<li>PUT /api/v1/orders/{orderId}/status agregada la propiedad opcional `lines/items/coverUrl` a la respuesta con estado `200`</li>
+<li>GET /api/v1/users/me/wishlist-items agregada la propiedad opcional `content/items/offer` a la respuesta con estado `200`</li>
+</ul>
+<h2>Modificado</h2>
+<ul>
+<li>se detectó un cambio incompatible pero la versión mayor no aumentó, de `1.3.1` a `1.3.2`</li>
+</ul>
+<h2>Deprecado</h2>
+<p>Sin cambios.</p>
+<h2>Retirado</h2>
+<p>Sin cambios.</p>
+<h2>Incompatible (reconocido)</h2>
+<ul>
+<li>POST /api/v1/webhooks/payments agregado el nuevo parámetro `header` de solicitud requerido `x-request-id` — motivo: falso positivo de oasdiff, el mismo de 1.3.0 y 1.3.1; el parámetro `x-request-id` del webhook sigue presente y obligatorio, sin cambios.</li>
+<li>POST /api/v1/webhooks/payments eliminado el parámetro `header` de solicitud `x-request-id` — motivo: falso positivo de oasdiff, el mismo de 1.3.0 y 1.3.1; el parámetro `x-request-id` del webhook sigue presente y obligatorio, sin cambios.</li>
+</ul>
+<p><a href="../index.html">Volver al índice de versiones</a></p>
+</main>
+</body>
+</html>

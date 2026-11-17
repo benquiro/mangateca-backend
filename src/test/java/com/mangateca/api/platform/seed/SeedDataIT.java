@@ -419,6 +419,19 @@ class SeedDataIT {
 			.as("pendientes").isGreaterThanOrEqualTo(1);
 		assertThat(count("SELECT count(*) FROM contact_messages WHERE status = 'HANDLED' AND handled_at IS NOT NULL"))
 			.as("atendidos").isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM contact_messages WHERE user_id IS NOT NULL")).as("con cuenta")
+			.isGreaterThanOrEqualTo(1);
+		assertThat(count("SELECT count(*) FROM contact_messages WHERE user_id IS NULL")).as("sin cuenta")
+			.isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@Order(25)
+	@DisplayName("036: la lista de deseos de lectora@ incluye un producto con oferta vigente")
+	void shouldCoverWishlistOfferScenario() {
+		assertThat(count("SELECT count(*) FROM wishlist_items w JOIN product_offers o ON o.product_id = w.product_id "
+				+ "WHERE o.starts_at <= now() AND o.ends_at > now()")).as("elementos de la lista con oferta vigente")
+			.isGreaterThanOrEqualTo(1);
 	}
 
 	@Test

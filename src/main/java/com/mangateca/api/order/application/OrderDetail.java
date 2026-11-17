@@ -2,6 +2,7 @@ package com.mangateca.api.order.application;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.mangateca.api.catalog.Money;
@@ -97,11 +98,28 @@ public record OrderDetail(OrderSummary summary, @Nullable CancellationReason can
 				shipment == null ? null : ShipmentView.of(shipment), corrections);
 	}
 
-	public record Line(UUID id, UUID productId, String title, Money unitPrice, int quantity, Money subtotal) {
+	/** Mismo detalle con la portada actual de cada producto; un producto que ya no existe queda sin portada. */
+	public OrderDetail withCoverUrls(Map<UUID, String> coverUrls) {
+		return new OrderDetail(summary, cancellationReason, paymentDeadline, shippingAddress,
+				lines.stream().map(line -> line.withCoverUrl(coverUrls.get(line.productId()))).toList(), statusHistory,
+				paymentAttempts, refund, shipment, shipmentCorrections, returnRequests, customerOrderCount);
+	}
+
+	/** {@code coverUrl} es la portada actual del producto, no un dato congelado: {@code null} si ya no existe. */
+	public record Line(UUID id, UUID productId, String title, Money unitPrice, int quantity, Money subtotal,
+			@Nullable String coverUrl) {
+
+		public Line(UUID id, UUID productId, String title, Money unitPrice, int quantity, Money subtotal) {
+			this(id, productId, title, unitPrice, quantity, subtotal, null);
+		}
 
 		static Line of(OrderLine line) {
 			return new Line(line.getId(), line.getProductId(), line.getTitle(), line.getUnitPrice(), line.getQuantity(),
 					line.getSubtotal());
+		}
+
+		Line withCoverUrl(@Nullable String coverUrl) {
+			return new Line(id, productId, title, unitPrice, quantity, subtotal, coverUrl);
 		}
 
 	}

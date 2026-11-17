@@ -12,6 +12,7 @@ import com.mangateca.api.audit.domain.AuditResourceType;
 import com.mangateca.api.catalog.CatalogProducts;
 import com.mangateca.api.catalog.ProductSnapshot;
 import com.mangateca.api.identity.UserDisplayNames;
+import com.mangateca.api.review.ReviewProducts;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -39,16 +40,19 @@ public class AdminAuditQueryService {
   private final AdminAuditEntryRepository entries;
   private final CatalogProducts catalogProducts;
   private final UserDisplayNames userDisplayNames;
+  private final ReviewProducts reviewProducts;
 
   public record EntryView(AdminAuditEntry entry, @Nullable String resourceLabel) {}
 
   AdminAuditQueryService(
       AdminAuditEntryRepository entries,
       CatalogProducts catalogProducts,
-      UserDisplayNames userDisplayNames) {
+      UserDisplayNames userDisplayNames,
+      ReviewProducts reviewProducts) {
     this.entries = entries;
     this.catalogProducts = catalogProducts;
     this.userDisplayNames = userDisplayNames;
+    this.reviewProducts = reviewProducts;
   }
 
   public Page<AdminAuditEntry> list(AuditEntryFilter filter, int page, int size) {
@@ -69,13 +73,18 @@ public class AdminAuditQueryService {
     }
     Set<UUID> productIds = new HashSet<>();
     Set<UUID> accountIds = new HashSet<>();
+    Set<UUID> reviewIds = new HashSet<>();
     for (AdminAuditEntry entry : found.getContent()) {
       if (entry.getResourceType() == AuditResourceType.PRODUCT) {
         productIds.add(entry.getResourceId());
       } else if (entry.getResourceType() == AuditResourceType.ACCOUNT) {
         accountIds.add(entry.getResourceId());
+      } else if (entry.getResourceType() == AuditResourceType.REVIEW) {
+        reviewIds.add(entry.getResourceId());
       }
     }
+    Map<UUID, UUID> reviewProductIds = reviewProducts.findProductIdsByReviewIds(reviewIds);
+    productIds.addAll(reviewProductIds.values());
     Map<UUID, String> productTitles = new HashMap<>();
     if (!productIds.isEmpty()) {
       for (ProductSnapshot snapshot : catalogProducts.findAllById(productIds)) {
@@ -85,11 +94,16 @@ public class AdminAuditQueryService {
     Map<UUID, String> accountNames =
         accountIds.isEmpty() ? Map.of() : userDisplayNames.findByIds(accountIds);
     return found.map(
-        entry -> new EntryView(entry, resolveLabel(entry, productTitles, accountNames)));
+        entry ->
+            new EntryView(
+                entry, resolveLabel(entry, productTitles, accountNames, reviewProductIds)));
   }
 
   private static @Nullable String resolveLabel(
-      AdminAuditEntry entry, Map<UUID, String> productTitles, Map<UUID, String> accountNames) {
+      AdminAuditEntry entry,
+      Map<UUID, String> productTitles,
+      Map<UUID, String> accountNames,
+      Map<UUID, UUID> reviewProductIds) {
     return switch (entry.getResourceType()) {
       case PRODUCT -> productTitles.get(entry.getResourceId());
       case ACCOUNT -> {
@@ -102,7 +116,11 @@ public class AdminAuditQueryService {
         String raw = entry.getResourceId().toString();
         yield "#" + raw.substring(0, 8).toUpperCase(Locale.ROOT);
       }
-      case REVIEW -> null;
+      case REVIEW -> {
+        UUID productId = reviewProductIds.get(entry.getResourceId());
+        String title = productId == null ? null : productTitles.get(productId);
+        yield title == null ? null : "Reseña de " + title;
+      }
     };
   }
 }

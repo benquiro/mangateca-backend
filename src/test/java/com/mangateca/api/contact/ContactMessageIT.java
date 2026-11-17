@@ -246,6 +246,10 @@ class ContactMessageIT {
 			JsonNode detail = json(this.contact.get(this.admin, ContactClient.ADMIN_URI + "/" + savedId));
 			assertThat(detail.path("orderId").asString()).isEqualTo(ownOrderId.toString());
 			assertThat(detail.path("productId").asString()).isEqualTo(productId.toString());
+			assertThat(detail.path("userId").asString()).as("punto 20: cuenta del remitente con sesión")
+				.isEqualTo(customer.toString());
+			JsonNode listed = json(this.contact.list(this.admin, "")).path("content").get(0);
+			assertThat(listed.path("userId").asString()).isEqualTo(customer.toString());
 		}
 		finally {
 			this.jdbc.sql("DELETE FROM orders WHERE id = ?").param(ownOrderId).update();
@@ -265,6 +269,10 @@ class ContactMessageIT {
 		String id = json(sent).path("id").asString();
 		JsonNode detail = json(this.contact.get(this.admin, ContactClient.ADMIN_URI + "/" + id));
 		assertThat(detail.path("orderId").isNull()).isTrue();
+		assertThat(detail.path("userId").isNull()).as("punto 20: sin sesión no hay cuenta").isTrue();
+		JsonNode listed = json(this.contact.list(this.admin, "")).path("content").get(0);
+		assertThat(listed.has("userId")).isTrue();
+		assertThat(listed.path("userId").isNull()).isTrue();
 	}
 
 	@Test

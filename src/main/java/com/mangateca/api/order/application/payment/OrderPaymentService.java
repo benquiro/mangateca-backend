@@ -2,6 +2,7 @@ package com.mangateca.api.order.application.payment;
 
 import com.mangateca.api.inventory.InventoryReservations;
 import com.mangateca.api.order.application.OrderDetail;
+import com.mangateca.api.order.application.OrderLineCovers;
 import com.mangateca.api.order.application.OrderMetrics;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderStatusConflictException;
@@ -56,9 +57,12 @@ public class OrderPaymentService {
 
 	private final OrderMetrics metrics;
 
+	private final OrderLineCovers lineCovers;
+
 	public OrderPaymentService(OrderRepository orderRepository, InventoryReservations inventoryReservations,
 			PaymentGateway gateway, PaymentFingerprints fingerprints, PlatformTransactionManager transactionManager,
-			Clock clock, OrderMetrics metrics) {
+			Clock clock, OrderMetrics metrics, OrderLineCovers lineCovers) {
+		this.lineCovers = lineCovers;
 		this.orderRepository = orderRepository;
 		this.inventoryReservations = inventoryReservations;
 		this.gateway = gateway;
@@ -96,7 +100,7 @@ public class OrderPaymentService {
 				if (recordedForKey.get().getResult() == PaymentAttemptResult.REQUESTED) {
 					return new Reservation.InProgress();
 				}
-				return new Reservation.AlreadyHandled(OrderDetail.of(order));
+				return new Reservation.AlreadyHandled(this.lineCovers.apply(OrderDetail.of(order)));
 			}
 		}
 
@@ -115,7 +119,7 @@ public class OrderPaymentService {
 		if (active.isPresent()) {
 			if (active.get().getResult() != PaymentAttemptResult.REQUESTED
 					&& chargeKey.equals(active.get().getGatewayIdempotencyKey())) {
-				return new Reservation.AlreadyHandled(OrderDetail.of(order));
+				return new Reservation.AlreadyHandled(this.lineCovers.apply(OrderDetail.of(order)));
 			}
 			return new Reservation.InProgress();
 		}
@@ -147,7 +151,7 @@ public class OrderPaymentService {
 			order.completeRequestedPayment(reserved.attemptId(), accepted.paymentId());
 			this.orderRepository.saveAndFlush(order);
 			this.metrics.payment(PaymentAttemptResult.PENDING);
-			return OrderDetail.of(order);
+			return this.lineCovers.apply(OrderDetail.of(order));
 		}));
 	}
 

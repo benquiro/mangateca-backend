@@ -11,6 +11,7 @@ import com.mangateca.api.catalog.ProductStatus;
 import com.mangateca.api.inventory.InventoryReservations;
 import com.mangateca.api.inventory.ReservationResult;
 import com.mangateca.api.order.application.OrderDetail;
+import com.mangateca.api.order.application.OrderLineCovers;
 import com.mangateca.api.order.application.OrderMetrics;
 import com.mangateca.api.order.application.checkout.UnpurchasableLine.LineStatus;
 import com.mangateca.api.order.domain.Order;
@@ -53,9 +54,12 @@ public class OrderCheckoutService {
 
 	private final ShippingPolicy shippingPolicy;
 
+	private final OrderLineCovers lineCovers;
+
 	public OrderCheckoutService(CartCheckout cartCheckout, CatalogProducts catalogProducts,
 			InventoryReservations inventoryReservations, OrderRepository orderRepository, Clock clock,
-			OrderMetrics metrics, ShippingPolicy shippingPolicy) {
+			OrderMetrics metrics, ShippingPolicy shippingPolicy, OrderLineCovers lineCovers) {
+		this.lineCovers = lineCovers;
 		this.cartCheckout = cartCheckout;
 		this.catalogProducts = catalogProducts;
 		this.inventoryReservations = inventoryReservations;
@@ -126,7 +130,7 @@ public class OrderCheckoutService {
 				Money.nonNegative(quote.shippingCost()), clock.instant());
 		orderRepository.save(order);
 		metrics.orderPlaced();
-		return OrderDetail.of(order);
+		return lineCovers.apply(OrderDetail.of(order));
 	}
 
 }

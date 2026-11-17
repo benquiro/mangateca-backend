@@ -166,6 +166,8 @@ class OrderHistoryIT {
 		assertThat(line.path("unitPrice").asLong()).isEqualTo(1000);
 		assertThat(line.path("quantity").asInt()).isEqualTo(2);
 		assertThat(line.path("subtotal").asLong()).isEqualTo(2000);
+		assertThat(line.path("coverUrl").asString()).as("punto 19: portada actual del producto")
+			.isEqualTo("https://covers.example/cover.jpg");
 		JsonNode history = order.path("statusHistory");
 		assertThat(history).hasSize(2);
 		assertThat(history.get(0).path("status").asString()).isEqualTo("PENDING_PAYMENT");
