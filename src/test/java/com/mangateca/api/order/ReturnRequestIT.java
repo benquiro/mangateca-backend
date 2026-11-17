@@ -140,11 +140,15 @@ class ReturnRequestIT {
 		assertThat(body.path("lines").get(1).path("quantity").asInt()).isEqualTo(2);
 		assertThat(body.path("adminComment").isNull()).isTrue();
 		assertThat(body.path("decidedAt").isNull()).isTrue();
+		assertThat(body.path("customer").isNull()).isTrue();
+		assertThat(body.path("decidedBy").isNull()).isTrue();
 
 		JsonNode order = json(this.client.get(orderId, this.customerToken));
 		assertThat(order.path("returnRequests")).hasSize(1);
 		assertThat(order.path("returnRequests").get(0).path("id").asString()).isEqualTo(body.path("id").asString());
 		assertThat(order.path("returnRequests").get(0).path("status").asString()).isEqualTo("PENDING");
+		assertThat(order.path("returnRequests").get(0).path("customer").isNull()).isTrue();
+		assertThat(order.path("returnRequests").get(0).path("decidedBy").isNull()).isTrue();
 		assertThat(order.path("lines").get(0).path("id").asString()).isEqualTo(units(orderId, 1, 0).keySet().iterator().next().toString());
 	}
 

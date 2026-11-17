@@ -217,6 +217,22 @@ public final class ProductSpecifications {
 		};
 	}
 
+	/** Ordena por la cantidad de stock en {@code product_metrics}, con el id como desempate, fuera del conteo (punto 7). */
+	public static Specification<Product> orderedByStock(boolean descending) {
+		return (root, query, cb) -> {
+			Class<?> resultType = query.getResultType();
+			if (resultType == Long.class || resultType == long.class) {
+				return null;
+			}
+			Join<Product, ProductMetric> metric = root.join(ProductMetric.class, JoinType.LEFT);
+			metric.on(cb.equal(metric.get("productId"), root.get("id")));
+			Expression<Integer> stock = cb.coalesce(metric.<Integer>get("stockQuantity"), 0);
+			query.orderBy(descending ? cb.desc(stock) : cb.asc(stock),
+					descending ? cb.desc(root.get("id")) : cb.asc(root.get("id")));
+			return null;
+		};
+	}
+
 	private static Expression<Money> effectivePrice(Root<Product> root, CriteriaQuery<?> query, CriteriaBuilder cb,
 			Instant at) {
 		Subquery<Money> sub = query.subquery(Money.class);

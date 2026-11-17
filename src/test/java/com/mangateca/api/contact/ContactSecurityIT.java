@@ -61,12 +61,12 @@ class ContactSecurityIT {
 		String message = "Texto-confidencial-" + suffix;
 
 		for (int i = 0; i < 4; i++) {
-			assertThat(this.contact.send(name, email, "Duda " + i, message).getStatus().value()).isEqualTo(201);
+			assertThat(this.contact.send(name, email, "ORDER", message).getStatus().value()).isEqualTo(201);
 		}
-		assertThat(this.contact.send(name, "no-es-un-correo-" + suffix, "Duda", message).getStatus().value())
+		assertThat(this.contact.send(name, "no-es-un-correo-" + suffix, "ORDER", message).getStatus().value())
 			.as("un envío inválido también cuenta para la cuota y no registra el valor rechazado")
 			.isEqualTo(400);
-		EntityExchangeResult<String> limited = this.contact.send(name, email, "Duda 6", message);
+		EntityExchangeResult<String> limited = this.contact.send(name, email, "ORDER", message);
 
 		assertThat(limited.getStatus().value()).isEqualTo(429);
 		assertThat(limited.getResponseHeaders().getFirst("Retry-After")).isNotNull();

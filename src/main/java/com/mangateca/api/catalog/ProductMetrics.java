@@ -28,6 +28,14 @@ public class ProductMetrics {
 		repository.upsertInStock(productId, inStock);
 	}
 
+	/** Actualiza tanto el indicador de stock como la cantidad disponible en bodega. */
+	public void updateStock(UUID productId, int quantity) {
+		if (quantity < 0) {
+			throw new IllegalArgumentException("la cantidad en stock no puede ser negativa");
+		}
+		repository.upsertStock(productId, quantity > 0, quantity);
+	}
+
 	/** Reemplaza el agregado de valoraciones visibles; {@code sum} no puede superar {@code 5 * count}. */
 	public void updateRating(UUID productId, int count, int sum) {
 		if (count < 0 || sum < 0 || sum > 5L * count) {

@@ -12,6 +12,36 @@
           "summary": "3 elementos por página",
           "value": 3
         }
+      },
+      "type": {
+        "mangas": {
+          "summary": "Solo series con volúmenes de tipo MANGA",
+          "value": "MANGA"
+        }
+      },
+      "genreId": {
+        "fantasia": {
+          "summary": "Series con volúmenes del género Fantasía",
+          "value": "5eed0000-0003-4000-8000-000000000004"
+        }
+      },
+      "authorId": {
+        "kentaro-miura": {
+          "summary": "Series escritas o ilustradas por Kentaro Miura",
+          "value": "5eed0000-0002-4000-8000-000000000003"
+        }
+      },
+      "publisherId": {
+        "dark-horse": {
+          "summary": "Series publicadas por Dark Horse Comics",
+          "value": "5eed0000-0001-4000-8000-000000000003"
+        }
+      },
+      "q": {
+        "berserk": {
+          "summary": "Buscar series por nombre",
+          "value": "Berserk"
+        }
       }
     },
     "responses": {
@@ -23,17 +53,90 @@
               {
                 "id": "5eed0000-0004-4000-8000-000000000009",
                 "name": "Akira",
-                "description": "Neo-Tokio, motociclistas y un poder psíquico fuera de control."
+                "description": "Neo-Tokio, motociclistas y un poder psíquico fuera de control.",
+                "type": "MANGA",
+                "genres": [
+                  {
+                    "id": "5eed0000-0003-4000-8000-000000000006",
+                    "name": "Ciencia ficción"
+                  },
+                  {
+                    "id": "5eed0000-0003-4000-8000-000000000009",
+                    "name": "Seinen"
+                  }
+                ],
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000027",
+                    "name": "Katsuhiro Otomo"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000003",
+                  "name": "Dark Horse Comics"
+                },
+                "volumeCount": 1,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/3/271629l.jpg"
               },
               {
                 "id": "5eed0000-0004-4000-8000-000000000015",
                 "name": "Astérix",
-                "description": "Una aldea gala resiste al Imperio romano."
+                "description": "Una aldea gala resiste al Imperio romano.",
+                "type": "COMIC",
+                "genres": [
+                  {
+                    "id": "5eed0000-0003-4000-8000-000000000005",
+                    "name": "Aventura"
+                  },
+                  {
+                    "id": "5eed0000-0003-4000-8000-000000000013",
+                    "name": "Sátira"
+                  }
+                ],
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000041",
+                    "name": "Albert Uderzo"
+                  },
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000040",
+                    "name": "René Goscinny"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000008",
+                  "name": "Orion Books"
+                },
+                "volumeCount": 1,
+                "coverUrl": "https://covers.openlibrary.org/b/isbn/9780752866055-L.jpg"
               },
               {
                 "id": "5eed0000-0004-4000-8000-000000000001",
                 "name": "Berserk",
-                "description": "Saga de fantasía oscura que sigue a Guts, un mercenario marcado por el destino."
+                "description": "Saga de fantasía oscura que sigue a Guts, un mercenario marcado por el destino.",
+                "type": "MANGA",
+                "genres": [
+                  {
+                    "id": "5eed0000-0003-4000-8000-000000000004",
+                    "name": "Fantasía"
+                  },
+                  {
+                    "id": "5eed0000-0003-4000-8000-000000000009",
+                    "name": "Seinen"
+                  }
+                ],
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000003",
+                  "name": "Dark Horse Comics"
+                },
+                "volumeCount": 3,
+                "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg"
               }
             ],
             "page": {
@@ -85,7 +188,30 @@
           "value": {
             "id": "5eed0000-0004-4000-8000-000000000001",
             "name": "Berserk",
-            "description": "Saga de fantasía oscura que sigue a Guts, un mercenario marcado por el destino."
+            "description": "Saga de fantasía oscura que sigue a Guts, un mercenario marcado por el destino.",
+            "type": "MANGA",
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000000004",
+                "name": "Fantasía"
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000009",
+                "name": "Seinen"
+              }
+            ],
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000003",
+                "name": "Kentaro Miura"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000003",
+              "name": "Dark Horse Comics"
+            },
+            "volumeCount": 3,
+            "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg"
           }
         },
         "harry-potter": {
@@ -93,7 +219,30 @@
           "value": {
             "id": "5eed0000-0004-4000-8000-000000000016",
             "name": "Harry Potter",
-            "description": "Un joven mago estudia en el Colegio Hogwarts."
+            "description": "Un joven mago estudia en el Colegio Hogwarts.",
+            "type": "LIBRO",
+            "genres": [
+              {
+                "id": "5eed0000-0003-4000-8000-000000000005",
+                "name": "Aventura"
+              },
+              {
+                "id": "5eed0000-0003-4000-8000-000000000004",
+                "name": "Fantasía"
+              }
+            ],
+            "authors": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000011",
+                "name": "J.K. Rowling"
+              }
+            ],
+            "publisher": {
+              "id": "5eed0000-0001-4000-8000-000000000010",
+              "name": "Scholastic"
+            },
+            "volumeCount": 2,
+            "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg"
           }
         }
       },
@@ -155,6 +304,18 @@
         "berserk": {
           "summary": "2 volúmenes por página",
           "value": 2
+        }
+      },
+      "available": {
+        "berserk": {
+          "summary": "Solo volúmenes con stock disponible",
+          "value": true
+        }
+      },
+      "sort": {
+        "berserk": {
+          "summary": "Orden ascendente por número de volumen",
+          "value": "volumeNumber,asc"
         }
       }
     },

@@ -49,7 +49,20 @@ public interface CatalogMapper {
 		return toSummary(card, rating, available, pricing.resolve(card.price(), card.offers()));
 	}
 
+	@Mapping(target = "offer", ignore = true)
+	@Mapping(target = "stockQuantity", constant = "0")
 	AdminProductSummaryResponse toAdminSummary(Product product);
+
+	default AdminProductSummaryResponse toAdminSummary(
+			com.mangateca.api.catalog.application.admin.ProductAdminService.AdminProductCardView view) {
+		Product p = view.product();
+		ProductPricing.ActiveOffer offer = view.offer();
+		return new AdminProductSummaryResponse(p.getId(), p.getTitle(), p.getType(),
+				p.getAuthors().stream().map(this::toNamed).toList(), toNamed(p.getPublisher()), toLong(p.getPrice()),
+				offer == null ? null : new OfferResponse(offer.salePrice(), offer.previousPrice(), offer.endsAt()),
+				view.stockQuantity(), p.getCoverUrl(), toNamed(p.getSeries()), p.getVolumeNumber(), p.getStatus(),
+				p.getVersion() == null ? 0L : p.getVersion());
+	}
 
 	@Mapping(target = "rating", source = "rating")
 	@Mapping(target = "price", source = "priced.price")
@@ -60,7 +73,25 @@ public interface CatalogMapper {
 		return toDetail(details, rating, pricing.resolve(details.price(), details.offers()));
 	}
 
+	@Mapping(target = "offer", ignore = true)
+	@Mapping(target = "images", expression = "java(java.util.List.of())")
 	AdminProductDetailResponse toAdminDetail(Product product);
+
+	default AdminProductDetailResponse toAdminDetail(
+			com.mangateca.api.catalog.application.admin.ProductAdminService.AdminProductDetailView view) {
+		Product p = view.product();
+		ProductPricing.ActiveOffer offer = view.offer();
+		return new AdminProductDetailResponse(p.getId(), p.getTitle(), p.getType(), p.getSynopsis(),
+				p.getAuthors().stream().map(this::toNamed).toList(), toNamed(p.getPublisher()),
+				p.getGenres().stream().map(this::toNamed).toList(), toString(p.getIsbn()), p.getLanguage(),
+				p.getPageCount(), p.getPublicationDate(), toLong(p.getPrice()),
+				offer == null ? null : new OfferResponse(offer.salePrice(), offer.previousPrice(), offer.endsAt()),
+				p.getCoverUrl(),
+				view.images().stream().map(img -> new ProductImageResponse(img.url(), img.altText())).toList(),
+				toNamed(p.getSeries()), p.getVolumeNumber(), p.getStatus(),
+				p.getVersion() == null ? 0L : p.getVersion(), p.getCreatedAt(), p.getUpdatedAt(),
+				p.getFirstPublishedAt());
+	}
 
 	NamedResponse toNamed(NamedView view);
 
@@ -97,9 +128,46 @@ public interface CatalogMapper {
 
 	@Nullable NamedResponse toNamed(@Nullable Series series);
 
-	SeriesResponse toSeries(Series series);
+	default SeriesResponse toSeries(Series series) {
+		return new SeriesResponse(series.getId(), series.getName(), series.getDescription());
+	}
 
-	SeriesResponse toSeries(SeriesView series);
+	default SeriesResponse toSeries(SeriesView series, java.time.LocalDate today) {
+		SeriesView.VolumeRelease next = series.nextVolume(today);
+		return new SeriesResponse(series.id(), series.name(), series.description(), series.type(),
+				series.genres().stream().map(this::toNamed).toList(),
+				series.authors().stream().map(this::toNamed).toList(),
+				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
+				series.coverUrl(),
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+	}
+
+	default SeriesResponse toSeries(SeriesView series) {
+		return toSeries(series, java.time.LocalDate.now(java.time.ZoneOffset.UTC));
+	}
+
+	default AdminClassificationResponse toAdminClassification(
+			com.mangateca.api.catalog.application.admin.ClassificationAdminService.AdminClassificationView view) {
+		return new AdminClassificationResponse(view.id(), view.name(), view.productCount());
+	}
+
+	default AdminSeriesResponse toAdminSeries(Series series) {
+		return new AdminSeriesResponse(series.getId(), series.getName(), series.getDescription(), null, List.of(),
+				List.of(), null, 0L, 0L, null, null);
+	}
+
+	default AdminSeriesResponse toAdminSeries(
+			com.mangateca.api.catalog.application.admin.ClassificationAdminService.AdminSeriesView view,
+			java.time.LocalDate today) {
+		SeriesView series = view.series();
+		SeriesView.VolumeRelease next = series.nextVolume(today);
+		return new AdminSeriesResponse(series.id(), series.name(), series.description(), series.type(),
+				series.genres().stream().map(this::toNamed).toList(),
+				series.authors().stream().map(this::toNamed).toList(),
+				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
+				view.productCount(), series.coverUrl(),
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+	}
 
 	default @Nullable String toString(@Nullable Isbn isbn) {
 		return isbn == null ? null : isbn.value();

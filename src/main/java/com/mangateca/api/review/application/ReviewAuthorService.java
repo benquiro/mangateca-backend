@@ -56,6 +56,11 @@ public class ReviewAuthorService {
 	 * Una carrera entre dos creaciones simultáneas la resuelve la restricción única (R11).
 	 */
 	public MyReview create(UUID authorId, UUID productId, int rating, @Nullable String comment) {
+		return create(authorId, productId, rating, null, comment);
+	}
+
+	public MyReview create(UUID authorId, UUID productId, int rating, @Nullable String title,
+			@Nullable String comment) {
 		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
 		ratingCache.invalidateAfterCommit();
 		ProductSnapshot product = publishedProduct(productId);
@@ -65,7 +70,7 @@ public class ReviewAuthorService {
 		if (reviewRepository.existsByAuthorIdAndProductId(authorId, productId)) {
 			throw new ReviewAlreadyExistsException();
 		}
-		Review review = Review.create(productId, authorId, rating, comment, clock.instant());
+		Review review = Review.create(productId, authorId, rating, title, comment, clock.instant());
 		try {
 			reviewRepository.saveAndFlush(review);
 		}
@@ -84,6 +89,10 @@ public class ReviewAuthorService {
 	 * estado), producto publicado (409 no disponible).
 	 */
 	public MyReview edit(UUID authorId, UUID reviewId, int rating, @Nullable String comment) {
+		return edit(authorId, reviewId, rating, null, comment);
+	}
+
+	public MyReview edit(UUID authorId, UUID reviewId, int rating, @Nullable String title, @Nullable String comment) {
 		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
 		ratingCache.invalidateAfterCommit();
 		Review review = reviewRepository.findOwnForUpdate(reviewId, authorId).orElseThrow(ReviewNotFoundException::new);
@@ -92,7 +101,7 @@ public class ReviewAuthorService {
 		}
 		ProductSnapshot product = publishedProduct(review.getProductId());
 		try {
-			review.edit(rating, comment, clock.instant());
+			review.edit(rating, title, comment, clock.instant());
 		}
 		catch (ReviewTransitionException ex) {
 			throw new ReviewStatusConflictException();

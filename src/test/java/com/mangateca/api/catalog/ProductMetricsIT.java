@@ -113,6 +113,16 @@ class ProductMetricsIT {
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
+	@Test
+	@DisplayName("035 S3 (#7): updateStock persiste stock_quantity e in_stock en product_metrics")
+	void shouldPersistStockQuantityAndInStock() {
+		this.tx.executeWithoutResult(s -> this.metrics.updateStock(this.product, 14));
+		assertThat(row()).containsEntry("in_stock", true).containsEntry("stock_quantity", 14);
+
+		this.tx.executeWithoutResult(s -> this.metrics.updateStock(this.product, 0));
+		assertThat(row()).containsEntry("in_stock", false).containsEntry("stock_quantity", 0);
+	}
+
 	private Map<String, Object> row() {
 		return this.jdbc.sql("SELECT * FROM product_metrics WHERE product_id = :id")
 			.param("id", this.product)

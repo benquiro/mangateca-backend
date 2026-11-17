@@ -27,6 +27,7 @@ public class ContactSecurityConfiguration {
 		http.securityMatcher(new OrRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, PATH),
 				PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.OPTIONS, PATH)))
 			.authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+			.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.cors(Customizer.withDefaults());

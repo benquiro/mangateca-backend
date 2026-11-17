@@ -1,18 +1,39 @@
 package com.mangateca.api.catalog.application.admin;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import com.mangateca.api.catalog.Money;
 import com.mangateca.api.catalog.ProductCreated;
 import com.mangateca.api.catalog.ProductPriceChanged;
 import com.mangateca.api.catalog.ProductStatusChanged;
 import com.mangateca.api.catalog.application.CatalogCache;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
+import com.mangateca.api.catalog.application.query.ProductGallery;
+import com.mangateca.api.catalog.application.query.ProductImageView;
+import com.mangateca.api.catalog.application.query.ProductOfferWindows;
+import com.mangateca.api.catalog.application.query.ProductPricing;
+import com.mangateca.api.catalog.application.query.ProductPricing.ActiveOffer;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.Genre;
 import com.mangateca.api.catalog.domain.GenreRepository;
 import com.mangateca.api.catalog.domain.Isbn;
-import com.mangateca.api.catalog.Money;
+import com.mangateca.api.catalog.domain.OfferWindow;
 import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductData;
+import com.mangateca.api.catalog.domain.ProductMetric;
+import com.mangateca.api.catalog.domain.ProductMetricRepository;
 import com.mangateca.api.catalog.domain.ProductRepository;
 import com.mangateca.api.catalog.domain.ProductSearchCriteria;
 import com.mangateca.api.catalog.domain.ProductSpecifications;
@@ -21,15 +42,6 @@ import com.mangateca.api.catalog.domain.Publisher;
 import com.mangateca.api.catalog.domain.PublisherRepository;
 import com.mangateca.api.catalog.domain.Series;
 import com.mangateca.api.catalog.domain.SeriesRepository;
-import java.time.Clock;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -37,6 +49,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -60,6 +73,14 @@ public class ProductAdminService {
 
 	private final SeriesRepository seriesRepository;
 
+	private final ProductMetricRepository productMetricRepository;
+
+	private final ProductOfferWindows offerWindows;
+
+	private final ProductGallery gallery;
+
+	private final ProductPricing pricing;
+
 	private final Clock clock;
 
 	private final ApplicationEventPublisher events;
@@ -68,8 +89,13 @@ public class ProductAdminService {
 
 	public ProductAdminService(ProductRepository productRepository, AuthorRepository authorRepository,
 			GenreRepository genreRepository, PublisherRepository publisherRepository,
-			SeriesRepository seriesRepository, Clock clock, ApplicationEventPublisher events,
-			CatalogCache catalogCache) {
+			SeriesRepository seriesRepository, ProductMetricRepository productMetricRepository,
+			ProductOfferWindows offerWindows, ProductGallery gallery, ProductPricing pricing, Clock clock,
+			ApplicationEventPublisher events, CatalogCache catalogCache) {
+		this.productMetricRepository = productMetricRepository;
+		this.offerWindows = offerWindows;
+		this.gallery = gallery;
+		this.pricing = pricing;
 		this.catalogCache = catalogCache;
 		this.productRepository = productRepository;
 		this.authorRepository = authorRepository;
@@ -80,21 +106,69 @@ public class ProductAdminService {
 		this.events = events;
 	}
 
+	public record AdminProductCardView(Product product, int stockQuantity, @Nullable ActiveOffer offer) {
+	}
+
+	public record AdminProductDetailView(Product product, @Nullable ActiveOffer offer, List<ProductImageView> images) {
+	}
+
 	@Transactional(readOnly = true)
 	public Page<Product> list(ProductSearchCriteria criteria, @Nullable PublicationStatus status,
 			Pageable pageable) {
 		boolean ranked = criteria.ranking() != null;
-		Pageable effectivePageable = pageable.getSort().isSorted() || ranked ? pageable
-				: PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-						Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-		return productRepository.findPage(ProductSpecifications.matching(criteria)
+		Instant at = criteria.at() != null ? criteria.at() : clock.instant();
+		Sort.Order stockOrder = pageable.getSort().getOrderFor("stock");
+		Sort.Order priceOrder = pageable.getSort().getOrderFor("price");
+		Pageable effectivePageable;
+		if (stockOrder != null || priceOrder != null) {
+			effectivePageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+		}
+		else if (pageable.getSort().isSorted() || ranked) {
+			effectivePageable = pageable;
+		}
+		else {
+			effectivePageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+					Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+		}
+		Specification<Product> spec = ProductSpecifications.matching(criteria.at(at))
 			.and(ProductSpecifications.hasStatus(status))
-			.and(ProductSpecifications.rankedBy(criteria.ranking())), effectivePageable);
+			.and(ProductSpecifications.rankedBy(criteria.ranking()));
+		if (stockOrder != null) {
+			spec = spec.and(ProductSpecifications.orderedByStock(stockOrder.isDescending()));
+		}
+		else if (priceOrder != null) {
+			spec = spec.and(ProductSpecifications.orderedByEffectivePrice(priceOrder.isDescending(), at));
+		}
+		return productRepository.findPage(spec, effectivePageable);
+	}
+
+	@Transactional(readOnly = true)
+	public Page<AdminProductCardView> listViews(ProductSearchCriteria criteria, @Nullable PublicationStatus status,
+			Pageable pageable) {
+		Page<Product> page = list(criteria, status, pageable);
+		List<UUID> ids = page.getContent().stream().map(Product::getId).toList();
+		if (ids.isEmpty()) {
+			return page.map(p -> new AdminProductCardView(p, 0, null));
+		}
+		Map<UUID, Integer> stocks = productMetricRepository.findAllByProductIdIn(ids)
+			.stream()
+			.collect(Collectors.toMap(ProductMetric::getProductId, ProductMetric::getStockQuantity));
+		Map<UUID, List<OfferWindow>> windows = offerWindows.of(ids);
+		return page.map(p -> {
+			long basePrice = p.getPrice().amount().longValueExact();
+			ActiveOffer offer = pricing.resolve(basePrice, windows.getOrDefault(p.getId(), List.of())).offer();
+			return new AdminProductCardView(p, stocks.getOrDefault(p.getId(), 0), offer);
+		});
 	}
 
 	@Transactional(readOnly = true)
 	public Product get(UUID id) {
 		return productRepository.findWithDetailsById(id).orElseThrow(CatalogNotFoundException::new);
+	}
+
+	@Transactional(readOnly = true)
+	public AdminProductDetailView getView(UUID id) {
+		return toDetailView(get(id));
 	}
 
 	public Product create(ProductCommand command, ProductAdmin by) {
@@ -114,6 +188,10 @@ public class ProductAdminService {
 		events.publishEvent(new ProductPriceChanged(saved.getId(), null, saved.getPrice().amount(), Money.CURRENCY,
 				by.id(), by.email(), saved.getCreatedAt()));
 		return saved;
+	}
+
+	public AdminProductDetailView createView(ProductCommand command, ProductAdmin by) {
+		return new AdminProductDetailView(create(command, by), null, List.of());
 	}
 
 	public Product replace(UUID id, long version, ProductCommand command, ProductAdmin by) {
@@ -145,6 +223,10 @@ public class ProductAdminService {
 		return saved;
 	}
 
+	public AdminProductDetailView replaceView(UUID id, long version, ProductCommand command, ProductAdmin by) {
+		return toDetailView(replace(id, version, command, by));
+	}
+
 	public Product changeStatus(UUID id, PublicationStatus target, long version, ProductAdmin by) {
 		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
 		catalogCache.invalidateAfterCommit();
@@ -172,6 +254,18 @@ public class ProductAdminService {
 		catch (ObjectOptimisticLockingFailureException ex) {
 			throw new StaleProductVersionException();
 		}
+	}
+
+	public AdminProductDetailView changeStatusView(UUID id, PublicationStatus target, long version, ProductAdmin by) {
+		return toDetailView(changeStatus(id, target, version, by));
+	}
+
+	private AdminProductDetailView toDetailView(Product product) {
+		List<OfferWindow> windows = offerWindows.of(List.of(product.getId()))
+			.getOrDefault(product.getId(), List.of());
+		long basePrice = product.getPrice().amount().longValueExact();
+		ActiveOffer offer = pricing.resolve(basePrice, windows).offer();
+		return new AdminProductDetailView(product, offer, gallery.of(product.getId()));
 	}
 
 	public void delete(UUID id, long version, ProductAdmin by) {

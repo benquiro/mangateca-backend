@@ -58,11 +58,12 @@ class ReviewMigrationIT {
             WHERE table_name = 'reviews'
             """);
 
-    assertThat(columns).hasSize(11);
+    assertThat(columns).hasSize(12);
     assertColumn(columns, "id", "uuid", null, "NO");
     assertColumn(columns, "product_id", "uuid", null, "NO");
     assertColumn(columns, "author_id", "uuid", null, "NO");
     assertColumn(columns, "rating", "smallint", null, "NO");
+    assertColumn(columns, "title", "character varying", 100, "YES");
     assertColumn(columns, "comment", "character varying", 2000, "YES");
     assertColumn(columns, "status", "character varying", 16, "NO");
     assertColumn(columns, "created_at", "timestamp with time zone", null, "NO");

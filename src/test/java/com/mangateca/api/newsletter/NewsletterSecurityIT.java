@@ -78,14 +78,22 @@ class NewsletterSecurityIT {
 	}
 
 	@Test
-	@DisplayName("GET /admin/newsletter-subscriptions sin token ⇒ 401; con rol CUSTOMER ⇒ 403; con ADMIN ⇒ 200")
+	@DisplayName("GET /admin/newsletter-subscriptions, /summary y /export sin token ⇒ 401; con rol CUSTOMER ⇒ 403; con ADMIN ⇒ 200")
 	void adminListRequiresTheAdminRole() {
 		String customer = this.tokens.token(UUID.randomUUID().toString(), List.of("CUSTOMER"));
 		String admin = this.tokens.token(UUID.randomUUID().toString(), List.of("ADMIN"));
+		String summaryUri = NewsletterClient.ADMIN_URI + "/summary";
+		String exportUri = NewsletterClient.ADMIN_URI + "/export";
 
 		assertProblemDetails(this.newsletter.list(null, ""), 401, NewsletterClient.ADMIN_URI);
+		assertProblemDetails(this.newsletter.summary(null), 401, summaryUri);
+		assertProblemDetails(this.newsletter.export(null), 401, exportUri);
 		assertProblemDetails(this.newsletter.list(customer, ""), 403, NewsletterClient.ADMIN_URI);
+		assertProblemDetails(this.newsletter.summary(customer), 403, summaryUri);
+		assertProblemDetails(this.newsletter.export(customer), 403, exportUri);
 		assertThat(this.newsletter.list(admin, "").getStatus().value()).isEqualTo(200);
+		assertThat(this.newsletter.summary(admin).getStatus().value()).isEqualTo(200);
+		assertThat(this.newsletter.export(admin).getStatus().value()).isEqualTo(200);
 	}
 
 }

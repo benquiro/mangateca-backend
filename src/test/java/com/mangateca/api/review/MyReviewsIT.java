@@ -126,6 +126,17 @@ class MyReviewsIT {
 	}
 
 	@Test
+	@DisplayName("Una calificación con decimales (4.5) responde 400 y no se trunca a 4")
+	void shouldRejectDecimalRating() {
+		UUID id = this.reviews.review(this.product, this.ana, 3, "Normal", TEN);
+
+		EntityExchangeResult<String> result = this.client.update(id, Map.of("rating", 4.5), token(this.ana));
+
+		assertThat(result.getStatus().value()).as(result.getResponseBody()).isEqualTo(400);
+		assertThat(this.reviews.row(id).get("rating")).isEqualTo(3);
+	}
+
+	@Test
 	@DisplayName("US3-2: DELETE responde 204, la reseña desaparece, el resumen baja y se puede reseñar de nuevo")
 	void shouldDeleteOwnReviewAndAllowANewOne() {
 		UUID id = this.reviews.review(this.product, this.ana, 3, null, TEN);

@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -26,9 +27,9 @@ public class ContactMessage {
 	/** Longitud máxima de un correo (RFC 5321). */
 	public static final int MAX_EMAIL_LENGTH = 254;
 
-	public static final int MAX_SUBJECT_LENGTH = 150;
-
 	public static final int MAX_MESSAGE_LENGTH = 5000;
+
+	public static final int MAX_HONEYPOT_LENGTH = 500;
 
 	/** Forma aceptada de un correo; la reutiliza el DTO para que ambas validaciones coincidan (400, nunca 500). */
 	public static final String EMAIL_REGEX = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+";
@@ -45,8 +46,15 @@ public class ContactMessage {
 	@Column(name = "email", nullable = false, length = MAX_EMAIL_LENGTH)
 	private String email;
 
-	@Column(name = "subject", nullable = false, length = MAX_SUBJECT_LENGTH)
-	private String subject;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "subject", nullable = false, length = 16)
+	private ContactSubject subject;
+
+	@Column(name = "order_id")
+	private @Nullable UUID orderId;
+
+	@Column(name = "product_id")
+	private @Nullable UUID productId;
 
 	@Column(name = "message", nullable = false, length = MAX_MESSAGE_LENGTH)
 	private String message;
@@ -65,11 +73,14 @@ public class ContactMessage {
 		// requerido por JPA; los campos los asigna el proveedor
 	}
 
-	private ContactMessage(String name, String email, String subject, String message, Instant now) {
+	private ContactMessage(String name, String email, ContactSubject subject, String message, @Nullable UUID orderId,
+			@Nullable UUID productId, Instant now) {
 		this.id = UUID.randomUUID();
 		this.name = require("El nombre", name, MAX_NAME_LENGTH);
 		this.email = requireEmail(email);
-		this.subject = require("El asunto", subject, MAX_SUBJECT_LENGTH);
+		this.subject = Objects.requireNonNull(subject, "El motivo es obligatorio.");
+		this.orderId = orderId;
+		this.productId = productId;
 		this.message = require("El mensaje", message, MAX_MESSAGE_LENGTH);
 		this.status = ContactMessageStatus.PENDING;
 		this.createdAt = now;
@@ -79,8 +90,16 @@ public class ContactMessage {
 	 * Mensaje nuevo en {@code PENDING}. Recorta los espacios de los extremos y rechaza con
 	 * {@link IllegalArgumentException} un campo vacío, demasiado largo o un correo mal formado.
 	 */
-	public static ContactMessage receive(String name, String email, String subject, String message, Instant now) {
-		return new ContactMessage(name, email, subject, message, now);
+	public static ContactMessage receive(String name, String email, ContactSubject subject, String message, Instant now) {
+		return receive(name, email, subject, message, null, null, now);
+	}
+
+	/**
+	 * Mensaje nuevo en {@code PENDING} con referencias opcionales a pedido o producto.
+	 */
+	public static ContactMessage receive(String name, String email, ContactSubject subject, String message,
+			@Nullable UUID orderId, @Nullable UUID productId, Instant now) {
+		return new ContactMessage(name, email, subject, message, orderId, productId, now);
 	}
 
 	/**
@@ -127,8 +146,16 @@ public class ContactMessage {
 		return this.email;
 	}
 
-	public String getSubject() {
+	public ContactSubject getSubject() {
 		return this.subject;
+	}
+
+	public @Nullable UUID getOrderId() {
+		return this.orderId;
+	}
+
+	public @Nullable UUID getProductId() {
+		return this.productId;
 	}
 
 	public String getMessage() {

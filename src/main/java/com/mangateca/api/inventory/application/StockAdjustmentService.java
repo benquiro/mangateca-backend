@@ -106,7 +106,7 @@ public class StockAdjustmentService {
 				default -> throw ex;
 			}
 		}
-		productMetrics.updateInStock(productId, stock.isInStock());
+		productMetrics.updateStock(productId, stock.getQuantity());
 		if (stock.getVersion() != movement.getStockVersion()) {
 			throw new IllegalStateException("La versión del stock no coincide con la del movimiento");
 		}

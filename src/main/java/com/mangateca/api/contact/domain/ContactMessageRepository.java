@@ -21,6 +21,13 @@ public interface ContactMessageRepository extends JpaRepository<ContactMessage, 
 	/** Los mensajes de un estado, el más reciente primero. */
 	Page<ContactMessage> findByStatusOrderByCreatedAtDescIdAsc(ContactMessageStatus status, Pageable pageable);
 
+	/** Los mensajes de un motivo, el más reciente primero. */
+	Page<ContactMessage> findBySubjectOrderByCreatedAtDescIdAsc(ContactSubject subject, Pageable pageable);
+
+	/** Los mensajes de un estado y un motivo, el más reciente primero. */
+	Page<ContactMessage> findByStatusAndSubjectOrderByCreatedAtDescIdAsc(ContactMessageStatus status,
+			ContactSubject subject, Pageable pageable);
+
 	/** Fila bloqueada: serializa dos atenciones simultáneas del mismo mensaje. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select m from ContactMessage m where m.id = :id")

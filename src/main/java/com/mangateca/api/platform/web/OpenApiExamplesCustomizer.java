@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code classpath:openapi/examples/*.json}. Cada archivo indexa por {@code operationId} el ejemplo de la peticion
  * ({@code request}), de cada respuesta ({@code responses.<codigo>}) y de cada parametro
  * ({@code parameters.<nombre>}), como mapas {@code nombre -> {summary, value}}. {@code common.json} define los
- * ejemplos de 401, 403, 429 y 503, que se registran en {@code components.examples} y se referencian en cada respuesta
+ * ejemplos de 401, 403, 415, 429 y 503, que se registran en {@code components.examples} y se referencian en cada respuesta
  * con ese codigo que no tenga ejemplo propio; un ejemplo propio siempre gana.
  *
  * <p>
@@ -66,7 +66,7 @@ class OpenApiExamplesCustomizer implements OpenApiCustomizer {
 
 	/** Codigo de respuesta -> ejemplo comun que se referencia cuando la operacion no tiene uno propio. */
 	private static final Map<String, String> COMMON_BY_STATUS = Map.of("401", "unauthorized", "403", "forbidden-role",
-			"429", "too-many-requests", "503", "payment-unavailable");
+			"415", "unsupported-media-type", "429", "too-many-requests", "503", "payment-unavailable");
 
 	private static final String GUIDE_FILE = "openapi/guide.md";
 

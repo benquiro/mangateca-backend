@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
 /**
- * Reseña de compra verificada de un producto (data-model). Las invariantes (calificación, comentario, motivo de
+ * Reseña de compra verificada de un producto (data-model). Las invariantes (calificación, título, comentario, motivo de
  * ocultación y transiciones) viven aquí; el estado del producto y la propiedad se comprueban en la aplicación. Una
  * transición no permitida lanza {@link ReviewTransitionException} antes de modificar ningún campo.
  */
@@ -31,6 +31,8 @@ public class Review implements Persistable<UUID> {
 	public static final int MIN_RATING = 1;
 
 	public static final int MAX_RATING = 5;
+
+	public static final int MAX_TITLE_LENGTH = 100;
 
 	public static final int MAX_COMMENT_LENGTH = 2000;
 
@@ -48,6 +50,9 @@ public class Review implements Persistable<UUID> {
 	@JdbcTypeCode(SqlTypes.SMALLINT)
 	@Column(nullable = false)
 	private int rating;
+
+	@Column(length = MAX_TITLE_LENGTH)
+	private @Nullable String title;
 
 	@Column(length = MAX_COMMENT_LENGTH)
 	private @Nullable String comment;
@@ -80,34 +85,48 @@ public class Review implements Persistable<UUID> {
 		// JPA
 	}
 
-	private Review(UUID productId, UUID authorId, int rating, @Nullable String comment, Instant now) {
+	private Review(UUID productId, UUID authorId, int rating, @Nullable String title, @Nullable String comment,
+			Instant now) {
 		this.id = UUID.randomUUID();
 		this.productId = productId;
 		this.authorId = authorId;
 		this.rating = rating;
+		this.title = title;
 		this.comment = comment;
 		this.status = ReviewStatus.VISIBLE;
 		this.createdAt = now;
 	}
 
 	/**
-	 * Reseña nueva {@code VISIBLE}. Calificación fuera de 1..5 o comentario de más de 2000 caracteres tras recortarlo →
-	 * {@link IllegalArgumentException}; un comentario en blanco se guarda como {@code null}.
+	 * Reseña nueva {@code VISIBLE}. Calificación fuera de 1..5, título de más de 100 caracteres o comentario de más de
+	 * 2000 caracteres tras recortarlos → {@link IllegalArgumentException}; en blanco se guardan como {@code null}.
 	 */
-	public static Review create(UUID productId, UUID authorId, int rating, @Nullable String comment, Instant now) {
-		return new Review(productId, authorId, validRating(rating), normalizedComment(comment), now);
+	public static Review create(UUID productId, UUID authorId, int rating, @Nullable String title,
+			@Nullable String comment, Instant now) {
+		return new Review(productId, authorId, validRating(rating), normalizedTitle(title), normalizedComment(comment),
+				now);
 	}
 
-	/** Reemplaza calificación y comentario. Solo {@code VISIBLE}; si no, {@link ReviewTransitionException}. */
-	public void edit(int rating, @Nullable String comment, Instant now) {
+	public static Review create(UUID productId, UUID authorId, int rating, @Nullable String comment, Instant now) {
+		return create(productId, authorId, rating, null, comment, now);
+	}
+
+	/** Reemplaza calificación, título y comentario. Solo {@code VISIBLE}; si no, {@link ReviewTransitionException}. */
+	public void edit(int rating, @Nullable String title, @Nullable String comment, Instant now) {
 		if (status != ReviewStatus.VISIBLE) {
 			throw new ReviewTransitionException();
 		}
 		int validRating = validRating(rating);
+		@Nullable String normalizedTitle = normalizedTitle(title);
 		@Nullable String normalized = normalizedComment(comment);
 		this.rating = validRating;
+		this.title = normalizedTitle;
 		this.comment = normalized;
 		this.editedAt = now;
+	}
+
+	public void edit(int rating, @Nullable String comment, Instant now) {
+		edit(rating, this.title, comment, now);
 	}
 
 	/** Oculta la reseña con un motivo de 1..500 caracteres. Solo {@code VISIBLE}; si no, {@link ReviewTransitionException}. */
@@ -152,6 +171,20 @@ public class Review implements Persistable<UUID> {
 			throw new IllegalArgumentException("la calificación debe estar entre 1 y 5");
 		}
 		return rating;
+	}
+
+	private static @Nullable String normalizedTitle(@Nullable String title) {
+		if (title == null) {
+			return null;
+		}
+		String trimmed = title.strip();
+		if (trimmed.isEmpty()) {
+			return null;
+		}
+		if (trimmed.length() > MAX_TITLE_LENGTH) {
+			throw new IllegalArgumentException("el título admite como máximo 100 caracteres");
+		}
+		return trimmed;
 	}
 
 	private static @Nullable String normalizedComment(@Nullable String comment) {

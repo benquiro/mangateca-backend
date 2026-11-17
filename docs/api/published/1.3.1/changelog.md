@@ -1,0 +1,354 @@
+# Cambios de la versión 1.3.1
+
+Respecto de la versión 1.3.0.
+
+## Añadido
+
+- POST /api/v1/auth/login agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/auth/login agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/auth/login agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/auth/logout agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- POST /api/v1/auth/logout agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/auth/me agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/auth/me agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/auth/password-recovery-requests agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/auth/password-recovery-requests agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/auth/password-resets agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/auth/password-resets agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/auth/refresh agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/auth/refresh agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/auth/register agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/auth/register agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/auth/register agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/authors agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/authors agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/authors/{id} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/authors/{id} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/authors/{id} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/carts/me agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/carts/me agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/carts/me agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- DELETE /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- DELETE /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- DELETE /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- POST /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- POST /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/carts/me/items agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- DELETE /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- DELETE /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- DELETE /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- DELETE /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- DELETE /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- PUT /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- PUT /api/v1/carts/me/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/carts/me/merges agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/carts/me/merges agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/carts/me/merges agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- POST /api/v1/carts/me/merges agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- POST /api/v1/carts/me/merges agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/collections agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/collections agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/collections/{slug} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/collections/{slug} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/contact-messages agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/contact-messages agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/genres agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/genres agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/guest-carts agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/guest-carts agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- POST /api/v1/guest-carts agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/guest-carts agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/guest-carts/current agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/guest-carts/current agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/guest-carts/current agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- DELETE /api/v1/guest-carts/current/items agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- DELETE /api/v1/guest-carts/current/items agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- DELETE /api/v1/guest-carts/current/items agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/guest-carts/current/items agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/guest-carts/current/items agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- POST /api/v1/guest-carts/current/items agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/guest-carts/current/items agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- DELETE /api/v1/guest-carts/current/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- DELETE /api/v1/guest-carts/current/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- DELETE /api/v1/guest-carts/current/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/guest-carts/current/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/guest-carts/current/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/guest-carts/current/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- PUT /api/v1/guest-carts/current/items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/newsletter-subscription-confirmations agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/newsletter-subscription-confirmations agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- POST /api/v1/newsletter-subscription-confirmations agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/newsletter-subscriptions agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/newsletter-subscriptions agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/newsletter-unsubscriptions agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/newsletter-unsubscriptions agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- POST /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/orders agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/orders/{orderId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/orders/{orderId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/orders/{orderId} agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/orders/{orderId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/orders/{orderId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `422`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/orders/{orderId}/payments agregada la propiedad opcional `errors` a la respuesta con estado `503`
+- POST /api/v1/orders/{orderId}/return-requests agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/orders/{orderId}/return-requests agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/orders/{orderId}/return-requests agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- POST /api/v1/orders/{orderId}/return-requests agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- POST /api/v1/orders/{orderId}/return-requests agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/orders/{orderId}/return-requests agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/orders/{orderId}/status agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/orders/{orderId}/status agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/orders/{orderId}/status agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- PUT /api/v1/orders/{orderId}/status agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/orders/{orderId}/status agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- PUT /api/v1/orders/{orderId}/status agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/product-facets agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/product-facets agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/products agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/products agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/products/{id} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/products/{id} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/products/{id} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/products/{id}/related agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/products/{id}/related agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/products/{id}/related agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/products/{productId}/reviews agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/products/{productId}/reviews agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/products/{productId}/reviews agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/publishers agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/publishers agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/publishers/{id} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/publishers/{id} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/publishers/{id} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/search-suggestions agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/search-suggestions agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/series agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/series agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/series/{id} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/series/{id} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/series/{id} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/series/{id}/volumes agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/series/{id}/volumes agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/series/{id}/volumes agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/stock-availabilities agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/stock-availabilities agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PATCH /api/v1/users/me agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PATCH /api/v1/users/me agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PATCH /api/v1/users/me agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/addresses agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/users/me/addresses agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/addresses agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/users/me/addresses agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/users/me/addresses agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/users/me/addresses agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/users/me/addresses agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- DELETE /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- DELETE /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- DELETE /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- DELETE /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- GET /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/users/me/addresses/{addressId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/default-address agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/default-address agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/default-address agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/users/me/default-address agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/password agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/password agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/password agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/restock-alerts agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/users/me/restock-alerts agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/restock-alerts agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/users/me/restock-alerts agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/restock-alerts/read-status agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/restock-alerts/read-status agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/restock-alerts/read-status agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- PUT /api/v1/users/me/restock-alerts/read-status agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/restock-alerts/unread-count agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/restock-alerts/unread-count agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/users/me/restock-alerts/unread-count agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/restock-alerts/{alertId}/read-status agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/restock-alerts/{alertId}/read-status agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/restock-alerts/{alertId}/read-status agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- PUT /api/v1/users/me/restock-alerts/{alertId}/read-status agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/users/me/restock-alerts/{alertId}/read-status agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/restock-email-preference agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/restock-email-preference agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/users/me/restock-email-preference agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/restock-email-preference agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/restock-email-preference agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/restock-email-preference agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- PUT /api/v1/users/me/restock-email-preference agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/reviewable-products agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/users/me/reviewable-products agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/reviewable-products agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/users/me/reviewable-products agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- POST /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- POST /api/v1/users/me/reviews agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- DELETE /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- DELETE /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- DELETE /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- DELETE /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- DELETE /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- PUT /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- PUT /api/v1/users/me/reviews/{reviewId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/wishlist-items agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/users/me/wishlist-items agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/wishlist-items agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/users/me/wishlist-items agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- DELETE /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- DELETE /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- DELETE /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- DELETE /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- PUT /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- PUT /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- PUT /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- PUT /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `404`
+- PUT /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `409`
+- PUT /api/v1/users/me/wishlist-items/{productId} agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- GET /api/v1/users/me/wishlist-product-ids agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- GET /api/v1/users/me/wishlist-product-ids agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- GET /api/v1/users/me/wishlist-product-ids agregada la propiedad opcional `errors` a la respuesta con estado `403`
+- GET /api/v1/users/me/wishlist-product-ids agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/webhooks/payments agregada la propiedad opcional `errors` a la respuesta con estado `400`
+- POST /api/v1/webhooks/payments agregada la propiedad opcional `errors` a la respuesta con estado `401`
+- POST /api/v1/webhooks/payments agregada la propiedad opcional `errors` a la respuesta con estado `429`
+- POST /api/v1/webhooks/payments agregada la propiedad opcional `errors` a la respuesta con estado `503`
+
+## Modificado
+
+- se detectó un cambio incompatible pero la versión mayor no aumentó, de `1.3.0` a `1.3.1`
+- POST /api/v1/auth/login el valor minLength de la propiedad de solicitud `email` fue removido de `1`
+- POST /api/v1/auth/login el valor minLength de la propiedad de solicitud `password` fue removido de `1`
+- POST /api/v1/auth/login agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/auth/password-recovery-requests agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/auth/password-resets agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/auth/refresh agregado el estado de respuesta no exitosa `403`
+- POST /api/v1/auth/register agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/carts/me/items agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/carts/me/items/{productId} agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/carts/me/merges agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/contact-messages agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/guest-carts agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/guest-carts/current/items agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/guest-carts/current/items/{productId} agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/newsletter-subscription-confirmations agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/newsletter-subscriptions agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/newsletter-unsubscriptions agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/orders agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/orders/{orderId}/payments agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/orders/{orderId}/return-requests agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/orders/{orderId}/status agregado el estado de respuesta no exitosa `415`
+- PATCH /api/v1/users/me agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/users/me/addresses agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/users/me/addresses/{addressId} agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/users/me/default-address agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/users/me/password agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/users/me/restock-alerts/read-status agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/users/me/restock-alerts/{alertId}/read-status agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/users/me/restock-email-preference agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/users/me/reviews agregado el estado de respuesta no exitosa `415`
+- PUT /api/v1/users/me/reviews/{reviewId} agregado el estado de respuesta no exitosa `415`
+- POST /api/v1/webhooks/payments agregado el estado de respuesta no exitosa `415`
+
+## Deprecado
+
+Sin cambios.
+
+## Retirado
+
+Sin cambios.
+
+## Incompatible (reconocido)
+
+- POST /api/v1/auth/login la longitud máxima de la propiedad de solicitud `email` fue establecida en `254` — motivo: el contrato 1.3.0 no declaraba un límite y el servidor lo aplica desde 1.3.1 para rechazar con 400 cuerpos desmedidos; ningún cliente legítimo envía correos de más de 254 caracteres ni contraseñas de más de 128 (la política de contraseñas admite 64).
+- POST /api/v1/auth/login la longitud máxima de la propiedad de solicitud `password` fue establecida en `128` — motivo: el contrato 1.3.0 no declaraba un límite y el servidor lo aplica desde 1.3.1 para rechazar con 400 cuerpos desmedidos; ningún cliente legítimo envía correos de más de 254 caracteres ni contraseñas de más de 128 (la política de contraseñas admite 64).
+- GET /api/v1/collections/{slug} la propiedad de respuesta `products/items/offer` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/collections/{slug} la propiedad de respuesta `products/items/series` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/collections/{slug} la propiedad de respuesta `products/items/volumeNumber` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- POST /api/v1/orders la propiedad de respuesta `refund` se volvió nulable para el estado `201` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- POST /api/v1/orders la propiedad de respuesta `shipment` se volvió nulable para el estado `201` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- POST /api/v1/orders agregado el nuevo valor enum `undefined` a la propiedad de respuesta `cancellationReason` para el estado `201` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- POST /api/v1/orders agregado el nuevo valor enum `undefined` a la propiedad de respuesta `statusHistory/items/cancellationReason` para el estado `201` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- POST /api/v1/orders `#/components/schemas/Customer, subschema #2` fue agregado a la lista `oneOf` de la propiedad de respuesta `returnRequests/items/customer` para el estado `201` — motivo: corrección de la documentación: `customer` es `null` en la vista del cliente, que la API ya devolvía; el contrato lo declara ahora como `oneOf` objeto o nulo; el comportamiento no cambia.
+- GET /api/v1/orders/{orderId} la propiedad de respuesta `refund` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/orders/{orderId} la propiedad de respuesta `shipment` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/orders/{orderId} agregado el nuevo valor enum `undefined` a la propiedad de respuesta `cancellationReason` para el estado `200` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- GET /api/v1/orders/{orderId} agregado el nuevo valor enum `undefined` a la propiedad de respuesta `statusHistory/items/cancellationReason` para el estado `200` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- GET /api/v1/orders/{orderId} `#/components/schemas/Customer, subschema #2` fue agregado a la lista `oneOf` de la propiedad de respuesta `returnRequests/items/customer` para el estado `200` — motivo: corrección de la documentación: `customer` es `null` en la vista del cliente, que la API ya devolvía; el contrato lo declara ahora como `oneOf` objeto o nulo; el comportamiento no cambia.
+- POST /api/v1/orders/{orderId}/payments la propiedad de respuesta `refund` se volvió nulable para el estado `202` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- POST /api/v1/orders/{orderId}/payments la propiedad de respuesta `shipment` se volvió nulable para el estado `202` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- POST /api/v1/orders/{orderId}/payments agregado el nuevo valor enum `undefined` a la propiedad de respuesta `cancellationReason` para el estado `202` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- POST /api/v1/orders/{orderId}/payments agregado el nuevo valor enum `undefined` a la propiedad de respuesta `statusHistory/items/cancellationReason` para el estado `202` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- POST /api/v1/orders/{orderId}/payments `#/components/schemas/Customer, subschema #2` fue agregado a la lista `oneOf` de la propiedad de respuesta `returnRequests/items/customer` para el estado `202` — motivo: corrección de la documentación: `customer` es `null` en la vista del cliente, que la API ya devolvía; el contrato lo declara ahora como `oneOf` objeto o nulo; el comportamiento no cambia.
+- POST /api/v1/orders/{orderId}/return-requests `#/components/schemas/Customer, subschema #2` fue agregado a la lista `oneOf` de la propiedad de respuesta `customer` para el estado `201` — motivo: corrección de la documentación: `customer` es `null` en la vista del cliente, que la API ya devolvía; el contrato lo declara ahora como `oneOf` objeto o nulo; el comportamiento no cambia.
+- PUT /api/v1/orders/{orderId}/status la propiedad de respuesta `refund` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- PUT /api/v1/orders/{orderId}/status la propiedad de respuesta `shipment` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- PUT /api/v1/orders/{orderId}/status agregado el nuevo valor enum `undefined` a la propiedad de respuesta `cancellationReason` para el estado `200` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- PUT /api/v1/orders/{orderId}/status agregado el nuevo valor enum `undefined` a la propiedad de respuesta `statusHistory/items/cancellationReason` para el estado `200` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- PUT /api/v1/orders/{orderId}/status `#/components/schemas/Customer, subschema #2` fue agregado a la lista `oneOf` de la propiedad de respuesta `returnRequests/items/customer` para el estado `200` — motivo: corrección de la documentación: `customer` es `null` en la vista del cliente, que la API ya devolvía; el contrato lo declara ahora como `oneOf` objeto o nulo; el comportamiento no cambia.
+- GET /api/v1/products la propiedad de respuesta `content/items/offer` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products la propiedad de respuesta `content/items/series` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products la propiedad de respuesta `content/items/volumeNumber` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products/{id} la propiedad de respuesta `isbn` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products/{id} la propiedad de respuesta `offer` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products/{id} la propiedad de respuesta `series` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products/{id} la propiedad de respuesta `volumeNumber` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products/{id}/related la propiedad de respuesta `items/offer` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products/{id}/related la propiedad de respuesta `items/series` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/products/{id}/related la propiedad de respuesta `items/volumeNumber` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series la propiedad de respuesta `content/items/coverUrl` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series la propiedad de respuesta `content/items/nextVolume` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series la propiedad de respuesta `content/items/publisher` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series la propiedad de respuesta `content/items/type` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series agregado el nuevo valor enum `undefined` a la propiedad de respuesta `content/items/type` para el estado `200` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id} la propiedad de respuesta `coverUrl` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id} la propiedad de respuesta `nextVolume` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id} la propiedad de respuesta `publisher` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id} la propiedad de respuesta `type` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id} agregado el nuevo valor enum `undefined` a la propiedad de respuesta `type` para el estado `200` — motivo: corrección de la documentación: el enum anulable ahora lista `null` (oasdiff lo informa como `undefined`), que la API ya devolvía; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id}/volumes la propiedad de respuesta `content/items/offer` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id}/volumes la propiedad de respuesta `content/items/series` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- GET /api/v1/series/{id}/volumes la propiedad de respuesta `content/items/volumeNumber` se volvió nulable para el estado `200` — motivo: corrección de la documentación: la API ya devolvía `null` en este campo y 1.3.0 lo declaraba no nulo, por lo que el contrato era inexacto; el comportamiento de la API no cambia.
+- POST /api/v1/webhooks/payments agregado el nuevo parámetro `header` de solicitud requerido `x-request-id` — motivo: falso positivo de oasdiff, el mismo de 1.3.0; el parámetro `x-request-id` del webhook sigue presente y obligatorio, sin cambios.
+- POST /api/v1/webhooks/payments eliminado el parámetro `header` de solicitud `x-request-id` — motivo: falso positivo de oasdiff, el mismo de 1.3.0; el parámetro `x-request-id` del webhook sigue presente y obligatorio, sin cambios.
+

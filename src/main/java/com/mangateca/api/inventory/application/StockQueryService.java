@@ -95,11 +95,12 @@ public class StockQueryService {
 		int threshold = properties.lowStockThreshold();
 		Set<UUID> published = catalogProducts.findIdsByStatus(ProductStatus.PUBLISHED);
 		if (published.isEmpty()) {
-			return new LowStockSummary(threshold, 0, 0, List.of());
+			return new LowStockSummary(threshold, 0, 0, 0, List.of());
 		}
+		long totalUnits = stockLevels.sumQuantity(published);
 		Page<StockLevel> page = stockLevels.findPage(threshold, published,
 				PageRequest.of(0, LowStockSummary.MAX_PRODUCTS));
-		return new LowStockSummary(threshold, page.getTotalElements(), stockLevels.count(0, published),
+		return new LowStockSummary(threshold, page.getTotalElements(), stockLevels.count(0, published), totalUnits,
 				toItems(page.getContent(), threshold));
 	}
 
@@ -116,7 +117,7 @@ public class StockQueryService {
 
 	private static StockLevelItem toItem(StockLevel stock, ProductSnapshot product, int threshold) {
 		return new StockLevelItem(stock.getProductId(), product.title(), product.status(), stock.getQuantity(),
-				stock.isLow(threshold), stock.getVersion());
+				stock.isLow(threshold), stock.getVersion(), stock.getVersion() > 0 ? stock.getUpdatedAt() : null);
 	}
 
 }

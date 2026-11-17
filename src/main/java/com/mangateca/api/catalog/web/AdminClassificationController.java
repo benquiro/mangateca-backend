@@ -1,14 +1,18 @@
 package com.mangateca.api.catalog.web;
 
+import java.util.UUID;
+
 import com.mangateca.api.catalog.application.admin.ClassificationAdminService;
 import com.mangateca.api.catalog.application.admin.ClassificationProfileService;
+import com.mangateca.api.catalog.domain.Author;
+import com.mangateca.api.catalog.domain.Genre;
+import com.mangateca.api.catalog.domain.Publisher;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -45,16 +49,19 @@ public class AdminClassificationController {
 	@Operation(operationId = "adminListAuthors", summary = "Todos los autores, en orden alfabético (nombre, id)")
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
-	public PageResponse<NamedResponse> listAuthors(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.listAuthors(params.toPageRequest()).map(this.mapper::toNamed));
+	public PageResponse<AdminClassificationResponse> listAuthors(@Valid @ModelAttribute PageParams params,
+			@Valid @ModelAttribute AdminClassificationSearchRequest filter) {
+		return PageResponse.from(this.service.listAuthorViews(filter.q(), params.toPageRequest())
+			.map(this.mapper::toAdminClassification));
 	}
 
 	@PostMapping("/authors")
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(operationId = "adminCreateAuthor", summary = "Crear un autor (el nombre puede repetirse)")
 	@AdminErrorResponses
-	public NamedResponse createAuthor(@Valid @RequestBody AdminNameRequest request) {
-		return this.mapper.toNamed(this.service.createAuthor(request.name()));
+	public AdminClassificationResponse createAuthor(@Valid @RequestBody AdminNameRequest request) {
+		Author author = this.service.createAuthor(request.name());
+		return new AdminClassificationResponse(author.getId(), author.getName(), 0L);
 	}
 
 	@GetMapping("/authors/{id}")
@@ -62,8 +69,8 @@ public class AdminClassificationController {
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
 	@AdminNotFoundResponse
-	public NamedResponse getAuthor(@PathVariable UUID id) {
-		return this.mapper.toNamed(this.service.getAuthor(id));
+	public AdminClassificationResponse getAuthor(@PathVariable UUID id) {
+		return this.mapper.toAdminClassification(this.service.getAuthorView(id));
 	}
 
 	@PutMapping("/authors/{id}")
@@ -71,8 +78,9 @@ public class AdminClassificationController {
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
 	@AdminNotFoundResponse
-	public NamedResponse updateAuthor(@PathVariable UUID id, @Valid @RequestBody AdminNameRequest request) {
-		return this.mapper.toNamed(this.service.renameAuthor(id, request.name()));
+	public AdminClassificationResponse updateAuthor(@PathVariable UUID id,
+			@Valid @RequestBody AdminNameRequest request) {
+		return this.mapper.toAdminClassification(this.service.renameAuthorView(id, request.name()));
 	}
 
 	@DeleteMapping("/authors/{id}")
@@ -90,8 +98,10 @@ public class AdminClassificationController {
 	@Operation(operationId = "adminListPublishers", summary = "Todas las editoriales, en orden alfabético (nombre, id)")
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
-	public PageResponse<NamedResponse> listPublishers(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.listPublishers(params.toPageRequest()).map(this.mapper::toNamed));
+	public PageResponse<AdminClassificationResponse> listPublishers(@Valid @ModelAttribute PageParams params,
+			@Valid @ModelAttribute AdminClassificationSearchRequest filter) {
+		return PageResponse.from(this.service.listPublisherViews(filter.q(), params.toPageRequest())
+			.map(this.mapper::toAdminClassification));
 	}
 
 	@PostMapping("/publishers")
@@ -100,8 +110,9 @@ public class AdminClassificationController {
 	@AdminErrorResponses
 	@ApiResponse(responseCode = "409", description = "Nombre de clasificación ya en uso (classification-name-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public NamedResponse createPublisher(@Valid @RequestBody AdminNameRequest request) {
-		return this.mapper.toNamed(this.service.createPublisher(request.name()));
+	public AdminClassificationResponse createPublisher(@Valid @RequestBody AdminNameRequest request) {
+		Publisher publisher = this.service.createPublisher(request.name());
+		return new AdminClassificationResponse(publisher.getId(), publisher.getName(), 0L);
 	}
 
 	@GetMapping("/publishers/{id}")
@@ -109,8 +120,8 @@ public class AdminClassificationController {
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
 	@AdminNotFoundResponse
-	public NamedResponse getPublisher(@PathVariable UUID id) {
-		return this.mapper.toNamed(this.service.getPublisher(id));
+	public AdminClassificationResponse getPublisher(@PathVariable UUID id) {
+		return this.mapper.toAdminClassification(this.service.getPublisherView(id));
 	}
 
 	@PutMapping("/publishers/{id}")
@@ -120,8 +131,9 @@ public class AdminClassificationController {
 	@AdminNotFoundResponse
 	@ApiResponse(responseCode = "409", description = "Nombre de clasificación ya en uso (classification-name-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public NamedResponse updatePublisher(@PathVariable UUID id, @Valid @RequestBody AdminNameRequest request) {
-		return this.mapper.toNamed(this.service.renamePublisher(id, request.name()));
+	public AdminClassificationResponse updatePublisher(@PathVariable UUID id,
+			@Valid @RequestBody AdminNameRequest request) {
+		return this.mapper.toAdminClassification(this.service.renamePublisherView(id, request.name()));
 	}
 
 	@DeleteMapping("/publishers/{id}")
@@ -139,8 +151,10 @@ public class AdminClassificationController {
 	@Operation(operationId = "adminListGenres", summary = "Todos los géneros, en orden alfabético (nombre, id)")
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
-	public PageResponse<NamedResponse> listGenres(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.listGenres(params.toPageRequest()).map(this.mapper::toNamed));
+	public PageResponse<AdminClassificationResponse> listGenres(@Valid @ModelAttribute PageParams params,
+			@Valid @ModelAttribute AdminClassificationSearchRequest filter) {
+		return PageResponse.from(this.service.listGenreViews(filter.q(), params.toPageRequest())
+			.map(this.mapper::toAdminClassification));
 	}
 
 	@PostMapping("/genres")
@@ -149,8 +163,9 @@ public class AdminClassificationController {
 	@AdminErrorResponses
 	@ApiResponse(responseCode = "409", description = "Nombre de clasificación ya en uso (classification-name-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public NamedResponse createGenre(@Valid @RequestBody AdminGenreRequest request) {
-		return this.mapper.toNamed(this.service.createGenre(request.name()));
+	public AdminClassificationResponse createGenre(@Valid @RequestBody AdminGenreRequest request) {
+		Genre genre = this.service.createGenre(request.name());
+		return new AdminClassificationResponse(genre.getId(), genre.getName(), 0L);
 	}
 
 	@GetMapping("/genres/{id}")
@@ -158,8 +173,8 @@ public class AdminClassificationController {
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
 	@AdminNotFoundResponse
-	public NamedResponse getGenre(@PathVariable UUID id) {
-		return this.mapper.toNamed(this.service.getGenre(id));
+	public AdminClassificationResponse getGenre(@PathVariable UUID id) {
+		return this.mapper.toAdminClassification(this.service.getGenreView(id));
 	}
 
 	@PutMapping("/genres/{id}")
@@ -169,8 +184,9 @@ public class AdminClassificationController {
 	@AdminNotFoundResponse
 	@ApiResponse(responseCode = "409", description = "Nombre de clasificación ya en uso (classification-name-already-in-use)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	public NamedResponse updateGenre(@PathVariable UUID id, @Valid @RequestBody AdminGenreRequest request) {
-		return this.mapper.toNamed(this.service.renameGenre(id, request.name()));
+	public AdminClassificationResponse updateGenre(@PathVariable UUID id,
+			@Valid @RequestBody AdminGenreRequest request) {
+		return this.mapper.toAdminClassification(this.service.renameGenreView(id, request.name()));
 	}
 
 	@DeleteMapping("/genres/{id}")

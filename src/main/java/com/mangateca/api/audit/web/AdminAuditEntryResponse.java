@@ -1,5 +1,6 @@
 package com.mangateca.api.audit.web;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mangateca.api.audit.domain.AuditChangeType;
 import com.mangateca.api.audit.domain.AuditResourceType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,5 +33,16 @@ public record AdminAuditEntryResponse(
   /** Recurso afectado. */
   public record Resource(
       @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AuditResourceType type,
-      @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id) {}
+      @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+      @Schema(
+              description =
+                  "Etiqueta legible del recurso (título del producto, número de pedido o nombre de la cuenta).",
+              nullable = true)
+          @JsonInclude(JsonInclude.Include.ALWAYS)
+          @Nullable String label) {
+
+    public Resource(AuditResourceType type, UUID id) {
+      this(type, id, null);
+    }
+  }
 }

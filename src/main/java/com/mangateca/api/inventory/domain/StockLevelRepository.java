@@ -81,6 +81,18 @@ public interface StockLevelRepository extends JpaRepository<StockLevel, UUID> {
 		return countNative(maxQuantity == null ? Integer.MAX_VALUE : maxQuantity, productIds == null, literal);
 	}
 
+	/** Suma de unidades de los productos dados, con el mismo literal de arreglo que {@link #findPageNative}. */
+	@Query(nativeQuery = true, value = """
+			WITH ids AS MATERIALIZED (SELECT CAST(:productIds AS uuid[]) AS ids)
+			SELECT coalesce(sum(s.quantity), 0) FROM stock_levels s CROSS JOIN ids
+			WHERE s.product_id = ANY (ids.ids)""")
+	long sumQuantityNative(@Param("productIds") String productIds);
+
+	/** Unidades en stock de los productos dados; los productos sin fila no suman. */
+	default long sumQuantity(Set<UUID> productIds) {
+		return productIds.isEmpty() ? 0 : sumQuantityNative(arrayLiteral(productIds));
+	}
+
 	private static String arrayLiteral(Set<UUID> ids) {
 		StringBuilder literal = new StringBuilder("{");
 		boolean first = true;

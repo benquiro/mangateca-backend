@@ -62,7 +62,7 @@ public class InventoryReturns {
 			movements.add(level.restock(quantities.get(level.getProductId()), orderId, clock));
 		}
 		stockMovementRepository.saveAll(movements);
-		levels.forEach(level -> productMetrics.updateInStock(level.getProductId(), level.isInStock()));
+		levels.forEach(level -> productMetrics.updateStock(level.getProductId(), level.getQuantity()));
 		for (StockMovement movement : movements) {
 			if (movement.replenished()) {
 				events.publishEvent(new StockReplenished(movement.getProductId(), movement.getStockVersion(),

@@ -162,4 +162,26 @@ class ReviewTests {
 		assertThat(review.getRating()).isEqualTo(2);
 	}
 
+	@Test
+	@DisplayName("035 S2 (#4): create y edit normalizan title opcional (hasta 100 caracteres tras recortar; vacío cuenta como ausente)")
+	void normalizesAndValidatesOptionalTitle() {
+		Review withTitle = Review.create(productId, authorId, 5, "  Obra maestra  ", "Excelente", NOW);
+		assertThat(withTitle.getTitle()).isEqualTo("Obra maestra");
+
+		Review blankTitle = Review.create(productId, authorId, 5, "   ", "Excelente", NOW);
+		assertThat(blankTitle.getTitle()).isNull();
+
+		String maxTitle = "t".repeat(100);
+		assertThat(Review.create(productId, authorId, 5, "  " + maxTitle + "  ", null, NOW).getTitle())
+			.isEqualTo(maxTitle);
+		assertThatThrownBy(() -> Review.create(productId, authorId, 5, maxTitle + "x", null, NOW))
+			.isInstanceOf(IllegalArgumentException.class);
+
+		withTitle.edit(4, "  Título editado  ", "Editado", NOW.plusSeconds(60));
+		assertThat(withTitle.getTitle()).isEqualTo("Título editado");
+
+		withTitle.edit(4, "   ", "Editado", NOW.plusSeconds(120));
+		assertThat(withTitle.getTitle()).isNull();
+	}
+
 }

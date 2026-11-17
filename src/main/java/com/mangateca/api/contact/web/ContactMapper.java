@@ -1,14 +1,14 @@
 package com.mangateca.api.contact.web;
 
-import org.mapstruct.Mapper;
-
+import com.mangateca.api.contact.application.ContactMessageService;
 import com.mangateca.api.contact.domain.ContactMessage;
+import org.mapstruct.Mapper;
 
 /** Mapeo del mensaje de contacto a sus DTO. */
 @Mapper(componentModel = "spring")
 public interface ContactMapper {
 
-	ContactMessageReceiptResponse toReceipt(ContactMessage message);
+	ContactMessageReceiptResponse toReceipt(ContactMessageService.Receipt receipt);
 
 	ContactMessageSummaryResponse toSummary(ContactMessage message);
 

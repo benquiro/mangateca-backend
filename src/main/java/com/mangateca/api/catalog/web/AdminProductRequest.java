@@ -13,8 +13,11 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
-import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import org.hibernate.validator.constraints.UniqueElements;
 import org.jspecify.annotations.Nullable;
 
 /** Cuerpo de creación y reemplazo de productos. {@code version} solo es obligatoria en el reemplazo. */
@@ -23,9 +26,9 @@ public record AdminProductRequest(
 		@NotBlank @Size(max = Product.TITLE_MAX_LENGTH) String title,
 		@NotNull ProductType type,
 		@NotBlank String synopsis,
-		@NotEmpty Set<@NotNull UUID> authorIds,
+		@ArraySchema(uniqueItems = true) @NotEmpty @UniqueElements(message = "No puede haber autores repetidos") List<@NotNull UUID> authorIds,
 		@NotNull UUID publisherId,
-		@NotEmpty Set<@NotNull UUID> genreIds,
+		@ArraySchema(uniqueItems = true) @NotEmpty @UniqueElements(message = "No puede haber géneros repetidos") List<@NotNull UUID> genreIds,
 		@Nullable @ValidIsbn String isbn,
 		@NotBlank @Size(max = Product.LANGUAGE_MAX_LENGTH) String language,
 		@NotNull @Positive Integer pageCount,
@@ -43,7 +46,8 @@ public record AdminProductRequest(
 
 	public ProductCommand toCommand() {
 		Isbn parsed = isbn == null ? null : Isbn.parse(isbn).orElseThrow();
-		return new ProductCommand(type, title, synopsis, authorIds, publisherId, genreIds, parsed, language, pageCount,
+		return new ProductCommand(type, title, synopsis, new LinkedHashSet<>(authorIds), publisherId,
+				new LinkedHashSet<>(genreIds), parsed, language, pageCount,
 				publicationDate, Money.clp(price), coverUrl, seriesId, volumeNumber);
 	}
 

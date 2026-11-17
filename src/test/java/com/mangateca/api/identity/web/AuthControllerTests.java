@@ -199,6 +199,20 @@ class AuthControllerTests {
     assertThat(result).hasStatus(429);
     assertThat(result.getResponse().getHeader("Retry-After")).isEqualTo("300");
     assertThat(result.getResponse().getHeaders("Set-Cookie")).isEmpty();
+    assertThat(result)
+        .bodyText()
+        .contains("Demasiadas peticiones. Vuelva a intentarlo más tarde.")
+        .doesNotContain("La petición no es válida.");
+  }
+
+  @Test
+  @DisplayName("login con una contraseña de más de 128 caracteres responde 400 sin llamar al servicio")
+  void shouldReturn400WhenLoginPasswordIsTooLong() {
+    MvcTestResult result =
+        login("{\"email\":\"ana@example.com\",\"password\":\"" + "x".repeat(129) + "\"}");
+
+    assertThat(result).hasStatus(400);
+    verifyNoInteractions(authenticationService);
   }
 
   @Test

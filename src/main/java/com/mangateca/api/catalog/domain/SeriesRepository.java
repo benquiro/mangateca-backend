@@ -5,10 +5,11 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface SeriesRepository extends JpaRepository<Series, UUID> {
+public interface SeriesRepository extends JpaRepository<Series, UUID>, JpaSpecificationExecutor<Series> {
 
 	@Query("select s from Series s where s.id = :id and exists "
 			+ "(select 1 from Product p where p.series = s and p.status = com.mangateca.api.catalog.domain.PublicationStatus.PUBLISHED)")

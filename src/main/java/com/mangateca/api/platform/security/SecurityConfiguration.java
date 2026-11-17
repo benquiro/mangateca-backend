@@ -142,6 +142,12 @@ public class SecurityConfiguration {
 				.hasRole("CUSTOMER")
 				.requestMatchers("/api/v1/orders/**")
 				.hasRole("CUSTOMER")
+				// Solo clientes: se deniega por URL, antes de enlazar y validar el cuerpo (un ADMIN con un cuerpo inválido
+				// recibe 403, no 400). Perfil, direcciones y contraseña (abajo) sirven a ambos roles.
+				.requestMatchers("/api/v1/users/me/wishlist-items/**", "/api/v1/users/me/wishlist-product-ids",
+						"/api/v1/users/me/reviews/**", "/api/v1/users/me/reviewable-products",
+						"/api/v1/users/me/restock-alerts/**", "/api/v1/users/me/restock-email-preference")
+				.hasRole("CUSTOMER")
 				.requestMatchers("/api/v1/users/**")
 				.hasAnyRole("CUSTOMER", "ADMIN")
 				.anyRequest()

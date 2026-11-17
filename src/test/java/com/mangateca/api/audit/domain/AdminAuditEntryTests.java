@@ -24,6 +24,7 @@ class AdminAuditEntryTests {
     "PRODUCT_STATUS, PRODUCT, DRAFT, PUBLISHED",
     "STOCK_ADJUSTMENT, PRODUCT, 3, 5",
     "ORDER_STATUS, ORDER, PAID, SHIPPED",
+    "RETURN_STATUS, ORDER, PENDING, ACCEPTED",
     "REVIEW_STATUS, REVIEW, VISIBLE, HIDDEN",
     "ACCOUNT_ROLE, ACCOUNT, CUSTOMER, ADMIN",
     "ACCOUNT_STATUS, ACCOUNT, ENABLED, BLOCKED"
@@ -201,9 +202,14 @@ class AdminAuditEntryTests {
   }
 
   @Test
-  @DisplayName("La referencia de reembolso solo se acepta en ORDER_STATUS")
+  @DisplayName("La referencia de reembolso solo se acepta en ORDER_STATUS y RETURN_STATUS")
   void rejectsRefundReferenceOutsideOrderStatus() {
     AuditContext withRefund = new AuditContext(null, null, "sim_1");
+    AdminAuditEntry returnEntry =
+        AdminAuditEntry.record(
+            AuditChangeType.RETURN_STATUS, ACTOR, RESOURCE, "ACCEPTED", "REFUNDED", withRefund, AT);
+    assertThat(returnEntry.getRefundReference()).isEqualTo("sim_1");
+
     for (AuditChangeType type :
         new AuditChangeType[] {
           AuditChangeType.PRODUCT_PRICE,

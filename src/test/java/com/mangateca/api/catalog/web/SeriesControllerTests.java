@@ -190,6 +190,74 @@ class SeriesControllerTests {
 		assertInvalidParameter(this.mvc.get().uri(SERIES + "/no-uuid/volumes").exchange(), "id", "no-uuid");
 	}
 
+	@Test
+	@DisplayName("035 S1 (#1): GET /series/{id} expone type, genres, authors, publisher, volumeCount, coverUrl y nextVolume")
+	void shouldExposeEnrichedSeriesFieldsInDetail() {
+		UUID seriesId = UUID.randomUUID();
+		UUID authorId = UUID.randomUUID();
+		UUID genreId = UUID.randomUUID();
+		UUID publisherId = UUID.randomUUID();
+		com.mangateca.api.catalog.application.query.SeriesView view = new com.mangateca.api.catalog.application.query.SeriesView(
+				seriesId, "Berserk", "Fantasía oscura", com.mangateca.api.catalog.domain.ProductType.MANGA,
+				List.of(new com.mangateca.api.catalog.application.query.NamedView(genreId, "Fantasía")),
+				List.of(new com.mangateca.api.catalog.application.query.NamedView(authorId, "Kentaro Miura")),
+				new com.mangateca.api.catalog.application.query.NamedView(publisherId, "Dark Horse Comics"), 3L,
+				"https://covers.example/berserk-1.jpg",
+				List.of(new com.mangateca.api.catalog.application.query.SeriesView.VolumeRelease(4,
+						java.time.LocalDate.of(2099, 5, 20))));
+		when(this.reads.series(seriesId)).thenReturn(view);
+
+		MvcTestResult result = this.mvc.get().uri(SERIES + "/" + seriesId).exchange();
+
+		assertThat(result).hasStatusOk();
+		JsonNode body = json(result);
+		assertThat(body.path("type").asString()).isEqualTo("MANGA");
+		assertThat(body.path("volumeCount").asLong()).isEqualTo(3L);
+		assertThat(body.path("coverUrl").asString()).isEqualTo("https://covers.example/berserk-1.jpg");
+		assertThat(body.path("publisher").path("name").asString()).isEqualTo("Dark Horse Comics");
+		assertThat(body.path("authors").path(0).path("name").asString()).isEqualTo("Kentaro Miura");
+		assertThat(body.path("genres").path(0).path("name").asString()).isEqualTo("Fantasía");
+		assertThat(body.path("nextVolume").path("volumeNumber").asInt()).isEqualTo(4);
+		assertThat(body.path("nextVolume").path("publicationDate").asString()).isEqualTo("2099-05-20");
+	}
+
+	@Test
+	@DisplayName("035 S1 (#2): GET /series rechaza q de más de 100 caracteres con 400 errors[field=q]")
+	void shouldReturn400WhenSeriesQueryExceeds100Characters() {
+		MvcTestResult result = this.mvc.get()
+			.uri(SERIES)
+			.param("q", "a".repeat(101))
+			.exchange();
+
+		assertInvalidParameter(result, "q", null);
+	}
+
+	@Test
+	@DisplayName("035 S1 (#3): GET /series/{id}/volumes acepta available=true y sort=volumeNumber,desc y rechaza sort inválido")
+	void shouldSupportAvailableAndVolumeNumberSortAndRejectInvalidSort() {
+		Series series = CatalogFixtures.series("Dragon Ball", "Historia de Goku");
+		Product third = CatalogFixtures.productInSeries("Dragon Ball 3", series, 3);
+		Product first = CatalogFixtures.productInSeries("Dragon Ball 1", series, 1);
+		when(this.reads.volumes(any(UUID.class), any(), any(Pageable.class))).thenAnswer(invocation -> {
+			Pageable pageable = invocation.getArgument(2);
+			return CatalogViews.cards(List.of(third, first), pageable, 2);
+		});
+
+		MvcTestResult valid = this.mvc.get()
+			.uri(SERIES + "/" + series.getId() + "/volumes")
+			.param("available", "true")
+			.param("sort", "volumeNumber,desc")
+			.exchange();
+		assertThat(valid).hasStatusOk();
+		assertThat(json(valid).path("content").path(0).path("volumeNumber").asInt()).isEqualTo(3);
+
+		MvcTestResult invalid = this.mvc.get()
+			.uri(SERIES + "/" + series.getId() + "/volumes")
+			.param("sort", "title,asc")
+			.exchange();
+		assertThat(invalid).hasStatus(400);
+	}
+
 	private void assertInvalidParameter(MvcTestResult result, String field, String forbiddenInBody) {
 		assertThat(result).hasStatus(400);
 		assertThat(result).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);

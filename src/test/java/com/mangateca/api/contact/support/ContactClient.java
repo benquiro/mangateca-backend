@@ -26,21 +26,40 @@ public final class ContactClient {
 	}
 
 	public EntityExchangeResult<String> send(String name, String email, String subject, String message) {
-		Map<String, String> body = new LinkedHashMap<>();
+		return send(null, name, email, subject, message, null, null, null);
+	}
+
+	public EntityExchangeResult<String> send(@Nullable String bearer, String name, String email, String subject,
+			String message, @Nullable String orderId, @Nullable String productId, @Nullable String website) {
+		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("name", name);
 		body.put("email", email);
 		body.put("subject", subject);
 		body.put("message", message);
-		return post(SEND_URI, MAPPER.writeValueAsString(body));
+		if (orderId != null) {
+			body.put("orderId", orderId);
+		}
+		if (productId != null) {
+			body.put("productId", productId);
+		}
+		if (website != null) {
+			body.put("website", website);
+		}
+		return post(bearer, SEND_URI, MAPPER.writeValueAsString(body));
 	}
 
 	public EntityExchangeResult<String> post(String uri, String body) {
-		return this.client.method(HttpMethod.POST)
+		return post(null, uri, body);
+	}
+
+	public EntityExchangeResult<String> post(@Nullable String bearer, String uri, String body) {
+		RestTestClient.RequestBodySpec request = this.client.method(HttpMethod.POST)
 			.uri(uri)
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(body)
-			.exchange()
-			.returnResult(String.class);
+			.contentType(MediaType.APPLICATION_JSON);
+		if (bearer != null) {
+			request = request.header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer);
+		}
+		return request.body(body).exchange().returnResult(String.class);
 	}
 
 	public EntityExchangeResult<String> list(@Nullable String bearer, String query) {

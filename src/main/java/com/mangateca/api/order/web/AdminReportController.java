@@ -33,7 +33,7 @@ public class AdminReportController {
 
 	@GetMapping("/sales")
 	@Operation(operationId = "adminGetSalesReport", summary = "Ventas por período (US1)",
-			description = "Cuenta como venta una orden PAID, SHIPPED o DELIVERED, en el día de su paso a PAID (FR-004). Las órdenes pagadas y luego canceladas con reembolso no cuentan (FR-005). Devuelve todos los intervalos del rango, con 0 los que no tienen ventas (FR-008). Semanas de lunes a domingo; la primera y la última semana o mes se recortan al rango.")
+			description = "Cuenta como venta una orden PAID, SHIPPED o DELIVERED, en el día de su paso a PAID (FR-004). Las órdenes pagadas y luego canceladas con reembolso no cuentan (FR-005). Devuelve todos los intervalos del rango, con 0 los que no tienen ventas (FR-008). Semanas de lunes a domingo; la primera y la última semana o mes se recortan al rango. El monto (`amount`, totales y ticket promedio) suma solo los productos con los precios congelados en la orden: no incluye el costo de envío.")
 	@ApiResponse(responseCode = "200", description = "Serie de ventas del rango.")
 	@ApiResponse(responseCode = "400",
 			description = "Fecha mal formada o `groupBy` desconocido (400 con su campo); `from` posterior a `to`, o rango mayor que 366 días con DAY o que 1.096 días con WEEK/MONTH, ambos extremos incluidos (400 `invalid-report-period` en `from`, FR-009).",

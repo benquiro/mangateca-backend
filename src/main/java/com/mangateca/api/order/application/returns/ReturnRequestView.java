@@ -16,10 +16,22 @@ import org.jspecify.annotations.Nullable;
 /** Solicitud de devolución con sus líneas ya resueltas (título y precio congelados en la orden). */
 public record ReturnRequestView(UUID id, UUID orderId, ReturnStatus status, ReturnReason reason,
 		@Nullable String comment, @Nullable String adminComment, List<Line> lines, Money refundAmount,
-		Instant createdAt, @Nullable Instant decidedAt, @Nullable Instant receivedAt, @Nullable Instant refundedAt) {
+		Instant createdAt, @Nullable Instant decidedAt, @Nullable Instant receivedAt, @Nullable Instant refundedAt,
+		@Nullable Customer customer, @Nullable Instant deliveredAt, @Nullable String decidedBy) {
 
 	public ReturnRequestView {
 		lines = List.copyOf(lines);
+	}
+
+	public ReturnRequestView(UUID id, UUID orderId, ReturnStatus status, ReturnReason reason, @Nullable String comment,
+			@Nullable String adminComment, List<Line> lines, Money refundAmount, Instant createdAt,
+			@Nullable Instant decidedAt, @Nullable Instant receivedAt, @Nullable Instant refundedAt) {
+		this(id, orderId, status, reason, comment, adminComment, lines, refundAmount, createdAt, decidedAt, receivedAt,
+				refundedAt, null, null, null);
+	}
+
+	/** Cliente propietario de la orden devuelta (punto 12). */
+	public record Customer(UUID id, String name, String email) {
 	}
 
 	/** Línea devuelta: unidades, con el título y el precio de la línea de la orden. */
@@ -28,6 +40,18 @@ public record ReturnRequestView(UUID id, UUID orderId, ReturnStatus status, Retu
 
 	/** Vista de {@code request}; sus líneas se ordenan como en la orden. */
 	public static ReturnRequestView of(ReturnRequest request, Map<UUID, OrderLine> orderLines) {
+		return of(request, orderLines, null, null);
+	}
+
+	/** Vista de {@code request} enriquecida con cliente y fecha de entrega de la orden. */
+	public static ReturnRequestView of(ReturnRequest request, Map<UUID, OrderLine> orderLines,
+			@Nullable Customer customer, @Nullable Instant deliveredAt) {
+		return of(request, orderLines, customer, deliveredAt, true);
+	}
+
+	/** Vista de {@code request} enriquecida con opción de ocultar el correo del administrador que decidió. */
+	public static ReturnRequestView of(ReturnRequest request, Map<UUID, OrderLine> orderLines,
+			@Nullable Customer customer, @Nullable Instant deliveredAt, boolean includeAdminActor) {
 		List<Line> lines = request.getLines()
 			.stream()
 			.map(line -> line(line, orderLines))
@@ -35,7 +59,8 @@ public record ReturnRequestView(UUID id, UUID orderId, ReturnStatus status, Retu
 			.toList();
 		return new ReturnRequestView(request.getId(), request.getOrderId(), request.getStatus(), request.getReason(),
 				request.getCustomerComment(), request.getAdminComment(), lines, request.getRefundAmount(),
-				request.getCreatedAt(), request.getDecidedAt(), request.getReceivedAt(), request.getRefundedAt());
+				request.getCreatedAt(), request.getDecidedAt(), request.getReceivedAt(), request.getRefundedAt(),
+				customer, deliveredAt, includeAdminActor ? request.getDecidedBy() : null);
 	}
 
 	private static Line line(ReturnRequestLine line, Map<UUID, OrderLine> orderLines) {

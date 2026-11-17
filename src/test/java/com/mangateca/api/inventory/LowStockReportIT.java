@@ -86,6 +86,7 @@ class LowStockReportIT {
 		assertThat(report.path("threshold").asInt()).isEqualTo(5);
 		assertThat(report.path("lowStockCount").asLong()).isEqualTo(3);
 		assertThat(report.path("outOfStockCount").asLong()).isEqualTo(1);
+		assertThat(report.path("totalUnits").asLong()).isEqualTo(14);
 		assertThat(ids(report)).containsExactly(zero, three, five);
 	}
 
@@ -129,6 +130,18 @@ class LowStockReportIT {
 		assertThat(report.path("lowStockCount").asLong()).isEqualTo(1);
 		assertThat(report.path("outOfStockCount").asLong()).isZero();
 		assertThat(ids(report)).containsExactly(published);
+	}
+
+	@Test
+	@DisplayName("totalUnits suma solo el stock de los productos publicados (no borradores ni despublicados)")
+	void shouldSumUnitsOfPublishedProductsOnly() {
+		product("Publicado", PublicationStatus.PUBLISHED, 4);
+		product("Borrador", PublicationStatus.DRAFT, 7);
+		product("Despublicado", PublicationStatus.UNPUBLISHED, 9);
+
+		JsonNode report = report();
+
+		assertThat(report.path("totalUnits").asLong()).isEqualTo(4);
 	}
 
 	@Test

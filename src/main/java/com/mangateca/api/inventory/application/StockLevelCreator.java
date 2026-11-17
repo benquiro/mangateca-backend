@@ -28,7 +28,7 @@ public class StockLevelCreator {
 	public void createIfAbsent(UUID productId, Instant at) {
 		// Solo la fila nueva (cantidad 0) fija la métrica: una fila preexistente conserva la suya.
 		if (stockLevels.insertIfAbsent(productId, at) == 1) {
-			productMetrics.updateInStock(productId, false);
+			productMetrics.updateStock(productId, 0);
 		}
 	}
 

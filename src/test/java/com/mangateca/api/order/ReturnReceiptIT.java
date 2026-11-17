@@ -164,10 +164,31 @@ class ReturnReceiptIT {
 		assertThat(json(accepted).path("status").asString()).isEqualTo("ACCEPTED");
 		assertThat(json(accepted).path("adminComment").asString()).isEqualTo("Envíalo a la bodega");
 		assertThat(json(accepted).path("decidedAt").isNull()).isFalse();
+		assertThat(json(accepted).path("decidedBy").asString()).isEqualTo("x-admin@example.com");
+		assertThat(json(accepted).path("deliveredAt").asString()).isEqualTo(DELIVERED_AT.toString());
+		assertThat(json(accepted).path("customer").path("id").asString()).isEqualTo(this.customer.toString());
+		assertThat(json(accepted).path("customer").path("email").asString()).isEqualTo("ana@example.com");
+		assertThat(json(accepted).path("customer").path("name").asString()).isNotBlank();
 		assertThat(json(accepted).path("refundedAt").isNull()).isTrue();
 		verify(this.gateway, times(0)).refund(any());
 		assertThat(this.returns.returnMovements(this.productA)).isEmpty();
 		assertThat(stock(this.productA)).isEqualTo(5);
+		Map<String, Object> audit = this.jdbc
+			.sql("SELECT change_type, resource_type, previous_value, new_value, note, actor_email FROM admin_audit_entries WHERE resource_id = :orderId AND change_type = 'RETURN_STATUS'")
+			.param("orderId", orderId)
+			.query()
+			.singleRow();
+		assertThat(audit.get("resource_type")).isEqualTo("ORDER");
+		assertThat(audit.get("previous_value")).isEqualTo("PENDING");
+		assertThat(audit.get("new_value")).isEqualTo("ACCEPTED");
+		assertThat(audit.get("note")).isEqualTo("Envíalo a la bodega");
+		assertThat(audit.get("actor_email")).isEqualTo("x-admin@example.com");
+
+		JsonNode customerReturn = json(this.client.get(orderId, this.customerToken)).path("returnRequests").get(0);
+		assertThat(customerReturn.path("status").asString()).isEqualTo("ACCEPTED");
+		assertThat(customerReturn.path("deliveredAt").asString()).isEqualTo(DELIVERED_AT.toString());
+		assertThat(customerReturn.path("decidedBy").isNull()).isTrue();
+		assertThat(customerReturn.path("customer").isNull()).isTrue();
 	}
 
 	@Test

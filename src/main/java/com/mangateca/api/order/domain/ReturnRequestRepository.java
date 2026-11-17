@@ -1,10 +1,12 @@
 package com.mangateca.api.order.domain;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -52,5 +54,28 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, UU
 	/** Líneas de orden por id (título y precio congelados) para publicar solicitudes sin una consulta por línea. */
 	@Query("select l from OrderLine l where l.id in :ids")
 	List<OrderLine> findOrderLines(@Param("ids") Collection<UUID> ids);
+
+	interface ReturnOrderMetadata {
+
+		UUID getOrderId();
+
+		UUID getCustomerId();
+
+		String getCustomerEmail();
+
+		String getRecipientName();
+
+		@Nullable Instant getDeliveredAt();
+
+	}
+
+	@Query("""
+			select o.id as orderId, o.customerId as customerId, o.customerEmail as customerEmail,
+			       o.shippingAddress.recipient as recipientName,
+			       (select max(h.changedAt) from OrderStatusChange h
+			        where h.order = o and h.status = com.mangateca.api.order.domain.OrderStatus.DELIVERED) as deliveredAt
+			from CustomerOrder o
+			where o.id in :orderIds""")
+	List<ReturnOrderMetadata> findOrderMetadata(@Param("orderIds") Collection<UUID> orderIds);
 
 }

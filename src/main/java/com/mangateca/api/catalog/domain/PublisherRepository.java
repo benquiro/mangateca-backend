@@ -4,10 +4,11 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface PublisherRepository extends JpaRepository<Publisher, UUID> {
+public interface PublisherRepository extends JpaRepository<Publisher, UUID>, JpaSpecificationExecutor<Publisher> {
 
 	@Query(value = "select x from Publisher x where exists (select 1 from Product p where p.publisher = x and p.status = com.mangateca.api.catalog.domain.PublicationStatus.PUBLISHED)",
 			countQuery = "select count(x) from Publisher x where exists (select 1 from Product p where p.publisher = x and p.status = com.mangateca.api.catalog.domain.PublicationStatus.PUBLISHED)")

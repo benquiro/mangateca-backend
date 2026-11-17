@@ -26,6 +26,15 @@ public interface ProductMetricRepository extends JpaRepository<ProductMetric, UU
 
 	@Modifying
 	@Query(value = """
+			INSERT INTO product_metrics (product_id, in_stock, stock_quantity)
+			VALUES (:productId, :inStock, :stockQuantity)
+			ON CONFLICT (product_id) DO UPDATE SET in_stock = EXCLUDED.in_stock,
+			stock_quantity = EXCLUDED.stock_quantity""", nativeQuery = true)
+	void upsertStock(@Param("productId") UUID productId, @Param("inStock") boolean inStock,
+			@Param("stockQuantity") int stockQuantity);
+
+	@Modifying
+	@Query(value = """
 			INSERT INTO product_metrics (product_id, rating_count, rating_sum) VALUES (:productId, :count, :sum)
 			ON CONFLICT (product_id) DO UPDATE SET rating_count = EXCLUDED.rating_count,
 			rating_sum = EXCLUDED.rating_sum""", nativeQuery = true)

@@ -31,6 +31,7 @@ public interface OrderMapper {
 	@Mapping(target = "total", source = "summary.total")
 	@Mapping(target = "totalQuantity", source = "summary.totalQuantity")
 	@Mapping(target = "customerId", source = "summary.customerId")
+	@Mapping(target = "customerName", source = "summary.customerName")
 	@Mapping(target = "customerEmail", source = "summary.customerEmail")
 	AdminOrderDetailResponse toAdminResponse(OrderDetail detail);
 
@@ -54,6 +55,8 @@ public interface OrderMapper {
 
 	@Mapping(target = "status", source = "status")
 	ReturnRequestResponse toResponse(ReturnRequestView request);
+
+	ReturnRequestResponse.Customer toResponse(ReturnRequestView.Customer customer);
 
 	ReturnRequestLineResponse toResponse(ReturnRequestView.Line line);
 

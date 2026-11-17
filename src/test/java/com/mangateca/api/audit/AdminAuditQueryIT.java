@@ -113,10 +113,18 @@ class AdminAuditQueryIT {
 			.path("content")
 			.get(0);
 		assertThat(stock.path("resource").path("type").asString()).isEqualTo("PRODUCT");
+		assertThat(stock.path("resource").has("label")).isTrue();
 		assertThat(stock.path("previousValue").asString()).isEqualTo("3");
 		assertThat(stock.path("reason").asString()).isEqualTo("LOSS");
 		assertThat(stock.path("note").asString()).isEqualTo("merma");
 		assertThat(stock.path("refundReference").isNull()).isTrue();
+
+		JsonNode orderAudit = this.audit.listOk(this.adminToken, "actorId=" + this.actorB + "&changeType=ORDER_STATUS")
+			.path("content")
+			.get(0);
+		assertThat(orderAudit.path("resource").path("type").asString()).isEqualTo("ORDER");
+		assertThat(orderAudit.path("resource").path("label").asString())
+			.isEqualTo("#" + order.toString().substring(0, 8).toUpperCase());
 	}
 
 	@Test
