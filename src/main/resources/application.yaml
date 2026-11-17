@@ -262,6 +262,11 @@ logging:
     # Hibernate registra el "Detail: Key (lower(email::text))=(...)" de PostgreSQL al violar
     # users_email_lower_uk, exponiendo el correo en claro (FR-002, R14). Se silencia ese logger.
     org.hibernate.orm.jdbc.error: "OFF"
+    # Cada 4xx esperado (validación, 401, 404, 409) ya se responde como problem+json; Spring ademas lo escribia como
+    # WARN con la traza de la excepcion. Los fallos inesperados (5xx) se registran aparte en GlobalExceptionHandler.
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: ERROR
+    org.springframework.web.servlet.mvc.annotation.ResponseStatusExceptionResolver: ERROR
+    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR
   structured:
     format:
       console: ecs
