@@ -60,6 +60,7 @@
                 "subject": "ORDER",
                 "orderId": null,
                 "productId": null,
+                "userId": "5eed0000-0006-4000-8000-000000000003",
                 "status": "PENDING",
                 "createdAt": "2026-11-14T12:00:00Z",
                 "handledAt": null
@@ -71,6 +72,7 @@
                 "subject": "PRODUCT",
                 "orderId": null,
                 "productId": null,
+                "userId": null,
                 "status": "HANDLED",
                 "createdAt": "2026-11-06T12:00:00Z",
                 "handledAt": "2026-11-07T12:00:00Z"
@@ -107,6 +109,7 @@
             "subject": "ORDER",
             "orderId": null,
             "productId": null,
+            "userId": "5eed0000-0006-4000-8000-000000000003",
             "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
             "status": "PENDING",
             "createdAt": "2026-11-14T12:00:00Z",
@@ -144,6 +147,7 @@
             "subject": "ORDER",
             "orderId": null,
             "productId": null,
+            "userId": "5eed0000-0006-4000-8000-000000000003",
             "message": "Hola, mi pedido llegó con la cubierta del tomo 2 doblada. ¿Pueden ayudarme a cambiarlo?",
             "status": "HANDLED",
             "createdAt": "2026-11-14T12:00:00Z",
