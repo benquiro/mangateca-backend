@@ -1,6 +1,10 @@
 spring:
   application:
     name: api
+  jackson:
+    deserialization:
+      # Un entero con decimales (p. ej. rating 4.5) es un cuerpo inválido (400); no se trunca en silencio.
+      accept-float-as-int: false
   threads:
     # H31: configurable via SPRING_THREADS_VIRTUAL_ENABLED; mantener false por defecto hasta demostrar mejora en Gatling.
     virtual:

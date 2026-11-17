@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,6 +75,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			case 404 -> "Recurso no encontrado.";
 			case 405 -> "Método no soportado para este recurso.";
 			case 415 -> "Tipo de contenido no soportado.";
+			case 429 -> "Demasiadas peticiones. Vuelva a intentarlo más tarde.";
 			default -> status.is4xxClientError() ? "La petición no es válida." : INTERNAL_ERROR_DETAIL;
 		};
 	}
@@ -181,6 +183,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	private static String messageOf(MessageSourceResolvable error) {
 		String message = error.getDefaultMessage();
 		return message != null && !message.isBlank() ? message : "Valor inválido.";
+	}
+
+	/**
+	 * Tomcat decodifica los parámetros de forma perezosa: un percent-encoding inválido ({@code %FF}, {@code %zz}) aflora
+	 * como esta excepción al leer el primer parámetro. Es un error del cliente (400), no un fallo del servidor.
+	 */
+	@ExceptionHandler(InvalidParameterException.class)
+	public ResponseEntity<Object> handleInvalidQueryString(InvalidParameterException ex, WebRequest request) {
+		return validationResponse(ex, new HttpHeaders(), HttpStatus.BAD_REQUEST, request,
+				List.of(new FieldErrorItem("query", "La URL contiene una secuencia de codificación inválida.")));
 	}
 
 	@ExceptionHandler(Exception.class)

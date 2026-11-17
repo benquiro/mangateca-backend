@@ -64,6 +64,16 @@ class AdminProductControllerTests {
 		return Stream.of(
 				Arguments.of("authorIds vacio", "authorIds", "no-value-to-echo",
 						(Consumer<Map<String, Object>>) body -> body.put("authorIds", List.of())),
+				Arguments.of("genreIds repetidos", "genreIds", "no-value-to-echo",
+						(Consumer<Map<String, Object>>) body -> {
+							String genre = UUID.randomUUID().toString();
+							body.put("genreIds", List.of(genre, genre));
+						}),
+				Arguments.of("authorIds repetidos", "authorIds", "no-value-to-echo",
+						(Consumer<Map<String, Object>>) body -> {
+							String author = UUID.randomUUID().toString();
+							body.put("authorIds", List.of(author, author));
+						}),
 				Arguments.of("price cero", "price", "no-value-to-echo",
 						(Consumer<Map<String, Object>>) body -> body.put("price", 0)),
 				Arguments.of("coverUrl http", "coverUrl", "http://evil.example/cover.png",
@@ -97,6 +107,23 @@ class AdminProductControllerTests {
 		}
 		assertThat(fields).as("errors[].field").contains(field);
 		assertThat(json.path("detail").asString()).doesNotContain(sentValue);
+		Mockito.verifyNoInteractions(this.service);
+	}
+
+	@org.junit.jupiter.api.Test
+	@DisplayName("Un entero con decimales (pageCount 192.5) responde 400 en vez de truncarse, sin invocar el servicio")
+	void shouldReturn400WhenIntegerFieldHasDecimals() {
+		Map<String, Object> body = validBody();
+		body.put("pageCount", 192.5);
+
+		MvcTestResult result = this.mvc.post()
+			.uri("/api/v1/admin/products")
+			.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(MAPPER.writeValueAsString(body))
+			.exchange();
+
+		assertThat(result).hasStatus(400);
 		Mockito.verifyNoInteractions(this.service);
 	}
 
