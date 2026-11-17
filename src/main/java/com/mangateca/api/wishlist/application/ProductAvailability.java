@@ -16,7 +16,8 @@ import org.jspecify.annotations.Nullable;
  * {@code PUBLISHED} (también agotado); {@code available} exige {@code PUBLISHED} y al menos 1 unidad. Nunca expone las
  * unidades (FR-006, FR-007).
  */
-record ProductAvailability(String title, String coverUrl, @Nullable BigDecimal price, boolean available) {
+record ProductAvailability(String title, String coverUrl, @Nullable BigDecimal price, boolean available,
+		ProductSaleInfo.@Nullable Offer offer) {
 
 	/**
 	 * Carga por lote los datos de los productos pedidos: 1 {@code findSaleInfoById} y 1 {@code quantitiesOf}. Los
@@ -32,7 +33,8 @@ record ProductAvailability(String title, String coverUrl, @Nullable BigDecimal p
 			boolean published = info.status() == ProductStatus.PUBLISHED;
 			boolean available = published && quantities.getOrDefault(info.id(), 0) >= 1;
 			result.put(info.id(),
-					new ProductAvailability(info.title(), info.coverUrl(), published ? info.price() : null, available));
+					new ProductAvailability(info.title(), info.coverUrl(), published ? info.price() : null, available,
+							published ? info.offer() : null));
 		}
 		return Map.copyOf(result);
 	}

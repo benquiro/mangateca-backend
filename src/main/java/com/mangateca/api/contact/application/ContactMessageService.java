@@ -65,7 +65,7 @@ public class ContactMessageService {
 		// Sin sesión no hay pedidos que verificar: se descarta la referencia en vez de guardar una que nadie comprobó.
 		UUID verifiedOrderId = customerId != null ? orderId : null;
 		ContactMessage saved = this.repository
-			.save(ContactMessage.receive(name, email, subject, message, verifiedOrderId, productId, now));
+			.save(ContactMessage.receive(name, email, subject, message, verifiedOrderId, productId, customerId, now));
 		return new Receipt(saved.getId(), saved.getStatus(), saved.getCreatedAt());
 	}
 

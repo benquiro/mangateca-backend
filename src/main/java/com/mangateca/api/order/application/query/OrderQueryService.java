@@ -1,6 +1,7 @@
 package com.mangateca.api.order.application.query;
 
 import com.mangateca.api.order.application.OrderDetail;
+import com.mangateca.api.order.application.OrderLineCovers;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderSummary;
 import com.mangateca.api.order.application.returns.ReturnRequestView;
@@ -38,8 +39,12 @@ public class OrderQueryService {
 
 	private final com.mangateca.api.order.application.returns.ReturnRequestViews returnRequestViews;
 
+	private final OrderLineCovers lineCovers;
+
 	public OrderQueryService(OrderRepository orderRepository, ReturnRequestRepository returnRequestRepository,
-			com.mangateca.api.order.application.returns.ReturnRequestViews returnRequestViews) {
+			com.mangateca.api.order.application.returns.ReturnRequestViews returnRequestViews,
+			OrderLineCovers lineCovers) {
+		this.lineCovers = lineCovers;
 		this.orderRepository = orderRepository;
 		this.returnRequestRepository = returnRequestRepository;
 		this.returnRequestViews = returnRequestViews;
@@ -61,7 +66,7 @@ public class OrderQueryService {
 		Order order = orderRepository.findCustomerOrder(orderId, customerId).orElseThrow(OrderNotFoundException::new);
 		List<ReturnRequestView> returnRequests = returnRequestViews
 			.ofForCustomer(returnRequestRepository.findByOrderIdWithLines(orderId));
-		return OrderDetail.of(order).withReturnRequests(returnRequests);
+		return this.lineCovers.apply(OrderDetail.of(order).withReturnRequests(returnRequests));
 	}
 
 }

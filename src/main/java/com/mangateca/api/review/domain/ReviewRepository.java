@@ -42,6 +42,10 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>, JpaSpecif
 	@Query("select r.productId from Review r where r.authorId = :authorId")
 	Set<UUID> findProductIdsByAuthorId(@Param("authorId") UUID authorId);
 
+	/** Producto de cada reseña existente entre {@code ids}, en cualquier estado: pares {@code [reviewId, productId]}. */
+	@Query("select r.id, r.productId from Review r where r.id in :ids")
+	List<Object[]> findProductIdsByIdIn(@Param("ids") Collection<UUID> ids);
+
 	/** Conteo de reseñas visibles por producto y estrellas, en una sola consulta (research R2, R13). */
 	@Query("""
 			select new com.mangateca.api.review.domain.RatingCountRow(r.productId, r.rating, count(r))

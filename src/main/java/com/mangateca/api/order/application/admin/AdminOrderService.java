@@ -6,6 +6,7 @@ import com.mangateca.api.mail.EmailSender;
 import com.mangateca.api.order.OrderShipmentRecorded;
 import com.mangateca.api.order.OrderStatusChangedByAdmin;
 import com.mangateca.api.order.application.OrderDetail;
+import com.mangateca.api.order.application.OrderLineCovers;
 import com.mangateca.api.order.application.OrderMetrics;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderStatusConflictException;
@@ -79,10 +80,13 @@ public class AdminOrderService {
 
 	private final TransactionTemplate transaction;
 
+	private final OrderLineCovers lineCovers;
+
 	public AdminOrderService(OrderRepository orderRepository, PaymentGateway paymentGateway,
 			InventoryReservations inventoryReservations, PlatformTransactionManager transactionManager, Clock clock,
 			OrderMetrics metrics, ApplicationEventPublisher events, EmailSender emailSender,
-			ShipmentEmails shipmentEmails, UserDisplayNames userDisplayNames) {
+			ShipmentEmails shipmentEmails, UserDisplayNames userDisplayNames, OrderLineCovers lineCovers) {
+		this.lineCovers = lineCovers;
 		this.userDisplayNames = userDisplayNames;
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
@@ -122,7 +126,7 @@ public class AdminOrderService {
 	private OrderDetail withCustomerMetadata(Order order, OrderDetail detail) {
 		Map<UUID, String> names = userDisplayNames.findByIds(Set.of(order.getCustomerId()));
 		long count = orderRepository.countByCustomerId(order.getCustomerId());
-		return detail.withCustomerMetadata(resolveCustomerName(order, names), count);
+		return this.lineCovers.apply(detail.withCustomerMetadata(resolveCustomerName(order, names), count));
 	}
 
 	private static String resolveCustomerName(Order order, Map<UUID, String> names) {

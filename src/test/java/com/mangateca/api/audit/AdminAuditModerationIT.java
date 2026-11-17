@@ -161,7 +161,8 @@ class AdminAuditModerationIT {
 	@Test
 	@DisplayName("H15: ocultar y restaurar resenas registran REVIEW_STATUS con motivo en note; fallos no registran")
 	void reviewModerationStatusChangesAreAuditedAndFilterable() {
-		UUID product = this.catalog.product("Manga Resena " + UUID.randomUUID(), this.publisher)
+		String productTitle = "Manga Resena " + UUID.randomUUID();
+		UUID product = this.catalog.product(productTitle, this.publisher)
 			.status(PublicationStatus.PUBLISHED)
 			.insert();
 		UUID customer = this.reviews.customer("Lectora");
@@ -179,6 +180,8 @@ class AdminAuditModerationIT {
 		assertThat(hideEntry.path("changeType").asString()).isEqualTo("REVIEW_STATUS");
 		assertThat(hideEntry.path("resource").path("type").asString()).isEqualTo("REVIEW");
 		assertThat(hideEntry.path("resource").path("id").asString()).isEqualTo(reviewId.toString());
+		assertThat(hideEntry.path("resource").path("label").asString()).as("punto 22")
+			.isEqualTo("Reseña de " + productTitle);
 		assertThat(hideEntry.path("previousValue").asString()).isEqualTo("VISIBLE");
 		assertThat(hideEntry.path("newValue").asString()).isEqualTo("HIDDEN");
 		assertThat(hideEntry.path("note").asString()).isEqualTo("Spam publicitario");

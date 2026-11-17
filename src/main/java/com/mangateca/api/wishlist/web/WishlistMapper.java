@@ -1,5 +1,6 @@
 package com.mangateca.api.wishlist.web;
 
+import com.mangateca.api.catalog.ProductSaleInfo;
 import com.mangateca.api.wishlist.application.RestockAlertView;
 import com.mangateca.api.wishlist.application.WishlistEntry;
 import java.math.BigDecimal;
@@ -11,6 +12,8 @@ import org.mapstruct.Mapper;
 public interface WishlistMapper {
 
 	WishlistItemResponse toResponse(WishlistEntry entry);
+
+	WishlistItemResponse.Offer toResponse(ProductSaleInfo.Offer offer);
 
 	RestockAlertResponse toResponse(RestockAlertView alert);
 

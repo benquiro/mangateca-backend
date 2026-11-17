@@ -93,7 +93,7 @@ public class WishlistService {
 				return Stream.<WishlistEntry>empty();
 			}
 			return Stream.of(new WishlistEntry(productId, product.title(), product.coverUrl(),
-					product.price(), product.available(), item.getAddedAt()));
+					product.price(), product.available(), item.getAddedAt(), product.offer()));
 		}).toList();
 		return new PageImpl<>(entries, pageable, page.getTotalElements());
 	}

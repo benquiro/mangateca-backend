@@ -199,6 +199,8 @@ class AdminOrderIT {
 		assertThat(order.path("customerId").asString()).isEqualTo(this.customerB.toString());
 		assertThat(order.path("customerEmail").asString()).isEqualTo(EMAIL_B);
 		assertThat(order.path("lines")).hasSize(1);
+		assertThat(order.path("lines").get(0).path("coverUrl").asString()).as("punto 19")
+			.isEqualTo("https://covers.example/cover.jpg");
 		assertThat(order.path("paymentAttempts")).hasSize(1);
 	}
 

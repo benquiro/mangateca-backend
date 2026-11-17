@@ -2,6 +2,7 @@ package com.mangateca.api.order.application.lifecycle;
 
 import com.mangateca.api.inventory.InventoryReservations;
 import com.mangateca.api.order.application.OrderDetail;
+import com.mangateca.api.order.application.OrderLineCovers;
 import com.mangateca.api.order.application.OrderMetrics;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.OrderStatusConflictException;
@@ -36,8 +37,11 @@ public class OrderCancellationService {
 
 	private final OrderMetrics metrics;
 
+	private final OrderLineCovers lineCovers;
+
 	public OrderCancellationService(OrderRepository orderRepository, InventoryReservations inventoryReservations,
-			Clock clock, OrderMetrics metrics) {
+			Clock clock, OrderMetrics metrics, OrderLineCovers lineCovers) {
+		this.lineCovers = lineCovers;
 		this.orderRepository = orderRepository;
 		this.inventoryReservations = inventoryReservations;
 		this.clock = clock;
@@ -66,7 +70,7 @@ public class OrderCancellationService {
 		order.cancel(CancellationReason.CUSTOMER, now);
 		inventoryReservations.release(order.getId(), order.quantitiesByProduct());
 		metrics.cancelled(CancellationReason.CUSTOMER);
-		return OrderDetail.of(order);
+		return lineCovers.apply(OrderDetail.of(order));
 	}
 
 }

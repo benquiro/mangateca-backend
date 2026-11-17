@@ -56,6 +56,9 @@ public class ContactMessage {
 	@Column(name = "product_id")
 	private @Nullable UUID productId;
 
+	@Column(name = "user_id")
+	private @Nullable UUID userId;
+
 	@Column(name = "message", nullable = false, length = MAX_MESSAGE_LENGTH)
 	private String message;
 
@@ -74,13 +77,14 @@ public class ContactMessage {
 	}
 
 	private ContactMessage(String name, String email, ContactSubject subject, String message, @Nullable UUID orderId,
-			@Nullable UUID productId, Instant now) {
+			@Nullable UUID productId, @Nullable UUID userId, Instant now) {
 		this.id = UUID.randomUUID();
 		this.name = require("El nombre", name, MAX_NAME_LENGTH);
 		this.email = requireEmail(email);
 		this.subject = Objects.requireNonNull(subject, "El motivo es obligatorio.");
 		this.orderId = orderId;
 		this.productId = productId;
+		this.userId = userId;
 		this.message = require("El mensaje", message, MAX_MESSAGE_LENGTH);
 		this.status = ContactMessageStatus.PENDING;
 		this.createdAt = now;
@@ -99,7 +103,15 @@ public class ContactMessage {
 	 */
 	public static ContactMessage receive(String name, String email, ContactSubject subject, String message,
 			@Nullable UUID orderId, @Nullable UUID productId, Instant now) {
-		return new ContactMessage(name, email, subject, message, orderId, productId, now);
+		return receive(name, email, subject, message, orderId, productId, null, now);
+	}
+
+	/**
+	 * Mensaje nuevo en {@code PENDING} con la cuenta del remitente, que es {@code null} si escribió sin sesión.
+	 */
+	public static ContactMessage receive(String name, String email, ContactSubject subject, String message,
+			@Nullable UUID orderId, @Nullable UUID productId, @Nullable UUID userId, Instant now) {
+		return new ContactMessage(name, email, subject, message, orderId, productId, userId, now);
 	}
 
 	/**
@@ -152,6 +164,10 @@ public class ContactMessage {
 
 	public @Nullable UUID getOrderId() {
 		return this.orderId;
+	}
+
+	public @Nullable UUID getUserId() {
+		return this.userId;
 	}
 
 	public @Nullable UUID getProductId() {

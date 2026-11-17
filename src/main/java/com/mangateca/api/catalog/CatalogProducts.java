@@ -56,14 +56,23 @@ public class CatalogProducts {
 		if (ids.isEmpty()) {
 			return List.of();
 		}
-		Map<UUID, BigDecimal> salePrices = this.offerRepository.findActiveByProductIdIn(ids, this.clock.instant())
+		Map<UUID, ProductOffer> offers = this.offerRepository.findActiveByProductIdIn(ids, this.clock.instant())
 			.stream()
-			.collect(Collectors.toMap(ProductOffer::getProductId, offer -> offer.getSalePrice().amount(),
-					(first, second) -> first));
+			.collect(Collectors.toMap(ProductOffer::getProductId, offer -> offer, (first, second) -> first));
 		return productRepository.findSaleInfoByIdIn(ids)
 			.stream()
-			.map(header -> toSaleInfo(header, salePrices.get(header.id())))
+			.map(header -> toSaleInfo(header, offers.get(header.id())))
 			.toList();
+	}
+
+	/** Portada de los productos existentes entre {@code ids}, en cualquier estado; sin consultar ofertas. */
+	public Map<UUID, String> findCoverUrlsById(Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		return productRepository.findSaleInfoByIdIn(ids)
+			.stream()
+			.collect(Collectors.toMap(ProductSaleHeader::id, ProductSaleHeader::coverUrl, (first, second) -> first));
 	}
 
 	/** IDs de todos los productos en el estado dado. */
@@ -76,9 +85,14 @@ public class CatalogProducts {
 				header.createdAt());
 	}
 
-	private static ProductSaleInfo toSaleInfo(ProductSaleHeader header, @Nullable BigDecimal salePrice) {
-		return new ProductSaleInfo(header.id(), header.title(), header.coverUrl(),
-				salePrice != null ? salePrice : header.price().amount(), toProductStatus(header.status()));
+	private static ProductSaleInfo toSaleInfo(ProductSaleHeader header, @Nullable ProductOffer offer) {
+		if (offer == null) {
+			return new ProductSaleInfo(header.id(), header.title(), header.coverUrl(), header.price().amount(),
+					toProductStatus(header.status()), null);
+		}
+		return new ProductSaleInfo(header.id(), header.title(), header.coverUrl(), offer.getSalePrice().amount(),
+				toProductStatus(header.status()), new ProductSaleInfo.Offer(offer.getSalePrice().clpValue(),
+						offer.getPreviousPrice().clpValue(), offer.getEndsAt()));
 	}
 
 	private static ProductStatus toProductStatus(PublicationStatus status) {

@@ -36,7 +36,7 @@ public record AdminAuditEntryResponse(
       @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
       @Schema(
               description =
-                  "Etiqueta legible del recurso (título del producto, número de pedido o nombre de la cuenta).",
+                  "Etiqueta legible del recurso (título del producto, número de pedido, nombre de la cuenta o \"Reseña de\" y el título del producto de la reseña).",
               nullable = true)
           @JsonInclude(JsonInclude.Include.ALWAYS)
           @Nullable String label) {
