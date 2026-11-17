@@ -203,6 +203,21 @@ class AuthorizationMatrixIT {
 		return MATRIX.values().stream();
 	}
 
+	@Test
+	@DisplayName("Un ADMIN con cuerpo inválido en un endpoint solo de clientes recibe 403, no 400")
+	void adminIsForbiddenBeforeBodyValidationOnCustomerOnlyEndpoints() {
+		for (String[] route : new String[][] { { "POST", "/api/v1/users/me/reviews" },
+				{ "PUT", "/api/v1/users/me/restock-email-preference" },
+				{ "PUT", "/api/v1/users/me/restock-alerts/read-status" },
+				{ "PUT", "/api/v1/users/me/reviews/" + DUMMY_UUID },
+				{ "PUT", "/api/v1/users/me/restock-alerts/" + DUMMY_UUID + "/read-status" } }) {
+			EntityExchangeResult<String> result = exchange(HttpMethod.valueOf(route[0]), route[1], "{}", this.adminToken,
+					false);
+
+			assertThat(result.getStatus().value()).as(route[0] + " " + route[1]).isEqualTo(403);
+		}
+	}
+
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("expectedEndpoints")
 	@DisplayName("H20: cada endpoint cumple la matriz ANONYMOUS × CUSTOMER × ADMIN")
