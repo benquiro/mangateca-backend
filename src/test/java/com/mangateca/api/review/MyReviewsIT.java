@@ -216,7 +216,10 @@ class MyReviewsIT {
 	void shouldListOwnReviewsNewestFirst() {
 		UUID admin = this.reviews.admin("Admin");
 		UUID second = this.catalog.product("Berserk 2", this.publisher).status(PublicationStatus.PUBLISHED).insert();
-		UUID third = this.catalog.product("Berserk 3", this.publisher).status(PublicationStatus.UNPUBLISHED).insert();
+		UUID third = this.catalog.product("Berserk 3", this.publisher)
+			.status(PublicationStatus.UNPUBLISHED)
+			.coverUrl("https://covers.example/berserk-3.jpg")
+			.insert();
 		this.reviews.review(this.product, this.ana, 5, "Excelente", Instant.parse("2026-11-01T12:00:00Z"));
 		this.reviews.editedReview(second, this.ana, 4, null, Instant.parse("2026-11-02T12:00:00Z"),
 				Instant.parse("2026-11-03T12:00:00Z"));
@@ -230,6 +233,8 @@ class MyReviewsIT {
 		JsonNode body = json(result);
 		JsonNode content = body.path("content");
 		assertThat(content.findValuesAsString("productTitle")).containsExactly("Berserk 3", "Berserk 2", "Berserk 1");
+		assertThat(content.findValuesAsString("coverUrl")).containsExactly("https://covers.example/berserk-3.jpg",
+				"https://covers.example/cover.jpg", "https://covers.example/cover.jpg");
 		assertThat(body.path("page").path("totalElements").asInt()).isEqualTo(3);
 		JsonNode hidden = content.get(0);
 		assertThat(hidden.path("status").asString()).isEqualTo("HIDDEN");
