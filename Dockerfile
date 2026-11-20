@@ -22,6 +22,9 @@ LABEL org.opencontainers.image.version="${IMAGE_VERSION}" \
 RUN groupadd -r -g 10001 mangateca \
  && useradd -r -u 10001 -g 10001 -s /usr/sbin/nologin mangateca
 
+# The base image ships /usr/bin/pebble (Go stdlib 1.27.3, CVE-2026-97054, unfixed upstream). Nothing here runs it.
+RUN rm -f /usr/bin/pebble
+
 WORKDIR /opt/mangateca
 
 COPY --from=build --chown=10001:10001 /extracted/dependencies/ ./
