@@ -2,7 +2,6 @@ package com.mangateca.api.review.application;
 
 import com.mangateca.api.catalog.CatalogProducts;
 import com.mangateca.api.catalog.ProductSaleInfo;
-import com.mangateca.api.catalog.ProductSnapshot;
 import com.mangateca.api.catalog.ProductStatus;
 import com.mangateca.api.identity.UserDisplayNames;
 import com.mangateca.api.order.CustomerPurchases;
@@ -73,8 +72,11 @@ public class ReviewQueryService {
 		Pageable ordered = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
 				Sort.by(Sort.Direction.DESC, "createdAt", "id"));
 		Page<Review> page = reviewRepository.findByAuthorId(authorId, ordered);
-		Map<UUID, String> titles = productTitles(page.stream().map(Review::getProductId).collect(Collectors.toSet()));
-		return page.map(review -> MyReview.of(review, titles.getOrDefault(review.getProductId(), "")));
+		Map<UUID, ProductSaleInfo> products = catalogProducts
+			.findSaleInfoById(page.stream().map(Review::getProductId).collect(Collectors.toSet()))
+			.stream()
+			.collect(Collectors.toMap(ProductSaleInfo::id, product -> product));
+		return page.map(review -> MyReview.of(review, products.get(review.getProductId())));
 	}
 
 	/**
@@ -103,11 +105,6 @@ public class ReviewQueryService {
 
 	private static ReviewableProduct toReviewable(ProductSaleInfo product, Instant lastDeliveredAt) {
 		return new ReviewableProduct(product.id(), product.title(), product.coverUrl(), lastDeliveredAt);
-	}
-
-	private Map<UUID, String> productTitles(Set<UUID> productIds) {
-		List<ProductSnapshot> products = catalogProducts.findAllById(productIds);
-		return products.stream().collect(Collectors.toMap(ProductSnapshot::id, ProductSnapshot::title));
 	}
 
 	private static String authorName(Map<UUID, String> names, Review review) {

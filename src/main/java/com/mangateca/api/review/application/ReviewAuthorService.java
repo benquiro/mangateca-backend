@@ -1,7 +1,7 @@
 package com.mangateca.api.review.application;
 
 import com.mangateca.api.catalog.CatalogProducts;
-import com.mangateca.api.catalog.ProductSnapshot;
+import com.mangateca.api.catalog.ProductSaleInfo;
 import com.mangateca.api.catalog.ProductStatus;
 import com.mangateca.api.order.CustomerPurchases;
 import com.mangateca.api.review.domain.Review;
@@ -63,7 +63,7 @@ public class ReviewAuthorService {
 			@Nullable String comment) {
 		// Dentro de la transaccion: el incremento ocurre tras el commit y se omite si se revierte (FR-003, FR-004).
 		ratingCache.invalidateAfterCommit();
-		ProductSnapshot product = publishedProduct(productId);
+		ProductSaleInfo product = publishedProduct(productId);
 		if (!customerPurchases.hasReceived(authorId, productId)) {
 			throw new ProductNotReceivedException();
 		}
@@ -81,7 +81,7 @@ public class ReviewAuthorService {
 			throw ex;
 		}
 		metricsSync.refresh(productId);
-		return MyReview.of(review, product.title());
+		return MyReview.of(review, product);
 	}
 
 	/**
@@ -99,7 +99,7 @@ public class ReviewAuthorService {
 		if (review.getStatus() == ReviewStatus.HIDDEN) {
 			throw new ReviewStatusConflictException();
 		}
-		ProductSnapshot product = publishedProduct(review.getProductId());
+		ProductSaleInfo product = publishedProduct(review.getProductId());
 		try {
 			review.edit(rating, title, comment, clock.instant());
 		}
@@ -107,7 +107,7 @@ public class ReviewAuthorService {
 			throw new ReviewStatusConflictException();
 		}
 		metricsSync.refresh(review.getProductId());
-		return MyReview.of(review, product.title());
+		return MyReview.of(review, product);
 	}
 
 	/** Borra la reseña propia en cualquier estado, sin más condiciones (FR-009). */
@@ -119,8 +119,8 @@ public class ReviewAuthorService {
 		metricsSync.refresh(review.getProductId());
 	}
 
-	private ProductSnapshot publishedProduct(UUID productId) {
-		return catalogProducts.findAllById(Set.of(productId))
+	private ProductSaleInfo publishedProduct(UUID productId) {
+		return catalogProducts.findSaleInfoById(Set.of(productId))
 			.stream()
 			.filter(product -> product.status() == ProductStatus.PUBLISHED)
 			.findFirst()
