@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM eclipse-temurin:25-jdk@sha256:b8705e936964c228dfce359e63dbf08f6c69cb380ed1d576b1f6b1064f15567d AS build
+FROM eclipse-temurin:25-jdk@sha256:884a2f8692cc1e2c7e21f95914adf0ae0eafee9a7eb663a12169cc44468256ec AS build
 WORKDIR /workspace
 
 COPY mvnw pom.xml ./
@@ -11,7 +11,7 @@ COPY .git .git
 RUN ./mvnw -B -Pcontainer-image -DskipTests package \
  && java -Djarmode=tools -jar target/*.jar extract --layers --application-filename application.jar --destination /extracted
 
-FROM eclipse-temurin:25-jre@sha256:a640968ae55027b322cedd5f8228b01a84baff0b9e9360e47601c6a111ba1699
+FROM eclipse-temurin:25-jre@sha256:945247f9d092703e0c6be92243ef3c51640229e23ab34d353c8dcdc73e6cd4e6
 
 ARG IMAGE_VERSION=dev
 ARG IMAGE_REVISION=unknown
@@ -21,6 +21,9 @@ LABEL org.opencontainers.image.version="${IMAGE_VERSION}" \
 
 RUN groupadd -r -g 10001 mangateca \
  && useradd -r -u 10001 -g 10001 -s /usr/sbin/nologin mangateca
+
+# The base image ships /usr/bin/pebble (Go stdlib 1.27.3, CVE-2026-97054, unfixed upstream). Nothing here runs it.
+RUN rm -f /usr/bin/pebble
 
 WORKDIR /opt/mangateca
 
