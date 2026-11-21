@@ -185,6 +185,36 @@ class BackendPendingFlowIT {
 			.value()).isEqualTo(200);
 	}
 
+	@Test
+	@DisplayName("S11, S12: id del tomo anunciado y títulos por tipo en las fichas de autor y editorial")
+	void shouldExposeNextVolumeProductAndTitlesByType() {
+		JsonNode series = json(get("/api/v1/series?size=100", null)).path("content");
+		boolean checked = false;
+		for (JsonNode item : series) {
+			if (!item.path("nextVolume").isNull()) {
+				String productId = item.path("nextVolume").path("productId").asString();
+				assertThat(get("/api/v1/products/" + productId, null).getStatus().value()).isEqualTo(200);
+				checked = true;
+			}
+		}
+		assertThat(checked).as("la semilla incluye una serie con tomo anunciado").isTrue();
+
+		JsonNode authors = json(get("/api/v1/authors?size=100", null)).path("content");
+		JsonNode publishers = json(get("/api/v1/publishers?size=100", null)).path("content");
+		assertTypeCounts(json(get("/api/v1/authors/" + authors.get(0).path("id").asString(), null)));
+		assertTypeCounts(json(get("/api/v1/publishers/" + publishers.get(0).path("id").asString(), null)));
+	}
+
+	private static void assertTypeCounts(JsonNode profile) {
+		long total = 0;
+		for (JsonNode entry : profile.path("titlesByType")) {
+			assertThat(entry.path("type").asString()).isIn("MANGA", "LIBRO", "COMIC");
+			assertThat(entry.path("titleCount").asLong()).isPositive();
+			total += entry.path("titleCount").asLong();
+		}
+		assertThat(total).isEqualTo(profile.path("publishedTitleCount").asLong());
+	}
+
 	private static void assertCovers(JsonNode items) {
 		assertThat(items).isNotEmpty();
 		for (JsonNode item : items) {

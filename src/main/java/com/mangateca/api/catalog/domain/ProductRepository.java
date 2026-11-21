@@ -79,6 +79,25 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	@Query("select p from Product p where p.series.id in :seriesIds order by p.volumeNumber asc nulls last, p.id asc")
 	List<Product> findAllWithDetailsBySeriesIdIn(@Param("seriesIds") Collection<UUID> seriesIds);
 
+	/** Títulos publicados de un autor por tipo, en una sola consulta. */
+	@Query("select p.type as type, count(p) as count from Product p join p.authors a "
+			+ "where a.id = :authorId and p.status = :status group by p.type")
+	List<TypeCount> countTypesByAuthor(@Param("authorId") UUID authorId, @Param("status") PublicationStatus status);
+
+	/** Títulos publicados de una editorial por tipo, en una sola consulta. */
+	@Query("select p.type as type, count(p) as count from Product p "
+			+ "where p.publisher.id = :publisherId and p.status = :status group by p.type")
+	List<TypeCount> countTypesByPublisher(@Param("publisherId") UUID publisherId,
+			@Param("status") PublicationStatus status);
+
+	interface TypeCount {
+
+		ProductType getType();
+
+		long getCount();
+
+	}
+
 	interface IdCount {
 
 		UUID getId();

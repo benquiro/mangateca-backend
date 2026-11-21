@@ -197,14 +197,15 @@ class SeriesControllerTests {
 		UUID authorId = UUID.randomUUID();
 		UUID genreId = UUID.randomUUID();
 		UUID publisherId = UUID.randomUUID();
+		UUID nextProductId = UUID.randomUUID();
 		com.mangateca.api.catalog.application.query.SeriesView view = new com.mangateca.api.catalog.application.query.SeriesView(
 				seriesId, "Berserk", "Fantasía oscura", com.mangateca.api.catalog.domain.ProductType.MANGA,
 				List.of(new com.mangateca.api.catalog.application.query.NamedView(genreId, "Fantasía")),
 				List.of(new com.mangateca.api.catalog.application.query.NamedView(authorId, "Kentaro Miura")),
 				new com.mangateca.api.catalog.application.query.NamedView(publisherId, "Dark Horse Comics"), 3L,
 				"https://covers.example/berserk-1.jpg",
-				List.of(new com.mangateca.api.catalog.application.query.SeriesView.VolumeRelease(4,
-						java.time.LocalDate.of(2099, 5, 20))));
+				List.of(new com.mangateca.api.catalog.application.query.SeriesView.VolumeRelease(nextProductId,
+						4, java.time.LocalDate.of(2099, 5, 20))));
 		when(this.reads.series(seriesId)).thenReturn(view);
 
 		MvcTestResult result = this.mvc.get().uri(SERIES + "/" + seriesId).exchange();
@@ -217,6 +218,7 @@ class SeriesControllerTests {
 		assertThat(body.path("publisher").path("name").asString()).isEqualTo("Dark Horse Comics");
 		assertThat(body.path("authors").path(0).path("name").asString()).isEqualTo("Kentaro Miura");
 		assertThat(body.path("genres").path(0).path("name").asString()).isEqualTo("Fantasía");
+		assertThat(body.path("nextVolume").path("productId").asString()).isEqualTo(nextProductId.toString());
 		assertThat(body.path("nextVolume").path("volumeNumber").asInt()).isEqualTo(4);
 		assertThat(body.path("nextVolume").path("publicationDate").asString()).isEqualTo("2099-05-20");
 	}

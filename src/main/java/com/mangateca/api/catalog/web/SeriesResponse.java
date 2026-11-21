@@ -18,7 +18,9 @@ public record SeriesResponse(UUID id, String name, String description, @Schema(n
 		this(id, name, description, null, List.of(), List.of(), null, 0L, null, null);
 	}
 
-	public record NextVolumeResponse(@Nullable Integer volumeNumber, LocalDate publicationDate) {
+	public record NextVolumeResponse(
+			@Schema(description = "Producto publicado del tomo anunciado; enlaza su ficha y el aviso de reposición.") UUID productId,
+			@Nullable Integer volumeNumber, LocalDate publicationDate) {
 	}
 
 }

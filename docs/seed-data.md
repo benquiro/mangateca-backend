@@ -382,6 +382,12 @@ del frontend (los registros nuevos empiezan en 1001).
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
 
+## Mejoras de backend-pendiente (feature 037, V15)
+
+| Escenario | Dato semilla | Cómo verlo |
+|---|---|---|
+| Tomo anunciado de una serie | Serie **Crónicas del Alba** (`5eed0000-0004-4000-8000-000000000020`) con *Próximo lanzamiento* (`…0005-…3001`, hoy + 20 días) como tomo 1 | `GET /api/v1/series/5eed0000-0004-4000-8000-000000000020` → `nextVolume.productId` = `5eed0000-0005-4000-8000-000000003001` |
+
 ## Añadir una versión
 
 1. Crear `src/main/resources/db/seed/V<n>__<descripcion>.sql`; nunca editar una versión aplicada.

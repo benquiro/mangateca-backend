@@ -158,7 +158,7 @@ public interface CatalogMapper {
 				series.authors().stream().map(this::toNamed).toList(),
 				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
 				series.coverUrl(),
-				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.productId(), next.volumeNumber(), next.publicationDate()));
 	}
 
 	default SeriesResponse toSeries(SeriesView series) {
@@ -186,7 +186,7 @@ public interface CatalogMapper {
 				series.authors().stream().map(this::toNamed).toList(),
 				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
 				view.productCount(), series.coverUrl(),
-				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.productId(), next.volumeNumber(), next.publicationDate()));
 	}
 
 	default @Nullable String toString(@Nullable Isbn isbn) {

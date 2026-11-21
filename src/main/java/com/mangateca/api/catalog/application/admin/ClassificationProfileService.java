@@ -11,6 +11,7 @@ import com.mangateca.api.catalog.application.CatalogCache;
 import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.application.query.AuthorProfileView;
 import com.mangateca.api.catalog.application.query.PublisherProfileView;
+import com.mangateca.api.catalog.application.query.TypeTitleCount;
 import com.mangateca.api.catalog.domain.Author;
 import com.mangateca.api.catalog.domain.AuthorRepository;
 import com.mangateca.api.catalog.domain.ProductRepository;
@@ -46,7 +47,8 @@ public class ClassificationProfileService {
 		this.catalogCache.invalidateAfterCommit();
 		Author saved = this.authorRepository.saveAndFlush(author);
 		return new AuthorProfileView(saved.getId(), saved.getName(), saved.getBiography(), saved.getImageUrl(),
-				this.productRepository.countByAuthorsIdAndStatus(id, PublicationStatus.PUBLISHED));
+				this.productRepository.countByAuthorsIdAndStatus(id, PublicationStatus.PUBLISHED),
+				TypeTitleCount.of(this.productRepository.countTypesByAuthor(id, PublicationStatus.PUBLISHED)));
 	}
 
 	public PublisherProfileView updatePublisherProfile(UUID id, @Nullable String description, @Nullable String imageUrl) {
@@ -55,7 +57,8 @@ public class ClassificationProfileService {
 		this.catalogCache.invalidateAfterCommit();
 		Publisher saved = this.publisherRepository.saveAndFlush(publisher);
 		return new PublisherProfileView(saved.getId(), saved.getName(), saved.getDescription(), saved.getImageUrl(),
-				this.productRepository.countByPublisherIdAndStatus(id, PublicationStatus.PUBLISHED));
+				this.productRepository.countByPublisherIdAndStatus(id, PublicationStatus.PUBLISHED),
+				TypeTitleCount.of(this.productRepository.countTypesByPublisher(id, PublicationStatus.PUBLISHED)));
 	}
 
 }

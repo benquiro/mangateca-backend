@@ -67,14 +67,16 @@ public class ClassificationQueryService {
 	public AuthorProfileView authorProfile(UUID id) {
 		Author author = authorRepository.findById(id).orElseThrow(CatalogNotFoundException::new);
 		return new AuthorProfileView(author.getId(), author.getName(), author.getBiography(), author.getImageUrl(),
-				productRepository.countByAuthorsIdAndStatus(id, PublicationStatus.PUBLISHED));
+				productRepository.countByAuthorsIdAndStatus(id, PublicationStatus.PUBLISHED),
+				TypeTitleCount.of(productRepository.countTypesByAuthor(id, PublicationStatus.PUBLISHED)));
 	}
 
 	/** Ficha pública de una editorial; el recuento de títulos publicados se calcula al leer. */
 	public PublisherProfileView publisherProfile(UUID id) {
 		Publisher publisher = publisherRepository.findById(id).orElseThrow(CatalogNotFoundException::new);
 		return new PublisherProfileView(publisher.getId(), publisher.getName(), publisher.getDescription(),
-				publisher.getImageUrl(), productRepository.countByPublisherIdAndStatus(id, PublicationStatus.PUBLISHED));
+				publisher.getImageUrl(), productRepository.countByPublisherIdAndStatus(id, PublicationStatus.PUBLISHED),
+				TypeTitleCount.of(productRepository.countTypesByPublisher(id, PublicationStatus.PUBLISHED)));
 	}
 
 	public Page<Genre> listGenres(Pageable pageable) {
