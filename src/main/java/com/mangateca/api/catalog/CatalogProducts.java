@@ -82,7 +82,7 @@ public class CatalogProducts {
 
 	private static ProductSnapshot toSnapshot(ProductHeader header) {
 		return new ProductSnapshot(header.id(), header.title(), toProductStatus(header.status()),
-				header.createdAt());
+				header.createdAt(), header.coverUrl());
 	}
 
 	private static ProductSaleInfo toSaleInfo(ProductSaleHeader header, @Nullable ProductOffer offer) {

@@ -35,7 +35,22 @@ public record ReturnRequestView(UUID id, UUID orderId, ReturnStatus status, Retu
 	}
 
 	/** Línea devuelta: unidades, con el título y el precio de la línea de la orden. */
-	public record Line(UUID orderLineId, UUID productId, String title, int quantity, Money unitPrice) {
+	public record Line(UUID orderLineId, UUID productId, String title, int quantity, Money unitPrice,
+			@Nullable String coverUrl) {
+
+		public Line(UUID orderLineId, UUID productId, String title, int quantity, Money unitPrice) {
+			this(orderLineId, productId, title, quantity, unitPrice, null);
+		}
+	}
+
+	/** Misma vista con la portada actual de cada producto; un producto que ya no existe queda sin portada. */
+	public ReturnRequestView withCoverUrls(Map<UUID, String> coverUrls) {
+		List<Line> covered = lines.stream()
+			.map(line -> new Line(line.orderLineId(), line.productId(), line.title(), line.quantity(),
+					line.unitPrice(), coverUrls.get(line.productId())))
+			.toList();
+		return new ReturnRequestView(id, orderId, status, reason, comment, adminComment, covered, refundAmount,
+				createdAt, decidedAt, receivedAt, refundedAt, customer, deliveredAt, decidedBy);
 	}
 
 	/** Vista de {@code request}; sus líneas se ordenan como en la orden. */

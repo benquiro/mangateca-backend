@@ -118,7 +118,8 @@ class StockQueryServiceTests {
 	}
 
 	private static ProductHeader header(UUID id) {
-		return new ProductHeader(id, "Producto " + id, PublicationStatus.PUBLISHED, Instant.parse("2025-01-01T00:00:00Z"));
+		return new ProductHeader(id, "Producto " + id, PublicationStatus.PUBLISHED, Instant.parse("2025-01-01T00:00:00Z"),
+				"https://cdn.example/" + id + ".jpg");
 	}
 
 }

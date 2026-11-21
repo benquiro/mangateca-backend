@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -68,11 +69,13 @@ public class ReviewModerationService {
 	public Page<ModeratedReview> list(@Nullable UUID productId, @Nullable ReviewStatus status,
 			@Nullable Integer rating, Pageable pageable) {
 		Page<Review> page = reviewRepository.findAll(ReviewSpecifications.from(productId, status, rating), pageable);
-		Map<UUID, String> titles = productTitles(page.stream().map(Review::getProductId).collect(Collectors.toSet()));
+		Map<UUID, ProductSnapshot> products = products(
+				page.stream().map(Review::getProductId).collect(Collectors.toSet()));
 		Map<UUID, String> names = userDisplayNames
 			.findByIds(page.stream().map(Review::getAuthorId).collect(Collectors.toSet()));
-		return page.map(review -> ModeratedReview.of(review, titles.getOrDefault(review.getProductId(), ""),
-				names.getOrDefault(review.getAuthorId(), "")));
+		Map<UUID, String> adminEmails = accountEmails.findByIds(
+				page.stream().map(Review::getHiddenBy).filter(Objects::nonNull).collect(Collectors.toSet()));
+		return page.map(review -> toView(review, products, names, adminEmails));
 	}
 
 	/** Oculta (con motivo) o vuelve a mostrar la reseña; una transición no permitida responde 409 sin cambios. */
@@ -102,16 +105,24 @@ public class ReviewModerationService {
 		metricsSync.refresh(review.getProductId());
 		events.publishEvent(new ReviewModerated(review.getId(), previousStatus.name(), review.getStatus().name(),
 				review.getHiddenReason(), adminId, adminEmail, now));
-		Map<UUID, String> titles = productTitles(Set.of(review.getProductId()));
-		Map<UUID, String> names = userDisplayNames.findByIds(Set.of(review.getAuthorId()));
-		return ModeratedReview.of(review, titles.getOrDefault(review.getProductId(), ""),
-				names.getOrDefault(review.getAuthorId(), ""));
+		return toView(review, products(Set.of(review.getProductId())),
+				userDisplayNames.findByIds(Set.of(review.getAuthorId())),
+				review.getHiddenBy() == null ? Map.of() : Map.of(review.getHiddenBy(), adminEmail));
 	}
 
-	private Map<UUID, String> productTitles(Set<UUID> productIds) {
+	private static ModeratedReview toView(Review review, Map<UUID, ProductSnapshot> products,
+			Map<UUID, String> names, Map<UUID, String> adminEmails) {
+		ProductSnapshot product = products.get(review.getProductId());
+		UUID hiddenBy = review.getHiddenBy();
+		return ModeratedReview.of(review, product == null ? "" : product.title(),
+				names.getOrDefault(review.getAuthorId(), ""), hiddenBy == null ? null : adminEmails.get(hiddenBy),
+				product == null ? null : product.coverUrl());
+	}
+
+	private Map<UUID, ProductSnapshot> products(Set<UUID> productIds) {
 		return catalogProducts.findAllById(productIds)
 			.stream()
-			.collect(Collectors.toMap(ProductSnapshot::id, ProductSnapshot::title));
+			.collect(Collectors.toMap(ProductSnapshot::id, Function.identity()));
 	}
 
 }

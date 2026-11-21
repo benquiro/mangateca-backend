@@ -95,7 +95,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	List<IdCount> countByGenreIds(@Param("ids") Collection<UUID> ids);
 
 	/** Proyección sin grafo de los productos existentes entre {@code ids} (fachada {@code CatalogProducts}). */
-	@Query("select new com.mangateca.api.catalog.domain.ProductHeader(p.id, p.title, p.status, p.createdAt) "
+	@Query("select new com.mangateca.api.catalog.domain.ProductHeader(p.id, p.title, p.status, p.createdAt, p.coverUrl) "
 			+ "from Product p where p.id in :ids")
 	List<ProductHeader> findHeadersByIdIn(@Param("ids") Collection<UUID> ids);
 

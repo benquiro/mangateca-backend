@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 /** Stock de un producto en el listado administrativo. */
 public record StockLevelItemResponse(UUID productId, String title, ProductStatus status, int quantity,
 		boolean lowStock, long version,
-		@Schema(nullable = true, description = "Instante del último movimiento registrado.") @Nullable Instant lastMovementAt) {
+		@Schema(nullable = true, description = "Instante del último movimiento registrado.") @Nullable Instant lastMovementAt,
+		String coverUrl) {
 
 }

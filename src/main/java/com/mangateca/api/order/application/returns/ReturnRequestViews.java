@@ -1,5 +1,6 @@
 package com.mangateca.api.order.application.returns;
 
+import com.mangateca.api.catalog.CatalogProducts;
 import com.mangateca.api.identity.UserDisplayNames;
 import com.mangateca.api.order.domain.OrderLine;
 import com.mangateca.api.order.domain.ReturnRequest;
@@ -24,9 +25,13 @@ public class ReturnRequestViews {
 
 	private final UserDisplayNames userDisplayNames;
 
-	public ReturnRequestViews(ReturnRequestRepository repository, UserDisplayNames userDisplayNames) {
+	private final CatalogProducts catalogProducts;
+
+	public ReturnRequestViews(ReturnRequestRepository repository, UserDisplayNames userDisplayNames,
+			CatalogProducts catalogProducts) {
 		this.repository = repository;
 		this.userDisplayNames = userDisplayNames;
+		this.catalogProducts = catalogProducts;
 	}
 
 	public List<ReturnRequestView> of(List<ReturnRequest> requests) {
@@ -69,6 +74,8 @@ public class ReturnRequestViews {
 			}
 		}
 		Map<UUID, String> resolvedNames = displayNames;
+		Map<UUID, String> covers = catalogProducts.findCoverUrlsById(
+				orderLines.values().stream().map(OrderLine::getProductId).collect(Collectors.toSet()));
 		return requests.stream().map(request -> {
 			@Nullable ReturnOrderMetadata meta = metadataByOrder.get(request.getOrderId());
 			ReturnRequestView.@Nullable Customer customer = null;
@@ -83,7 +90,8 @@ public class ReturnRequestViews {
 							meta.getCustomerEmail());
 				}
 			}
-			return ReturnRequestView.of(request, orderLines, customer, deliveredAt, includeAdminDetails);
+			return ReturnRequestView.of(request, orderLines, customer, deliveredAt, includeAdminDetails)
+				.withCoverUrls(covers);
 		}).toList();
 	}
 

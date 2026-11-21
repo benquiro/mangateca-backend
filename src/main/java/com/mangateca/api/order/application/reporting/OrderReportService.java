@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -68,12 +69,15 @@ public class OrderReportService {
 	public BestSellersReport bestSellers(@Nullable LocalDate from, @Nullable LocalDate to, int limit) {
 		ReportPeriod period = ReportPeriod.resolve(from, to, today(), BEST_SELLERS_MAX_DAYS, "");
 		List<BestSellerRow> rows = reportRepository.bestSellers(period.startInclusive(), period.endExclusive(), limit);
-		Map<UUID, String> currentTitles = catalogProducts.findAllById(rows.stream().map(BestSellerRow::productId).toList())
+		Map<UUID, ProductSnapshot> current = catalogProducts.findAllById(rows.stream().map(BestSellerRow::productId).toList())
 			.stream()
-			.collect(Collectors.toMap(ProductSnapshot::id, ProductSnapshot::title));
+			.collect(Collectors.toMap(ProductSnapshot::id, Function.identity()));
 		List<BestSeller> items = rows.stream()
-			.map(row -> new BestSeller(row.productId(), currentTitles.getOrDefault(row.productId(), row.lastTitle()),
-					row.units(), Money.nonNegative(row.amount())))
+			.map(row -> {
+				ProductSnapshot product = current.get(row.productId());
+				return new BestSeller(row.productId(), product != null ? product.title() : row.lastTitle(), row.units(),
+						Money.nonNegative(row.amount()), product != null ? product.coverUrl() : null);
+			})
 			.toList();
 		return new BestSellersReport(period, items);
 	}
