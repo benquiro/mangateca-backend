@@ -57,7 +57,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
 	long countBySeriesIdAndStatus(UUID seriesId, PublicationStatus status);
 
-	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
+	@EntityGraph(attributePaths = { "authors", "authorRoles", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsById(UUID id);
 
 	boolean existsByIsbnAndIdNot(Isbn isbn, UUID id);
@@ -67,7 +67,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	@EntityGraph(attributePaths = { "authors", "publisher", "series" })
 	List<Product> findAllByIdIn(Collection<UUID> ids);
 
-	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
+	@EntityGraph(attributePaths = { "authors", "authorRoles", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsByIdAndStatus(UUID id, PublicationStatus status);
 
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })

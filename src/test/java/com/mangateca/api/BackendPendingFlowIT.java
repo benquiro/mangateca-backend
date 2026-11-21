@@ -48,6 +48,9 @@ class BackendPendingFlowIT {
 	@Autowired
 	private RestTestClient client;
 
+	@Autowired
+	private org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
 	@Test
 	@DisplayName("S13-S15, S20: las listas administrativas traen la portada del producto")
 	void shouldExposeCoverUrlInAdminLists() {
@@ -342,6 +345,106 @@ class BackendPendingFlowIT {
 			}
 			page++;
 		}
+	}
+
+	@Test
+	@DisplayName("S6: rol de cada autor (STORY/ART/STORY_AND_ART) en la ficha pública; se define y se reemplaza desde administración")
+	void shouldExposeAndManageAuthorRoles() {
+		String admin = login(ADMIN_EMAIL);
+
+		JsonNode seeded = json(get("/api/v1/products/5eed0000-0005-4000-8000-000000000024", null)).path("authors");
+		assertThat(seeded).hasSize(2);
+		Map<String, String> rolesById = new java.util.HashMap<>();
+		seeded.forEach(author -> rolesById.put(author.path("id").asString(), author.path("role").asString()));
+		assertThat(rolesById).containsEntry("5eed0000-0002-4000-8000-000000000025", "STORY")
+			.containsEntry("5eed0000-0002-4000-8000-000000000026", "ART");
+		assertThat(json(get("/api/v1/products/" + BERSERK_1, null)).path("authors").get(0).path("role").asString())
+			.isEqualTo("STORY_AND_ART");
+		assertThat(json(get("/api/v1/products/" + WALKING_DEAD_1, null)).path("authors").get(0).has("role")).isTrue();
+		assertThat(json(get("/api/v1/products/" + WALKING_DEAD_1, null)).path("authors").get(0).path("role").isNull())
+			.as("sin rol definido").isTrue();
+
+		// alta con roles por la API de administración
+		JsonNode authors = json(get("/api/v1/authors?size=2", null)).path("content");
+		String a = authors.get(0).path("id").asString();
+		String b = authors.get(1).path("id").asString();
+		Map<String, Object> body = new java.util.LinkedHashMap<>();
+		body.put("title", "Prueba de roles");
+		body.put("type", "MANGA");
+		body.put("synopsis", "Sinopsis");
+		body.put("authorIds", java.util.List.of(a, b));
+		body.put("publisherId", json(get("/api/v1/publishers?size=1", null)).path("content").get(0).path("id").asString());
+		body.put("genreIds",
+				java.util.List.of(json(get("/api/v1/genres?size=1", null)).path("content").get(0).path("id").asString()));
+		body.put("language", "es");
+		body.put("pageCount", 100);
+		body.put("publicationDate", "2026-01-01");
+		body.put("price", 5990);
+		body.put("coverUrl", "https://cdn.example/roles.jpg");
+		body.put("authorRoles", Map.of(a, "STORY", b, "ART"));
+		EntityExchangeResult<String> created = postJson("/api/v1/admin/products", admin, body);
+		assertThat(created.getStatus().value()).as(created.getResponseBody()).isEqualTo(201);
+		String id = json(created).path("id").asString();
+		JsonNode createdBody = json(created);
+		assertThat(createdBody.path("authorRoles").path(a).asString()).isEqualTo("STORY");
+		assertThat(createdBody.path("authorRoles").path(b).asString()).isEqualTo("ART");
+
+		// reemplazo que quita un autor: su rol desaparece y el otro cambia
+		body.put("authorIds", java.util.List.of(a));
+		body.put("authorRoles", Map.of(a, "STORY_AND_ART"));
+		body.put("version", createdBody.path("version").asLong());
+		EntityExchangeResult<String> replaced = putJson("/api/v1/admin/products/" + id, admin, body);
+		assertThat(replaced.getStatus().value()).as(replaced.getResponseBody()).isEqualTo(200);
+		assertThat(json(replaced).path("authorRoles").size()).isEqualTo(1);
+		assertThat(json(get("/api/v1/admin/products/" + id, admin)).path("authorRoles").path(a).asString())
+			.isEqualTo("STORY_AND_ART");
+
+		// un rol para un autor que no es del producto: 400 sin cambios
+		body.put("authorRoles", Map.of(b, "ART"));
+		body.put("version", json(replaced).path("version").asLong());
+		assertThat(putJson("/api/v1/admin/products/" + id, admin, body).getStatus().value()).isEqualTo(400);
+		assertThat(json(get("/api/v1/admin/products/" + id, admin)).path("authorRoles").path(a).asString())
+			.isEqualTo("STORY_AND_ART");
+
+		// reemplazar sin roles los quita todos
+		body.remove("authorRoles");
+		EntityExchangeResult<String> cleared = putJson("/api/v1/admin/products/" + id, admin, body);
+		assertThat(cleared.getStatus().value()).isEqualTo(200);
+		assertThat(json(cleared).path("authorRoles").size()).isZero();
+
+		assertThat(delete("/api/v1/admin/products/" + id + "?version=" + json(cleared).path("version").asLong(), admin)
+			.getStatus()
+			.value()).isEqualTo(204);
+	}
+
+	@Test
+	@DisplayName("S6 / V40: la base rechaza un rol desconocido y un rol para un autor que no es del producto")
+	void shouldEnforceAuthorRoleConstraintsInTheDatabase() {
+		String insert = "INSERT INTO product_author_roles (product_id, author_id, role) VALUES (:p, :a, :r)";
+		java.util.UUID product = java.util.UUID.fromString(WALKING_DEAD_1);
+		java.util.UUID member = java.util.UUID
+			.fromString(json(get("/api/v1/products/" + WALKING_DEAD_1, null)).path("authors").get(0).path("id").asString());
+		java.util.UUID stranger = java.util.UUID.fromString("5eed0000-0002-4000-8000-000000000025");
+
+		org.assertj.core.api.Assertions
+			.assertThatThrownBy(
+					() -> this.jdbc.sql(insert).param("p", product).param("a", member).param("r", "DIRECTOR").update())
+			.isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+			.hasMessageContaining("product_author_roles_role_ck");
+		org.assertj.core.api.Assertions
+			.assertThatThrownBy(
+					() -> this.jdbc.sql(insert).param("p", product).param("a", stranger).param("r", "ART").update())
+			.isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+			.hasMessageContaining("product_author_roles_member_fk");
+	}
+
+	private EntityExchangeResult<String> delete(String uri, String token) {
+		return this.client.delete()
+			.uri(uri)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.exchange()
+			.expectBody(String.class)
+			.returnResult();
 	}
 
 	private static void assertTypeCounts(JsonNode profile) {

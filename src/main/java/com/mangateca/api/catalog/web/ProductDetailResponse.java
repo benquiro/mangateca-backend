@@ -11,7 +11,7 @@ import com.mangateca.api.catalog.domain.ProductType;
 
 /** Detalle completo de un producto publicado. */
 public record ProductDetailResponse(UUID id, String title, ProductType type, String synopsis,
-		List<NamedResponse> authors, NamedResponse publisher, List<NamedResponse> genres, @Schema(nullable = true) @Nullable String isbn,
+		List<AuthorCreditResponse> authors, NamedResponse publisher, List<NamedResponse> genres, @Schema(nullable = true) @Nullable String isbn,
 		String language, int pageCount, LocalDate publicationDate, long price, String coverUrl,
 		@Schema(nullable = true) @Nullable SeriesReferenceResponse series, @Schema(nullable = true) @Nullable Integer volumeNumber, RatingSummaryResponse rating, @Schema(nullable = true) @Nullable OfferResponse offer,
 		List<ProductImageResponse> images, boolean available,

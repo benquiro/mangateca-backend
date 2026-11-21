@@ -10,4 +10,11 @@ UPDATE products
 SET series_id = '5eed0000-0004-4000-8000-000000000020', volume_number = 1
 WHERE id = '5eed0000-0005-4000-8000-000000003001' AND series_id IS NULL;
 
+-- Papel de los autores (V40): un autor que escribe y dibuja, y un producto con guionista y dibujante distintos.
+-- El resto de los productos queda sin rol (la API lo publica como nulo).
+INSERT INTO product_author_roles (product_id, author_id, role) VALUES
+  ('5eed0000-0005-4000-8000-000000000003', '5eed0000-0002-4000-8000-000000000003', 'STORY_AND_ART'),
+  ('5eed0000-0005-4000-8000-000000000024', '5eed0000-0002-4000-8000-000000000025', 'STORY'),
+  ('5eed0000-0005-4000-8000-000000000024', '5eed0000-0002-4000-8000-000000000026', 'ART');
+
 SELECT seed.assert_invariants();

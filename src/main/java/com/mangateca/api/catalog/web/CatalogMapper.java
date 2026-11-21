@@ -105,7 +105,7 @@ public interface CatalogMapper {
 				view.images().stream().map(img -> new ProductImageResponse(img.url(), img.altText())).toList(),
 				toNamed(p.getSeries()), p.getVolumeNumber(), p.getStatus(),
 				p.getVersion() == null ? 0L : p.getVersion(), p.getCreatedAt(), p.getUpdatedAt(),
-				p.getFirstPublishedAt());
+				p.getFirstPublishedAt(), java.util.Map.copyOf(p.getAuthorRoles()));
 	}
 
 	NamedResponse toNamed(NamedView view);
