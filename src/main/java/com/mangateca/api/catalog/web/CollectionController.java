@@ -19,6 +19,7 @@ import com.mangateca.api.catalog.application.CatalogNotFoundException;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.CollectionDetails;
 import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.StockStatus;
 import com.mangateca.api.catalog.application.query.ProductPricing;
 import com.mangateca.api.catalog.domain.Collection;
 
@@ -82,11 +83,11 @@ public class CollectionController {
 		CollectionDetails details = this.reads.collection(slug);
 		List<UUID> ids = details.products().stream().map(ProductCard::id).toList();
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(ids);
-		Set<UUID> available = this.reads.availableAmong(ids);
+		Map<UUID, StockStatus> stock = this.reads.stockOf(ids);
 		List<ProductSummaryResponse> products = details.products()
 			.stream()
 			.map(card -> this.mapper.toSummary(card, ratings.getOrDefault(card.id(), ProductRating.empty()),
-					available.contains(card.id()), this.pricing))
+					stock.getOrDefault(card.id(), StockStatus.OUT_OF_STOCK), this.pricing))
 			.toList();
 		return this.mapper.toCollection(details, products);
 	}

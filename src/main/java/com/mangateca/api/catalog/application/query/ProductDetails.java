@@ -13,10 +13,11 @@ import com.mangateca.api.catalog.domain.ProductType;
  * Vista inmutable del detalle de un producto, con los campos de {@code ProductDetailResponse} salvo el resumen de
  * calificaciones.
  */
-public record ProductDetails(UUID id, String title, ProductType type, String synopsis, List<NamedView> authors,
+public record ProductDetails(UUID id, String title, ProductType type, String synopsis, List<AuthorCreditView> authors,
 		NamedView publisher, List<NamedView> genres, @Nullable String isbn, String language, int pageCount,
 		LocalDate publicationDate, long price, String coverUrl, @Nullable NamedView series,
-		@Nullable Integer volumeNumber, List<OfferWindow> offers, List<ProductImageView> images) {
+		@Nullable Integer volumeNumber, List<OfferWindow> offers, List<ProductImageView> images,
+		@Nullable Long seriesVolumeCount) {
 
 	public ProductDetails {
 		authors = List.copyOf(authors);
@@ -24,6 +25,5 @@ public record ProductDetails(UUID id, String title, ProductType type, String syn
 		offers = offers == null ? List.of() : List.copyOf(offers);
 		images = images == null ? List.of() : List.copyOf(images);
 	}
-
 
 }

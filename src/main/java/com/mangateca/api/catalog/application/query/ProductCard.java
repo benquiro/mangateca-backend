@@ -1,5 +1,7 @@
 package com.mangateca.api.catalog.application.query;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,7 +16,8 @@ import com.mangateca.api.catalog.domain.ProductType;
  * {@code offers} (no vencidas) permiten resolver el precio efectivo con el reloj al servir la respuesta.
  */
 public record ProductCard(UUID id, String title, ProductType type, List<NamedView> authors, long price,
-		String coverUrl, @Nullable NamedView series, @Nullable Integer volumeNumber, List<OfferWindow> offers) {
+		String coverUrl, @Nullable NamedView series, @Nullable Integer volumeNumber, List<OfferWindow> offers,
+		LocalDate publicationDate, @Nullable Instant addedAt) {
 
 	public ProductCard {
 		authors = List.copyOf(authors);

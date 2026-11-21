@@ -42,7 +42,7 @@ public class ProductReviewController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public PageResponse<PublicReviewResponse> list(@PathVariable UUID productId,
 			@Valid @ModelAttribute ProductReviewSearchRequest request) {
-		return PageResponse.from(queryService.productReviews(productId, request.toPageable()).map(mapper::toResponse));
+		return PageResponse.from(queryService.productReviews(productId, request.rating(), request.toPageable()).map(mapper::toResponse));
 	}
 
 }

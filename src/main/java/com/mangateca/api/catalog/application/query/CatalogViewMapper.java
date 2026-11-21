@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog.application.query;
 
+import java.util.List;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -24,11 +25,23 @@ import com.mangateca.api.catalog.domain.Series;
 public interface CatalogViewMapper {
 
 	@Mapping(target = "offers", ignore = true)
+	@Mapping(target = "addedAt", source = "firstPublishedAt")
 	ProductCard toCard(Product product);
 
 	@Mapping(target = "offers", ignore = true)
 	@Mapping(target = "images", ignore = true)
+	@Mapping(target = "seriesVolumeCount", ignore = true)
+	@Mapping(target = "authors", expression = "java(credits(product))")
 	ProductDetails toDetails(Product product);
+
+	/** Autores por nombre con su papel; el rol sale de {@code Product.authorRoles}. */
+	default List<AuthorCreditView> credits(Product product) {
+		return product.getAuthors()
+			.stream()
+			.map(author -> new AuthorCreditView(author.getId(), author.getName(),
+					product.getAuthorRoles().get(author.getId())))
+			.toList();
+	}
 
 	default SeriesView toSeries(Series series) {
 		return new SeriesView(series.getId(), series.getName(), series.getDescription());

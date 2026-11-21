@@ -43,7 +43,7 @@ public class AdminReviewController {
 
 	@GetMapping
 	@Operation(operationId = "adminListReviews", summary = "Listar y filtrar todas las reseñas (US4)",
-			description = "Filtros opcionales y combinables (todos deben cumplirse): `productId`, `status` y `rating`. Orden: de la más reciente a la más antigua. Incluye reseñas de productos en cualquier estado y los datos de ocultación vigentes.")
+			description = "Filtros opcionales y combinables (todos deben cumplirse): `productId`, `status`, `rating` y `userId` (reseñas de una cuenta). Orden: de la más reciente a la más antigua. Incluye reseñas de productos en cualquier estado y los datos de ocultación vigentes.")
 	@ApiResponse(responseCode = "200", description = "Página de reseñas que cumplen los filtros.")
 	@ApiResponse(responseCode = "400", description = "Filtro o paginación inválidos",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -53,7 +53,7 @@ public class AdminReviewController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public PageResponse<AdminReviewResponse> list(@Valid @ModelAttribute AdminReviewSearchRequest request) {
 		return PageResponse.from(moderationService
-			.list(request.productId(), request.status(), request.rating(), request.toPageable())
+			.list(request.productId(), request.status(), request.rating(), request.userId(), request.toPageable())
 			.map(mapper::toResponse));
 	}
 

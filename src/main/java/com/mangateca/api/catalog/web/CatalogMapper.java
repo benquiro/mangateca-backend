@@ -8,6 +8,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.mangateca.api.catalog.ProductRating;
+import com.mangateca.api.catalog.application.admin.CollectionAdminService.CollectionStats;
 import com.mangateca.api.catalog.application.admin.CollectionAdminService.CollectionWithProducts;
 import com.mangateca.api.catalog.application.query.AuthorProfileView;
 import com.mangateca.api.catalog.application.query.CollectionDetails;
@@ -18,6 +19,7 @@ import com.mangateca.api.catalog.application.query.ProductDetails;
 import com.mangateca.api.catalog.application.query.ProductFacets;
 import com.mangateca.api.catalog.application.query.ProductPricing;
 import com.mangateca.api.catalog.application.query.ProductPricing.Priced;
+import com.mangateca.api.catalog.application.query.StockStatus;
 import com.mangateca.api.catalog.application.query.PublisherProfileView;
 import com.mangateca.api.catalog.application.query.SearchSuggestions;
 import com.mangateca.api.catalog.application.query.SeriesView;
@@ -41,12 +43,15 @@ public interface CatalogMapper {
 	@Mapping(target = "rating", source = "rating")
 	@Mapping(target = "price", source = "priced.price")
 	@Mapping(target = "offer", source = "priced.offer")
-	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available, Priced priced);
+	@Mapping(target = "available", source = "stock.available")
+	@Mapping(target = "lowStock", source = "stock.lowStock")
+	@Mapping(target = "stockQuantity", source = "stock.stockQuantity")
+	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, StockStatus stock, Priced priced);
 
 	/** Resuelve el precio efectivo con el reloj al servir (R5): la tarjeta cacheada solo guarda ventanas de oferta. */
-	default ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available,
+	default ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, StockStatus stock,
 			ProductPricing pricing) {
-		return toSummary(card, rating, available, pricing.resolve(card.price(), card.offers()));
+		return toSummary(card, rating, stock, pricing.resolve(card.price(), card.offers()));
 	}
 
 	@Mapping(target = "offer", ignore = true)
@@ -67,10 +72,20 @@ public interface CatalogMapper {
 	@Mapping(target = "rating", source = "rating")
 	@Mapping(target = "price", source = "priced.price")
 	@Mapping(target = "offer", source = "priced.offer")
-	ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, Priced priced);
+	@Mapping(target = "available", source = "stock.available")
+	@Mapping(target = "lowStock", source = "stock.lowStock")
+	@Mapping(target = "stockQuantity", source = "stock.stockQuantity")
+	@Mapping(target = "series", expression = "java(toSeriesReference(details))")
+	ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, StockStatus stock, Priced priced);
 
-	default ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, ProductPricing pricing) {
-		return toDetail(details, rating, pricing.resolve(details.price(), details.offers()));
+	default ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, StockStatus stock,
+			ProductPricing pricing) {
+		return toDetail(details, rating, stock, pricing.resolve(details.price(), details.offers()));
+	}
+
+	default @Nullable SeriesReferenceResponse toSeriesReference(ProductDetails details) {
+		return details.series() == null ? null : new SeriesReferenceResponse(details.series().id(),
+				details.series().name(), details.seriesVolumeCount() == null ? 0L : details.seriesVolumeCount());
 	}
 
 	@Mapping(target = "offer", ignore = true)
@@ -90,7 +105,7 @@ public interface CatalogMapper {
 				view.images().stream().map(img -> new ProductImageResponse(img.url(), img.altText())).toList(),
 				toNamed(p.getSeries()), p.getVolumeNumber(), p.getStatus(),
 				p.getVersion() == null ? 0L : p.getVersion(), p.getCreatedAt(), p.getUpdatedAt(),
-				p.getFirstPublishedAt());
+				p.getFirstPublishedAt(), java.util.Map.copyOf(p.getAuthorRoles()));
 	}
 
 	NamedResponse toNamed(NamedView view);
@@ -109,7 +124,11 @@ public interface CatalogMapper {
 	@Mapping(target = "products", source = "summaries")
 	CollectionResponse toCollection(CollectionDetails details, List<ProductSummaryResponse> summaries);
 
-	AdminCollectionResponse toAdmin(Collection collection);
+	default AdminCollectionResponse toAdmin(Collection c, CollectionStats stats) {
+		return new AdminCollectionResponse(c.getId(), c.getSlug(), c.getTitle(), c.getDescription(), c.getImageUrl(),
+				c.getPosition(), c.getStatus(), c.getCreatedAt(), c.getUpdatedAt(), stats.productCount(),
+				stats.coverUrls());
+	}
 
 	AdminCollectionProductResponse toAdminProduct(ProductHeader header);
 
@@ -139,7 +158,7 @@ public interface CatalogMapper {
 				series.authors().stream().map(this::toNamed).toList(),
 				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
 				series.coverUrl(),
-				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.productId(), next.volumeNumber(), next.publicationDate()));
 	}
 
 	default SeriesResponse toSeries(SeriesView series) {
@@ -148,7 +167,8 @@ public interface CatalogMapper {
 
 	default AdminClassificationResponse toAdminClassification(
 			com.mangateca.api.catalog.application.admin.ClassificationAdminService.AdminClassificationView view) {
-		return new AdminClassificationResponse(view.id(), view.name(), view.productCount());
+		return new AdminClassificationResponse(view.id(), view.name(), view.productCount(), view.biography(),
+				view.description(), view.imageUrl());
 	}
 
 	default AdminSeriesResponse toAdminSeries(Series series) {
@@ -166,7 +186,7 @@ public interface CatalogMapper {
 				series.authors().stream().map(this::toNamed).toList(),
 				series.publisher() == null ? null : toNamed(series.publisher()), series.volumeCount(),
 				view.productCount(), series.coverUrl(),
-				next == null ? null : new SeriesResponse.NextVolumeResponse(next.volumeNumber(), next.publicationDate()));
+				next == null ? null : new SeriesResponse.NextVolumeResponse(next.productId(), next.volumeNumber(), next.publicationDate()));
 	}
 
 	default @Nullable String toString(@Nullable Isbn isbn) {

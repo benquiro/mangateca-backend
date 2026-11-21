@@ -1,8 +1,10 @@
 package com.mangateca.api.catalog.domain;
 
 import com.mangateca.api.catalog.Money;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,15 +14,19 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -126,6 +132,12 @@ public class Product {
 		this.volumeNumber = volume;
 		this.authors.clear();
 		this.authors.addAll(data.authors());
+		Set<UUID> authorIds = data.authors().stream().map(Author::getId).collect(Collectors.toSet());
+		if (!authorIds.containsAll(data.authorRoles().keySet())) {
+			throw new IllegalArgumentException("authorRoles must refer to authors of the product");
+		}
+		this.authorRoles.keySet().retainAll(data.authorRoles().keySet());
+		this.authorRoles.putAll(data.authorRoles());
 		this.genres.clear();
 		this.genres.addAll(data.genres());
 	}
@@ -211,6 +223,14 @@ public class Product {
 			inverseJoinColumns = @JoinColumn(name = "author_id"))
 	@OrderBy("name, id")
 	private Set<Author> authors = new LinkedHashSet<>();
+
+	/** Papel de los autores que lo tienen definido; los demás no tienen rol. Solo contiene autores del producto. */
+	@ElementCollection
+	@CollectionTable(name = "product_author_roles", joinColumns = @JoinColumn(name = "product_id"))
+	@MapKeyColumn(name = "author_id")
+	@Column(name = "role", nullable = false, length = 16)
+	@Enumerated(EnumType.STRING)
+	private Map<UUID, AuthorRole> authorRoles = new LinkedHashMap<>();
 
 	@ManyToMany
 	@JoinTable(name = "product_genres", joinColumns = @JoinColumn(name = "product_id"),

@@ -4,23 +4,33 @@
       "type": {
         "primera-pagina": {
           "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
-          "value": "MANGA"
+          "value": [
+            "MANGA"
+          ]
         },
         "segunda-pagina": {
           "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
-          "value": "MANGA"
+          "value": [
+            "MANGA"
+          ]
         },
         "filtro-por-tipo": {
           "summary": "Solo cómics (valores posibles: MANGA, LIBRO, COMIC)",
-          "value": "COMIC"
+          "value": [
+            "COMIC"
+          ]
         },
         "rango-de-precio": {
           "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
-          "value": "MANGA"
+          "value": [
+            "MANGA"
+          ]
         },
         "busqueda-combinada": {
           "summary": "Solo mangas (valores posibles: MANGA, LIBRO, COMIC)",
-          "value": "MANGA"
+          "value": [
+            "MANGA"
+          ]
         }
       },
       "page": {
@@ -178,29 +188,39 @@
       "genreId": {
         "filtro-por-genero": {
           "summary": "Identificador del género Shonen (se obtiene con listGenres)",
-          "value": "5eed0000-0003-4000-8000-000000000012"
+          "value": [
+            "5eed0000-0003-4000-8000-000000000012"
+          ]
         },
         "busqueda-combinada": {
           "summary": "Identificador del género Seinen (se obtiene con listGenres)",
-          "value": "5eed0000-0003-4000-8000-000000000009"
+          "value": [
+            "5eed0000-0003-4000-8000-000000000009"
+          ]
         }
       },
       "authorId": {
         "filtro-por-autor": {
           "summary": "Identificador del autor Kentaro Miura (se obtiene con listAuthors)",
-          "value": "5eed0000-0002-4000-8000-000000000003"
+          "value": [
+            "5eed0000-0002-4000-8000-000000000003"
+          ]
         }
       },
       "publisherId": {
         "filtro-por-editorial": {
           "summary": "Identificador de la editorial Dark Horse Comics (se obtiene con listPublishers)",
-          "value": "5eed0000-0001-4000-8000-000000000003"
+          "value": [
+            "5eed0000-0001-4000-8000-000000000003"
+          ]
         }
       },
       "seriesId": {
         "filtro-por-serie": {
           "summary": "Identificador de la serie Harry Potter (se obtiene con listSeries)",
-          "value": "5eed0000-0004-4000-8000-000000000016"
+          "value": [
+            "5eed0000-0004-4000-8000-000000000016"
+          ]
         }
       },
       "minPrice": {
@@ -266,7 +286,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 1,
+                "publicationDate": "1982-12-20",
+                "addedAt": "2026-08-01T18:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000003",
@@ -288,7 +312,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1989-08-25",
+                "addedAt": "2026-07-25T16:53:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -310,7 +337,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1990-07-01",
+                "addedAt": "2026-08-05T20:43:42.655147Z"
               }
             ],
             "page": {
@@ -345,7 +375,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 5,
+                "publicationDate": "1991-01-01",
+                "addedAt": "2026-08-05T19:48:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000024",
@@ -371,7 +405,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2003-12-01",
+                "addedAt": "2026-08-01T18:38:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000042",
@@ -397,7 +434,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2004-04-01",
+                "addedAt": "2026-08-07T20:08:42.655147Z"
               }
             ],
             "page": {
@@ -432,7 +472,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1989-08-25",
+                "addedAt": "2026-07-25T16:53:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -454,7 +497,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1990-07-01",
+                "addedAt": "2026-08-05T20:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -476,7 +522,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 5,
+                "publicationDate": "1991-01-01",
+                "addedAt": "2026-08-05T19:48:42.655147Z"
               }
             ],
             "page": {
@@ -515,7 +565,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2012-10-23",
+                "addedAt": "2026-08-03T19:08:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000043",
@@ -541,7 +594,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": false
+                "available": false,
+                "lowStock": false,
+                "publicationDate": "2013-07-02",
+                "addedAt": "2026-08-07T20:13:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000036",
@@ -567,7 +623,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1961-07-01",
+                "addedAt": "2026-08-05T19:38:42.655147Z"
               }
             ],
             "page": {
@@ -606,7 +665,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2003-12-01",
+                "addedAt": "2026-08-01T18:38:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000042",
@@ -632,7 +694,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2004-04-01",
+                "addedAt": "2026-08-07T20:08:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000022",
@@ -654,7 +719,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2001-07-12",
+                "addedAt": "2026-07-31T18:28:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000023",
@@ -676,7 +744,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1998-03-03",
+                "addedAt": "2026-08-01T18:33:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000020",
@@ -698,7 +769,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 2,
+                "publicationDate": "2004-01-19",
+                "addedAt": "2026-07-31T18:18:42.655147Z"
               }
             ],
             "page": {
@@ -733,7 +808,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1989-08-25",
+                "addedAt": "2026-07-25T16:53:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -755,7 +833,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1990-07-01",
+                "addedAt": "2026-08-05T20:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -777,7 +858,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 5,
+                "publicationDate": "1991-01-01",
+                "addedAt": "2026-08-05T19:48:42.655147Z"
               }
             ],
             "page": {
@@ -812,7 +897,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 1,
+                "publicationDate": "1982-12-20",
+                "addedAt": "2026-08-01T18:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000003",
@@ -834,7 +923,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1989-08-25",
+                "addedAt": "2026-07-25T16:53:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -856,7 +948,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1990-07-01",
+                "addedAt": "2026-08-05T20:43:42.655147Z"
               }
             ],
             "page": {
@@ -891,7 +986,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1998-07-02",
+                "addedAt": "2026-08-07T20:18:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000010",
@@ -914,7 +1012,10 @@
                   "average": 3.7,
                   "count": 3
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1997-06-26",
+                "addedAt": "2026-07-27T17:28:42.655147Z"
               }
             ],
             "page": {
@@ -949,7 +1050,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1989-08-25",
+                "addedAt": "2026-07-25T16:53:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -971,7 +1075,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1990-07-01",
+                "addedAt": "2026-08-05T20:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -993,7 +1100,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 5,
+                "publicationDate": "1991-01-01",
+                "addedAt": "2026-08-05T19:48:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000023",
@@ -1015,7 +1126,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1998-03-03",
+                "addedAt": "2026-08-01T18:33:42.655147Z"
               }
             ],
             "page": {
@@ -1037,10 +1151,18 @@
                 "authors": [],
                 "price": 12990,
                 "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
+                "series": {
+                  "id": "5eed0000-0004-4000-8000-000000000020",
+                  "name": "Crónicas del Alba"
+                },
+                "volumeNumber": 1,
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2026-12-11",
+                "addedAt": "2026-11-18T19:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000003002",
@@ -1052,7 +1174,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2026-11-18",
+                "addedAt": "2026-11-18T19:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000003003",
@@ -1064,7 +1189,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": false
+                "available": false,
+                "lowStock": false,
+                "publicationDate": "2026-11-16",
+                "addedAt": "2026-11-16T19:43:42.655147Z"
               }
             ],
             "page": {
@@ -1099,7 +1227,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1989-08-25",
+                "addedAt": "2026-07-25T16:53:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -1121,7 +1252,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1990-07-01",
+                "addedAt": "2026-08-05T20:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000038",
@@ -1143,7 +1277,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 5,
+                "publicationDate": "1991-01-01",
+                "addedAt": "2026-08-05T19:48:42.655147Z"
               }
             ],
             "page": {
@@ -1179,7 +1317,10 @@
                   "average": 4.0,
                   "count": 1
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1997-07-22",
+                "addedAt": "2026-07-25T16:58:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000040",
@@ -1201,7 +1342,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1998-06-01",
+                "addedAt": "2026-08-06T19:58:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000039",
@@ -1223,7 +1367,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1998-04-01",
+                "addedAt": "2026-08-06T19:53:42.655147Z"
               }
             ],
             "page": {
@@ -1259,7 +1406,10 @@
                   "average": 3.7,
                   "count": 3
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1997-06-26",
+                "addedAt": "2026-07-27T17:28:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000001",
@@ -1277,7 +1427,10 @@
                   "average": 5.0,
                   "count": 1
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1967-06-05",
+                "addedAt": "2026-07-25T16:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000004",
@@ -1300,7 +1453,10 @@
                   "average": 4.0,
                   "count": 1
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1997-07-22",
+                "addedAt": "2026-07-25T16:58:42.655147Z"
               }
             ],
             "page": {
@@ -1330,7 +1486,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1949-06-08",
+                "addedAt": "2026-07-25T16:48:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000025",
@@ -1352,7 +1511,11 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": true,
+                "stockQuantity": 1,
+                "publicationDate": "1982-12-20",
+                "addedAt": "2026-08-01T18:43:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000002010",
@@ -1369,7 +1532,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2004-06-21",
+                "addedAt": "2026-07-25T09:03:42.655147Z"
               }
             ],
             "page": {
@@ -1404,7 +1570,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2000-05-18",
+                "addedAt": "2026-07-25T08:23:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000033",
@@ -1421,7 +1590,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "2000-01-01",
+                "addedAt": "2026-08-04T19:23:42.655147Z"
               }
             ],
             "page": {
@@ -1452,11 +1624,14 @@
                   "count": 0
                 },
                 "available": false,
+                "lowStock": false,
                 "offer": {
                   "salePrice": 9990,
                   "previousPrice": 11990,
-                  "endsAt": "2026-12-16T00:00:00Z"
-                }
+                  "endsAt": "2026-12-21T19:43:42.655147Z"
+                },
+                "publicationDate": "2026-05-05",
+                "addedAt": "2026-05-05T20:43:42.655147Z"
               }
             ],
             "page": {
@@ -1557,7 +1732,8 @@
             "authors": [
               {
                 "id": "5eed0000-0002-4000-8000-000000000003",
-                "name": "Kentaro Miura"
+                "name": "Kentaro Miura",
+                "role": "STORY_AND_ART"
               }
             ],
             "publisher": {
@@ -1582,7 +1758,8 @@
             "coverUrl": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg",
             "series": {
               "id": "5eed0000-0004-4000-8000-000000000001",
-              "name": "Berserk"
+              "name": "Berserk",
+              "volumeCount": 3
             },
             "volumeNumber": 1,
             "rating": {
@@ -1610,7 +1787,9 @@
                 }
               ]
             },
-            "images": []
+            "images": [],
+            "available": true,
+            "lowStock": false
           }
         },
         "harry-potter-piedra-filosofal": {
@@ -1648,7 +1827,8 @@
             "coverUrl": "https://covers.openlibrary.org/b/isbn/9780590353403-L.jpg",
             "series": {
               "id": "5eed0000-0004-4000-8000-000000000016",
-              "name": "Harry Potter"
+              "name": "Harry Potter",
+              "volumeCount": 2
             },
             "volumeNumber": 1,
             "rating": {
@@ -1677,7 +1857,9 @@
                 }
               ]
             },
-            "images": []
+            "images": [],
+            "available": true,
+            "lowStock": false
           }
         },
         "akira-vol-1": {
@@ -1715,7 +1897,8 @@
             "coverUrl": "https://cdn.myanimelist.net/images/manga/3/271629l.jpg",
             "series": {
               "id": "5eed0000-0004-4000-8000-000000000009",
-              "name": "Akira"
+              "name": "Akira",
+              "volumeCount": 1
             },
             "volumeNumber": 1,
             "rating": {
@@ -1743,7 +1926,10 @@
                 }
               ]
             },
-            "images": []
+            "images": [],
+            "available": true,
+            "lowStock": true,
+            "stockQuantity": 1
           }
         },
         "en-oferta": {
@@ -1772,7 +1958,7 @@
             "isbn": "9790000003163",
             "language": "es",
             "pageCount": 160,
-            "publicationDate": "2026-05-01",
+            "publicationDate": "2026-05-05",
             "price": 9990,
             "coverUrl": "https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg",
             "rating": {
@@ -1803,9 +1989,11 @@
             "offer": {
               "salePrice": 9990,
               "previousPrice": 11990,
-              "endsAt": "2026-12-16T00:00:00Z"
+              "endsAt": "2026-12-21T19:43:42.655147Z"
             },
-            "images": []
+            "images": [],
+            "available": false,
+            "lowStock": false
           }
         },
         "con-galeria": {
@@ -1834,12 +2022,13 @@
             "isbn": "9790000003118",
             "language": "es",
             "pageCount": 192,
-            "publicationDate": "2025-11-11",
+            "publicationDate": "2025-11-16",
             "price": 16100,
             "coverUrl": "https://covers.openlibrary.org/b/isbn/9781421520544-L.jpg",
             "series": {
               "id": "5eed0000-0004-4000-8000-000000003001",
-              "name": "Crónicas del Ámbar"
+              "name": "Crónicas del Ámbar",
+              "volumeCount": 5
             },
             "volumeNumber": 1,
             "rating": {
@@ -1880,7 +2069,9 @@
                 "url": "https://images.mangateca.example/products/cronicas-del-ambar-1/lomo.jpg",
                 "altText": "Lomo del tomo junto al resto de la serie"
               }
-            ]
+            ],
+            "available": false,
+            "lowStock": false
           }
         }
       },
@@ -2037,7 +2228,10 @@
               "rating": {
                 "count": 0
               },
-              "available": false
+              "available": false,
+              "lowStock": false,
+              "publicationDate": "2025-11-16",
+              "addedAt": "2026-02-04T19:43:42.655147Z"
             },
             {
               "id": "5eed0000-0005-4000-8000-000000003012",
@@ -2059,7 +2253,10 @@
               "rating": {
                 "count": 0
               },
-              "available": false
+              "available": false,
+              "lowStock": false,
+              "publicationDate": "2025-12-16",
+              "addedAt": "2026-02-14T19:43:42.655147Z"
             },
             {
               "id": "5eed0000-0005-4000-8000-000000003014",
@@ -2081,7 +2278,10 @@
               "rating": {
                 "count": 0
               },
-              "available": false
+              "available": false,
+              "lowStock": false,
+              "publicationDate": "2026-02-14",
+              "addedAt": "2026-03-06T19:43:42.655147Z"
             },
             {
               "id": "5eed0000-0005-4000-8000-000000003015",
@@ -2103,7 +2303,10 @@
               "rating": {
                 "count": 0
               },
-              "available": false
+              "available": false,
+              "lowStock": false,
+              "publicationDate": "2026-03-16",
+              "addedAt": "2026-03-16T19:43:42.655147Z"
             },
             {
               "id": "5eed0000-0005-4000-8000-000000003016",
@@ -2121,11 +2324,14 @@
                 "count": 0
               },
               "available": false,
+              "lowStock": false,
               "offer": {
                 "salePrice": 9990,
                 "previousPrice": 11990,
-                "endsAt": "2026-12-16T00:00:00Z"
-              }
+                "endsAt": "2026-12-21T19:43:42.655147Z"
+              },
+              "publicationDate": "2026-05-05",
+              "addedAt": "2026-05-05T20:43:42.655147Z"
             }
           ]
         },

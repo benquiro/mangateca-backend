@@ -32,6 +32,12 @@
           "summary": "Las peor calificadas primero",
           "value": "rating,asc"
         }
+      },
+      "rating": {
+        "solo-cinco-estrellas": {
+          "summary": "Solo las reseñas de 5 estrellas",
+          "value": 5
+        }
       }
     },
     "responses": {
@@ -45,7 +51,7 @@
                 "rating": 2,
                 "comment": "No era lo que esperaba.",
                 "authorDisplayName": "Sofía Cliente",
-                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "createdAt": "2026-11-11T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -53,7 +59,7 @@
                 "rating": 5,
                 "comment": "Una edición preciosa y muy bien traducida.",
                 "authorDisplayName": "Valentina Rojas",
-                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "createdAt": "2026-11-07T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -61,8 +67,8 @@
                 "rating": 4,
                 "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
                 "authorDisplayName": "Mateo Cliente",
-                "createdAt": "2026-10-15T00:54:01.918078Z",
-                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "createdAt": "2026-10-22T19:43:42.655147Z",
+                "editedAt": "2026-10-24T19:43:42.655147Z",
                 "verifiedPurchase": true
               }
             ],
@@ -83,7 +89,7 @@
                 "rating": 5,
                 "comment": "Una edición preciosa y muy bien traducida.",
                 "authorDisplayName": "Valentina Rojas",
-                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "createdAt": "2026-11-07T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -91,8 +97,8 @@
                 "rating": 4,
                 "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
                 "authorDisplayName": "Mateo Cliente",
-                "createdAt": "2026-10-15T00:54:01.918078Z",
-                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "createdAt": "2026-10-22T19:43:42.655147Z",
+                "editedAt": "2026-10-24T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -100,7 +106,7 @@
                 "rating": 2,
                 "comment": "No era lo que esperaba.",
                 "authorDisplayName": "Sofía Cliente",
-                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "createdAt": "2026-11-11T19:43:42.655147Z",
                 "verifiedPurchase": true
               }
             ],
@@ -121,7 +127,7 @@
                 "rating": 2,
                 "comment": "No era lo que esperaba.",
                 "authorDisplayName": "Sofía Cliente",
-                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "createdAt": "2026-11-11T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -129,8 +135,8 @@
                 "rating": 4,
                 "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
                 "authorDisplayName": "Mateo Cliente",
-                "createdAt": "2026-10-15T00:54:01.918078Z",
-                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "createdAt": "2026-10-22T19:43:42.655147Z",
+                "editedAt": "2026-10-24T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -138,7 +144,7 @@
                 "rating": 5,
                 "comment": "Una edición preciosa y muy bien traducida.",
                 "authorDisplayName": "Valentina Rojas",
-                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "createdAt": "2026-11-07T19:43:42.655147Z",
                 "verifiedPurchase": true
               }
             ],
@@ -159,7 +165,7 @@
                 "rating": 2,
                 "comment": "No era lo que esperaba.",
                 "authorDisplayName": "Sofía Cliente",
-                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "createdAt": "2026-11-11T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -167,7 +173,7 @@
                 "rating": 5,
                 "comment": "Una edición preciosa y muy bien traducida.",
                 "authorDisplayName": "Valentina Rojas",
-                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "createdAt": "2026-11-07T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -175,8 +181,8 @@
                 "rating": 4,
                 "comment": "Buena lectura, aunque la tapa llegó algo marcada.",
                 "authorDisplayName": "Mateo Cliente",
-                "createdAt": "2026-10-15T00:54:01.918078Z",
-                "editedAt": "2026-10-17T00:54:01.918078Z",
+                "createdAt": "2026-10-22T19:43:42.655147Z",
+                "editedAt": "2026-10-24T19:43:42.655147Z",
                 "verifiedPurchase": true
               }
             ],
@@ -197,7 +203,7 @@
                 "rating": 2,
                 "comment": "No era lo que esperaba.",
                 "authorDisplayName": "Sofía Cliente",
-                "createdAt": "2026-11-04T00:54:01.918078Z",
+                "createdAt": "2026-11-11T19:43:42.655147Z",
                 "verifiedPurchase": true
               },
               {
@@ -205,7 +211,7 @@
                 "rating": 5,
                 "comment": "Una edición preciosa y muy bien traducida.",
                 "authorDisplayName": "Valentina Rojas",
-                "createdAt": "2026-10-31T00:54:01.918078Z",
+                "createdAt": "2026-11-07T19:43:42.655147Z",
                 "verifiedPurchase": true
               }
             ],
@@ -214,6 +220,27 @@
               "number": 0,
               "totalElements": 3,
               "totalPages": 2
+            }
+          }
+        },
+        "solo-cinco-estrellas": {
+          "summary": "Reseñas visibles de 5 estrellas de Harry Potter y la piedra filosofal",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0011-4000-8000-000000000001",
+                "rating": 5,
+                "comment": "Una edición preciosa y muy bien traducida.",
+                "authorDisplayName": "Valentina Rojas",
+                "createdAt": "2026-11-07T19:43:42.655147Z",
+                "verifiedPurchase": true
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
             }
           }
         }

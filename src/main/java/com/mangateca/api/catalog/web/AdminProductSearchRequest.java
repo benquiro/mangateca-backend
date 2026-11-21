@@ -76,8 +76,10 @@ public record AdminProductSearchRequest(
 
 	public ProductSearchCriteria toCriteria() {
 		String text = q == null ? null : q.strip();
-		return new ProductSearchCriteria(text == null || text.isEmpty() ? null : text, type, genreId, authorId,
-				publisherId, seriesId, minPrice == null ? null : Money.clp(minPrice),
+		return new ProductSearchCriteria(text == null || text.isEmpty() ? null : text, ProductSearchCriteria.one(type),
+				ProductSearchCriteria.one(genreId), ProductSearchCriteria.one(authorId),
+				ProductSearchCriteria.one(publisherId), ProductSearchCriteria.one(seriesId),
+				minPrice == null ? null : Money.clp(minPrice),
 				maxPrice == null ? null : Money.clp(maxPrice), publishedFrom, publishedTo, available, ranking(), onSale,
 				null);
 	}

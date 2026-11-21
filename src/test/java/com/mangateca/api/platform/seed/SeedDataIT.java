@@ -313,8 +313,8 @@ class SeedDataIT {
 		assertThat(count("SELECT count(*) FROM products WHERE type = 'LIBRO'")).isEqualTo(24);
 		assertThat(count("SELECT count(*) FROM products WHERE type = 'MANGA'")).isEqualTo(22);
 		assertThat(count("SELECT count(*) FROM products WHERE type = 'COMIC'")).isEqualTo(22);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(33);
-		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(35);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NOT NULL")).isEqualTo(34);
+		assertThat(count("SELECT count(*) FROM products WHERE series_id IS NULL")).isEqualTo(34);
 	}
 
 	@Test

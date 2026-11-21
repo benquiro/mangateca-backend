@@ -22,4 +22,12 @@ public record AdminUserDetailResponse(
             requiredMode = Schema.RequiredMode.REQUIRED)
         boolean temporarilyLocked,
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
-    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant updatedAt) {}
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant updatedAt,
+    @Schema(
+            description = "Pedidos de la cuenta, en cualquier estado.",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+        long orderCount,
+    @Schema(
+            description = "Reseñas de la cuenta, visibles u ocultas.",
+            requiredMode = Schema.RequiredMode.REQUIRED)
+        long reviewCount) {}

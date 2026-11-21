@@ -3,6 +3,7 @@ package com.mangateca.api.catalog.application.query;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -64,10 +65,10 @@ public class ProductFacetService {
 			total = count(spec.apply(criteria));
 		}
 		return new ProductFacets(total,
-				group("genres", Genre.class, spec.apply(criteria.withoutGenre()), criteria.genreId(), total),
-				group("authors", Author.class, spec.apply(criteria.withoutAuthor()), criteria.authorId(), total),
-				publishers(spec.apply(criteria.withoutPublisher()), criteria.publisherId(), total),
-				series(spec.apply(criteria.withoutSeries()), criteria.seriesId(), total));
+				group("genres", Genre.class, spec.apply(criteria.withoutGenre()), criteria.genreIds(), total),
+				group("authors", Author.class, spec.apply(criteria.withoutAuthor()), criteria.authorIds(), total),
+				publishers(spec.apply(criteria.withoutPublisher()), criteria.publisherIds(), total),
+				series(spec.apply(criteria.withoutSeries()), criteria.seriesIds(), total));
 	}
 
 	private long count(Specification<Product> spec) {
@@ -79,20 +80,20 @@ public class ProductFacetService {
 	}
 
 	private <T> List<FacetCount> group(String attribute, Class<T> type, Specification<Product> spec,
-			@Nullable UUID active, long total) {
+			Set<UUID> active, long total) {
 		return grouped(root -> root.<Product, T>join(attribute), spec, active, total, type);
 	}
 
-	private List<FacetCount> publishers(Specification<Product> spec, @Nullable UUID active, long total) {
+	private List<FacetCount> publishers(Specification<Product> spec, Set<UUID> active, long total) {
 		return grouped(root -> root.<Product, Publisher>join("publisher"), spec, active, total, Publisher.class);
 	}
 
-	private List<FacetCount> series(Specification<Product> spec, @Nullable UUID active, long total) {
+	private List<FacetCount> series(Specification<Product> spec, Set<UUID> active, long total) {
 		return grouped(root -> root.<Product, Series>join("series"), spec, active, total, Series.class);
 	}
 
 	private <T> List<FacetCount> grouped(Function<Root<Product>, Join<Product, T>> joiner,
-			Specification<Product> spec, @Nullable UUID active, long total, Class<T> type) {
+			Specification<Product> spec, Set<UUID> active, long total, Class<T> type) {
 		CriteriaBuilder cb = this.entityManager.getCriteriaBuilder();
 		CriteriaQuery<Tuple> query = cb.createTupleQuery();
 		Root<Product> root = query.from(Product.class);
@@ -116,21 +117,26 @@ public class ProductFacetService {
 	 * Si el filtro del grupo está activo y su opción no entró entre las primeras, ocupa el último puesto. Contada con
 	 * todos los filtros menos el suyo y con él fijado, su recuento es exactamente el total.
 	 */
-	private <T> List<FacetCount> withActive(List<FacetCount> options, Class<T> type, @Nullable UUID active,
-			long total) {
-		if (active == null || total == 0 || options.stream().anyMatch(option -> option.id().equals(active))) {
+	private <T> List<FacetCount> withActive(List<FacetCount> options, Class<T> type, Set<UUID> active, long total) {
+		if (active.isEmpty() || total == 0) {
 			return options;
 		}
-		T entity = this.entityManager.find(type, active);
-		if (entity == null) {
-			return options;
-		}
-		FacetCount activeOption = new FacetCount(active, nameOf(entity), total);
-		if (options.size() >= MAX_OPTIONS) {
-			options.set(options.size() - 1, activeOption);
-		}
-		else {
-			options.add(activeOption);
+		for (UUID id : active) {
+			if (options.stream().anyMatch(option -> option.id().equals(id))) {
+				continue;
+			}
+			T entity = this.entityManager.find(type, id);
+			if (entity == null) {
+				continue;
+			}
+			// Con un solo valor activo su recuento es exactamente el total; con varios, el total es la unión.
+			FacetCount activeOption = new FacetCount(id, nameOf(entity), total);
+			if (options.size() >= MAX_OPTIONS) {
+				options.set(options.size() - 1, activeOption);
+			}
+			else {
+				options.add(activeOption);
+			}
 		}
 		return options;
 	}

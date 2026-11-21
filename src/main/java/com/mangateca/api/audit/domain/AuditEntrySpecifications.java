@@ -18,15 +18,17 @@ public final class AuditEntrySpecifications {
     return (root, query, cb) -> actorId == null ? null : cb.equal(root.get("actorId"), actorId);
   }
 
-  /** El recurso se filtra por tipo e identificador juntos. */
+  /** El recurso se filtra por tipo solo o por tipo e identificador; sin tipo no filtra. */
   public static Specification<AdminAuditEntry> resource(
       @Nullable AuditResourceType type, @Nullable UUID resourceId) {
     return (root, query, cb) ->
-        type == null || resourceId == null
+        type == null
             ? null
-            : cb.and(
-                cb.equal(root.get("resourceType"), type),
-                cb.equal(root.get("resourceId"), resourceId));
+            : resourceId == null
+                ? cb.equal(root.get("resourceType"), type)
+                : cb.and(
+                    cb.equal(root.get("resourceType"), type),
+                    cb.equal(root.get("resourceId"), resourceId));
   }
 
   /** Desde, inclusive. */

@@ -70,7 +70,14 @@ public class ClassificationAdminService {
 		this.productRepository = productRepository;
 	}
 
-	public record AdminClassificationView(UUID id, String name, long productCount) {
+	public record AdminClassificationView(UUID id, String name, long productCount, @Nullable String biography,
+			@Nullable String description, @Nullable String imageUrl) {
+
+		/** Vista sin perfil (géneros): biografía, descripción e imagen quedan nulas. */
+		public AdminClassificationView(UUID id, String name, long productCount) {
+			this(id, name, productCount, null, null, null);
+		}
+
 	}
 
 	public record AdminSeriesView(SeriesView series, long productCount) {
@@ -89,7 +96,8 @@ public class ClassificationAdminService {
 				: authorRepository.findAll(SeriesSpecifications.nameContains(q), fixedOrder(pageable));
 		Map<UUID, Long> counts = toCountMap(page.getContent().stream().map(Author::getId).toList(),
 				productRepository::countByAuthorIds);
-		return page.map(a -> new AdminClassificationView(a.getId(), a.getName(), counts.getOrDefault(a.getId(), 0L)));
+		return page.map(a -> new AdminClassificationView(a.getId(), a.getName(), counts.getOrDefault(a.getId(), 0L),
+				a.getBiography(), null, a.getImageUrl()));
 	}
 
 	@Transactional(readOnly = true)
@@ -101,7 +109,8 @@ public class ClassificationAdminService {
 	public AdminClassificationView getAuthorView(UUID id) {
 		Author author = getAuthor(id);
 		long count = toCountMap(List.of(id), productRepository::countByAuthorIds).getOrDefault(id, 0L);
-		return new AdminClassificationView(author.getId(), author.getName(), count);
+		return new AdminClassificationView(author.getId(), author.getName(), count, author.getBiography(), null,
+				author.getImageUrl());
 	}
 
 	public Author createAuthor(String name) {
@@ -121,7 +130,8 @@ public class ClassificationAdminService {
 	public AdminClassificationView renameAuthorView(UUID id, String name) {
 		Author author = renameAuthor(id, name);
 		long count = toCountMap(List.of(id), productRepository::countByAuthorIds).getOrDefault(id, 0L);
-		return new AdminClassificationView(author.getId(), author.getName(), count);
+		return new AdminClassificationView(author.getId(), author.getName(), count, author.getBiography(), null,
+				author.getImageUrl());
 	}
 
 	public void deleteAuthor(UUID id) {
@@ -147,7 +157,8 @@ public class ClassificationAdminService {
 				: publisherRepository.findAll(SeriesSpecifications.nameContains(q), fixedOrder(pageable));
 		Map<UUID, Long> counts = toCountMap(page.getContent().stream().map(Publisher::getId).toList(),
 				productRepository::countByPublisherIds);
-		return page.map(p -> new AdminClassificationView(p.getId(), p.getName(), counts.getOrDefault(p.getId(), 0L)));
+		return page.map(p -> new AdminClassificationView(p.getId(), p.getName(), counts.getOrDefault(p.getId(), 0L), null,
+				p.getDescription(), p.getImageUrl()));
 	}
 
 	@Transactional(readOnly = true)
@@ -159,7 +170,8 @@ public class ClassificationAdminService {
 	public AdminClassificationView getPublisherView(UUID id) {
 		Publisher publisher = getPublisher(id);
 		long count = toCountMap(List.of(id), productRepository::countByPublisherIds).getOrDefault(id, 0L);
-		return new AdminClassificationView(publisher.getId(), publisher.getName(), count);
+		return new AdminClassificationView(publisher.getId(), publisher.getName(), count, null,
+				publisher.getDescription(), publisher.getImageUrl());
 	}
 
 	public Publisher createPublisher(String name) {
@@ -182,7 +194,8 @@ public class ClassificationAdminService {
 	public AdminClassificationView renamePublisherView(UUID id, String name) {
 		Publisher publisher = renamePublisher(id, name);
 		long count = toCountMap(List.of(id), productRepository::countByPublisherIds).getOrDefault(id, 0L);
-		return new AdminClassificationView(publisher.getId(), publisher.getName(), count);
+		return new AdminClassificationView(publisher.getId(), publisher.getName(), count, null,
+				publisher.getDescription(), publisher.getImageUrl());
 	}
 
 	public void deletePublisher(UUID id) {

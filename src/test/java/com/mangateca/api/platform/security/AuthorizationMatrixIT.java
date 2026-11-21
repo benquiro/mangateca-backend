@@ -422,6 +422,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.GET, "/api/v1/admin/contact-messages", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.GET, "/api/v1/admin/contact-messages/{id}", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/contact-messages/{id}/status", AccessPolicy.ADMIN_ONLY, "{}");
+		put(map, HttpMethod.GET, "/api/v1/admin/users/summary", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.GET, "/api/v1/admin/users/{userId}", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/users/{userId}/status", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/admin/users/{userId}/role", AccessPolicy.ADMIN_ONLY, "{}");
@@ -456,6 +457,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.PUT, "/api/v1/admin/collections/{id}", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.DELETE, "/api/v1/admin/collections/{id}", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/collections/{id}/status", AccessPolicy.ADMIN_ONLY, "{}");
+		put(map, HttpMethod.PUT, "/api/v1/admin/collections/{id}/position", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/admin/collections/{id}/products", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/admin/publishers/{id}/profile", AccessPolicy.ADMIN_ONLY, "{}");
 

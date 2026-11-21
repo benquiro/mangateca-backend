@@ -97,6 +97,11 @@ public class ProductQueryService {
 			.orElseThrow(CatalogNotFoundException::new);
 	}
 
+	/** Tomos publicados de la serie. */
+	public long publishedVolumeCount(UUID seriesId) {
+		return productRepository.countBySeriesIdAndStatus(seriesId, PublicationStatus.PUBLISHED);
+	}
+
 	public Page<Product> volumes(UUID seriesId, Pageable pageable) {
 		return volumes(seriesId, null, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
 	}
@@ -107,8 +112,8 @@ public class ProductQueryService {
 		Sort.Direction direction = volumeOrder != null ? volumeOrder.getDirection() : Sort.Direction.ASC;
 		Pageable ordered = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
 				Sort.by(direction, "volumeNumber", "id"));
-		ProductSearchCriteria criteria = new ProductSearchCriteria(null, null, null, null, null, seriesId, null, null,
-				null, null, available, null, null, null);
+		ProductSearchCriteria criteria = new ProductSearchCriteria(null, null, null, null, null,
+				ProductSearchCriteria.one(seriesId), null, null, null, null, available, null, null, null);
 		return search(criteria, ordered);
 	}
 

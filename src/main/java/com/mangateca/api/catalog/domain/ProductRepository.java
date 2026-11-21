@@ -55,7 +55,9 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
 	long countByPublisherIdAndStatus(UUID publisherId, PublicationStatus status);
 
-	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
+	long countBySeriesIdAndStatus(UUID seriesId, PublicationStatus status);
+
+	@EntityGraph(attributePaths = { "authors", "authorRoles", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsById(UUID id);
 
 	boolean existsByIsbnAndIdNot(Isbn isbn, UUID id);
@@ -65,7 +67,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	@EntityGraph(attributePaths = { "authors", "publisher", "series" })
 	List<Product> findAllByIdIn(Collection<UUID> ids);
 
-	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
+	@EntityGraph(attributePaths = { "authors", "authorRoles", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsByIdAndStatus(UUID id, PublicationStatus status);
 
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
@@ -76,6 +78,25 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
 	@Query("select p from Product p where p.series.id in :seriesIds order by p.volumeNumber asc nulls last, p.id asc")
 	List<Product> findAllWithDetailsBySeriesIdIn(@Param("seriesIds") Collection<UUID> seriesIds);
+
+	/** Títulos publicados de un autor por tipo, en una sola consulta. */
+	@Query("select p.type as type, count(p) as count from Product p join p.authors a "
+			+ "where a.id = :authorId and p.status = :status group by p.type")
+	List<TypeCount> countTypesByAuthor(@Param("authorId") UUID authorId, @Param("status") PublicationStatus status);
+
+	/** Títulos publicados de una editorial por tipo, en una sola consulta. */
+	@Query("select p.type as type, count(p) as count from Product p "
+			+ "where p.publisher.id = :publisherId and p.status = :status group by p.type")
+	List<TypeCount> countTypesByPublisher(@Param("publisherId") UUID publisherId,
+			@Param("status") PublicationStatus status);
+
+	interface TypeCount {
+
+		ProductType getType();
+
+		long getCount();
+
+	}
 
 	interface IdCount {
 
@@ -95,7 +116,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 	List<IdCount> countByGenreIds(@Param("ids") Collection<UUID> ids);
 
 	/** Proyección sin grafo de los productos existentes entre {@code ids} (fachada {@code CatalogProducts}). */
-	@Query("select new com.mangateca.api.catalog.domain.ProductHeader(p.id, p.title, p.status, p.createdAt) "
+	@Query("select new com.mangateca.api.catalog.domain.ProductHeader(p.id, p.title, p.status, p.createdAt, p.coverUrl) "
 			+ "from Product p where p.id in :ids")
 	List<ProductHeader> findHeadersByIdIn(@Param("ids") Collection<UUID> ids);
 

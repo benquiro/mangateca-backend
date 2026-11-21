@@ -127,6 +127,19 @@ public class ContactMessage {
 		return true;
 	}
 
+	/**
+	 * {@code HANDLED → PENDING}: reabre el mensaje y borra su {@code handledAt}; si ya estaba pendiente no cambia nada.
+	 * @return {@code true} si cambió de estado
+	 */
+	public boolean reopen() {
+		if (this.status == ContactMessageStatus.PENDING) {
+			return false;
+		}
+		this.status = ContactMessageStatus.PENDING;
+		this.handledAt = null;
+		return true;
+	}
+
 	private static String require(String field, String value, int maxLength) {
 		String stripped = value.strip();
 		if (stripped.isEmpty()) {

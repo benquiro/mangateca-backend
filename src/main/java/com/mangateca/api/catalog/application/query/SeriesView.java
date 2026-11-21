@@ -26,7 +26,7 @@ public record SeriesView(UUID id, String name, String description, @Nullable Pro
 		releases = releases == null ? List.of() : List.copyOf(releases);
 	}
 
-	public record VolumeRelease(@Nullable Integer volumeNumber, LocalDate publicationDate) {
+	public record VolumeRelease(UUID productId, @Nullable Integer volumeNumber, LocalDate publicationDate) {
 	}
 
 	public @Nullable VolumeRelease nextVolume(LocalDate today) {
@@ -66,7 +66,7 @@ public record SeriesView(UUID id, String name, String description, @Nullable Pro
 			.sorted(Comparator.comparing(Product::getPublicationDate)
 				.thenComparing(Product::getVolumeNumber, Comparator.nullsLast(Comparator.naturalOrder()))
 				.thenComparing(Product::getId))
-			.map(p -> new VolumeRelease(p.getVolumeNumber(), p.getPublicationDate()))
+			.map(p -> new VolumeRelease(p.getId(), p.getVolumeNumber(), p.getPublicationDate()))
 			.toList();
 		return new SeriesView(series.getId(), series.getName(), series.getDescription(), first.getType(), genres,
 				authors, publisher, volumeCount, first.getCoverUrl(), releases);

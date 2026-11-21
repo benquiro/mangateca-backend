@@ -7,11 +7,10 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Filtros combinables de la consulta. El recurso se filtra por tipo e identificador juntos; el
+ * Filtros combinables de la consulta. El recurso se filtra por tipo solo o por tipo e identificador; el
  * rango {@code from} (inclusive) {@code to} (exclusive) debe ser no vacío.
  *
- * @throws InvalidAuditFilterException si solo viene uno de {@code resourceType}/{@code resourceId}
- *     o si {@code from} no es anterior a {@code to}
+ * @throws InvalidAuditFilterException si viene {@code resourceId} sin {@code resourceType} o si {@code from} no es anterior a {@code to}
  */
 public record AuditEntryFilter(
     @Nullable AuditChangeType changeType,
@@ -22,7 +21,7 @@ public record AuditEntryFilter(
     @Nullable Instant to) {
 
   public AuditEntryFilter {
-    if ((resourceType == null) != (resourceId == null)) {
+    if (resourceId != null && resourceType == null) {
       throw new InvalidAuditFilterException();
     }
     if (from != null && to != null && !from.isBefore(to)) {

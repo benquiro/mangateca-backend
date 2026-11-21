@@ -13,9 +13,10 @@ public record LowStockReportResponse(int threshold, long lowStockCount, long out
 		List<Item> products) {
 
 	/** Producto con stock bajo y su cantidad disponible. */
-	@Schema(name = "LowStockProductItem", requiredProperties = { "productId", "title", "quantity" })
+	@Schema(name = "LowStockProductItem", requiredProperties = { "productId", "title", "quantity", "coverUrl" })
 	public record Item(UUID productId, String title, int quantity,
-			@Schema(nullable = true, description = "Instante del último movimiento registrado.") @Nullable Instant lastMovementAt) {
+			@Schema(nullable = true, description = "Instante del último movimiento registrado.") @Nullable Instant lastMovementAt,
+			String coverUrl) {
 	}
 
 }

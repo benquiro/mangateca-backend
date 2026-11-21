@@ -80,15 +80,15 @@ class ClassificationControllerTests {
 			}
 			case "authors" -> {
 				List<Author> items = List.of(CatalogFixtures.author("Alpha"), CatalogFixtures.author("Bravo"));
-				when(this.service.authors(any(Pageable.class)))
-					.thenAnswer(i -> CatalogViews.page(items, i.<Pageable>getArgument(0), items.size(), CatalogViews::named));
+				when(this.service.authors(any(), any(Pageable.class)))
+					.thenAnswer(i -> CatalogViews.page(items, i.<Pageable>getArgument(1), items.size(), CatalogViews::named));
 				return items;
 			}
 			default -> {
 				List<Publisher> items = List.of(CatalogFixtures.publisher("Alpha"),
 						CatalogFixtures.publisher("Bravo"));
-				when(this.service.publishers(any(Pageable.class)))
-					.thenAnswer(i -> CatalogViews.page(items, i.<Pageable>getArgument(0), items.size(), CatalogViews::named));
+				when(this.service.publishers(any(), any(Pageable.class)))
+					.thenAnswer(i -> CatalogViews.page(items, i.<Pageable>getArgument(1), items.size(), CatalogViews::named));
 				return items;
 			}
 		}

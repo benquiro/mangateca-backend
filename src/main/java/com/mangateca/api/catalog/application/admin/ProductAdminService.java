@@ -309,12 +309,16 @@ public class ProductAdminService {
 				errors.add(unknown("seriesId"));
 			}
 		}
+		if (!command.authorIds().containsAll(command.authorRoles().keySet())) {
+			errors.add(new UnknownReferenceException.FieldError("authorRoles",
+					"Solo se puede asignar un rol a un autor del producto."));
+		}
 		if (!errors.isEmpty()) {
 			throw new UnknownReferenceException(errors);
 		}
 		return new ProductData(command.type(), command.title(), command.synopsis(), authors, publisher.orElseThrow(),
 				genres, command.isbn(), command.language(), command.pageCount(), command.publicationDate(),
-				command.price(), command.coverUrl(), series, command.volumeNumber());
+				command.price(), command.coverUrl(), series, command.volumeNumber(), command.authorRoles());
 	}
 
 	private static <T> Set<T> findAll(Set<UUID> ids, Function<Set<UUID>, List<T>> finder, Function<T, UUID> idOf,

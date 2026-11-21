@@ -31,6 +31,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import jakarta.mail.internet.MimeMessage;
+import com.mangateca.api.mail.support.RecordingMailSender;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -75,6 +77,9 @@ class ReturnReceiptIT {
 	@MockitoSpyBean
 	private PaymentGateway gateway;
 
+	@Autowired
+	private RecordingMailSender mailSender;
+
 	private OrderClient client;
 
 	private ReturnTestSupport returns;
@@ -97,6 +102,8 @@ class ReturnReceiptIT {
 
 	@BeforeEach
 	void setUp() {
+		this.mailSender.clear();
+		this.mailSender.failAlways(false);
 		reset(this.gateway);
 		this.client = new OrderClient(this.restClient);
 		this.returns = new ReturnTestSupport(this.client, this.jdbc);
@@ -189,6 +196,59 @@ class ReturnReceiptIT {
 		assertThat(customerReturn.path("deliveredAt").asString()).isEqualTo(DELIVERED_AT.toString());
 		assertThat(customerReturn.path("decidedBy").isNull()).isTrue();
 		assertThat(customerReturn.path("customer").isNull()).isTrue();
+	}
+
+	@Test
+	@DisplayName("S17: aceptar, rechazar y reembolsar envían un correo al cliente tras confirmar; una decisión inválida no envía nada")
+	void shouldEmailTheCustomerOnAcceptRejectAndRefund() throws Exception {
+		UUID orderId = deliveredOrder();
+		UUID requestId = createdRequest(orderId);
+
+		assertThat(this.returns.decide(requestId, "REJECTED", null, this.adminToken).getStatus().value()).isEqualTo(400);
+		assertThat(this.mailSender.messages()).as("una decisión inválida no envía correo").isEmpty();
+
+		assertThat(this.returns.decide(requestId, "ACCEPTED", "Envíalo a la bodega", this.adminToken).getStatus().value())
+			.isEqualTo(200);
+		MimeMessage accepted = this.mailSender.awaitMessages(1).getFirst();
+		assertThat(accepted.getAllRecipients()[0].toString()).isEqualTo("ana@example.com");
+		assertThat(accepted.getSubject()).isEqualTo("Aceptamos tu solicitud de devolución");
+		assertThat(RecordingMailSender.text(accepted)).contains(orderId.toString());
+
+		assertThat(this.returns.receipt(requestId, this.adminToken).getStatus().value()).isEqualTo(200);
+		MimeMessage refunded = this.mailSender.awaitMessages(2).get(1);
+		assertThat(refunded.getSubject()).isEqualTo("Reembolsamos tu devolución");
+		assertThat(RecordingMailSender.text(refunded)).contains(orderId.toString()).contains("$1.650");
+
+		// repetir la recepción no reembolsa de nuevo ni reenvía el correo
+		assertThat(this.returns.receipt(requestId, this.adminToken).getStatus().value()).isEqualTo(200);
+		Thread.sleep(300);
+		assertThat(this.mailSender.messages()).hasSize(2);
+	}
+
+	@Test
+	@DisplayName("S17: el rechazo incluye el motivo escapado en el HTML; un fallo de entrega del correo no cambia la respuesta")
+	void shouldEmailTheRejectionReasonAndSurviveMailFailure() throws Exception {
+		UUID orderId = deliveredOrder();
+		UUID requestId = createdRequest(orderId);
+		this.mailSender.failAlways(true);
+
+		EntityExchangeResult<String> rejected = this.returns.decide(requestId, "REJECTED", "Producto <b>usado</b>",
+				this.adminToken);
+
+		assertThat(rejected.getStatus().value()).isEqualTo(200);
+		assertThat(json(rejected).path("status").asString()).isEqualTo("REJECTED");
+		assertThat(this.returns.row(requestId).get("status")).isEqualTo("REJECTED");
+
+		this.mailSender.failAlways(false);
+		UUID secondOrder = deliveredOrder();
+		UUID secondRequest = createdRequest(secondOrder);
+		assertThat(this.returns.decide(secondRequest, "REJECTED", "Producto <b>usado</b>", this.adminToken).getStatus()
+			.value()).isEqualTo(200);
+		MimeMessage mail = this.mailSender.awaitMessages(1).getFirst();
+		assertThat(mail.getSubject()).isEqualTo("No pudimos aceptar tu solicitud de devolución");
+		assertThat(RecordingMailSender.text(mail)).contains("Motivo: Producto <b>usado</b>");
+		assertThat(RecordingMailSender.html(mail)).contains("Producto &lt;b&gt;usado&lt;/b&gt;")
+			.doesNotContain("<b>usado</b>");
 	}
 
 	@Test

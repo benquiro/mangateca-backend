@@ -133,8 +133,11 @@ class ClassificationQueryServiceIT {
 		assertThat(view.volumeCount()).isEqualTo(2L);
 		assertThat(view.authors()).extracting(NamedView::name).containsExactly("Kentaro Miura", "Studio Gaga");
 		assertThat(view.genres()).extracting(NamedView::name).containsExactly("Acción", "Fantasía");
-		assertThat(view.nextVolume(LocalDate.of(2026, 11, 16)))
-			.isEqualTo(new SeriesView.VolumeRelease(2, LocalDate.of(2026, 12, 15)));
+		SeriesView.VolumeRelease next = view.nextVolume(LocalDate.of(2026, 11, 16));
+		assertThat(next).isNotNull();
+		assertThat(next.volumeNumber()).isEqualTo(2);
+		assertThat(next.publicationDate()).isEqualTo(LocalDate.of(2026, 12, 15));
+		assertThat(next.productId()).as("tomo anunciado: id de su producto").isNotNull();
 	}
 
 	@Test

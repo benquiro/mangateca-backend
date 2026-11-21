@@ -339,7 +339,7 @@ la función de invariantes de V10 (`seed.assert_invariants_v10()`) y añade las 
 | US9 | **Suscripción pendiente vencida**: `…0017-…0002` (`vencida@boletin.example`), creada hace 9 días; confirmarla responde 404 `newsletter-link-invalid` y borra la fila (el trabajo diario también). Confirmación `MangatecaSeedNewsletterExpConfirm-000000000` | `POST /api/v1/newsletter-subscription-confirmations` ⇒ 404 |
 | US9 | **Suscripción confirmada**: `…0017-…0003` (`confirmada@boletin.example`), única que lista el administrador. Baja `MangatecaSeedNewsletterConfUnsub-0000000000` | `GET /api/v1/admin/newsletter-subscriptions` y `POST /api/v1/newsletter-unsubscriptions {"token": "…"}` ⇒ 204 |
 | US9 | **Suscripción dada de baja**: `…0017-…0004`, sin correo ni credenciales (FR-028a); no aparece en ningún listado | consulta directa a `newsletter_subscriptions` |
-| US10 | **Mensaje de contacto pendiente**: `5eed0000-0018-4000-8000-000000000001` (`marina@contacto.example`), recibido hace 2 días | `GET /api/v1/admin/contact-messages?status=PENDING`; se atiende con `PUT /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000001/status {"status": "HANDLED"}` |
+| US10 | **Mensaje de contacto pendiente**: `5eed0000-0018-4000-8000-000000000001` (`marina@contacto.example`), recibido hace 2 días | `GET /api/v1/admin/contact-messages?status=PENDING`; se atiende con `PUT /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000001/status {"status": "HANDLED"}`; el atendido (`…0018-…0002`) se reabre con `{"status": "PENDING"}` |
 | US10 | **Mensaje de contacto con cuenta (feature 036)**: el pendiente `…0018-…0001` se escribió con sesión `lectora@` (`userId` = `5eed0000-0006-4000-8000-000000000003`); el atendido `…0018-…0002` trae `userId: null` (sin sesión) | `GET /api/v1/admin/contact-messages` y `GET /api/v1/admin/contact-messages/{id}` |
 | US5 | **Oferta en la lista de deseos (feature 036)**: `cliente03@example.com` tiene en su lista *Relatos del Ámbar* (`…3016`) con oferta vigente; el elemento trae `offer` (`salePrice` 9.990, `previousPrice` 11.990, `endsAt`) y los demás elementos no traen `offer` | `GET /api/v1/users/me/wishlist-items` como `cliente03@example.com` |
 | US10 | **Mensaje de contacto atendido**: `…0018-…0002` (`tomas@contacto.example`), recibido hace 10 días y atendido hace 9 | `GET /api/v1/admin/contact-messages/5eed0000-0018-4000-8000-000000000002` (`handledAt` informado); repetir el `PUT` no cambia la fecha |
@@ -381,6 +381,14 @@ del frontend (los registros nuevos empiezan en 1001).
 | `0019` | return_request (feature 034) | | |
 
 Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publication_date` es absoluta.
+
+## Mejoras de backend-pendiente (feature 037, V15)
+
+| Escenario | Dato semilla | Cómo verlo |
+|---|---|---|
+| Tomo anunciado de una serie | Serie **Crónicas del Alba** (`5eed0000-0004-4000-8000-000000000020`) con *Próximo lanzamiento* (`…0005-…3001`, hoy + 20 días) como tomo 1 | `GET /api/v1/series/5eed0000-0004-4000-8000-000000000020` → `nextVolume.productId` = `5eed0000-0005-4000-8000-000000003001` |
+| Mover una colección | Colecciones *Coleccionismo* (1), *Bloque principal del inicio* (2) y *Próximamente* (3, borrador), con posiciones únicas | `PUT /api/v1/admin/collections/5eed0000-0016-4000-8000-000000000003/position {"position": 1}` deja *Próximamente* en 1 y desplaza a las otras a 2 y 3 en la misma operación |
+| Papel de los autores | *Berserk, Vol. 1* (`…0005-…0003`): Kentaro Miura `STORY_AND_ART`. Producto `…0005-…0024`: autor `…0002-…0025` `STORY` y `…0002-…0026` `ART`. El resto, sin rol | `GET /api/v1/products/5eed0000-0005-4000-8000-000000000024` → `authors[].role` |
 
 ## Añadir una versión
 

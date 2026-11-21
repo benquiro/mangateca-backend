@@ -14,6 +14,11 @@ public final class ReviewSpecifications {
 
 	public static Specification<Review> from(@Nullable UUID productId, @Nullable ReviewStatus status,
 			@Nullable Integer rating) {
+		return from(productId, status, rating, null);
+	}
+
+	public static Specification<Review> from(@Nullable UUID productId, @Nullable ReviewStatus status,
+			@Nullable Integer rating, @Nullable UUID authorId) {
 		List<Specification<Review>> filters = new ArrayList<>();
 		if (productId != null) {
 			filters.add((root, query, cb) -> cb.equal(root.get("productId"), productId));
@@ -23,6 +28,9 @@ public final class ReviewSpecifications {
 		}
 		if (rating != null) {
 			filters.add((root, query, cb) -> cb.equal(root.get("rating"), rating));
+		}
+		if (authorId != null) {
+			filters.add((root, query, cb) -> cb.equal(root.get("authorId"), authorId));
 		}
 		return Specification.allOf(filters);
 	}

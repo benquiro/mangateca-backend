@@ -1,5 +1,6 @@
 package com.mangateca.api.catalog;
 
+import com.mangateca.api.catalog.domain.Product;
 import com.mangateca.api.catalog.domain.ProductHeader;
 import com.mangateca.api.catalog.domain.ProductOffer;
 import com.mangateca.api.catalog.domain.ProductOfferRepository;
@@ -75,6 +76,19 @@ public class CatalogProducts {
 			.collect(Collectors.toMap(ProductSaleHeader::id, ProductSaleHeader::coverUrl, (first, second) -> first));
 	}
 
+	/** Autores (por nombre) y editorial de los productos existentes entre {@code ids}, en una sola consulta. */
+	public Map<UUID, ProductCredits> findCreditsById(Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		return productRepository.findAllByIdIn(ids)
+			.stream()
+			.collect(Collectors.toMap(Product::getId,
+					product -> new ProductCredits(
+							product.getAuthors().stream().map(a -> new ProductCredits.Credit(a.getId(), a.getName())).toList(),
+							new ProductCredits.Credit(product.getPublisher().getId(), product.getPublisher().getName()))));
+	}
+
 	/** IDs de todos los productos en el estado dado. */
 	public Set<UUID> findIdsByStatus(ProductStatus status) {
 		return productRepository.findIdsByStatus(toPublicationStatus(status));
@@ -82,7 +96,7 @@ public class CatalogProducts {
 
 	private static ProductSnapshot toSnapshot(ProductHeader header) {
 		return new ProductSnapshot(header.id(), header.title(), toProductStatus(header.status()),
-				header.createdAt());
+				header.createdAt(), header.coverUrl());
 	}
 
 	private static ProductSaleInfo toSaleInfo(ProductSaleHeader header, @Nullable ProductOffer offer) {

@@ -10,6 +10,7 @@ import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.CatalogPage;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.StockStatus;
 import com.mangateca.api.catalog.application.query.ProductPricing;
 import com.mangateca.api.catalog.application.query.SeriesView;
 import com.mangateca.api.catalog.domain.SeriesSearchCriteria;
@@ -103,9 +104,10 @@ public class SeriesController {
 		CatalogPage<ProductCard> page = filter.isDefault() ? this.reads.volumes(id, params.toPageRequest())
 				: this.reads.volumes(id, filter.available(), filter.toPageable(params));
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
-		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
+		Map<UUID, StockStatus> stock = this.reads.stockOf(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
-				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()), this.pricing)));
+				ratings.getOrDefault(card.id(), ProductRating.empty()),
+				stock.getOrDefault(card.id(), StockStatus.OUT_OF_STOCK), this.pricing)));
 	}
 
 }

@@ -22,6 +22,9 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>, JpaSpecif
 
 	boolean existsByAuthorIdAndProductId(UUID authorId, UUID productId);
 
+	/** Reseñas del autor en cualquier estado. */
+	long countByAuthorId(UUID authorId);
+
 	/** Reseña del autor bloqueada para escritura; la de otro autor no se encuentra. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select r from Review r where r.id = :id and r.authorId = :authorId")
@@ -34,6 +37,9 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>, JpaSpecif
 
 	/** Página de reseñas de un producto en un estado; el orden lo trae el {@link Pageable}. */
 	Page<Review> findByProductIdAndStatus(UUID productId, ReviewStatus status, Pageable pageable);
+
+	Page<Review> findByProductIdAndStatusAndRating(UUID productId, ReviewStatus status, int rating,
+			Pageable pageable);
 
 	/** Reseñas del autor en cualquier estado; el orden lo trae el {@link Pageable}. */
 	Page<Review> findByAuthorId(UUID authorId, Pageable pageable);

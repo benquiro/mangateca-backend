@@ -5,6 +5,7 @@ import com.mangateca.api.cart.domain.Cart;
 import com.mangateca.api.cart.domain.CartItem;
 import com.mangateca.api.cart.domain.CartLineStatus;
 import com.mangateca.api.catalog.CatalogProducts;
+import com.mangateca.api.catalog.ProductCredits;
 import com.mangateca.api.catalog.ProductSaleInfo;
 import com.mangateca.api.inventory.InventoryStock;
 import java.math.BigDecimal;
@@ -55,24 +56,28 @@ class CartSummarizer {
 		Map<UUID, ProductSaleInfo> products = catalogProducts.findSaleInfoById(ids)
 			.stream()
 			.collect(Collectors.toMap(ProductSaleInfo::id, Function.identity()));
+		Map<UUID, ProductCredits> credits = catalogProducts.findCreditsById(ids);
 		Map<UUID, Integer> stock = inventoryStock.quantitiesOf(ids);
 		List<CartLine> lines = new ArrayList<>(items.size());
 		for (CartItem item : items) {
 			ProductSaleInfo product = products.get(item.getProductId());
 			if (product != null) {
-				lines.add(toLine(item, product, stock.getOrDefault(item.getProductId(), 0)));
+				lines.add(toLine(item, product, stock.getOrDefault(item.getProductId(), 0),
+						credits.get(item.getProductId())));
 			}
 		}
 		return CartSummary.of(lines, shippingPolicy);
 	}
 
-	private static CartLine toLine(CartItem item, ProductSaleInfo product, int stock) {
+	private static CartLine toLine(CartItem item, ProductSaleInfo product, int stock,
+			@Nullable ProductCredits credits) {
 		CartLineStatus status = CartLineStatus.of(product.status(), stock, item.getQuantity());
 		@Nullable BigDecimal unitPrice = status.showsPrice() ? product.price() : null;
 		@Nullable BigDecimal subtotal = unitPrice == null ? null
 				: unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
 		return new CartLine(item.getProductId(), product.title(), product.coverUrl(), unitPrice, item.getQuantity(),
-				subtotal, status);
+				subtotal, status, credits == null ? List.of() : credits.authors(),
+				credits == null ? null : credits.publisher());
 	}
 
 }

@@ -451,7 +451,8 @@ class AdminOrderControllerTests {
 	void shouldExposeCustomerNameCancellationReasonAndOrderCountInAdminOrders() {
 		Money total = Money.clp(2100);
 		OrderSummary summary = new OrderSummary(ORDER_ID, NOW, OrderStatus.CANCELLED, total, Money.zero(), total, 2,
-				CUSTOMER_ID, CUSTOMER_EMAIL, com.mangateca.api.order.domain.CancellationReason.ADMIN, "Ana Pérez");
+				CUSTOMER_ID, CUSTOMER_EMAIL, com.mangateca.api.order.domain.CancellationReason.ADMIN, "Ana Pérez",
+				NOW.plusSeconds(86_400));
 		given(this.adminOrderService.list(any(OrderSearchCriteria.class), anyInt(), anyInt()))
 			.willReturn(new PageImpl<>(List.of(summary), PageRequest.of(0, 20), 1));
 		given(this.adminOrderService.get(ORDER_ID))

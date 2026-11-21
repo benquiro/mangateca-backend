@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -54,13 +55,20 @@ public class ReviewQueryService {
 	 * como inexistente.
 	 */
 	public Page<PublicReview> productReviews(UUID productId, Pageable pageable) {
+		return productReviews(productId, null, pageable);
+	}
+
+	/** Igual que {@link #productReviews(UUID, Pageable)}, limitado a las reseñas con {@code rating} estrellas si no es nulo. */
+	public Page<PublicReview> productReviews(UUID productId, @Nullable Integer rating, Pageable pageable) {
 		boolean published = catalogProducts.findAllById(Set.of(productId))
 			.stream()
 			.anyMatch(product -> product.status() == ProductStatus.PUBLISHED);
 		if (!published) {
 			throw new ReviewNotFoundException();
 		}
-		Page<Review> page = reviewRepository.findByProductIdAndStatus(productId, ReviewStatus.VISIBLE, pageable);
+		Page<Review> page = rating == null
+				? reviewRepository.findByProductIdAndStatus(productId, ReviewStatus.VISIBLE, pageable)
+				: reviewRepository.findByProductIdAndStatusAndRating(productId, ReviewStatus.VISIBLE, rating, pageable);
 		Map<UUID, String> names = userDisplayNames
 			.findByIds(page.stream().map(Review::getAuthorId).collect(Collectors.toSet()));
 		return page.map(review -> PublicReview.of(review, authorName(names, review)));

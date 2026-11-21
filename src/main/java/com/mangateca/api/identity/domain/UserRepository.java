@@ -26,6 +26,8 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
   boolean existsByRole(Role role);
 
+  long countByRole(Role role);
+
   /** Bloquea la fila del usuario para serializar sus cambios de perfil, libreta y contrasena. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from User u where u.id = :id")
@@ -52,6 +54,10 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
       "select new com.mangateca.api.identity.domain.UserDisplayName(u.id, u.displayName)"
           + " from User u where u.id in :ids")
   List<UserDisplayName> findDisplayNamesByIdIn(@Param("ids") Collection<UUID> ids);
+
+  /** Correo de las cuentas existentes entre {@code ids}, habilitadas o no, en una sola consulta. */
+  @Query("select new com.mangateca.api.identity.domain.UserEmail(u.id, u.email) from User u where u.id in :ids")
+  List<UserEmail> findEmailsByIdIn(@Param("ids") Collection<UUID> ids);
 
   /** Correo de una cuenta habilitada (cualquier rol), sin cargar la entidad (H29). */
   @Query("select u.email from User u where u.id = :id and u.enabled = true")

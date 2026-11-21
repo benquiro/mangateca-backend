@@ -3,6 +3,7 @@ package com.mangateca.api.cart.web;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mangateca.api.cart.domain.CartLineStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -14,6 +15,12 @@ public record CartItemResponse(UUID productId, String title, @Schema(format = "u
 		@Schema(minimum = "1", maximum = "10") int quantity,
 		@Schema(description = "unitPrice x quantity. Ausente si `status` = UNAVAILABLE.",
 				requiredMode = Schema.RequiredMode.NOT_REQUIRED) @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Long subtotal,
-		CartLineStatus status) {
+		CartLineStatus status, List<CreditResponse> authors,
+		@Schema(nullable = true) @Nullable CreditResponse publisher) {
+
+	/** Autor o editorial del producto. */
+	public record CreditResponse(UUID id, String name) {
+	}
+
 
 }

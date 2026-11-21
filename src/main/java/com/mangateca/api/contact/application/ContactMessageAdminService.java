@@ -50,6 +50,14 @@ public class ContactMessageAdminService {
 		return this.repository.findById(id).orElseThrow(ContactMessageNotFoundException::new);
 	}
 
+	/** {@code HANDLED → PENDING}; repetirlo no cambia nada. */
+	@Transactional
+	public ContactMessage reopen(UUID id) {
+		ContactMessage message = this.repository.findByIdForUpdate(id).orElseThrow(ContactMessageNotFoundException::new);
+		message.reopen();
+		return message;
+	}
+
 	/** {@code PENDING → HANDLED}; repetirlo no cambia nada. */
 	@Transactional
 	public ContactMessage markHandled(UUID id) {

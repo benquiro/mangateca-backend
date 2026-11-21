@@ -4,6 +4,7 @@ import com.mangateca.api.catalog.ProductRating;
 import com.mangateca.api.catalog.application.query.CatalogPage;
 import com.mangateca.api.catalog.application.query.CatalogReads;
 import com.mangateca.api.catalog.application.query.ProductCard;
+import com.mangateca.api.catalog.application.query.StockStatus;
 import com.mangateca.api.catalog.application.query.ProductPricing;
 import com.mangateca.api.catalog.application.query.ProductDetails;
 import io.swagger.v3.oas.annotations.Operation;
@@ -57,9 +58,10 @@ public class ProductController {
 	public PageResponse<ProductSummaryResponse> list(@Valid @ModelAttribute ProductSearchRequest request) {
 		CatalogPage<ProductCard> page = this.reads.searchProducts(request.toCriteria(), request.toPageable());
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(page.content().stream().map(ProductCard::id).toList());
-		Set<UUID> available = this.reads.availableAmong(page.content().stream().map(ProductCard::id).toList());
+		Map<UUID, StockStatus> stock = this.reads.stockOf(page.content().stream().map(ProductCard::id).toList());
 		return PageResponse.from(page.map(card -> this.mapper.toSummary(card,
-				ratings.getOrDefault(card.id(), ProductRating.empty()), available.contains(card.id()), this.pricing)));
+				ratings.getOrDefault(card.id(), ProductRating.empty()),
+				stock.getOrDefault(card.id(), StockStatus.OUT_OF_STOCK), this.pricing)));
 	}
 
 	@GetMapping("/{id}")
@@ -79,7 +81,7 @@ public class ProductController {
 	public ProductDetailResponse get(@PathVariable UUID id) {
 		ProductDetails product = this.reads.product(id);
 		ProductRating rating = this.reads.ratingsOf(Set.of(id)).getOrDefault(id, ProductRating.empty());
-		return this.mapper.toDetail(product, rating, this.pricing);
+		return this.mapper.toDetail(product, rating, this.reads.stockOf(id), this.pricing);
 	}
 
 	@GetMapping("/{id}/related")
@@ -100,10 +102,10 @@ public class ProductController {
 		List<ProductCard> cards = this.reads.related(id);
 		List<UUID> ids = cards.stream().map(ProductCard::id).toList();
 		Map<UUID, ProductRating> ratings = this.reads.ratingsOf(ids);
-		Set<UUID> available = this.reads.availableAmong(ids);
+		Map<UUID, StockStatus> stock = this.reads.stockOf(ids);
 		return cards.stream()
 			.map(card -> this.mapper.toSummary(card, ratings.getOrDefault(card.id(), ProductRating.empty()),
-					available.contains(card.id()), this.pricing))
+					stock.getOrDefault(card.id(), StockStatus.OUT_OF_STOCK), this.pricing))
 			.toList();
 	}
 

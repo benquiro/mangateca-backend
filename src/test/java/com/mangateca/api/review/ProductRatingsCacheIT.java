@@ -154,8 +154,9 @@ class ProductRatingsCacheIT {
 		get(detail);
 		get("/api/v1/products");
 
-		assertThat(this.queries.count()).as("solo la marca de disponibilidad del listado, nunca cacheada (FR-005)")
-			.isEqualTo(1);
+		assertThat(this.queries.count())
+			.as("solo la marca de disponibilidad del listado y de la ficha, nunca cacheada (FR-005)")
+			.isEqualTo(2);
 	}
 
 	@Test
@@ -173,7 +174,7 @@ class ProductRatingsCacheIT {
 		assertThat(duplicate.getStatus().value()).isEqualTo(409);
 		this.queries.reset();
 		assertThat(get(detail).getResponseBody()).isEqualTo(before);
-		assertThat(this.queries.count()).isZero();
+		assertThat(this.queries.count()).as("solo la disponibilidad de la ficha (FR-005)").isEqualTo(1);
 	}
 
 	private void assertSummary(long count, String average) {

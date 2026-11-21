@@ -117,7 +117,8 @@ public class StockQueryService {
 
 	private static StockLevelItem toItem(StockLevel stock, ProductSnapshot product, int threshold) {
 		return new StockLevelItem(stock.getProductId(), product.title(), product.status(), stock.getQuantity(),
-				stock.isLow(threshold), stock.getVersion(), stock.getVersion() > 0 ? stock.getUpdatedAt() : null);
+				stock.isLow(threshold), stock.getVersion(), stock.getVersion() > 0 ? stock.getUpdatedAt() : null,
+				product.coverUrl());
 	}
 
 }
