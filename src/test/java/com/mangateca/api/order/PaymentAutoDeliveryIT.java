@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class, OrderTestClockConfiguration.class })
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "mangateca.payments.simulator.auto-deliver=true",
-				"mangateca.payments.simulator.delivery-delay=PT0.1S" })
+				"mangateca.payments.simulator.delivery-delay=PT1S" })
 @AutoConfigureRestTestClient
 class PaymentAutoDeliveryIT {
 

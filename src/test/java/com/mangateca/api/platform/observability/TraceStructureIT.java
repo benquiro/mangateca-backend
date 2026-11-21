@@ -19,6 +19,7 @@ import io.opentelemetry.sdk.trace.data.SpanData;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,11 +104,13 @@ class TraceStructureIT {
 		EntityExchangeResult<String> paid = orderClient.pay(orderId, "tok_visa", customerToken);
 		assertThat(paid.getStatus().value()).isEqualTo(202);
 
-		SpanData payRoot = this.spans.all()
-			.stream()
-			.filter(span -> span.getKind() == SpanKind.SERVER
-					&& "/api/v1/orders/{orderId}/payments".equals(SpanInspector.attr(span, "uri")))
-			.findFirst()
+		// El cliente recibe la respuesta antes de que el filtro de observación cierre el span del servidor.
+		SpanData payRoot = await().atMost(Duration.ofSeconds(5))
+			.until(() -> this.spans.all()
+				.stream()
+				.filter(span -> span.getKind() == SpanKind.SERVER
+						&& "/api/v1/orders/{orderId}/payments".equals(SpanInspector.attr(span, "uri")))
+				.findFirst(), Optional::isPresent)
 			.orElseThrow();
 
 		assertThat(payRoot.getName()).isEqualTo("http post /api/v1/orders/{orderId}/payments");
