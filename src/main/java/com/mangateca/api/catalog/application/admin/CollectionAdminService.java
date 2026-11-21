@@ -1,6 +1,7 @@
 package com.mangateca.api.catalog.application.admin;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -117,19 +118,44 @@ public class CollectionAdminService {
 
 	public Collection create(String slug, String title, @Nullable String description, @Nullable String imageUrl,
 			int position) {
-		Collection collection = Collection.create(slug, title, description, imageUrl, position, this.clock.instant());
+		Instant now = this.clock.instant();
+		Collection collection = Collection.create(slug, title, description, imageUrl, position, now);
 		requireFreeSlug(slug, collection.getId());
+		makeRoomAt(position, collection.getId(), now);
 		this.catalogCache.invalidateAfterCommit();
 		return save(collection);
 	}
 
 	public Collection update(UUID id, String slug, String title, @Nullable String description,
 			@Nullable String imageUrl, int position) {
+		Instant now = this.clock.instant();
+		makeRoomAt(position, id, now);
 		Collection collection = find(id);
 		requireFreeSlug(slug, id);
-		collection.update(slug, title, description, imageUrl, position, this.clock.instant());
+		collection.update(slug, title, description, imageUrl, position, now);
 		this.catalogCache.invalidateAfterCommit();
 		return save(collection);
+	}
+
+	/**
+	 * Mueve la colección a {@code position} en una sola transacción: si otra la ocupa, esa y las siguientes suben un
+	 * puesto. Las posiciones siguen siendo únicas; mover a la que ya tiene no cambia nada.
+	 */
+	public Collection move(UUID id, int position) {
+		Instant now = this.clock.instant();
+		makeRoomAt(position, id, now);
+		Collection collection = find(id);
+		collection.moveTo(position, now);
+		this.catalogCache.invalidateAfterCommit();
+		return save(collection);
+	}
+
+	/** Bloquea los cambios de posición y, si otra colección ocupa {@code position}, coloca ahí a la indicada y desplaza al resto. */
+	private void makeRoomAt(int position, UUID movingId, Instant now) {
+		this.collections.lockPositions();
+		if (this.collections.existsOtherAtPosition(position, movingId)) {
+			this.collections.placeAndShift(position, movingId, now);
+		}
 	}
 
 	public Collection changeStatus(UUID id, CollectionStatus status) {

@@ -102,6 +102,17 @@ public class AdminCollectionController {
 		this.service.delete(id);
 	}
 
+	@PutMapping("/{id}/position")
+	@Operation(operationId = "moveCollection", summary = "Mover una colección a una posición",
+			description = "Una sola operación atómica: si otra colección ocupa la posición pedida, esa y las siguientes suben un puesto, de modo que `position` es siempre única. Mover a la posición que ya tiene no cambia nada. Los cambios simultáneos se serializan.")
+	@ApiResponse(responseCode = "200", description = "Colección movida")
+	@AdminErrorResponses
+	@AdminNotFoundResponse
+	public AdminCollectionResponse move(@PathVariable UUID id,
+			@Valid @RequestBody AdminCollectionPositionRequest request) {
+		return admin(this.service.move(id, request.position()));
+	}
+
 	@PutMapping("/{id}/status")
 	@Operation(operationId = "updateCollectionStatus", summary = "Publicar o retirar una colección",
 			description = "`PUBLISHED` la hace visible públicamente (409 `collection-without-products` si no tiene productos); `DRAFT` la retira. Repetir el estado actual no cambia nada.")

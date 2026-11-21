@@ -387,6 +387,7 @@ Fechas: `now() - interval '…'` repartidas en los 120 días previos; solo `publ
 | Escenario | Dato semilla | Cómo verlo |
 |---|---|---|
 | Tomo anunciado de una serie | Serie **Crónicas del Alba** (`5eed0000-0004-4000-8000-000000000020`) con *Próximo lanzamiento* (`…0005-…3001`, hoy + 20 días) como tomo 1 | `GET /api/v1/series/5eed0000-0004-4000-8000-000000000020` → `nextVolume.productId` = `5eed0000-0005-4000-8000-000000003001` |
+| Mover una colección | Colecciones *Coleccionismo* (1), *Bloque principal del inicio* (2) y *Próximamente* (3, borrador), con posiciones únicas | `PUT /api/v1/admin/collections/5eed0000-0016-4000-8000-000000000003/position {"position": 1}` deja *Próximamente* en 1 y desplaza a las otras a 2 y 3 en la misma operación |
 
 ## Añadir una versión
 

@@ -95,6 +95,15 @@ public class Collection {
 		this.updatedAt = now;
 	}
 
+	/** Cambia solo la posición (la unicidad la garantiza quien llama dejando el hueco libre). */
+	public void moveTo(int position, Instant now) {
+		if (position < 0) {
+			throw new IllegalArgumentException("position must be >= 0");
+		}
+		this.position = position;
+		this.updatedAt = Objects.requireNonNull(now, "now");
+	}
+
 	/** Marca la colección como modificada (cambió su lista de productos) y sube la versión al guardarla. */
 	public void touch(Instant now) {
 		this.updatedAt = Objects.requireNonNull(now, "now");

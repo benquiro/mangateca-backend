@@ -154,17 +154,89 @@ class CollectionIT {
 	}
 
 	@Test
-	@DisplayName("US6 escenario 5: el listado va por posición y, a igual posición, por slug")
-	void shouldListByPositionThenSlug() {
-		createPublished("tres", 3, "Tres", List.of(product("Tomo 1")));
-		createPublished("dos", 2, "Dos", List.of(product("Tomo 2")));
-		createPublished("uno-b", 1, "Uno B", List.of(product("Tomo 3")));
-		createPublished("uno-a", 1, "Uno A", List.of(product("Tomo 4")));
+	@DisplayName("US6 escenario 5 / S19: el listado va por posición; crear o actualizar en una posición ocupada desplaza a las siguientes")
+	void shouldListByPositionAndShiftOnCreate() {
+		createPublished("tres", 3, "Tres", List.of(product("Tomo A")));
+		createPublished("dos", 2, "Dos", List.of(product("Tomo B")));
+		createPublished("uno-b", 1, "Uno B", List.of(product("Tomo C")));
+		createPublished("uno-a", 1, "Uno A", List.of(product("Tomo D")));
 
 		assertThat(slugs(get("/api/v1/collections"))).containsExactly("uno-a", "uno-b", "dos", "tres");
+		assertThat(positions()).containsExactly(1, 2, 3, 4);
 		JsonNode summary = get("/api/v1/collections").path("content").get(0);
 		assertThat(summary.has("products")).isFalse();
 		assertThat(summary.path("position").asInt()).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("S19: PUT /admin/collections/{id}/position mueve en una sola llamada; las posiciones siguen siendo únicas")
+	void shouldMoveACollectionAtomically() {
+		String a = createPublished("a", 1, "A", List.of(product("Tomo A")));
+		String b = createPublished("b", 2, "B", List.of(product("Tomo B")));
+		String c = createPublished("c", 3, "C", List.of(product("Tomo C")));
+		String d = createPublished("d", 4, "D", List.of(product("Tomo D")));
+
+		// hacia arriba: d pasa a la 2; b y c bajan un puesto (hasta la 4)
+		EntityExchangeResult<String> up = move(d, 2);
+		assertThat(up.getStatus().value()).isEqualTo(200);
+		assertThat(json(up).path("position").asInt()).isEqualTo(2);
+		assertThat(slugs(get("/api/v1/collections"))).containsExactly("a", "d", "b", "c");
+		assertThat(positions()).doesNotHaveDuplicates();
+
+		// hacia abajo: a pasa a la 4 (ocupada por c): c y las siguientes suben
+		move(a, 4);
+		assertThat(slugs(get("/api/v1/collections"))).containsExactly("d", "b", "a", "c");
+		assertThat(positions()).doesNotHaveDuplicates();
+
+		// a una posición libre y a la propia: no desplaza nada
+		move(b, 50);
+		EntityExchangeResult<String> same = move(b, 50);
+		assertThat(same.getStatus().value()).isEqualTo(200);
+		assertThat(slugs(get("/api/v1/collections"))).containsExactly("d", "a", "c", "b");
+		assertThat(positions()).doesNotHaveDuplicates();
+		assertThat(c).isNotBlank();
+	}
+
+	@Test
+	@DisplayName("S19: mover valida el cuerpo (400), la colección (404) y es solo para administradores")
+	void shouldValidateMove() {
+		String id = create("x", 1, "X");
+
+		assertThat(adminPut("/api/v1/admin/collections/" + id + "/position", "{}").getStatus().value()).isEqualTo(400);
+		assertThat(adminPut("/api/v1/admin/collections/" + id + "/position", "{\"position\":-1}").getStatus().value())
+			.isEqualTo(400);
+		assertThat(move(UUID.randomUUID().toString(), 1).getStatus().value()).isEqualTo(404);
+		assertThat(this.client.put()
+			.uri("/api/v1/admin/collections/" + id + "/position")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"position\":2}")
+			.exchange()
+			.returnResult(String.class)
+			.getStatus()
+			.value()).isEqualTo(401);
+	}
+
+	@Test
+	@DisplayName("S19: movimientos simultáneos a la misma posición se serializan: ninguno falla y las posiciones quedan únicas")
+	void shouldSerializeConcurrentMoves() throws Exception {
+		List<String> ids = new java.util.ArrayList<>();
+		for (int i = 1; i <= 6; i++) {
+			ids.add(createPublished("c" + i, i, "C" + i, List.of(product("Tomo " + i))));
+		}
+		java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+		try {
+			List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+			for (String id : ids) {
+				results.add(pool.submit(() -> move(id, 3).getStatus().value()));
+			}
+			for (java.util.concurrent.Future<Integer> result : results) {
+				assertThat(result.get(30, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(200);
+			}
+		}
+		finally {
+			pool.shutdownNow();
+		}
+		assertThat(positions()).hasSize(6).doesNotHaveDuplicates();
 	}
 
 	@Test
@@ -290,6 +362,22 @@ class CollectionIT {
 		status(id, "DRAFT");
 		assertThat(admin("/api/v1/admin/collections/" + id + "/status", HttpMethod.PUT, "{\"status\":\"DRAFT\"}")
 			.getStatus().value()).isEqualTo(200);
+	}
+
+	private EntityExchangeResult<String> move(String id, int position) {
+		return adminPut("/api/v1/admin/collections/" + id + "/position", "{\"position\":" + position + "}");
+	}
+
+	private EntityExchangeResult<String> adminPut(String uri, String body) {
+		return admin(uri, HttpMethod.PUT, body);
+	}
+
+	/** Posiciones de todas las colecciones (cualquier estado), tal como las ve el administrador. */
+	private List<Integer> positions() {
+		List<Integer> positions = new java.util.ArrayList<>();
+		json(admin("/api/v1/admin/collections?size=100", HttpMethod.GET, null)).path("content")
+			.forEach(item -> positions.add(item.path("position").asInt()));
+		return positions;
 	}
 
 	private UUID product(String title) {
