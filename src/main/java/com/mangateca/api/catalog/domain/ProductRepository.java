@@ -55,6 +55,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
 
 	long countByPublisherIdAndStatus(UUID publisherId, PublicationStatus status);
 
+	long countBySeriesIdAndStatus(UUID seriesId, PublicationStatus status);
+
 	@EntityGraph(attributePaths = { "authors", "genres", "publisher", "series" })
 	Optional<Product> findWithDetailsById(UUID id);
 

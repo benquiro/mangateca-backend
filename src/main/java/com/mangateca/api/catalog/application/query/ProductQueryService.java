@@ -97,6 +97,11 @@ public class ProductQueryService {
 			.orElseThrow(CatalogNotFoundException::new);
 	}
 
+	/** Tomos publicados de la serie. */
+	public long publishedVolumeCount(UUID seriesId) {
+		return productRepository.countBySeriesIdAndStatus(seriesId, PublicationStatus.PUBLISHED);
+	}
+
 	public Page<Product> volumes(UUID seriesId, Pageable pageable) {
 		return volumes(seriesId, null, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
 	}

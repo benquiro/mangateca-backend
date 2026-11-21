@@ -361,7 +361,8 @@ class CatalogCacheIT {
 		assertThat(stale.getStatus().value()).isEqualTo(409);
 		this.queries.reset();
 		assertThat(get(uri, null).getResponseBody()).isEqualTo(before);
-		assertThat(this.queries.count()).isZero();
+		// Solo la lectura de disponibilidad (nunca cacheada, FR-005); la ficha sale de la caché.
+		assertThat(this.queries.count()).isEqualTo(1);
 	}
 
 	@Test
@@ -457,9 +458,10 @@ class CatalogCacheIT {
 			.isEqualTo(availabilityStatements(uri));
 	}
 
-	/** Las páginas de tarjetas leen la marca de disponibilidad en una consulta aparte, nunca cacheada (FR-005). */
+	/** Las páginas de tarjetas y la ficha leen la marca de disponibilidad en una consulta aparte, nunca cacheada (FR-005). */
 	private static long availabilityStatements(String uri) {
-		return uri.startsWith("/api/v1/products?") || uri.endsWith("/volumes") ? 1 : 0;
+		return uri.startsWith("/api/v1/products?") || uri.endsWith("/volumes") || uri.matches("/api/v1/products/[0-9a-f-]{36}")
+				? 1 : 0;
 	}
 
 	/** La generación subió tras el cambio y la lectura siguiente vuelve a la base en lugar de servirse de la caché. */

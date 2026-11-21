@@ -18,6 +18,7 @@ import com.mangateca.api.catalog.application.query.ProductDetails;
 import com.mangateca.api.catalog.application.query.ProductFacets;
 import com.mangateca.api.catalog.application.query.ProductPricing;
 import com.mangateca.api.catalog.application.query.ProductPricing.Priced;
+import com.mangateca.api.catalog.application.query.StockStatus;
 import com.mangateca.api.catalog.application.query.PublisherProfileView;
 import com.mangateca.api.catalog.application.query.SearchSuggestions;
 import com.mangateca.api.catalog.application.query.SeriesView;
@@ -41,12 +42,15 @@ public interface CatalogMapper {
 	@Mapping(target = "rating", source = "rating")
 	@Mapping(target = "price", source = "priced.price")
 	@Mapping(target = "offer", source = "priced.offer")
-	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available, Priced priced);
+	@Mapping(target = "available", source = "stock.available")
+	@Mapping(target = "lowStock", source = "stock.lowStock")
+	@Mapping(target = "stockQuantity", source = "stock.stockQuantity")
+	ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, StockStatus stock, Priced priced);
 
 	/** Resuelve el precio efectivo con el reloj al servir (R5): la tarjeta cacheada solo guarda ventanas de oferta. */
-	default ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, boolean available,
+	default ProductSummaryResponse toSummary(ProductCard card, ProductRating rating, StockStatus stock,
 			ProductPricing pricing) {
-		return toSummary(card, rating, available, pricing.resolve(card.price(), card.offers()));
+		return toSummary(card, rating, stock, pricing.resolve(card.price(), card.offers()));
 	}
 
 	@Mapping(target = "offer", ignore = true)
@@ -67,10 +71,20 @@ public interface CatalogMapper {
 	@Mapping(target = "rating", source = "rating")
 	@Mapping(target = "price", source = "priced.price")
 	@Mapping(target = "offer", source = "priced.offer")
-	ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, Priced priced);
+	@Mapping(target = "available", source = "stock.available")
+	@Mapping(target = "lowStock", source = "stock.lowStock")
+	@Mapping(target = "stockQuantity", source = "stock.stockQuantity")
+	@Mapping(target = "series", expression = "java(toSeriesReference(details))")
+	ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, StockStatus stock, Priced priced);
 
-	default ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, ProductPricing pricing) {
-		return toDetail(details, rating, pricing.resolve(details.price(), details.offers()));
+	default ProductDetailResponse toDetail(ProductDetails details, ProductRating rating, StockStatus stock,
+			ProductPricing pricing) {
+		return toDetail(details, rating, stock, pricing.resolve(details.price(), details.offers()));
+	}
+
+	default @Nullable SeriesReferenceResponse toSeriesReference(ProductDetails details) {
+		return details.series() == null ? null : new SeriesReferenceResponse(details.series().id(),
+				details.series().name(), details.seriesVolumeCount() == null ? 0L : details.seriesVolumeCount());
 	}
 
 	@Mapping(target = "offer", ignore = true)

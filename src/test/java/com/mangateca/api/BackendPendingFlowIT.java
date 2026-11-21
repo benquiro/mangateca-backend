@@ -35,6 +35,14 @@ class BackendPendingFlowIT {
 
 	private static final String ADMIN_EMAIL = "operaciones@mangateca.example";
 
+	private static final String TOKYO_GHOUL_1 = "5eed0000-0005-4000-8000-000000000006";
+
+	private static final String TOKYO_GHOUL_SERIES = "5eed0000-0004-4000-8000-000000000003";
+
+	private static final String WALKING_DEAD_1 = "5eed0000-0005-4000-8000-000000000031";
+
+	private static final String BERSERK_1 = "5eed0000-0005-4000-8000-000000000003";
+
 	@Autowired
 	private RestTestClient client;
 
@@ -58,6 +66,43 @@ class BackendPendingFlowIT {
 		for (JsonNode collection : collections) {
 			JsonNode detail = json(get("/api/v1/admin/collections/" + collection.path("id").asString(), admin));
 			assertCovers(detail.path("products"));
+		}
+	}
+
+	@Test
+	@DisplayName("S1, S5, S7: stock bajo, fechas y total de tomos en el catálogo público")
+	void shouldExposeLowStockDatesAndSeriesVolumeCount() {
+		JsonNode low = json(get("/api/v1/products/" + TOKYO_GHOUL_1, null));
+		assertThat(low.path("available").asBoolean()).isTrue();
+		assertThat(low.path("lowStock").asBoolean()).isTrue();
+		assertThat(low.path("stockQuantity").asInt()).isBetween(1, 5);
+		JsonNode series = low.path("series");
+		assertThat(series.path("id").asString()).isEqualTo(TOKYO_GHOUL_SERIES);
+		assertThat(series.path("name").asString()).isNotBlank();
+		assertThat(series.path("volumeCount").asLong())
+			.isEqualTo(json(get("/api/v1/series/" + TOKYO_GHOUL_SERIES, null)).path("volumeCount").asLong());
+
+		JsonNode soldOut = json(get("/api/v1/products/" + WALKING_DEAD_1, null));
+		assertThat(soldOut.path("available").asBoolean()).isFalse();
+		assertThat(soldOut.path("lowStock").asBoolean()).isFalse();
+		assertThat(soldOut.path("stockQuantity").isNull()).isTrue();
+
+		JsonNode ample = json(get("/api/v1/products/" + BERSERK_1, null));
+		assertThat(ample.path("available").asBoolean()).isTrue();
+		assertThat(ample.path("lowStock").asBoolean()).isFalse();
+		assertThat(ample.path("stockQuantity").isNull()).as("no revela el inventario exacto").isTrue();
+		assertThat(ample.path("series").path("volumeCount").asLong()).isPositive();
+
+		JsonNode list = json(get("/api/v1/products?size=50", null)).path("content");
+		assertThat(list).anySatisfy(card -> {
+			assertThat(card.path("id").asString()).isEqualTo(TOKYO_GHOUL_1);
+			assertThat(card.path("lowStock").asBoolean()).isTrue();
+			assertThat(card.path("stockQuantity").asInt()).isBetween(1, 5);
+		});
+		for (JsonNode card : list) {
+			assertThat(card.path("publicationDate").asString()).isNotBlank();
+			assertThat(card.path("addedAt").asString()).isNotBlank();
+			assertThat(card.has("lowStock")).isTrue();
 		}
 	}
 

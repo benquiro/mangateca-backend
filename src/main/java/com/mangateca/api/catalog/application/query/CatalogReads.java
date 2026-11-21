@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -63,10 +64,15 @@ public class CatalogReads {
 
 	private final Clock clock;
 
+	/** Mismo umbral que el módulo de inventario; se lee de la propiedad para no depender de ese módulo. */
+	private final int lowStockThreshold;
+
 	public CatalogReads(CatalogCache cache, ProductQueryService products, ClassificationQueryService classifications,
 			CatalogViewMapper views, ProductRatings ratings, ProductFacetService facets,
 			ProductMetricRepository metrics, RelatedProductService related, ProductOfferWindows offerWindows,
-			CollectionService collections, ProductGallery gallery, Clock clock) {
+			CollectionService collections, ProductGallery gallery, Clock clock,
+			@Value("${mangateca.inventory.low-stock-threshold:5}") int lowStockThreshold) {
+		this.lowStockThreshold = lowStockThreshold;
 		this.collections = collections;
 		this.gallery = gallery;
 		this.offerWindows = offerWindows;
@@ -125,7 +131,17 @@ public class CatalogReads {
 
 	public ProductDetails product(UUID id) {
 		return this.cache.get(CatalogCache.PRODUCT_DETAILS, this.cache.generation(), id,
-				() -> withGallery(withOffers(this.views.toDetails(this.products.detail(id)))));
+				() -> withSeriesVolumes(withGallery(withOffers(this.views.toDetails(this.products.detail(id))))));
+	}
+
+	private ProductDetails withSeriesVolumes(ProductDetails details) {
+		if (details.series() == null) {
+			return details;
+		}
+		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
+				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
+				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
+				details.offers(), details.images(), this.products.publishedVolumeCount(details.series().id()));
 	}
 
 	public CatalogPage<ProductCard> volumes(UUID seriesId, Pageable pageable) {
@@ -205,7 +221,7 @@ public class CatalogReads {
 	/** La misma tarjeta con las ventanas de oferta del producto (el precio se resuelve al servir, R5). */
 	private static ProductCard attach(ProductCard card, List<OfferWindow> windows) {
 		return new ProductCard(card.id(), card.title(), card.type(), card.authors(), card.price(), card.coverUrl(),
-				card.series(), card.volumeNumber(), windows);
+				card.series(), card.volumeNumber(), windows, card.publicationDate(), card.addedAt());
 	}
 
 	private CatalogPage<ProductCard> withOffers(CatalogPage<ProductCard> page) {
@@ -223,7 +239,7 @@ public class CatalogReads {
 		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
 				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
 				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
-				windows, details.images());
+				windows, details.images(), details.seriesVolumeCount());
 	}
 
 	/** La misma ficha con su galería, cargada con una sola consulta por id (R11). */
@@ -231,7 +247,7 @@ public class CatalogReads {
 		return new ProductDetails(details.id(), details.title(), details.type(), details.synopsis(), details.authors(),
 				details.publisher(), details.genres(), details.isbn(), details.language(), details.pageCount(),
 				details.publicationDate(), details.price(), details.coverUrl(), details.series(), details.volumeNumber(),
-				details.offers(), this.gallery.of(details.id()));
+				details.offers(), this.gallery.of(details.id()), details.seriesVolumeCount());
 	}
 
 	private CollectionDetails withOffers(CollectionDetails details) {
@@ -245,19 +261,22 @@ public class CatalogReads {
 	}
 
 	/**
-	 * Ids de la página con stock según la proyección, en una sola consulta y siempre después de la caché de páginas
-	 * (FR-005): la marca no se guarda, porque el stock cambia sin subir ninguna generación. Sin fila de métricas, no
-	 * hay stock.
+	 * Disponibilidad de los productos dados según la proyección, en una sola consulta y siempre después de la caché de
+	 * páginas (FR-005): la marca no se guarda, porque el stock cambia sin subir ninguna generación. Sin fila de
+	 * métricas, no hay stock.
 	 */
-	public Set<UUID> availableAmong(Collection<UUID> productIds) {
+	public Map<UUID, StockStatus> stockOf(Collection<UUID> productIds) {
 		if (productIds.isEmpty()) {
-			return Set.of();
+			return Map.of();
 		}
 		return this.metrics.findAllByProductIdIn(productIds)
 			.stream()
-			.filter(ProductMetric::isInStock)
-			.map(ProductMetric::getProductId)
-			.collect(Collectors.toUnmodifiableSet());
+			.collect(Collectors.toUnmodifiableMap(ProductMetric::getProductId,
+					metric -> StockStatus.of(metric.isInStock(), metric.getStockQuantity(), this.lowStockThreshold)));
+	}
+
+	public StockStatus stockOf(UUID productId) {
+		return stockOf(Set.of(productId)).getOrDefault(productId, StockStatus.OUT_OF_STOCK);
 	}
 
 	private <T> CatalogPage<T> classification(Kind kind, Pageable pageable, java.util.function.Supplier<CatalogPage<T>> loader) {

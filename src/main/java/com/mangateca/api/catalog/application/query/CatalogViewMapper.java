@@ -24,10 +24,12 @@ import com.mangateca.api.catalog.domain.Series;
 public interface CatalogViewMapper {
 
 	@Mapping(target = "offers", ignore = true)
+	@Mapping(target = "addedAt", source = "firstPublishedAt")
 	ProductCard toCard(Product product);
 
 	@Mapping(target = "offers", ignore = true)
 	@Mapping(target = "images", ignore = true)
+	@Mapping(target = "seriesVolumeCount", ignore = true)
 	ProductDetails toDetails(Product product);
 
 	default SeriesView toSeries(Series series) {
