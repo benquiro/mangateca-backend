@@ -212,7 +212,7 @@ class CartViewIT {
 	private static void assertNoStockRevealed(JsonNode cart) {
 		for (JsonNode line : cart.path("items")) {
 			assertThat(line.propertyNames()).isSubsetOf("productId", "title", "coverUrl", "unitPrice", "quantity",
-					"subtotal", "status");
+					"subtotal", "status", "authors", "publisher");
 		}
 		assertThat(cart.propertyNames()).containsExactlyInAnyOrder("items", "productsSubtotal", "shippingCost", "total",
 				"missingForFreeShipping", "totalQuantity");

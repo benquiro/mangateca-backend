@@ -15,12 +15,12 @@ import org.jspecify.annotations.Nullable;
  */
 public record OrderSummary(UUID id, Instant createdAt, OrderStatus status, Money productsSubtotal,
 		Money shippingCost, Money total, int totalQuantity, UUID customerId, String customerEmail,
-		@Nullable CancellationReason cancellationReason, String customerName) {
+		@Nullable CancellationReason cancellationReason, String customerName, Instant paymentDeadline) {
 
 	public OrderSummary(UUID id, Instant createdAt, OrderStatus status, Money productsSubtotal, Money shippingCost,
 			Money total, int totalQuantity, UUID customerId, String customerEmail) {
 		this(id, createdAt, status, productsSubtotal, shippingCost, total, totalQuantity, customerId, customerEmail,
-				null, customerEmail);
+				null, customerEmail, createdAt);
 	}
 
 	public static OrderSummary of(Order order) {
@@ -30,12 +30,12 @@ public record OrderSummary(UUID id, Instant createdAt, OrderStatus status, Money
 	public static OrderSummary of(Order order, String customerName) {
 		return new OrderSummary(order.getId(), order.getCreatedAt(), order.getStatus(), order.getProductsSubtotal(),
 				order.getShippingCost(), order.getTotal(), order.getTotalQuantity(), order.getCustomerId(),
-				order.getCustomerEmail(), order.getCancellationReason(), customerName);
+				order.getCustomerEmail(), order.getCancellationReason(), customerName, order.getPaymentDeadline());
 	}
 
 	public OrderSummary withCustomerName(String name) {
 		return new OrderSummary(id, createdAt, status, productsSubtotal, shippingCost, total, totalQuantity, customerId,
-				customerEmail, cancellationReason, name);
+				customerEmail, cancellationReason, name, paymentDeadline);
 	}
 
 }

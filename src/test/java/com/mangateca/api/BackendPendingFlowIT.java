@@ -106,6 +106,24 @@ class BackendPendingFlowIT {
 		}
 	}
 
+	@Test
+	@DisplayName("S2, S10: plazo de pago en el listado de órdenes y autores y editorial en el carrito")
+	void shouldExposePaymentDeadlineAndCartCredits() {
+		JsonNode orders = json(get("/api/v1/orders?size=20", login("cliente@mangateca.example"))).path("content");
+		assertThat(orders).isNotEmpty();
+		for (JsonNode order : orders) {
+			assertThat(order.path("paymentDeadline").asString()).isNotBlank();
+		}
+
+		JsonNode cart = json(get("/api/v1/carts/me", login("lectora@example.com")));
+		assertThat(cart.path("items")).isNotEmpty();
+		for (JsonNode item : cart.path("items")) {
+			assertThat(item.path("authors")).isNotEmpty();
+			assertThat(item.path("authors").get(0).path("name").asString()).isNotBlank();
+			assertThat(item.path("publisher").path("name").asString()).isNotBlank();
+		}
+	}
+
 	private static void assertCovers(JsonNode items) {
 		assertThat(items).isNotEmpty();
 		for (JsonNode item : items) {

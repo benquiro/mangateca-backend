@@ -12,5 +12,6 @@ public record OrderSummaryResponse(UUID id, Instant createdAt, OrderStatus statu
 		@Schema(minimum = "0", description = "Fijado al crear la orden; 0 en órdenes anteriores a 1.1.0.") long shippingCost,
 		@Schema(minimum = "1",
 				description = "productsSubtotal + shippingCost; monto cobrado y reembolsado. Desde 1.1.0 incluye el envío.") long total,
-		int totalQuantity) {
+		int totalQuantity,
+		@Schema(description = "Límite para pagar; pasado ese instante una orden PENDING_PAYMENT se cancela sola.") Instant paymentDeadline) {
 }
