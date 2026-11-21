@@ -163,7 +163,11 @@ class AdminUserListIT {
     JsonNode body = MAPPER.readTree(detail.getResponseBody());
     Set<String> expected = new TreeSet<>(LIST_FIELDS);
     expected.add("updatedAt");
+    expected.add("orderCount");
+    expected.add("reviewCount");
     assertThat(fieldNames(body)).isEqualTo(expected);
+    assertThat(body.path("orderCount").asLong()).isZero();
+    assertThat(body.path("reviewCount").asLong()).isZero();
     assertThat(body.path("email").asString()).isEqualTo(customer.email());
     assertThat(body.path("role").asString()).isEqualTo("CUSTOMER");
     assertThat(body.path("status").asString()).isEqualTo("ENABLED");

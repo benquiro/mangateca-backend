@@ -1,6 +1,7 @@
 package com.mangateca.api.catalog.web;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,9 @@ import com.mangateca.api.catalog.application.admin.CollectionAdminService;
 import com.mangateca.api.catalog.domain.CollectionStatus;
 
 import io.swagger.v3.oas.annotations.Operation;
+import com.mangateca.api.catalog.application.admin.CollectionAdminService.CollectionStats;
+import com.mangateca.api.catalog.domain.Collection;
+import org.springframework.data.domain.Page;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -50,7 +54,9 @@ public class AdminCollectionController {
 	@AdminErrorResponses
 	public PageResponse<AdminCollectionResponse> list(@RequestParam(required = false) CollectionStatus status,
 			@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.service.list(status, params.toPageRequest()).map(this.mapper::toAdmin));
+		Page<Collection> page = this.service.list(status, params.toPageRequest());
+		Map<UUID, CollectionStats> stats = this.service.statsOf(page.map(Collection::getId).getContent());
+		return PageResponse.from(page.map(c -> this.mapper.toAdmin(c, stats.getOrDefault(c.getId(), CollectionStats.EMPTY))));
 	}
 
 	@PostMapping
@@ -61,8 +67,8 @@ public class AdminCollectionController {
 	@ApiResponse(responseCode = "409", description = "Identificador legible ya usado (collection-slug-taken)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminCollectionResponse create(@Valid @RequestBody AdminCollectionRequest request) {
-		return this.mapper.toAdmin(this.service.create(request.slug(), request.title(), request.description(),
-				request.imageUrl(), request.position()));
+		return admin(this.service.create(request.slug(), request.title(), request.description(), request.imageUrl(),
+				request.position()));
 	}
 
 	@GetMapping("/{id}")
@@ -83,7 +89,7 @@ public class AdminCollectionController {
 	@ApiResponse(responseCode = "409", description = "Identificador legible ya usado (collection-slug-taken)",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public AdminCollectionResponse update(@PathVariable UUID id, @Valid @RequestBody AdminCollectionRequest request) {
-		return this.mapper.toAdmin(this.service.update(id, request.slug(), request.title(), request.description(),
+		return admin(this.service.update(id, request.slug(), request.title(), request.description(),
 				request.imageUrl(), request.position()));
 	}
 
@@ -104,7 +110,7 @@ public class AdminCollectionController {
 	@AdminNotFoundResponse
 	public AdminCollectionResponse updateStatus(@PathVariable UUID id,
 			@Valid @RequestBody AdminCollectionStatusRequest request) {
-		return this.mapper.toAdmin(this.service.changeStatus(id, request.status()));
+		return admin(this.service.changeStatus(id, request.status()));
 	}
 
 	@PutMapping("/{id}/products")
@@ -118,6 +124,11 @@ public class AdminCollectionController {
 	public List<AdminCollectionProductResponse> replaceProducts(@PathVariable UUID id,
 			@Valid @RequestBody AdminCollectionProductsRequest request) {
 		return this.service.replaceProducts(id, request.productIds()).stream().map(this.mapper::toAdminProduct).toList();
+	}
+
+	private AdminCollectionResponse admin(Collection collection) {
+		return this.mapper.toAdmin(collection,
+				this.service.statsOf(List.of(collection.getId())).getOrDefault(collection.getId(), CollectionStats.EMPTY));
 	}
 
 }

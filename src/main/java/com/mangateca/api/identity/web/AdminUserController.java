@@ -1,6 +1,9 @@
 package com.mangateca.api.identity.web;
 
 import com.mangateca.api.identity.AccountEmails;
+import com.mangateca.api.identity.UserActivityCounter.Metric;
+import com.mangateca.api.identity.application.admin.ManagedUser;
+import com.mangateca.api.identity.application.admin.UserActivityService;
 import com.mangateca.api.identity.application.admin.UserAdministrationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -29,12 +32,17 @@ public class AdminUserController {
   private final UserAdministrationService service;
   private final AdminUserMapper mapper;
   private final AccountEmails accountEmails;
+  private final UserActivityService activity;
 
   public AdminUserController(
-      UserAdministrationService service, AdminUserMapper mapper, AccountEmails accountEmails) {
+      UserAdministrationService service,
+      AdminUserMapper mapper,
+      AccountEmails accountEmails,
+      UserActivityService activity) {
     this.service = service;
     this.mapper = mapper;
     this.accountEmails = accountEmails;
+    this.activity = activity;
   }
 
   @GetMapping
@@ -108,7 +116,7 @@ public class AdminUserController {
               mediaType = "application/problem+json",
               schema = @Schema(implementation = ProblemDetail.class)))
   public AdminUserDetailResponse get(@PathVariable UUID userId) {
-    return mapper.toDetailResponse(service.get(userId));
+    return detail(service.get(userId));
   }
 
   @PutMapping("/{userId}/status")
@@ -165,8 +173,7 @@ public class AdminUserController {
       @PathVariable UUID userId,
       @Valid @RequestBody AdminUserStatusRequest request) {
     UUID actorId = CurrentUser.id(jwt);
-    return mapper.toDetailResponse(
-        service.changeStatus(actorId, actorEmail(actorId), userId, request.target()));
+    return detail(service.changeStatus(actorId, actorEmail(actorId), userId, request.target()));
   }
 
   @PutMapping("/{userId}/role")
@@ -219,8 +226,14 @@ public class AdminUserController {
       @PathVariable UUID userId,
       @Valid @RequestBody AdminUserRoleRequest request) {
     UUID actorId = CurrentUser.id(jwt);
+    return detail(service.changeRole(actorId, actorEmail(actorId), userId, request.target()));
+  }
+
+  private AdminUserDetailResponse detail(ManagedUser user) {
     return mapper.toDetailResponse(
-        service.changeRole(actorId, actorEmail(actorId), userId, request.target()));
+        user,
+        activity.count(user.id(), Metric.ORDERS),
+        activity.count(user.id(), Metric.REVIEWS));
   }
 
   private String actorEmail(UUID actorId) {

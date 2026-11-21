@@ -12,5 +12,6 @@ public record ContactMessageSummaryResponse(UUID id, String name, String email, 
 		@Schema(nullable = true) @Nullable UUID orderId, @Schema(nullable = true) @Nullable UUID productId,
 		@Schema(nullable = true,
 				description = "Cuenta del remitente; `null` si escribió sin sesión.") @Nullable UUID userId,
-		ContactMessageStatus status, Instant createdAt, @Schema(nullable = true) @Nullable Instant handledAt) {
+		ContactMessageStatus status, Instant createdAt, @Schema(nullable = true) @Nullable Instant handledAt,
+		@Schema(description = "Primeros caracteres del mensaje (hasta 140, con «…» si se recortó); el texto completo está en el detalle.") String messageExcerpt) {
 }

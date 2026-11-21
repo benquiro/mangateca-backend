@@ -8,5 +8,5 @@ public interface AdminUserMapper {
 
   AdminUserResponse toResponse(ManagedUser user);
 
-  AdminUserDetailResponse toDetailResponse(ManagedUser user);
+  AdminUserDetailResponse toDetailResponse(ManagedUser user, long orderCount, long reviewCount);
 }

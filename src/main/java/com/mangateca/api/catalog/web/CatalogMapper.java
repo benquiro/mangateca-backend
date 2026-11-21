@@ -8,6 +8,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.mangateca.api.catalog.ProductRating;
+import com.mangateca.api.catalog.application.admin.CollectionAdminService.CollectionStats;
 import com.mangateca.api.catalog.application.admin.CollectionAdminService.CollectionWithProducts;
 import com.mangateca.api.catalog.application.query.AuthorProfileView;
 import com.mangateca.api.catalog.application.query.CollectionDetails;
@@ -123,7 +124,11 @@ public interface CatalogMapper {
 	@Mapping(target = "products", source = "summaries")
 	CollectionResponse toCollection(CollectionDetails details, List<ProductSummaryResponse> summaries);
 
-	AdminCollectionResponse toAdmin(Collection collection);
+	default AdminCollectionResponse toAdmin(Collection c, CollectionStats stats) {
+		return new AdminCollectionResponse(c.getId(), c.getSlug(), c.getTitle(), c.getDescription(), c.getImageUrl(),
+				c.getPosition(), c.getStatus(), c.getCreatedAt(), c.getUpdatedAt(), stats.productCount(),
+				stats.coverUrls());
+	}
 
 	AdminCollectionProductResponse toAdminProduct(ProductHeader header);
 
@@ -162,7 +167,8 @@ public interface CatalogMapper {
 
 	default AdminClassificationResponse toAdminClassification(
 			com.mangateca.api.catalog.application.admin.ClassificationAdminService.AdminClassificationView view) {
-		return new AdminClassificationResponse(view.id(), view.name(), view.productCount());
+		return new AdminClassificationResponse(view.id(), view.name(), view.productCount(), view.biography(),
+				view.description(), view.imageUrl());
 	}
 
 	default AdminSeriesResponse toAdminSeries(Series series) {

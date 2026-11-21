@@ -2,6 +2,7 @@ package com.mangateca.api.catalog.application.admin;
 
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +63,20 @@ public class CollectionAdminService {
 		this.clock = clock;
 	}
 
+	/** Portadas que se muestran por colección en los listados. */
+	public static final int LEAD_COVERS = 2;
+
+	/** Total de productos (cualquier estado) y primeras portadas de una colección. */
+	public record CollectionStats(long productCount, List<String> coverUrls) {
+
+		public static final CollectionStats EMPTY = new CollectionStats(0, List.of());
+
+		public CollectionStats {
+			coverUrls = List.copyOf(coverUrls);
+		}
+
+	}
+
 	/** Colección con sus productos (cualquier estado de publicación), en el orden fijado. */
 	public record CollectionWithProducts(Collection collection, List<ProductHeader> products) {
 
@@ -76,6 +91,22 @@ public class CollectionAdminService {
 		Pageable fixed = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
 		return (status == null) ? this.collections.findAllOrdered(fixed)
 				: this.collections.findAllByStatusOrdered(status, fixed);
+	}
+
+	/** Recuento y portadas de las colecciones dadas, en dos consultas; una colección sin productos no aparece. */
+	@Transactional(readOnly = true)
+	public Map<UUID, CollectionStats> statsOf(java.util.Collection<UUID> collectionIds) {
+		if (collectionIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<UUID, List<String>> covers = new HashMap<>();
+		this.collectionProducts.findLeadCovers(collectionIds, LEAD_COVERS)
+			.forEach(row -> covers.computeIfAbsent(row.getCollectionId(), k -> new ArrayList<>()).add(row.getCoverUrl()));
+		Map<UUID, CollectionStats> stats = new HashMap<>();
+		this.collectionProducts.countByCollectionIds(collectionIds)
+			.forEach(row -> stats.put(row.getCollectionId(),
+					new CollectionStats(row.getTotal(), covers.getOrDefault(row.getCollectionId(), List.of()))));
+		return stats;
 	}
 
 	@Transactional(readOnly = true)

@@ -124,6 +124,67 @@ class BackendPendingFlowIT {
 		}
 	}
 
+	@Test
+	@DisplayName("S16, S18, S20, S23, S24: enriquecimiento de las respuestas administrativas")
+	void shouldEnrichAdminResponses() {
+		String admin = login(ADMIN_EMAIL);
+
+		// S18: perfil en las listas de autores y editoriales (campos presentes aunque sean nulos)
+		for (String kind : new String[] { "authors", "publishers" }) {
+			JsonNode items = json(get("/api/v1/admin/" + kind + "?size=5", admin)).path("content");
+			assertThat(items).isNotEmpty();
+			for (JsonNode item : items) {
+				assertThat(item.has("imageUrl")).as(kind).isTrue();
+				assertThat(item.has(kind.equals("authors") ? "biography" : "description")).as(kind).isTrue();
+			}
+		}
+
+		// S20: recuento y hasta 2 portadas por colección, iguales a las del detalle
+		JsonNode collections = json(get("/api/v1/admin/collections?size=20", admin)).path("content");
+		assertThat(collections).isNotEmpty();
+		for (JsonNode collection : collections) {
+			JsonNode detail = json(get("/api/v1/admin/collections/" + collection.path("id").asString(), admin));
+			assertThat(collection.path("productCount").asInt()).isEqualTo(detail.path("products").size());
+			assertThat(collection.path("coverUrls").size()).isEqualTo(Math.min(2, detail.path("products").size()));
+			for (int i = 0; i < collection.path("coverUrls").size(); i++) {
+				assertThat(collection.path("coverUrls").get(i).asString())
+					.isEqualTo(detail.path("products").get(i).path("coverUrl").asString());
+			}
+		}
+
+		// S23: pedidos y reseñas en el detalle de la cuenta
+		JsonNode users = json(get("/api/v1/admin/users?q=cliente@mangateca.example", admin)).path("content");
+		assertThat(users).hasSize(1);
+		JsonNode user = json(get("/api/v1/admin/users/" + users.get(0).path("id").asString(), admin));
+		assertThat(user.path("orderCount").asLong()).isPositive();
+		assertThat(user.path("reviewCount").asLong()).isGreaterThanOrEqualTo(0L);
+		assertThat(user.has("reviewCount")).isTrue();
+
+		// S24: extracto del mensaje (máximo 140 caracteres más la elipsis)
+		JsonNode messages = json(get("/api/v1/admin/contact-messages?size=20", admin)).path("content");
+		assertThat(messages).isNotEmpty();
+		for (JsonNode message : messages) {
+			assertThat(message.path("messageExcerpt").asString()).isNotBlank().hasSizeLessThanOrEqualTo(141);
+		}
+
+		// S16: correo del administrador que ocultó la reseña
+		JsonNode reviews = json(get("/api/v1/admin/reviews?status=VISIBLE&size=1", admin)).path("content");
+		String reviewId = reviews.get(0).path("id").asString();
+		assertThat(reviews.get(0).has("hiddenByEmail")).isFalse();
+		EntityExchangeResult<String> hidden = putJson("/api/v1/admin/reviews/" + reviewId + "/status", admin,
+				Map.of("status", "HIDDEN", "reason", "Prueba de moderación"));
+		assertThat(hidden.getStatus().value()).isEqualTo(200);
+		assertThat(json(hidden).path("hiddenByEmail").asString()).isEqualTo(ADMIN_EMAIL);
+		assertThat(json(get("/api/v1/admin/reviews?status=HIDDEN&size=50", admin)).path("content"))
+			.anySatisfy(review -> {
+				assertThat(review.path("id").asString()).isEqualTo(reviewId);
+				assertThat(review.path("hiddenByEmail").asString()).isEqualTo(ADMIN_EMAIL);
+			});
+		assertThat(putJson("/api/v1/admin/reviews/" + reviewId + "/status", admin, Map.of("status", "VISIBLE"))
+			.getStatus()
+			.value()).isEqualTo(200);
+	}
+
 	private static void assertCovers(JsonNode items) {
 		assertThat(items).isNotEmpty();
 		for (JsonNode item : items) {
@@ -144,6 +205,17 @@ class BackendPendingFlowIT {
 			spec = spec.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
 		}
 		return spec.exchange().expectBody(String.class).returnResult();
+	}
+
+	private EntityExchangeResult<String> putJson(String uri, String token, Object body) {
+		return this.client.put()
+			.uri(uri)
+			.contentType(MediaType.APPLICATION_JSON)
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+			.body(MAPPER.writeValueAsString(body))
+			.exchange()
+			.expectBody(String.class)
+			.returnResult();
 	}
 
 	private EntityExchangeResult<String> postJson(String uri, String token, Object body) {
