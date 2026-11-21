@@ -202,6 +202,31 @@ class ContactMessageIT {
 	}
 
 	@Test
+	@DisplayName("S25: HANDLED → PENDING reabre el mensaje, borra handledAt y es idempotente; se puede volver a atender")
+	void reopenClearsHandledAtAndIsIdempotent() {
+		String id = json(sendValid("OTHER")).path("id").asString();
+		this.clock.advance(Duration.ofHours(1));
+		assertThat(this.contact.markHandled(this.admin, id).getStatus().value()).isEqualTo(200);
+
+		EntityExchangeResult<String> reopened = this.contact.updateStatus(this.admin, id, "{\"status\":\"PENDING\"}");
+		EntityExchangeResult<String> again = this.contact.updateStatus(this.admin, id, "{\"status\":\"PENDING\"}");
+
+		assertThat(reopened.getStatus().value()).isEqualTo(200);
+		assertThat(json(reopened).path("status").asString()).isEqualTo("PENDING");
+		assertThat(json(reopened).path("handledAt").isNull()).isTrue();
+		assertThat(again.getStatus().value()).isEqualTo(200);
+		assertThat(json(again).path("status").asString()).isEqualTo("PENDING");
+		assertThat(json(this.contact.list(this.admin, "?status=PENDING")).path("content"))
+			.anySatisfy(message -> assertThat(message.path("id").asString()).isEqualTo(id));
+
+		this.clock.advance(Duration.ofHours(1));
+		EntityExchangeResult<String> handledAgain = this.contact.markHandled(this.admin, id);
+		assertThat(json(handledAgain).path("status").asString()).isEqualTo("HANDLED");
+		assertThat(Instant.parse(json(handledAgain).path("handledAt").asString()))
+			.isEqualTo(START.plus(Duration.ofHours(2)));
+	}
+
+	@Test
 	@DisplayName("puntos 5 y 6: orderId y productId opcionales, validación de pedido propio con sesión y descarte silencioso del honeypot website")
 	void validatesSessionOrderOwnershipAndDiscardsHoneypot() {
 		CatalogTestData catalog = new CatalogTestData(this.jdbc);
@@ -276,7 +301,7 @@ class ContactMessageIT {
 	}
 
 	@Test
-	@DisplayName("un identificador inexistente ⇒ 404 en el detalle y en el cambio de estado; un estado distinto de HANDLED ⇒ 400")
+	@DisplayName("un identificador inexistente ⇒ 404 en el detalle y en el cambio de estado; un estado desconocido o ausente ⇒ 400")
 	void unknownMessagesAndInvalidStatusesAreRejected() {
 		String id = json(sendValid("OTHER")).path("id").asString();
 		String unknown = UUID.randomUUID().toString();
@@ -284,7 +309,7 @@ class ContactMessageIT {
 		assertThat(this.contact.get(this.admin, ContactClient.ADMIN_URI + "/" + unknown).getStatus().value())
 			.isEqualTo(404);
 		assertThat(this.contact.markHandled(this.admin, unknown).getStatus().value()).isEqualTo(404);
-		assertThat(this.contact.updateStatus(this.admin, id, "{\"status\":\"PENDING\"}").getStatus().value())
+		assertThat(this.contact.updateStatus(this.admin, id, "{\"status\":\"OTHER\"}").getStatus().value())
 			.isEqualTo(400);
 		assertThat(this.contact.updateStatus(this.admin, id, "{}").getStatus().value()).isEqualTo(400);
 		assertThat(this.jdbc.sql("SELECT status FROM contact_messages WHERE id = ?")

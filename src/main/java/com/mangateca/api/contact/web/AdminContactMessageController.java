@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mangateca.api.contact.application.ContactMessageAdminService;
+import com.mangateca.api.contact.domain.ContactMessage;
 import com.mangateca.api.contact.domain.ContactMessageStatus;
 import com.mangateca.api.contact.domain.ContactSubject;
 
@@ -72,10 +73,10 @@ public class AdminContactMessageController {
 	}
 
 	@PutMapping("/{id}/status")
-	@Operation(operationId = "updateContactMessageStatus", summary = "Marcar un mensaje como atendido (US10)",
-			description = "`PENDING → HANDLED`. Es idempotente: marcar un mensaje ya atendido responde 200 y conserva su `handledAt`.")
+	@Operation(operationId = "updateContactMessageStatus", summary = "Marcar un mensaje como atendido o reabrirlo (US10)",
+			description = "`HANDLED` atiende un mensaje pendiente y es idempotente: marcar un mensaje ya atendido responde 200 y conserva su `handledAt`. `PENDING` reabre un mensaje atendido y borra su `handledAt`; reabrir uno pendiente responde 200 sin cambios.")
 	@ApiResponse(responseCode = "200", description = "Mensaje atendido")
-	@ApiResponse(responseCode = "400", description = "Estado ausente o distinto de `HANDLED`",
+	@ApiResponse(responseCode = "400", description = "Estado ausente o distinto de `HANDLED` y `PENDING`",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -85,7 +86,9 @@ public class AdminContactMessageController {
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 	public ContactMessageResponse updateStatus(@PathVariable UUID id,
 			@Valid @RequestBody ContactMessageStatusRequest request) {
-		return this.mapper.toResponse(this.service.markHandled(id));
+		ContactMessage message = request.status() == ContactMessageStatusRequest.Target.PENDING
+				? this.service.reopen(id) : this.service.markHandled(id);
+		return this.mapper.toResponse(message);
 	}
 
 }
