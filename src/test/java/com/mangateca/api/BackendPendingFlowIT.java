@@ -2,7 +2,9 @@ package com.mangateca.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -276,6 +278,70 @@ class BackendPendingFlowIT {
 			.asLong()).isLessThan(all.path("page").path("totalElements").asLong());
 		assertThat(get("/api/v1/admin/audit-entries?resourceId=" + java.util.UUID.randomUUID(), admin).getStatus()
 			.value()).as("resourceId sin resourceType sigue siendo inválido").isEqualTo(400);
+	}
+
+	@Test
+	@DisplayName("S3: filtros de lista con varios valores (unión por filtro, «y» entre filtros); uno solo se comporta como siempre")
+	void shouldAcceptMultiValueListFilters() {
+		for (String filter : new String[] { "genreId", "authorId", "publisherId", "seriesId" }) {
+			String listing = filter.equals("genreId") ? "genres"
+					: filter.equals("authorId") ? "authors" : filter.equals("publisherId") ? "publishers" : "series";
+			JsonNode options = json(get("/api/v1/" + listing + "?size=100", null)).path("content");
+			String a = options.get(0).path("id").asString();
+			String b = options.get(1).path("id").asString();
+
+			Set<String> onlyA = productIds("?" + filter + "=" + a);
+			Set<String> onlyB = productIds("?" + filter + "=" + b);
+			Set<String> union = new HashSet<>(onlyA);
+			union.addAll(onlyB);
+			assertThat(onlyA).as(filter + " con un valor").isNotEmpty();
+			assertThat(productIds("?" + filter + "=" + a + "&" + filter + "=" + b)).as(filter + " repetido")
+				.isEqualTo(union);
+			assertThat(productIds("?" + filter + "=" + a + "," + filter.substring(0, 0) + b)).as(filter + " con comas")
+				.isEqualTo(union);
+			assertThat(productIds("?" + filter + "=" + a + "&" + filter + "=" + a)).as("valor repetido").isEqualTo(onlyA);
+		}
+
+		Set<String> manga = productIds("?type=MANGA");
+		Set<String> comic = productIds("?type=COMIC");
+		Set<String> both = new HashSet<>(manga);
+		both.addAll(comic);
+		assertThat(productIds("?type=MANGA&type=COMIC")).isEqualTo(both);
+		assertThat(productIds("?type=MANGA,COMIC")).isEqualTo(both);
+
+		// «y» entre filtros distintos: tipos MANGA|COMIC y editorial concreta
+		JsonNode publisher = json(get("/api/v1/publishers?size=1", null)).path("content").get(0);
+		Set<String> byPublisher = productIds("?publisherId=" + publisher.path("id").asString());
+		Set<String> expected = new HashSet<>(both);
+		expected.retainAll(byPublisher);
+		assertThat(productIds("?type=MANGA&type=COMIC&publisherId=" + publisher.path("id").asString()))
+			.isEqualTo(expected);
+
+		// los recuentos de facetas usan el mismo conjunto que el listado
+		String twoGenres = "genreId=" + json(get("/api/v1/genres?size=2", null)).path("content").get(0).path("id").asString()
+				+ "&genreId=" + json(get("/api/v1/genres?size=2", null)).path("content").get(1).path("id").asString();
+		assertThat(json(get("/api/v1/product-facets?" + twoGenres, null)).path("total").asLong())
+			.isEqualTo(json(get("/api/v1/products?size=1&" + twoGenres, null)).path("page").path("totalElements").asLong());
+
+		// límites: más de 20 valores y un UUID inválido siguen siendo 400
+		String many = String.join("&", java.util.Collections.nCopies(21, "genreId=" + java.util.UUID.randomUUID()));
+		assertThat(get("/api/v1/products?" + many, null).getStatus().value()).isEqualTo(400);
+		assertThat(get("/api/v1/products?genreId=no-es-uuid", null).getStatus().value()).isEqualTo(400);
+		assertThat(get("/api/v1/products?type=NOPE", null).getStatus().value()).isEqualTo(400);
+	}
+
+	private Set<String> productIds(String query) {
+		Set<String> ids = new HashSet<>();
+		int page = 0;
+		while (true) {
+			JsonNode body = json(get("/api/v1/products" + query + (query.isEmpty() ? "?" : "&") + "size=100&page=" + page,
+					null));
+			body.path("content").forEach(item -> ids.add(item.path("id").asString()));
+			if (page + 1 >= body.path("page").path("totalPages").asInt()) {
+				return ids;
+			}
+			page++;
+		}
 	}
 
 	private static void assertTypeCounts(JsonNode profile) {

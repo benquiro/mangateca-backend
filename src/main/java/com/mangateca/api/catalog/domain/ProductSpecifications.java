@@ -9,6 +9,7 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import java.util.Set;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,25 +30,30 @@ public final class ProductSpecifications {
 		return (root, query, cb) -> cb.equal(root.get("status"), PublicationStatus.PUBLISHED);
 	}
 
-	public static Specification<Product> hasType(@Nullable ProductType type) {
-		if (type == null) {
-			return Specification.unrestricted();
-		}
-		return (root, query, cb) -> cb.equal(root.get("type"), type);
+	/** Un valor filtra por igualdad (la misma sentencia de siempre); varios, por pertenencia. Vacío no filtra. */
+	private static <T> Predicate anyOf(CriteriaBuilder cb, Expression<T> path, Set<T> values) {
+		return values.size() == 1 ? cb.equal(path, values.iterator().next()) : path.in(values);
 	}
 
-	public static Specification<Product> hasPublisher(@Nullable UUID publisherId) {
-		if (publisherId == null) {
+	public static Specification<Product> hasType(Set<ProductType> types) {
+		if (types.isEmpty()) {
 			return Specification.unrestricted();
 		}
-		return (root, query, cb) -> cb.equal(root.get("publisher").get("id"), publisherId);
+		return (root, query, cb) -> anyOf(cb, root.<ProductType>get("type"), types);
 	}
 
-	public static Specification<Product> hasSeries(@Nullable UUID seriesId) {
-		if (seriesId == null) {
+	public static Specification<Product> hasPublisher(Set<UUID> publisherIds) {
+		if (publisherIds.isEmpty()) {
 			return Specification.unrestricted();
 		}
-		return (root, query, cb) -> cb.equal(root.get("series").get("id"), seriesId);
+		return (root, query, cb) -> anyOf(cb, root.get("publisher").<UUID>get("id"), publisherIds);
+	}
+
+	public static Specification<Product> hasSeries(Set<UUID> seriesIds) {
+		if (seriesIds.isEmpty()) {
+			return Specification.unrestricted();
+		}
+		return (root, query, cb) -> anyOf(cb, root.get("series").<UUID>get("id"), seriesIds);
 	}
 
 	/** Rango sobre el precio efectivo en {@code at} (la oferta vigente si la hay, si no el precio normal). */
@@ -55,28 +61,28 @@ public final class ProductSpecifications {
 		return minPrice(min, at).and(maxPrice(max, at));
 	}
 
-	public static Specification<Product> hasAuthor(@Nullable UUID authorId) {
-		if (authorId == null) {
+	public static Specification<Product> hasAuthor(Set<UUID> authorIds) {
+		if (authorIds.isEmpty()) {
 			return Specification.unrestricted();
 		}
 		return (root, query, cb) -> {
 			Subquery<Integer> sub = query.subquery(Integer.class);
 			Root<Product> correlated = sub.correlate(root);
 			var author = correlated.join("authors");
-			sub.select(cb.literal(1)).where(cb.equal(author.get("id"), authorId));
+			sub.select(cb.literal(1)).where(anyOf(cb, author.<UUID>get("id"), authorIds));
 			return cb.exists(sub);
 		};
 	}
 
-	public static Specification<Product> hasGenre(@Nullable UUID genreId) {
-		if (genreId == null) {
+	public static Specification<Product> hasGenre(Set<UUID> genreIds) {
+		if (genreIds.isEmpty()) {
 			return Specification.unrestricted();
 		}
 		return (root, query, cb) -> {
 			Subquery<Integer> sub = query.subquery(Integer.class);
 			Root<Product> correlated = sub.correlate(root);
 			var genre = correlated.join("genres");
-			sub.select(cb.literal(1)).where(cb.equal(genre.get("id"), genreId));
+			sub.select(cb.literal(1)).where(anyOf(cb, genre.<UUID>get("id"), genreIds));
 			return cb.exists(sub);
 		};
 	}
@@ -165,11 +171,11 @@ public final class ProductSpecifications {
 		Instant at = criteria.at() != null ? criteria.at() : Instant.now();
 		return Specification.<Product>unrestricted()
 			.and(matchesText(criteria.text()))
-			.and(hasType(criteria.type()))
-			.and(hasGenre(criteria.genreId()))
-			.and(hasAuthor(criteria.authorId()))
-			.and(hasPublisher(criteria.publisherId()))
-			.and(hasSeries(criteria.seriesId()))
+			.and(hasType(criteria.types()))
+			.and(hasGenre(criteria.genreIds()))
+			.and(hasAuthor(criteria.authorIds()))
+			.and(hasPublisher(criteria.publisherIds()))
+			.and(hasSeries(criteria.seriesIds()))
 			.and(priceBetween(criteria.minPrice(), criteria.maxPrice(), at))
 			.and(onSale(criteria.onSale(), at))
 			.and(publishedBetween(criteria.publishedFrom(), criteria.publishedTo()))
