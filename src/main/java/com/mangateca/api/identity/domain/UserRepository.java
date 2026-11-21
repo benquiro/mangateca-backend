@@ -26,6 +26,8 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
   boolean existsByRole(Role role);
 
+  long countByRole(Role role);
+
   /** Bloquea la fila del usuario para serializar sus cambios de perfil, libreta y contrasena. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from User u where u.id = :id")

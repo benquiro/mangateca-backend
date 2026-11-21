@@ -19,9 +19,9 @@ public record AuditEntrySearchParams(
     @Parameter(description = "Tipo de cambio. Valor desconocido => 400.")
         @Nullable AuditChangeType changeType,
     @Parameter(description = "Administrador autor.") @Nullable UUID actorId,
-    @Parameter(description = "Tipo de recurso. Exige `resourceId`.")
+    @Parameter(description = "Tipo de recurso; solo o junto con `resourceId`.")
         @Nullable AuditResourceType resourceType,
-    @Parameter(description = "Identificador del recurso. Exige `resourceType`.")
+    @Parameter(description = "Identificador del recurso. Exige `resourceType` (sin él, 400).")
         @Nullable UUID resourceId,
     @Parameter(description = "Desde, inclusivo (ISO-8601 con zona).")
         @Nullable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,

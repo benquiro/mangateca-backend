@@ -168,14 +168,13 @@ class AdminAuditQueryIT {
 	}
 
 	@Test
-	@DisplayName("FR-014: rango invertido o recurso incompleto → 400 invalid-audit-filter; tipo desconocido → 400")
+	@DisplayName("FR-014: rango invertido o resourceId sin resourceType → 400 invalid-audit-filter; tipo desconocido → 400")
 	void rejectsInvalidFilters() {
 		UUID id = UUID.randomUUID();
 
 		assertInvalidFilter("from=" + DAY3 + "&to=" + DAY1);
 		assertInvalidFilter("from=" + DAY2 + "&to=" + DAY2);
 		assertInvalidFilter("resourceId=" + id);
-		assertInvalidFilter("resourceType=PRODUCT");
 
 		assertThat(this.audit.list(this.adminToken, "changeType=FOO").getStatus().value()).isEqualTo(400);
 		assertThat(this.audit.list(this.adminToken, "resourceType=FOO&resourceId=" + id).getStatus().value())

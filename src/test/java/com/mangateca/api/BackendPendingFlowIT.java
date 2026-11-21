@@ -250,6 +250,34 @@ class BackendPendingFlowIT {
 			.isEmpty();
 	}
 
+	@Test
+	@DisplayName("S22, S26: resumen de cuentas y auditoría filtrada solo por resourceType")
+	void shouldSummarizeAccountsAndFilterAuditByResourceType() {
+		String admin = login(ADMIN_EMAIL);
+
+		JsonNode summary = json(get("/api/v1/admin/users/summary", admin));
+		assertThat(summary.path("totalAccounts").asLong())
+			.isEqualTo(json(get("/api/v1/admin/users?size=1", admin)).path("page").path("totalElements").asLong());
+		assertThat(summary.path("adminCount").asLong())
+			.isEqualTo(json(get("/api/v1/admin/users?role=ADMIN&size=1", admin)).path("page")
+				.path("totalElements")
+				.asLong());
+		assertThat(summary.path("adminCount").asLong()).isPositive().isLessThan(summary.path("totalAccounts").asLong());
+		assertThat(get("/api/v1/admin/users/summary", null).getStatus().value()).isEqualTo(401);
+		assertThat(get("/api/v1/admin/users/summary", login("cliente@mangateca.example")).getStatus().value())
+			.isEqualTo(403);
+
+		JsonNode products = json(get("/api/v1/admin/audit-entries?resourceType=PRODUCT&size=50", admin)).path("content");
+		assertThat(products).isNotEmpty()
+			.allSatisfy(entry -> assertThat(entry.path("resource").path("type").asString()).isEqualTo("PRODUCT"));
+		JsonNode all = json(get("/api/v1/admin/audit-entries?size=1", admin));
+		assertThat(json(get("/api/v1/admin/audit-entries?resourceType=PRODUCT&size=1", admin)).path("page")
+			.path("totalElements")
+			.asLong()).isLessThan(all.path("page").path("totalElements").asLong());
+		assertThat(get("/api/v1/admin/audit-entries?resourceId=" + java.util.UUID.randomUUID(), admin).getStatus()
+			.value()).as("resourceId sin resourceType sigue siendo inválido").isEqualTo(400);
+	}
+
 	private static void assertTypeCounts(JsonNode profile) {
 		long total = 0;
 		for (JsonNode entry : profile.path("titlesByType")) {

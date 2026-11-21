@@ -45,6 +45,31 @@ public class AdminUserController {
     this.activity = activity;
   }
 
+  @GetMapping("/summary")
+  @Operation(
+      operationId = "adminUsersSummary",
+      summary = "Resumen de cuentas: total y administradoras",
+      description = "Cuenta todas las cuentas y las de rol ADMIN, sin importar su estado.")
+  @ApiResponse(responseCode = "200", description = "Resumen de cuentas.")
+  @ApiResponse(
+      responseCode = "401",
+      description = "Sin token o token inválido",
+      content =
+          @Content(
+              mediaType = "application/problem+json",
+              schema = @Schema(implementation = ProblemDetail.class)))
+  @ApiResponse(
+      responseCode = "403",
+      description = "El usuario no es administrador",
+      content =
+          @Content(
+              mediaType = "application/problem+json",
+              schema = @Schema(implementation = ProblemDetail.class)))
+  public AdminUserSummaryResponse summary() {
+    UserAdministrationService.AccountsSummary summary = service.summary();
+    return new AdminUserSummaryResponse(summary.totalAccounts(), summary.adminCount());
+  }
+
   @GetMapping
   @Operation(
       operationId = "adminListUsers",

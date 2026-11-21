@@ -49,6 +49,15 @@ public class UserAdministrationService {
     this.clock = clock;
   }
 
+  /** Total de cuentas y cuántas son administradoras, en dos conteos. */
+  @Transactional(readOnly = true)
+  public AccountsSummary summary() {
+    return new AccountsSummary(userRepository.count(), userRepository.countByRole(Role.ADMIN));
+  }
+
+  /** Resumen de cuentas del panel de usuarios. */
+  public record AccountsSummary(long totalAccounts, long adminCount) {}
+
   /** Una consulta de pagina y una de conteo; {@code q} llega recortado o {@code null}. */
   @Transactional(readOnly = true)
   public Page<ManagedUser> list(

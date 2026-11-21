@@ -422,6 +422,7 @@ class AuthorizationMatrixIT {
 		put(map, HttpMethod.GET, "/api/v1/admin/contact-messages", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.GET, "/api/v1/admin/contact-messages/{id}", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/contact-messages/{id}/status", AccessPolicy.ADMIN_ONLY, "{}");
+		put(map, HttpMethod.GET, "/api/v1/admin/users/summary", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.GET, "/api/v1/admin/users/{userId}", AccessPolicy.ADMIN_ONLY, null);
 		put(map, HttpMethod.PUT, "/api/v1/admin/users/{userId}/status", AccessPolicy.ADMIN_ONLY, "{}");
 		put(map, HttpMethod.PUT, "/api/v1/admin/users/{userId}/role", AccessPolicy.ADMIN_ONLY, "{}");
