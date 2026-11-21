@@ -38,6 +38,9 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>, JpaSpecif
 	/** Página de reseñas de un producto en un estado; el orden lo trae el {@link Pageable}. */
 	Page<Review> findByProductIdAndStatus(UUID productId, ReviewStatus status, Pageable pageable);
 
+	Page<Review> findByProductIdAndStatusAndRating(UUID productId, ReviewStatus status, int rating,
+			Pageable pageable);
+
 	/** Reseñas del autor en cualquier estado; el orden lo trae el {@link Pageable}. */
 	Page<Review> findByAuthorId(UUID authorId, Pageable pageable);
 

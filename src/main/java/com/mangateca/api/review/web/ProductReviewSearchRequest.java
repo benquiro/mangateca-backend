@@ -19,15 +19,20 @@ public record ProductReviewSearchRequest(
 		@Max(value = PageParams.MAX_SIZE, message = "size debe ser menor o igual que 100") Integer size,
 		@Schema(allowableValues = { "createdAt,desc", "rating,desc", "rating,asc" }, defaultValue = "createdAt,desc") @Pattern(
 				regexp = "^(createdAt,desc|rating,desc|rating,asc)$",
-				message = "sort debe ser createdAt,desc, rating,desc o rating,asc") String sort) {
+				message = "sort debe ser createdAt,desc, rating,desc o rating,asc") String sort,
+		@Schema(minimum = "1", maximum = "5", description = "Solo las reseñas con esa cantidad de estrellas.") @Min(value = 1,
+				message = "rating debe estar entre 1 y 5") @Max(value = 5,
+						message = "rating debe estar entre 1 y 5") @Nullable Integer rating) {
 
 	private static final String DEFAULT_SORT = "createdAt,desc";
 
-	public ProductReviewSearchRequest(@Nullable Integer page, @Nullable Integer size, @Nullable String sort) {
+	public ProductReviewSearchRequest(@Nullable Integer page, @Nullable Integer size, @Nullable String sort,
+			@Nullable Integer rating) {
 		PageParams params = new PageParams(page, size);
 		this.page = params.page();
 		this.size = params.size();
 		this.sort = sort == null || sort.isBlank() ? DEFAULT_SORT : sort;
+		this.rating = rating;
 	}
 
 	/** Orden pedido más el desempate {@code createdAt DESC, id DESC}. */

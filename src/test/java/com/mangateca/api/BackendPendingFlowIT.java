@@ -205,6 +205,51 @@ class BackendPendingFlowIT {
 		assertTypeCounts(json(get("/api/v1/publishers/" + publishers.get(0).path("id").asString(), null)));
 	}
 
+	@Test
+	@DisplayName("S4, S8, S23: filtros q (autores, editoriales), rating (reseñas públicas) y userId (reseñas admin)")
+	void shouldFilterByQueryRatingAndUser() {
+		String admin = login(ADMIN_EMAIL);
+
+		JsonNode miura = json(get("/api/v1/authors?q=miura", null)).path("content");
+		assertThat(miura).isNotEmpty().allSatisfy(a -> assertThat(a.path("name").asString()).containsIgnoringCase("miura"));
+		assertThat(json(get("/api/v1/authors?q=KENTARÓ mIuRa", null)).path("content")).as("sin tildes ni mayúsculas")
+			.isNotEmpty();
+		assertThat(json(get("/api/v1/authors?q=zzzz-no-existe", null)).path("content")).isEmpty();
+		assertThat(json(get("/api/v1/authors?q=", null)).path("totalElements").asLong())
+			.isEqualTo(json(get("/api/v1/authors", null)).path("totalElements").asLong());
+		assertThat(get("/api/v1/authors?q=" + "a".repeat(101), null).getStatus().value()).isEqualTo(400);
+
+		JsonNode publishers = json(get("/api/v1/publishers", null)).path("content");
+		String publisherName = publishers.get(0).path("name").asString();
+		assertThat(json(get("/api/v1/publishers?q=" + publisherName.split(" ")[0], null)).path("content"))
+			.anySatisfy(p -> assertThat(p.path("name").asString()).isEqualTo(publisherName));
+
+		// S8: rating en las reseñas públicas de un producto
+		JsonNode allReviews = json(get("/api/v1/admin/reviews?status=VISIBLE&size=100", admin)).path("content");
+		JsonNode sample = allReviews.get(0);
+		String productId = sample.path("productId").asString();
+		int rating = sample.path("rating").asInt();
+		JsonNode filtered = json(get("/api/v1/products/" + productId + "/reviews?rating=" + rating + "&size=100", null))
+			.path("content");
+		assertThat(filtered).isNotEmpty().allSatisfy(r -> assertThat(r.path("rating").asInt()).isEqualTo(rating));
+		long expected = 0;
+		for (JsonNode review : allReviews) {
+			if (productId.equals(review.path("productId").asString()) && review.path("rating").asInt() == rating) {
+				expected++;
+			}
+		}
+		assertThat(filtered).hasSize((int) expected);
+		assertThat(get("/api/v1/products/" + productId + "/reviews?rating=6", null).getStatus().value()).isEqualTo(400);
+		assertThat(get("/api/v1/products/" + productId + "/reviews?rating=0", null).getStatus().value()).isEqualTo(400);
+
+		// S23: userId en las reseñas administrativas
+		String authorId = sample.path("authorId").asString();
+		JsonNode byUser = json(get("/api/v1/admin/reviews?userId=" + authorId + "&size=100", admin)).path("content");
+		assertThat(byUser).isNotEmpty().allSatisfy(r -> assertThat(r.path("authorId").asString()).isEqualTo(authorId));
+		assertThat(json(get("/api/v1/admin/reviews?userId=" + java.util.UUID.randomUUID(), admin)).path("content"))
+			.isEmpty();
+	}
+
 	private static void assertTypeCounts(JsonNode profile) {
 		long total = 0;
 		for (JsonNode entry : profile.path("titlesByType")) {

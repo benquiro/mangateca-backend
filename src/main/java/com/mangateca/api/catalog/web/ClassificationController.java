@@ -49,27 +49,29 @@ public class ClassificationController {
 	@GetMapping("/authors")
 	@SecurityRequirements
 	@Operation(operationId = "listAuthors", summary = "Autores con al menos un producto publicado, en orden alfabético",
-			description = "Operación anónima: no requiere autenticación ni rol. Devuelve los autores que tienen al menos un producto publicado, ordenados alfabéticamente por nombre; cada elemento trae su `id`, que sirve como filtro `authorId` en `listProducts`. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve los autores que tienen al menos un producto publicado, ordenados alfabéticamente por nombre; cada elemento trae su `id`, que sirve como filtro `authorId` en `listProducts`. `q` (hasta 100 caracteres, sin distinguir mayúsculas ni tildes) limita a los autores cuyo nombre lo contiene. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Página de authors"),
 					@ApiResponse(responseCode = "400", description = "Parámetros inválidos",
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
-	public PageResponse<NamedResponse> authors(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.reads.authors(params.toPageRequest()).map(this.mapper::toNamed));
+	public PageResponse<NamedResponse> authors(@Valid @ModelAttribute PageParams params,
+			@Valid @ModelAttribute ClassificationSearchRequest filter) {
+		return PageResponse.from(this.reads.authors(filter.q(), params.toPageRequest()).map(this.mapper::toNamed));
 	}
 
 	@GetMapping("/publishers")
 	@SecurityRequirements
 	@Operation(operationId = "listPublishers", summary = "Editoriales con al menos un producto publicado, en orden alfabético",
-			description = "Operación anónima: no requiere autenticación ni rol. Devuelve las editoriales que tienen al menos un producto publicado, ordenadas alfabéticamente por nombre; cada elemento trae su `id`, que sirve como filtro `publisherId` en `listProducts`. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
+			description = "Operación anónima: no requiere autenticación ni rol. Devuelve las editoriales que tienen al menos un producto publicado, ordenadas alfabéticamente por nombre; cada elemento trae su `id`, que sirve como filtro `publisherId` en `listProducts`. `q` (hasta 100 caracteres, sin distinguir mayúsculas ni tildes) limita a las editoriales cuyo nombre lo contiene. Paginado con `page` (desde 0, 0 por defecto) y `size` (entre 1 y 100, 20 por defecto); un `size` fuera de rango se rechaza con 400.",
 			responses = {
 					@ApiResponse(responseCode = "200", description = "Página de publishers"),
 					@ApiResponse(responseCode = "400", description = "Parámetros inválidos",
 							content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
 									schema = @Schema(implementation = ProblemDetail.class))) })
-	public PageResponse<NamedResponse> publishers(@Valid @ModelAttribute PageParams params) {
-		return PageResponse.from(this.reads.publishers(params.toPageRequest()).map(this.mapper::toNamed));
+	public PageResponse<NamedResponse> publishers(@Valid @ModelAttribute PageParams params,
+			@Valid @ModelAttribute ClassificationSearchRequest filter) {
+		return PageResponse.from(this.reads.publishers(filter.q(), params.toPageRequest()).map(this.mapper::toNamed));
 	}
 
 	@GetMapping("/authors/{id}")

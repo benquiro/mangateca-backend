@@ -67,8 +67,9 @@ public class ReviewModerationService {
 	/** Reseñas en cualquier estado, con los filtros presentes combinados; el orden lo trae el {@link Pageable}. */
 	@Transactional(readOnly = true)
 	public Page<ModeratedReview> list(@Nullable UUID productId, @Nullable ReviewStatus status,
-			@Nullable Integer rating, Pageable pageable) {
-		Page<Review> page = reviewRepository.findAll(ReviewSpecifications.from(productId, status, rating), pageable);
+			@Nullable Integer rating, @Nullable UUID authorId, Pageable pageable) {
+		Page<Review> page = reviewRepository.findAll(ReviewSpecifications.from(productId, status, rating, authorId),
+				pageable);
 		Map<UUID, ProductSnapshot> products = products(
 				page.stream().map(Review::getProductId).collect(Collectors.toSet()));
 		Map<UUID, String> names = userDisplayNames

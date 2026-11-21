@@ -199,13 +199,29 @@ public class CatalogReads {
 	}
 
 	public CatalogPage<NamedView> authors(Pageable pageable) {
-		return classification(Kind.AUTHORS, pageable,
-				() -> this.views.toPage(this.classifications.listAuthors(pageable), this.views::toNamed));
+		return authors(null, pageable);
+	}
+
+	/** Autores visibles, opcionalmente filtrados por nombre; el texto forma parte de la clave de caché. */
+	public CatalogPage<NamedView> authors(@Nullable String q, Pageable pageable) {
+		String text = normalizedQuery(q);
+		return classification(Kind.AUTHORS, text, pageable,
+				() -> this.views.toPage(this.classifications.listAuthors(text, pageable), this.views::toNamed));
 	}
 
 	public CatalogPage<NamedView> publishers(Pageable pageable) {
-		return classification(Kind.PUBLISHERS, pageable,
-				() -> this.views.toPage(this.classifications.listPublishers(pageable), this.views::toNamed));
+		return publishers(null, pageable);
+	}
+
+	/** Editoriales visibles, opcionalmente filtradas por nombre; el texto forma parte de la clave de caché. */
+	public CatalogPage<NamedView> publishers(@Nullable String q, Pageable pageable) {
+		String text = normalizedQuery(q);
+		return classification(Kind.PUBLISHERS, text, pageable,
+				() -> this.views.toPage(this.classifications.listPublishers(text, pageable), this.views::toNamed));
+	}
+
+	private static @Nullable String normalizedQuery(@Nullable String q) {
+		return q == null || q.isBlank() ? null : q.strip();
 	}
 
 	public CatalogPage<SeriesView> seriesPage(Pageable pageable) {
@@ -280,8 +296,13 @@ public class CatalogReads {
 	}
 
 	private <T> CatalogPage<T> classification(Kind kind, Pageable pageable, java.util.function.Supplier<CatalogPage<T>> loader) {
+		return classification(kind, null, pageable, loader);
+	}
+
+	private <T> CatalogPage<T> classification(Kind kind, @Nullable String q, Pageable pageable,
+			java.util.function.Supplier<CatalogPage<T>> loader) {
 		return this.cache.get(CatalogCache.CLASSIFICATION_PAGES, this.cache.generation(),
-				new ClassificationRequest(kind, pageable.getPageNumber(), pageable.getPageSize()), loader);
+				new ClassificationRequest(kind, pageable.getPageNumber(), pageable.getPageSize(), q), loader);
 	}
 
 	private record CollectionPageRequest(int page, int size) {
@@ -315,7 +336,7 @@ public class CatalogReads {
 
 	}
 
-	private record ClassificationRequest(Kind kind, int page, int size) {
+	private record ClassificationRequest(Kind kind, int page, int size, @Nullable String q) {
 
 	}
 
