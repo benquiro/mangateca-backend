@@ -142,7 +142,7 @@
             "page": {
               "size": 3,
               "number": 0,
-              "totalElements": 20,
+              "totalElements": 21,
               "totalPages": 7
             }
           }
@@ -345,7 +345,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1989-08-25",
+                "addedAt": "2026-07-25T16:53:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000037",
@@ -367,7 +370,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1990-07-01",
+                "addedAt": "2026-08-05T20:43:42.655147Z"
               }
             ],
             "page": {
@@ -403,7 +409,10 @@
                   "average": 3.7,
                   "count": 3
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1997-06-26",
+                "addedAt": "2026-07-27T17:28:42.655147Z"
               },
               {
                 "id": "5eed0000-0005-4000-8000-000000000044",
@@ -425,7 +434,10 @@
                 "rating": {
                   "count": 0
                 },
-                "available": true
+                "available": true,
+                "lowStock": false,
+                "publicationDate": "1998-07-02",
+                "addedAt": "2026-08-07T20:18:42.655147Z"
               }
             ],
             "page": {

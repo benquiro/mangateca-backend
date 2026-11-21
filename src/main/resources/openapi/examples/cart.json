@@ -13,7 +13,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000039",
@@ -22,7 +32,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000022",
@@ -31,7 +51,17 @@
                 "unitPrice": 11990,
                 "quantity": 2,
                 "subtotal": 23980,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000023",
+                    "name": "Hiromu Arakawa"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               }
             ],
             "productsSubtotal": 43960,
@@ -88,7 +118,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000039",
@@ -97,7 +137,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000022",
@@ -106,7 +156,17 @@
                 "unitPrice": 11990,
                 "quantity": 2,
                 "subtotal": 23980,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000023",
+                    "name": "Hiromu Arakawa"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000003",
@@ -115,7 +175,17 @@
                 "unitPrice": 10990,
                 "quantity": 2,
                 "subtotal": 21980,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000003",
+                  "name": "Dark Horse Comics"
+                }
               }
             ],
             "productsSubtotal": 65940,
@@ -220,7 +290,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000039",
@@ -229,7 +309,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000022",
@@ -238,7 +328,17 @@
                 "unitPrice": 11990,
                 "quantity": 2,
                 "subtotal": 23980,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000023",
+                    "name": "Hiromu Arakawa"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000003",
@@ -247,7 +347,17 @@
                 "unitPrice": 10990,
                 "quantity": 1,
                 "subtotal": 10990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000003",
+                  "name": "Dark Horse Comics"
+                }
               }
             ],
             "productsSubtotal": 54950,
@@ -334,7 +444,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000039",
@@ -343,7 +463,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000022",
@@ -352,7 +482,17 @@
                 "unitPrice": 11990,
                 "quantity": 2,
                 "subtotal": 23980,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000023",
+                    "name": "Hiromu Arakawa"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               }
             ],
             "productsSubtotal": 43960,
@@ -451,7 +591,17 @@
                   "unitPrice": 10990,
                   "quantity": 2,
                   "subtotal": 21980,
-                  "status": "AVAILABLE"
+                  "status": "AVAILABLE",
+                  "authors": [
+                    {
+                      "id": "5eed0000-0002-4000-8000-000000000003",
+                      "name": "Kentaro Miura"
+                    }
+                  ],
+                  "publisher": {
+                    "id": "5eed0000-0001-4000-8000-000000000003",
+                    "name": "Dark Horse Comics"
+                  }
                 }
               ],
               "productsSubtotal": 21980,
@@ -529,7 +679,17 @@
                 "unitPrice": 9990,
                 "quantity": 1,
                 "subtotal": 9990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000004",
+                    "name": "Eiichiro Oda"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000004",
+                  "name": "VIZ Media"
+                }
               },
               {
                 "productId": "5eed0000-0005-4000-8000-000000000003",
@@ -538,7 +698,17 @@
                 "unitPrice": 10990,
                 "quantity": 2,
                 "subtotal": 21980,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000003",
+                  "name": "Dark Horse Comics"
+                }
               }
             ],
             "productsSubtotal": 31970,
@@ -611,7 +781,17 @@
                 "unitPrice": 10990,
                 "quantity": 2,
                 "subtotal": 21980,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000003",
+                  "name": "Dark Horse Comics"
+                }
               }
             ],
             "productsSubtotal": 21980,
@@ -696,7 +876,17 @@
                 "unitPrice": 10990,
                 "quantity": 1,
                 "subtotal": 10990,
-                "status": "AVAILABLE"
+                "status": "AVAILABLE",
+                "authors": [
+                  {
+                    "id": "5eed0000-0002-4000-8000-000000000003",
+                    "name": "Kentaro Miura"
+                  }
+                ],
+                "publisher": {
+                  "id": "5eed0000-0001-4000-8000-000000000003",
+                  "name": "Dark Horse Comics"
+                }
               }
             ],
             "productsSubtotal": 10990,
@@ -829,7 +1019,17 @@
                   "unitPrice": 10990,
                   "quantity": 10,
                   "subtotal": 109900,
-                  "status": "AVAILABLE"
+                  "status": "AVAILABLE",
+                  "authors": [
+                    {
+                      "id": "5eed0000-0002-4000-8000-000000000003",
+                      "name": "Kentaro Miura"
+                    }
+                  ],
+                  "publisher": {
+                    "id": "5eed0000-0001-4000-8000-000000000003",
+                    "name": "Dark Horse Comics"
+                  }
                 }
               ],
               "productsSubtotal": 109900,

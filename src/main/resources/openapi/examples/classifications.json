@@ -75,6 +75,12 @@
           "summary": "3 elementos por página",
           "value": 3
         }
+      },
+      "q": {
+        "busqueda-por-nombre": {
+          "summary": "Editoriales cuyo nombre contiene el texto (sin distinguir mayúsculas ni tildes)",
+          "value": "dark"
+        }
       }
     },
     "responses": {
@@ -101,6 +107,23 @@
               "number": 0,
               "totalElements": 12,
               "totalPages": 4
+            }
+          }
+        },
+        "busqueda-por-nombre": {
+          "summary": "Editoriales cuyo nombre contiene «dark»",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0001-4000-8000-000000000003",
+                "name": "Dark Horse Comics"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
             }
           }
         }
@@ -145,6 +168,12 @@
         "segunda-pagina": {
           "summary": "3 elementos por página",
           "value": 3
+        }
+      },
+      "q": {
+        "busqueda-por-nombre": {
+          "summary": "Autores cuyo nombre contiene el texto (sin distinguir mayúsculas ni tildes)",
+          "value": "miura"
         }
       }
     },
@@ -199,6 +228,23 @@
               "totalPages": 15
             }
           }
+        },
+        "busqueda-por-nombre": {
+          "summary": "Autores cuyo nombre contiene «miura»",
+          "value": {
+            "content": [
+              {
+                "id": "5eed0000-0002-4000-8000-000000000003",
+                "name": "Kentaro Miura"
+              }
+            ],
+            "page": {
+              "size": 20,
+              "number": 0,
+              "totalElements": 1,
+              "totalPages": 1
+            }
+          }
         }
       },
       "400": {
@@ -243,7 +289,13 @@
             "name": "Kentaro Miura",
             "biography": "Mangaka japonés (1966-2021), creador de Berserk, una de las obras de fantasía oscura más influyentes del manga.",
             "imageUrl": "https://images.mangateca.example/authors/kentaro-miura.jpg",
-            "publishedTitleCount": 3
+            "publishedTitleCount": 3,
+            "titlesByType": [
+              {
+                "type": "MANGA",
+                "titleCount": 3
+              }
+            ]
           }
         },
         "sin-ficha": {
@@ -251,9 +303,13 @@
           "value": {
             "id": "5eed0000-0002-4000-8000-000000000004",
             "name": "Eiichiro Oda",
-            "biography": null,
-            "imageUrl": null,
-            "publishedTitleCount": 3
+            "publishedTitleCount": 3,
+            "titlesByType": [
+              {
+                "type": "MANGA",
+                "titleCount": 3
+              }
+            ]
           }
         }
       },
@@ -311,7 +367,21 @@
             "name": "VIZ Media",
             "description": "Editorial estadounidense especializada en manga y anime, responsable de la publicación en inglés de One Piece y Naruto.",
             "imageUrl": "https://images.mangateca.example/publishers/viz-media.png",
-            "publishedTitleCount": 23
+            "publishedTitleCount": 23,
+            "titlesByType": [
+              {
+                "type": "MANGA",
+                "titleCount": 16
+              },
+              {
+                "type": "LIBRO",
+                "titleCount": 1
+              },
+              {
+                "type": "COMIC",
+                "titleCount": 6
+              }
+            ]
           }
         },
         "sin-ficha": {
@@ -319,9 +389,17 @@
           "value": {
             "id": "5eed0000-0001-4000-8000-000000000003",
             "name": "Dark Horse Comics",
-            "description": null,
-            "imageUrl": null,
-            "publishedTitleCount": 6
+            "publishedTitleCount": 6,
+            "titlesByType": [
+              {
+                "type": "MANGA",
+                "titleCount": 4
+              },
+              {
+                "type": "COMIC",
+                "titleCount": 2
+              }
+            ]
           }
         }
       },

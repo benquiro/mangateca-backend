@@ -41,7 +41,8 @@
                 "productsSubtotal": 21980,
                 "shippingCost": 0,
                 "total": 21980,
-                "totalQuantity": 2
+                "totalQuantity": 2,
+                "paymentDeadline": "2026-11-11T19:19:01Z"
               },
               {
                 "id": "5eed0000-0008-4000-8000-000000001019",
@@ -50,7 +51,8 @@
                 "productsSubtotal": 10990,
                 "shippingCost": 0,
                 "total": 10990,
-                "totalQuantity": 1
+                "totalQuantity": 1,
+                "paymentDeadline": "2026-11-01T23:21:01Z"
               },
               {
                 "id": "5eed0000-0008-4000-8000-000000001018",
@@ -59,7 +61,8 @@
                 "productsSubtotal": 28980,
                 "shippingCost": 0,
                 "total": 28980,
-                "totalQuantity": 2
+                "totalQuantity": 2,
+                "paymentDeadline": "2026-10-30T17:42:01Z"
               }
             ],
             "page": {
@@ -81,7 +84,8 @@
                 "productsSubtotal": 21980,
                 "shippingCost": 0,
                 "total": 21980,
-                "totalQuantity": 2
+                "totalQuantity": 2,
+                "paymentDeadline": "2026-11-11T19:19:01Z"
               },
               {
                 "id": "5eed0000-0008-4000-8000-000000001018",
@@ -90,7 +94,8 @@
                 "productsSubtotal": 28980,
                 "shippingCost": 0,
                 "total": 28980,
-                "totalQuantity": 2
+                "totalQuantity": 2,
+                "paymentDeadline": "2026-10-30T17:42:01Z"
               }
             ],
             "page": {
@@ -427,7 +432,8 @@
                     "productId": "5eed0000-0005-4000-8000-000000000004",
                     "title": "One Piece, Vol. 1",
                     "quantity": 1,
-                    "unitPrice": 9990
+                    "unitPrice": 9990,
+                    "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
                   }
                 ],
                 "refundAmount": 9990,
@@ -449,7 +455,8 @@
                     "productId": "5eed0000-0005-4000-8000-000000000004",
                     "title": "One Piece, Vol. 1",
                     "quantity": 1,
-                    "unitPrice": 9990
+                    "unitPrice": 9990,
+                    "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
                   }
                 ],
                 "refundAmount": 9990,
@@ -471,7 +478,8 @@
                     "productId": "5eed0000-0005-4000-8000-000000000004",
                     "title": "One Piece, Vol. 1",
                     "quantity": 1,
-                    "unitPrice": 9990
+                    "unitPrice": 9990,
+                    "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
                   }
                 ],
                 "refundAmount": 9990,
@@ -493,7 +501,8 @@
                     "productId": "5eed0000-0005-4000-8000-000000000004",
                     "title": "One Piece, Vol. 1",
                     "quantity": 1,
-                    "unitPrice": 9990
+                    "unitPrice": 9990,
+                    "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
                   }
                 ],
                 "refundAmount": 9990,
@@ -515,7 +524,8 @@
                     "productId": "5eed0000-0005-4000-8000-000000000004",
                     "title": "One Piece, Vol. 1",
                     "quantity": 1,
-                    "unitPrice": 9990
+                    "unitPrice": 9990,
+                    "coverUrl": "https://cdn.myanimelist.net/images/manga/2/253146l.jpg"
                   }
                 ],
                 "refundAmount": 9990,
