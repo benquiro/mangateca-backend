@@ -1,6 +1,7 @@
 package com.mangateca.api.order.application.returns;
 
 import com.mangateca.api.inventory.InventoryReturns;
+import com.mangateca.api.mail.EmailSender;
 import com.mangateca.api.order.ReturnStatusChangedByAdmin;
 import com.mangateca.api.order.application.OrderNotFoundException;
 import com.mangateca.api.order.application.payment.PaymentGateway;
@@ -67,9 +68,16 @@ public class AdminReturnRequestService {
 
 	private final TransactionTemplate transaction;
 
+	private final EmailSender emailSender;
+
+	private final ReturnEmails emails;
+
 	public AdminReturnRequestService(ReturnRequestRepository returnRequestRepository, OrderRepository orderRepository,
 			PaymentGateway paymentGateway, InventoryReturns inventoryReturns, ReturnRequestViews views, Clock clock,
-			PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
+			PlatformTransactionManager transactionManager, ApplicationEventPublisher events, EmailSender emailSender,
+			ReturnEmails emails) {
+		this.emailSender = emailSender;
+		this.emails = emails;
 		this.returnRequestRepository = returnRequestRepository;
 		this.orderRepository = orderRepository;
 		this.paymentGateway = paymentGateway;
@@ -135,6 +143,11 @@ public class AdminReturnRequestService {
 		}
 		Instant now = clock.instant();
 		request.decide(target == ReturnStatus.ACCEPTED, comment, by, now);
+		Order order = orderRepository.findById(request.getOrderId())
+			.orElseThrow(() -> new IllegalStateException("la solicitud de devolución no tiene orden"));
+		// Tras confirmar la transacción; un fallo de entrega no cambia la respuesta ni deshace la decisión.
+		emailSender.send(target == ReturnStatus.ACCEPTED ? emails.accepted(order, request)
+				: emails.rejected(order, request));
 		if (by != null) {
 			events.publishEvent(new ReturnStatusChangedByAdmin(request.getId(), request.getOrderId(), previous.name(),
 					request.getStatus().name(), request.getAdminComment(), null, by.id(), by.email(), now));
@@ -227,6 +240,7 @@ public class AdminReturnRequestService {
 			.forEach((lineId, quantity) -> byProduct.merge(orderLines.get(lineId).getProductId(), quantity,
 					Integer::sum));
 		inventoryReturns.restock(order.getId(), byProduct);
+		emailSender.send(emails.refunded(order, request));
 		return views.of(request);
 	}
 

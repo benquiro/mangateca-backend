@@ -76,7 +76,7 @@ public class AdminReturnRequestController {
 
 	@PutMapping("/{id}/status")
 	@Operation(operationId = "decideReturnRequest", summary = "Aceptar o rechazar una solicitud pendiente (US11)",
-			description = "Solo desde `PENDING` (409 `return-request-state` en otro caso). `ACCEPTED` deja la solicitud esperando la recepción del producto; `REJECTED` exige `comment` (400 sin él) y libera las unidades.")
+			description = "Solo desde `PENDING` (409 `return-request-state` en otro caso). `ACCEPTED` deja la solicitud esperando la recepción del producto; `REJECTED` exige `comment` (400 sin él) y libera las unidades. Tras confirmar, el cliente recibe un correo (`RETURN_ACCEPTED` o `RETURN_REJECTED`, este con el comentario como motivo); un fallo de correo no cambia la respuesta.")
 	@ApiResponse(responseCode = "200", description = "Solicitud actualizada.")
 	@ApiResponse(responseCode = "400", description = "Cuerpo inválido o rechazo sin comentario",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -97,7 +97,7 @@ public class AdminReturnRequestController {
 	@PutMapping("/{id}/receipt")
 	@Operation(operationId = "confirmReturnReceipt",
 			summary = "Confirmar la recepción: reembolsa y repone el stock (idempotente, US11)",
-			description = "Desde `ACCEPTED` o `REFUND_FAILED` reembolsa por la pasarela el importe de las líneas con una clave estable por solicitud y, solo si responde, marca `REFUNDED` y repone el stock con un movimiento `RETURN` con el id del pedido. Repetirla sobre una solicitud `REFUNDED` responde 200 sin reembolsar ni reponer otra vez. Si la pasarela falla (502 `refund-failed`) la solicitud queda `REFUND_FAILED` sin tocar el stock y se reintenta con la misma llamada.")
+			description = "Desde `ACCEPTED` o `REFUND_FAILED` reembolsa por la pasarela el importe de las líneas con una clave estable por solicitud y, solo si responde, marca `REFUNDED` y repone el stock con un movimiento `RETURN` con el id del pedido. Repetirla sobre una solicitud `REFUNDED` responde 200 sin reembolsar ni reponer otra vez. Si la pasarela falla (502 `refund-failed`) la solicitud queda `REFUND_FAILED` sin tocar el stock y se reintenta con la misma llamada. Al reembolsar por primera vez, el cliente recibe el correo `RETURN_REFUNDED` tras confirmar (repetirla no lo reenvía).")
 	@ApiResponse(responseCode = "200", description = "REFUNDED (también si ya lo estaba).")
 	@ApiResponse(responseCode = "401", description = "Sin token o token inválido",
 			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
