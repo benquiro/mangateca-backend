@@ -104,7 +104,7 @@ public class AdminCollectionController {
 
 	@PutMapping("/{id}/status")
 	@Operation(operationId = "updateCollectionStatus", summary = "Publicar o retirar una colección",
-			description = "`PUBLISHED` la hace visible públicamente; `DRAFT` la retira. Repetir el estado actual no cambia nada.")
+			description = "`PUBLISHED` la hace visible públicamente (409 `collection-without-products` si no tiene productos); `DRAFT` la retira. Repetir el estado actual no cambia nada.")
 	@ApiResponse(responseCode = "200", description = "OK")
 	@AdminErrorResponses
 	@AdminNotFoundResponse

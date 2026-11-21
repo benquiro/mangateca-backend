@@ -156,10 +156,10 @@ class CollectionIT {
 	@Test
 	@DisplayName("US6 escenario 5: el listado va por posición y, a igual posición, por slug")
 	void shouldListByPositionThenSlug() {
-		createPublished("tres", 3, "Tres", List.of());
-		createPublished("dos", 2, "Dos", List.of());
-		createPublished("uno-b", 1, "Uno B", List.of());
-		createPublished("uno-a", 1, "Uno A", List.of());
+		createPublished("tres", 3, "Tres", List.of(product("Tomo 1")));
+		createPublished("dos", 2, "Dos", List.of(product("Tomo 2")));
+		createPublished("uno-b", 1, "Uno B", List.of(product("Tomo 3")));
+		createPublished("uno-a", 1, "Uno A", List.of(product("Tomo 4")));
 
 		assertThat(slugs(get("/api/v1/collections"))).containsExactly("uno-a", "uno-b", "dos", "tres");
 		JsonNode summary = get("/api/v1/collections").path("content").get(0);
@@ -170,9 +170,9 @@ class CollectionIT {
 	@Test
 	@DisplayName("El listado público se pagina con un máximo de 100 por página")
 	void shouldPaginateAndRejectOversizedPages() {
-		createPublished("a", 1, "A", List.of());
-		createPublished("b", 2, "B", List.of());
-		createPublished("c", 3, "C", List.of());
+		createPublished("a", 1, "A", List.of(product("Tomo 5")));
+		createPublished("b", 2, "B", List.of(product("Tomo 6")));
+		createPublished("c", 3, "C", List.of(product("Tomo 7")));
 
 		JsonNode page = get("/api/v1/collections?page=1&size=2");
 
@@ -256,7 +256,7 @@ class CollectionIT {
 	@Test
 	@DisplayName("El listado de administración admite filtrar por estado y muestra borradores")
 	void shouldListAdminCollectionsByStatus() {
-		createPublished("publicada", 1, "P", List.of());
+		createPublished("publicada", 1, "P", List.of(product("Tomo 8")));
 		create("borrador", 2, "B");
 
 		JsonNode all = json(admin("/api/v1/admin/collections", HttpMethod.GET, null));
@@ -266,6 +266,30 @@ class CollectionIT {
 		assertThat(drafts.path("content").size()).isEqualTo(1);
 		assertThat(drafts.path("content").get(0).path("slug").asString()).isEqualTo("borrador");
 		assertThat(drafts.path("content").get(0).path("status").asString()).isEqualTo("DRAFT");
+	}
+
+	@Test
+	@DisplayName("S21: publicar una colección sin productos responde 409 collection-without-products; con productos, 200")
+	void shouldRejectPublishingAnEmptyCollection() {
+		String id = create("vacia", 1, "Vacía");
+
+		EntityExchangeResult<String> rejected = admin("/api/v1/admin/collections/" + id + "/status", HttpMethod.PUT,
+				"{\"status\":\"PUBLISHED\"}");
+
+		assertThat(rejected.getStatus().value()).isEqualTo(409);
+		assertThat(json(rejected).path("type").asString())
+			.isEqualTo("urn:mangateca:problem:collection-without-products");
+		assertThat(json(admin("/api/v1/admin/collections/" + id, HttpMethod.GET, null)).path("status").asString())
+			.isEqualTo("DRAFT");
+		assertThat(get("/api/v1/collections").path("content")).isEmpty();
+
+		replaceProducts(id, List.of(product("Con producto")));
+		status(id, "PUBLISHED");
+		status(id, "PUBLISHED");
+		assertThat(slugs(get("/api/v1/collections"))).containsExactly("vacia");
+		status(id, "DRAFT");
+		assertThat(admin("/api/v1/admin/collections/" + id + "/status", HttpMethod.PUT, "{\"status\":\"DRAFT\"}")
+			.getStatus().value()).isEqualTo(200);
 	}
 
 	private UUID product(String title) {

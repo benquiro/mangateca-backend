@@ -134,6 +134,9 @@ public class CollectionAdminService {
 
 	public Collection changeStatus(UUID id, CollectionStatus status) {
 		Collection collection = find(id);
+		if (status == CollectionStatus.PUBLISHED && this.collectionProducts.findProductIdsInOrder(id).isEmpty()) {
+			throw new CollectionWithoutProductsException();
+		}
 		collection.changeStatus(status, this.clock.instant());
 		this.catalogCache.invalidateAfterCommit();
 		return save(collection);
