@@ -1,4 +1,4 @@
-# Phase 08: API task (api + Valkey sidecar) and its ECS service. Everything else comes from the platform stack through SSM.
+# Phase 08: API task (api + Valkey sidecar + CloudWatch agent sidecar) and its ECS service. Everything else comes from the platform stack through SSM.
 
 locals {
   ssm_names = toset([
@@ -7,6 +7,7 @@ locals {
     "/mangateca/data/endpoint",
     "/mangateca/registry/api_repository_url",
     "/mangateca/registry/valkey_image",
+    "/mangateca/registry/cloudwatch_agent_image",
     "/mangateca/secrets/app_secret_arn",
     "/mangateca/mail/sender_email",
     "/mangateca/mail/smtp_secret_arn",
@@ -15,6 +16,7 @@ locals {
     "/mangateca/cluster/api_task_role_arn",
     "/mangateca/cluster/api_log_group",
     "/mangateca/cluster/valkey_log_group",
+    "/mangateca/cluster/collector_log_group",
     "/mangateca/edge/public_base_url",
     "/mangateca/edge/target_group_arn",
   ])
@@ -38,29 +40,38 @@ locals {
   valkey_command = "printf 'bind 127.0.0.1 -::1\\nprotected-mode yes\\nrequirepass %s\\nmaxmemory 128mb\\nmaxmemory-policy noeviction\\nsave \"\"\\nappendonly no\\n' \"$VALKEY_PASSWORD\" > /tmp/valkey.conf && exec valkey-server /tmp/valkey.conf"
 
   api_environment = {
-    SPRING_DATASOURCE_URL                              = "jdbc:postgresql://${local.p["/mangateca/data/endpoint"]}:5432/mangateca?sslmode=require"
-    SPRING_DATASOURCE_USERNAME                         = "mangateca_app"
-    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE         = "10"
-    MANGATECA_REDIS_HOST                               = "localhost"
-    MANGATECA_REDIS_PORT                               = "6379"
-    MANGATECA_REDIS_SSL_ENABLED                        = "false"
-    MANGATECA_IDENTITY_JWT_ISSUER                      = local.public_url
-    MANGATECA_FRONTEND_BASE_URL                        = local.public_url
-    MANGATECA_CORS_ALLOWEDORIGINS                      = local.public_url
-    MANGATECA_MAIL_FROM                                = local.p["/mangateca/mail/sender_email"]
-    SPRING_MAIL_HOST                                   = "email-smtp.us-east-1.amazonaws.com"
-    SPRING_MAIL_PORT                                   = "587"
-    SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH              = "true"
-    SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE   = "true"
-    SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED = "true"
-    MANGATECA_PAYMENTS_GATEWAY                         = "simulated"
-    MANGATECA_SEED_ENABLED                             = "true"
-    MANGATECA_FORWARD_HEADERS_STRATEGY                 = "native"
-    MANGATECA_TRUSTED_PROXIES                          = "10\\.20\\.1[01]\\.\\d+" # internal ALB subnets lb-a and lb-b
-    SERVER_TOMCAT_REMOTEIP_REMOTEIPHEADER              = "x-viewer-ip"            # written by the mangateca-viewer-ip CloudFront function
-    MANGATECA_SHUTDOWN_TIMEOUT                         = "30s"
-    MANGATECA_TRACING_SAMPLING_PROBABILITY             = "0.1"
+    SPRING_DATASOURCE_URL                                 = "jdbc:postgresql://${local.p["/mangateca/data/endpoint"]}:5432/mangateca?sslmode=require"
+    SPRING_DATASOURCE_USERNAME                            = "mangateca_app"
+    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE            = "10"
+    MANGATECA_REDIS_HOST                                  = "localhost"
+    MANGATECA_REDIS_PORT                                  = "6379"
+    MANGATECA_REDIS_SSL_ENABLED                           = "false"
+    MANGATECA_IDENTITY_JWT_ISSUER                         = local.public_url
+    MANGATECA_FRONTEND_BASE_URL                           = local.public_url
+    MANGATECA_CORS_ALLOWEDORIGINS                         = local.public_url
+    MANGATECA_MAIL_FROM                                   = local.p["/mangateca/mail/sender_email"]
+    SPRING_MAIL_HOST                                      = "email-smtp.us-east-1.amazonaws.com"
+    SPRING_MAIL_PORT                                      = "587"
+    SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH                 = "true"
+    SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE      = "true"
+    SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED    = "true"
+    MANGATECA_PAYMENTS_GATEWAY                            = "simulated"
+    MANGATECA_SEED_ENABLED                                = "true"
+    MANGATECA_FORWARD_HEADERS_STRATEGY                    = "native"
+    MANGATECA_TRUSTED_PROXIES                             = "10\\.20\\.1[01]\\.\\d+" # internal ALB subnets lb-a and lb-b
+    SERVER_TOMCAT_REMOTEIP_REMOTEIPHEADER                 = "x-viewer-ip"            # written by the mangateca-viewer-ip CloudFront function
+    MANGATECA_SHUTDOWN_TIMEOUT                            = "30s"
+    MANGATECA_TRACING_SAMPLING_PROBABILITY                = "1.0"                                  # demo traffic is low, so keep every trace for the Omni map (about 1 KB per span)
+    OTEL_RESOURCE_ATTRIBUTES                              = "deployment.environment.name=aws-demo" # how the service is told apart in the Omni map
+    MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT = "http://localhost:4318/v1/traces"      # Spring Boot 4 exports spans only when this is set; the agent sidecar listens there
   }
+
+  # The API already runs the Spring Boot OpenTelemetry SDK (no Java agent needed); it sends spans over OTLP/HTTP to localhost:4318, where the agent listens.
+  # The agent builds the traces, metrics and logs pipelines from this section alone; no Application Signals section.
+  cloudwatch_agent_config = jsonencode({
+    agent         = { region = "us-east-1" }
+    opentelemetry = { collect = { otlp = { grpc_endpoint = "0.0.0.0:4317", http_endpoint = "0.0.0.0:4318" } } }
+  })
 
   api_secrets = {
     SPRING_DATASOURCE_PASSWORD                = "${local.app_secret}:db_app_password::"
@@ -119,8 +130,8 @@ resource "aws_ecs_task_definition" "api" {
       name         = "api"
       image        = "${local.p["/mangateca/registry/api_repository_url"]}:${var.image_tag}"
       essential    = true
-      cpu          = 448
-      memory       = 1792 # hard limit: the JVM sizes its heap (75%) from this, not from the whole task
+      cpu          = 384  # 64 valkey + 384 api + 64 agent = the 512 of the task
+      memory       = 1664 # hard limit: the JVM sizes its heap (75%) from this, not from the whole task; 256 valkey + 1664 api leaves 128 for the agent
       stopTimeout  = 45   # above MANGATECA_SHUTDOWN_TIMEOUT
       portMappings = [{ containerPort = 8080, protocol = "tcp" }]
       dependsOn    = [{ containerName = "valkey", condition = "HEALTHY" }]
@@ -140,6 +151,22 @@ resource "aws_ecs_task_definition" "api" {
           "awslogs-group"         = local.p["/mangateca/cluster/api_log_group"]
           "awslogs-stream-prefix" = "api"
           "max-buffer-size"       = "25m"
+        })
+      }
+    },
+    {
+      # Receives the API's spans on localhost:4318 and sends them to CloudWatch. Not essential: if it stops, the API keeps serving and spans are dropped.
+      name              = "cloudwatch-agent"
+      image             = local.p["/mangateca/registry/cloudwatch_agent_image"]
+      essential         = false
+      cpu               = 64
+      memoryReservation = 128
+      environment       = [{ name = "CW_CONFIG_CONTENT", value = local.cloudwatch_agent_config }]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = merge(local.log_options, {
+          "awslogs-group"         = local.p["/mangateca/cluster/collector_log_group"]
+          "awslogs-stream-prefix" = "cwagent"
         })
       }
     },

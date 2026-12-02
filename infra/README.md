@@ -23,7 +23,7 @@ Browser --HTTPS--> CloudFront --/*-------> S3 bucket (private, origin access con
 | Path | What it is |
 |---|---|
 | `terraform/bootstrap` | S3 bucket for remote state (`mangateca-tfstate-<account>`). Applied once, state kept locally. |
-| `terraform/stacks/platform` | Network, RDS, ECR, secrets containers, SES identities, ECS cluster and roles, ALB, CloudFront, S3 frontend bucket, GitHub OIDC roles, SNS, alarms, budget. Publishes values to SSM under `/mangateca/...`. |
+| `terraform/stacks/platform` | Network, RDS, ECR, secrets containers, SES identities, ECS cluster and roles, ALB, CloudFront, S3 frontend bucket, GitHub OIDC roles, SNS, alarms, budget, CloudWatch Omni (Domain, Space, log forwarding, Transaction Search). Publishes values to SSM under `/mangateca/...`. |
 | `terraform/stacks/app` | Task definition and service of the API. Reads the platform values from SSM. This is the stack CI applies. |
 | `scripts/` | `load-app-secret.sh`, `create-smtp-credentials.sh`, `run-db-task.sh`, `pause.sh`, `resume.sh`. |
 | `sql/` | `db-bootstrap.sql` (roles and grants) and `db-harden-seed.sql` (new password for the seed administrators). |
@@ -71,10 +71,31 @@ Every deploy leaves the previous task definition revision as `INACTIVE`. That is
 | Logs | CloudWatch groups `/ecs/mangateca/api`, `/ecs/mangateca/valkey`, `/ecs/mangateca/db-admin` |
 | Status at a glance | CloudWatch dashboard `mangateca` (alarms, CloudFront, load balancer, API task, database, mail, recent API errors) |
 | Alarms | 10, all notify the SNS topic `mangateca-alerts`: API CPU and memory, 5xx errors, unhealthy and no healthy targets, CloudFront 5xx rate, database CPU and free storage, SES bounce and complaint rate. `pause.sh` switches off the actions of the no-healthy-targets one and `resume.sh` switches them on |
+| Application map | CloudWatch console, Application Observability (CloudWatch Omni), Space `mangateca`: resources and who calls whom. See "CloudWatch Omni" below |
 | Shell in a container | `aws ecs execute-command --cluster mangateca --task <id> --container valkey --interactive --command "sh"` (needs the Session Manager plugin) |
 | Read the seed administrator password | Secrets Manager `mangateca/app`, key `seed_admin_password`. Do not paste it anywhere. |
 
 Rate limits (per client IP unless noted): 10 authentication requests per minute, 5 failed logins per IP and email in 15 minutes, 120 general requests per minute per account or IP, 10 password recovery requests per hour.
+
+## CloudWatch Omni (application map)
+
+Defined in `terraform/stacks/platform/omni.tf`: Domain `mangateca` (IAM sign-in only) and Space `mangateca`, a log forwarding integration, and Transaction Search. Creating the Space gives the identity that applied the stack `SPACE_ADMIN` (a service-managed grant). The resource map is fed by two integrations, created through the CloudFormation stack `mangateca-omni-integrations` because Terraform has no resource for them: `AWS_CONFIG_SLREC` (makes the service-linked AWS Config recorder, internal scope, no AWS Config fee) and `AWS_INTEGRATION` (role `mangateca-omni-aws-integration`, read-only discovery policy).
+
+| Piece | What it does |
+|---|---|
+| Logs | The dataset integration forwards only `/ecs/mangateca/*` and `aws/spans`. The `textilcircular` log groups are not forwarded. |
+| Spans | The API already runs the Spring Boot OpenTelemetry SDK. The `cloudwatch-agent` sidecar in the API task listens on `localhost:4318` and sends the spans to CloudWatch; sampling is 1.0 (`MANGATECA_TRACING_SAMPLING_PROBABILITY`). No Java agent and no change to the application image. The task role gets `xray:PutTraceSegments` and `xray:PutTelemetryRecords` only. |
+| Transaction Search | Account and Region wide: spans land in the `aws/spans` log group. Nothing else in the account sent X-Ray traces when it was enabled (checked 2026-12-02). |
+
+Set once through the API, because no Terraform resource fits them (repeat after rebuilding the account):
+
+```bash
+aws cloudwatchomni put-intelligence-configuration --intelligence-enabled        # builds the observations and the map
+aws cloudwatch start-otel-enrichment --no-enable-tag-enrichment                 # AWS metrics in PromQL, basic level is free (the default level is charged)
+aws logs put-retention-policy --log-group-name aws/spans --retention-in-days 7  # X-Ray creates the group with 30 days; names starting with aws/ are reserved
+```
+
+Limits to know: a Space reads the whole account and Region, so the map also shows the `textilcircular` resources (read only; nothing of theirs is changed). Omni has no platform fee; logs, spans and OTel metrics are billed per GB ingested and queries beyond 5 times the monthly ingestion per GB scanned. At demo traffic that is cents per month. The AWS Config recorder belongs to the service and is not in Terraform; it exists while the `AWS_CONFIG_SLREC` integration does.
 
 ## Verifying a deployment
 
