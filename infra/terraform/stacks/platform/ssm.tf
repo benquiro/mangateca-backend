@@ -22,3 +22,22 @@ resource "aws_ssm_parameter" "db_instance_id" {
   type  = "String"
   value = aws_db_instance.db.identifier
 }
+
+resource "aws_ssm_parameter" "api_repository_url" {
+  name  = "/mangateca/registry/api_repository_url"
+  type  = "String"
+  value = aws_ecr_repository.api.repository_url
+}
+
+# Pinned to patch version + index digest (verified arm64, 2026-12-02).
+resource "aws_ssm_parameter" "valkey_image" {
+  name  = "/mangateca/registry/valkey_image"
+  type  = "String"
+  value = "${data.aws_caller_identity.current.account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/valkey/valkey:8.1.12@sha256:5032c4dd7abe08d6fd9382054608183e2bf1f7e3895ef619b8784698454325f7"
+}
+
+resource "aws_ssm_parameter" "app_secret_arn" {
+  name  = "/mangateca/secrets/app_secret_arn"
+  type  = "String"
+  value = aws_secretsmanager_secret.app.arn
+}

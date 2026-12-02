@@ -12,16 +12,18 @@ resource "aws_db_parameter_group" "db" {
   tags        = { Name = "mangateca-db-pg18" }
 
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot" # what RDS reports for this group; avoids a perpetual in-place diff
   }
   parameter {
     name  = "log_min_duration_statement"
     value = "1000"
   }
   parameter {
-    name  = "timezone"
-    value = "UTC"
+    name         = "timezone"
+    value        = "UTC"
+    apply_method = "pending-reboot"
   }
 }
 
