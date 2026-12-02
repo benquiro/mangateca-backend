@@ -10,3 +10,15 @@ resource "aws_ssm_parameter" "sg_app_id" {
   type  = "String"
   value = aws_security_group.app.id
 }
+
+resource "aws_ssm_parameter" "db_endpoint" {
+  name  = "/mangateca/data/endpoint"
+  type  = "String"
+  value = aws_db_instance.db.address
+}
+
+resource "aws_ssm_parameter" "db_instance_id" {
+  name  = "/mangateca/data/instance_id"
+  type  = "String"
+  value = aws_db_instance.db.identifier
+}
