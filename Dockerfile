@@ -8,7 +8,10 @@ COPY .mvn .mvn
 COPY src src
 COPY .git .git
 
-RUN ./mvnw -B -Pcontainer-image -DskipTests package \
+# Empty by default. The demo image passes -Dcontainer.image.seed.exclude=__no-exclude__ to ship db/seed.
+ARG MAVEN_EXTRA_ARGS=""
+
+RUN ./mvnw -B -Pcontainer-image ${MAVEN_EXTRA_ARGS} -DskipTests package \
  && java -Djarmode=tools -jar target/*.jar extract --layers --application-filename application.jar --destination /extracted
 
 FROM eclipse-temurin:25-jre@sha256:945247f9d092703e0c6be92243ef3c51640229e23ab34d353c8dcdc73e6cd4e6
