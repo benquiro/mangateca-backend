@@ -1,0 +1,11 @@
+# Accepted Trivy findings. Each entry needs an acceptance date, a justification and an exp: date at most
+# 90 days later; after that date Trivy reports the finding again and the scan fails.
+
+# Accepted: 2026-12-02
+# Justification: OpenSSL denial of service through QUIC (unbounded frame queueing, memory leak in stream
+# handling) in libssl3/libcrypto3 3.5.9-r0 of nginx:1.30-alpine-slim (deploy/compose.multi-instance.yaml).
+# nginx.conf only listens on 80 and 443 ssl, without QUIC/HTTP3, so the vulnerable code path is unreachable.
+# No patched image yet: the latest nginx:1.30-alpine-slim ships 3.5.9-r1 (fixes are 3.5.9-r2 and 3.5.10-r0).
+# Remove these lines when bumping the nginx digest to an image with libssl3 >= 3.5.10-r0.
+CVE-2026-107494 exp:2027-03-02
+CVE-2026-124709 exp:2027-03-02
