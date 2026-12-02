@@ -2,8 +2,10 @@
 
 locals {
   state_bucket = "mangateca-tfstate-${local.account_id}"
-  github_repo  = "benquiro/mangateca-backend"
-  ecs_arn      = "arn:aws:ecs:us-east-1:${local.account_id}"
+  # GitHub's immutable subject claim carries the numeric owner and repository ids (gh api repos/<repo>/actions/oidc/customization/sub),
+  # so a renamed or recreated repository cannot assume the role.
+  github_subject_prefix = "repo:benquiro@225605673/mangateca-backend@1447215841"
+  ecs_arn               = "arn:aws:ecs:us-east-1:${local.account_id}"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -27,7 +29,7 @@ data "aws_iam_policy_document" "gha_backend_trust" {
     condition { # only jobs of the aws-demo environment of this repository, no wildcards
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_repo}:environment:aws-demo"]
+      values   = ["${local.github_subject_prefix}:environment:aws-demo"]
     }
   }
 }
