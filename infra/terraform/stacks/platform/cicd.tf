@@ -1,11 +1,13 @@
 # Phase 09: GitHub Actions deploys the API without stored credentials (OIDC). The role can only publish the image and apply the app stack.
+# The frontend repository gets its own role at the end of this file: it can only upload to the frontend bucket and invalidate the distribution.
 
 locals {
   state_bucket = "mangateca-tfstate-${local.account_id}"
   # GitHub's immutable subject claim carries the numeric owner and repository ids (gh api repos/<repo>/actions/oidc/customization/sub),
   # so a renamed or recreated repository cannot assume the role.
-  github_subject_prefix = "repo:benquiro@225605673/mangateca-backend@1447215841"
-  ecs_arn               = "arn:aws:ecs:us-east-1:${local.account_id}"
+  github_subject_prefix          = "repo:benquiro@225605673/mangateca-backend@1447215841"
+  github_frontend_subject_prefix = "repo:benquiro@225605673/mangateca-frontend@1461994836"
+  ecs_arn                        = "arn:aws:ecs:us-east-1:${local.account_id}"
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -159,4 +161,71 @@ resource "aws_iam_role_policy" "gha_backend_deploy" {
 # Values the workflow needs as GitHub environment variables (aws-demo).
 output "gha_backend_deploy_role_arn" {
   value = aws_iam_role.gha_backend_deploy.arn
+}
+
+# --- Frontend repository: upload the SPA to the private bucket and refresh the entry point ---
+
+data "aws_iam_policy_document" "gha_frontend_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition { # only jobs of the aws-demo environment of the frontend repository, no wildcards
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["${local.github_frontend_subject_prefix}:environment:aws-demo"]
+    }
+  }
+}
+
+resource "aws_iam_role" "gha_frontend_deploy" {
+  name                 = "mangateca-gha-frontend-deploy"
+  assume_role_policy   = data.aws_iam_policy_document.gha_frontend_trust.json
+  max_session_duration = 3600
+  tags                 = { Name = "mangateca-gha-frontend-deploy" }
+}
+
+resource "aws_iam_role_policy" "gha_frontend_deploy" {
+  name = "mangateca-gha-frontend-deploy"
+  role = aws_iam_role.gha_frontend_deploy.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "BucketList"
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = aws_s3_bucket.frontend.arn
+      },
+      {
+        Sid      = "BucketObjects"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:DeleteObject"]
+        Resource = "${aws_s3_bucket.frontend.arn}/*"
+      },
+      {
+        Sid      = "RefreshEntryPoint"
+        Effect   = "Allow"
+        Action   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
+        Resource = aws_cloudfront_distribution.main.arn
+      },
+      {
+        Sid      = "ReadEdgeValues"
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter", "ssm:GetParameters"]
+        Resource = "arn:aws:ssm:us-east-1:${local.account_id}:parameter/mangateca/edge/*"
+      },
+    ]
+  })
+}
+
+output "gha_frontend_deploy_role_arn" {
+  value = aws_iam_role.gha_frontend_deploy.arn
 }
