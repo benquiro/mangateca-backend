@@ -41,3 +41,15 @@ resource "aws_ssm_parameter" "app_secret_arn" {
   type  = "String"
   value = aws_secretsmanager_secret.app.arn
 }
+
+resource "aws_ssm_parameter" "sender_email" {
+  name  = "/mangateca/mail/sender_email"
+  type  = "String"
+  value = var.sender_email
+}
+
+resource "aws_ssm_parameter" "smtp_secret_arn" {
+  name  = "/mangateca/mail/smtp_secret_arn"
+  type  = "String"
+  value = aws_secretsmanager_secret.smtp.arn
+}

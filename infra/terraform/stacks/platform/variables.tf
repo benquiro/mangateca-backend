@@ -3,3 +3,14 @@ variable "vpc_cidr" {
   type        = string
   default     = "10.20.0.0/16"
 }
+
+variable "sender_email" {
+  description = "Verified SES sender (From address) used by the API."
+  type        = string
+}
+
+variable "test_recipients" {
+  description = "Extra addresses verified in SES so the sandbox can deliver to them."
+  type        = list(string)
+  default     = []
+}
