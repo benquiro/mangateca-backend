@@ -100,14 +100,16 @@ class PasswordRecoveryIT {
   @DisplayName("US1-2 / SC-003: correo sin cuenta → misma respuesta (código, cabeceras, cuerpo) y ningún correo")
   void shouldRespondIdenticallyForAnUnknownAccount() {
     Account account = newAccount();
+    String unknownEmail = "nadie-" + UUID.randomUUID() + "@mangateca.test";
     EntityExchangeResult<String> known = request(account.email());
-    EntityExchangeResult<String> unknown = request("nadie-" + UUID.randomUUID() + "@mangateca.test");
+    EntityExchangeResult<String> unknown = request(unknownEmail);
 
     assertThat(unknown.getStatus()).isEqualTo(known.getStatus());
     assertThat(unknown.getResponseBody()).isEqualTo(known.getResponseBody());
     assertThat(comparableHeaders(unknown)).isEqualTo(comparableHeaders(known));
     awaitSingleMailTo(account.email());
-    assertNoMoreThan(1);
+    assertNoMoreThan(account.email(), 1);
+    assertNoMail(unknownEmail);
   }
 
   @Test
@@ -120,7 +122,7 @@ class PasswordRecoveryIT {
 
     assertThat(result.getStatus().value()).isEqualTo(202);
     assertThat(result.getResponseBody()).isNullOrEmpty();
-    assertNoMail();
+    assertNoMail(account.email());
     assertThat(tokenCount(account)).isZero();
   }
 
@@ -214,7 +216,7 @@ class PasswordRecoveryIT {
     EntityExchangeResult<String> fourth = request(account.email());
 
     assertThat(fourth.getStatus().value()).isEqualTo(202);
-    assertNoMoreThan(3);
+    assertNoMoreThan(account.email(), 3);
     assertThat(tokenCount(account)).isEqualTo(3);
     assertThat(liveTokenHash(account)).isEqualTo(live);
   }
@@ -228,7 +230,7 @@ class PasswordRecoveryIT {
         post(REQUESTS, "{\"email\":\"" + account.email() + "\",\"role\":\"ADMIN\"}");
 
     assertThat(result.getStatus().value()).isEqualTo(400);
-    assertNoMail();
+    assertNoMail(account.email());
     assertThat(tokenCount(account)).isZero();
   }
 
@@ -523,16 +525,27 @@ class PasswordRecoveryIT {
     return mailSender.messagesTo(recipient);
   }
 
-  /** Espera un instante y comprueba que no se envió ningún correo (los envíos son asíncronos). */
+  /** Sin destinatario concreto no hay a quién acotar: cuenta los correos de todo el emisor (solo para 400 sin cuenta). */
   private void assertNoMail() {
-    assertNoMoreThan(0);
-  }
-
-  private void assertNoMoreThan(int expected) {
     Awaitility.await()
         .during(Duration.ofMillis(400))
         .atMost(Duration.ofSeconds(5))
-        .until(() -> mailSender.messages().size() <= expected);
+        .until(() -> mailSender.messages().isEmpty());
+  }
+
+  /**
+   * Espera un instante y comprueba que no se envió ningún correo a {@code recipient} (los envíos son asíncronos).
+   * Se acota al destinatario porque el emisor es compartido y un correo tardío de otra prueba no es de esta.
+   */
+  private void assertNoMail(String recipient) {
+    assertNoMoreThan(recipient, 0);
+  }
+
+  private void assertNoMoreThan(String recipient, int expected) {
+    Awaitility.await()
+        .during(Duration.ofMillis(400))
+        .atMost(Duration.ofSeconds(5))
+        .until(() -> mailSender.messagesTo(recipient).size() <= expected);
   }
 
   private static String tokenIn(MimeMessage mail) {
