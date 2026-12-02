@@ -69,6 +69,8 @@ Every deploy leaves the previous task definition revision as `INACTIVE`. That is
 | Stop paying for compute and database | `scripts/pause.sh` (saves about 1.08 USD/day, the ALB keeps billing) and `scripts/resume.sh` (about 13 minutes, mostly RDS; expect about a minute of `502` until the target is healthy) |
 | Run a database admin task | `scripts/run-db-task.sh mangateca-db-bootstrap` or `mangateca-db-harden-seed` |
 | Logs | CloudWatch groups `/ecs/mangateca/api`, `/ecs/mangateca/valkey`, `/ecs/mangateca/db-admin` |
+| Status at a glance | CloudWatch dashboard `mangateca` (alarms, CloudFront, load balancer, API task, database, mail, recent API errors) |
+| Alarms | 10, all notify the SNS topic `mangateca-alerts`: API CPU and memory, 5xx errors, unhealthy and no healthy targets, CloudFront 5xx rate, database CPU and free storage, SES bounce and complaint rate. `pause.sh` switches off the actions of the no-healthy-targets one and `resume.sh` switches them on |
 | Shell in a container | `aws ecs execute-command --cluster mangateca --task <id> --container valkey --interactive --command "sh"` (needs the Session Manager plugin) |
 | Read the seed administrator password | Secrets Manager `mangateca/app`, key `seed_admin_password`. Do not paste it anywhere. |
 

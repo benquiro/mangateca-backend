@@ -49,7 +49,8 @@ resource "aws_sns_topic_subscription" "email" {
   endpoint  = var.alert_email
 }
 
-# --- Alarms (6, inside the 10 free ones). Missing data does not breach: nothing alerts while the environment is paused. ---
+# --- Alarms (10, the free tier). Missing data does not breach, so nothing alerts while the environment is paused; the one
+# exception is the no-healthy-targets alarm, whose job is to notice that the metric disappeared (pause.sh switches its actions off). ---
 
 locals {
   service_name = "mangateca-api" # the service lives in the app stack; its name is fixed
@@ -84,6 +85,30 @@ locals {
       operator   = "LessThanThreshold", threshold = 2147483648 # 2 GiB
       dimensions = { DBInstanceIdentifier = aws_db_instance.db.identifier }
     }
+    "mangateca-api-no-healthy-targets" = {
+      namespace   = "AWS/ApplicationELB", metric = "HealthyHostCount", statistic = "Minimum", period = 60, periods = 3
+      operator    = "LessThanThreshold", threshold = 1, missing = "breaching"
+      dimensions  = { TargetGroup = aws_lb_target_group.api.arn_suffix, LoadBalancer = aws_lb.api.arn_suffix }
+      description = "No healthy API task behind the load balancer (also fires when the metric stops, e.g. zero tasks). pause.sh switches its actions off."
+    }
+    "mangateca-cdn-5xx" = {
+      namespace   = "AWS/CloudFront", metric = "5xxErrorRate", statistic = "Average", period = 300, periods = 2
+      operator    = "GreaterThanThreshold", threshold = 5
+      dimensions  = { DistributionId = aws_cloudfront_distribution.main.id, Region = "Global" }
+      description = "More than 5 percent of the requests answered through CloudFront ended in a 5xx error."
+    }
+    "mangateca-ses-bounce-rate" = {
+      namespace   = "AWS/SES", metric = "Reputation.BounceRate", statistic = "Maximum", period = 3600, periods = 1
+      operator    = "GreaterThanThreshold", threshold = 0.05
+      dimensions  = {}
+      description = "SES bounce rate above 5 percent: the account goes under review."
+    }
+    "mangateca-ses-complaint-rate" = {
+      namespace   = "AWS/SES", metric = "Reputation.ComplaintRate", statistic = "Maximum", period = 3600, periods = 1
+      operator    = "GreaterThanThreshold", threshold = 0.001
+      dimensions  = {}
+      description = "SES complaint rate above 0.1 percent: the account goes under review."
+    }
   }
 }
 
@@ -99,9 +124,14 @@ resource "aws_cloudwatch_metric_alarm" "this" {
   comparison_operator = each.value.operator
   threshold           = each.value.threshold
   dimensions          = each.value.dimensions
-  treat_missing_data  = "notBreaching"
+  alarm_description   = try(each.value.description, null)
+  treat_missing_data  = try(each.value.missing, "notBreaching")
   alarm_actions       = [aws_sns_topic.alerts.arn]
   tags                = { Name = each.key }
+
+  lifecycle {
+    ignore_changes = [actions_enabled] # pause.sh and resume.sh switch the actions of one alarm
+  }
 }
 
 # --- Budget filtered by the Project tag ---
