@@ -66,7 +66,7 @@ resource "aws_iam_role_policy" "gha_backend_deploy" {
         Action   = "s3:ListBucket"
         Resource = "arn:aws:s3:::${local.state_bucket}"
         Condition = {
-          StringLike = { "s3:prefix" = ["app/*"] }
+          StringLike = { "s3:prefix" = ["app/*", "env:/*"] } # the S3 backend lists env:/ to find workspaces on every init and plan
         }
       },
       {
@@ -87,24 +87,46 @@ resource "aws_iam_role_policy" "gha_backend_deploy" {
         Action   = ["ssm:GetParameter", "ssm:GetParameters"]
         Resource = "arn:aws:ssm:us-east-1:${local.account_id}:parameter/mangateca/*"
       },
+      { # aws_ssm_parameter (the two /mangateca/app values) reads its tags and metadata on every plan
+        Sid      = "RefreshAppParameters"
+        Effect   = "Allow"
+        Action   = "ssm:ListTagsForResource"
+        Resource = "arn:aws:ssm:us-east-1:${local.account_id}:parameter/mangateca/app/*"
+      },
+      {
+        Sid      = "DescribeParametersAnyResource"
+        Effect   = "Allow"
+        Action   = "ssm:DescribeParameters"
+        Resource = "*" # this action admits no resource-level scoping; it returns metadata, never values
+      },
       {
         Sid      = "TaskDefinitionAnyResource"
         Effect   = "Allow"
-        Action   = ["ecs:RegisterTaskDefinition", "ecs:DescribeTaskDefinition"]
-        Resource = "*" # these two actions admit no resource-level scoping
+        Action   = ["ecs:RegisterTaskDefinition", "ecs:DescribeTaskDefinition", "ecs:DeregisterTaskDefinition"]
+        Resource = "*" # these actions admit no resource-level scoping
       },
       {
         Sid      = "TaskDefinitionFamily"
         Effect   = "Allow"
-        Action   = ["ecs:DeregisterTaskDefinition", "ecs:TagResource", "ecs:ListTagsForResource"]
+        Action   = ["ecs:TagResource", "ecs:ListTagsForResource"]
         Resource = "${local.ecs_arn}:task-definition/mangateca-api:*"
       },
       {
         Sid    = "Service"
         Effect = "Allow"
-        Action = ["ecs:DescribeServices", "ecs:UpdateService", "ecs:TagResource", "ecs:ListTagsForResource"]
+        Action = ["ecs:DescribeServices", "ecs:UpdateService", "ecs:TagResource", "ecs:ListTagsForResource", "ecs:ListServiceDeployments"]
         Resource = [
           "${local.ecs_arn}:service/${aws_ecs_cluster.main.name}/mangateca-api",
+        ]
+      },
+      { # wait_for_steady_state: the provider follows the rollout through the service deployment API
+        Sid    = "ServiceRollout"
+        Effect = "Allow"
+        Action = ["ecs:DescribeServiceDeployments", "ecs:DescribeServiceRevisions"]
+        Resource = [
+          "${local.ecs_arn}:service/${aws_ecs_cluster.main.name}/mangateca-api", # DescribeServiceDeployments is authorized on the service
+          "${local.ecs_arn}:service-deployment/${aws_ecs_cluster.main.name}/mangateca-api/*",
+          "${local.ecs_arn}:service-revision/${aws_ecs_cluster.main.name}/mangateca-api/*",
         ]
       },
       {
