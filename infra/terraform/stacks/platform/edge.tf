@@ -92,6 +92,14 @@ data "aws_security_group" "vpc_origin" {
   depends_on = [aws_cloudfront_vpc_origin.api]
 }
 
+# The group is service-managed (CloudFront owns its name and rules), so it is only tagged to be recognizable in the console.
+resource "aws_ec2_tag" "vpc_origin_group" {
+  for_each    = merge(data.aws_default_tags.this.tags, { Name = "mangateca-cloudfront-vpc-origin" })
+  resource_id = data.aws_security_group.vpc_origin.id
+  key         = each.key
+  value       = each.value
+}
+
 resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
   security_group_id            = aws_security_group.alb.id
   referenced_security_group_id = data.aws_security_group.vpc_origin.id

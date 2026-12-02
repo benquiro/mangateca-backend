@@ -68,6 +68,17 @@ resource "aws_default_security_group" "default" {
   tags   = { Name = "mangateca-default-unused" }
 }
 
+# The five subnets keep the VPC default network ACL (allow all; the security groups do the filtering).
+# It is only tagged, never adopted: adopting would revoke and re-create its rules, cutting traffic for a moment.
+data "aws_default_tags" "this" {}
+
+resource "aws_ec2_tag" "default_network_acl" {
+  for_each    = merge(data.aws_default_tags.this.tags, { Name = "mangateca-default-nacl" })
+  resource_id = aws_vpc.main.default_network_acl_id
+  key         = each.key
+  value       = each.value
+}
+
 # --- Security groups (rules as standalone resources; no default allow-all egress) ---
 
 resource "aws_security_group" "alb" {
