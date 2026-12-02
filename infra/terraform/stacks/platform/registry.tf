@@ -59,5 +59,5 @@ resource "aws_ecr_repository_creation_template" "ecr_public" {
       action       = { type = "expire" }
     }]
   })
-  resource_tags = { Project = "mangateca", Environment = "demo", ManagedBy = "terraform", Stack = "platform" }
+  # No resource_tags: the ECR template service-linked role lacks ecr:TagResource, so tagging makes every import fail.
 }

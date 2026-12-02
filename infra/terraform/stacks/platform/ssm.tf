@@ -53,3 +53,33 @@ resource "aws_ssm_parameter" "smtp_secret_arn" {
   type  = "String"
   value = aws_secretsmanager_secret.smtp.arn
 }
+
+resource "aws_ssm_parameter" "cluster_name" {
+  name  = "/mangateca/cluster/name"
+  type  = "String"
+  value = aws_ecs_cluster.main.name
+}
+
+resource "aws_ssm_parameter" "execution_role_arn" {
+  name  = "/mangateca/cluster/execution_role_arn"
+  type  = "String"
+  value = aws_iam_role.ecs_execution.arn
+}
+
+resource "aws_ssm_parameter" "api_task_role_arn" {
+  name  = "/mangateca/cluster/api_task_role_arn"
+  type  = "String"
+  value = aws_iam_role.api_task.arn
+}
+
+resource "aws_ssm_parameter" "api_log_group" {
+  name  = "/mangateca/cluster/api_log_group"
+  type  = "String"
+  value = aws_cloudwatch_log_group.api.name
+}
+
+resource "aws_ssm_parameter" "valkey_log_group" {
+  name  = "/mangateca/cluster/valkey_log_group"
+  type  = "String"
+  value = aws_cloudwatch_log_group.valkey.name
+}
