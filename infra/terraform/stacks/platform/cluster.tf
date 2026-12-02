@@ -73,7 +73,7 @@ resource "aws_iam_role_policy" "ecs_execution" {
   })
 }
 
-# The API calls no AWS API; this role only allows ECS Exec.
+# The API calls no AWS API itself; this role allows ECS Exec and lets the CloudWatch agent sidecar (same task, same role) send the API's spans.
 resource "aws_iam_role" "api_task" {
   name               = "mangateca-api-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_trust.json
@@ -85,14 +85,22 @@ resource "aws_iam_role_policy" "api_task" {
   role = aws_iam_role.api_task.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel",
-        "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel",
-      ]
-      Resource = "*"
-    }]
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel",
+          "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel",
+        ]
+        Resource = "*"
+      },
+      { # only the traces endpoint is used (the API exports no OTLP metrics or logs), so CloudWatchAgentServerPolicy would be wider than needed
+        Sid      = "SendSpans"
+        Effect   = "Allow"
+        Action   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+        Resource = "*" # these actions admit no resource-level scoping
+      },
+    ]
   })
 }
 
@@ -115,6 +123,12 @@ resource "aws_cloudwatch_log_group" "valkey" {
   name              = "/ecs/mangateca/valkey"
   retention_in_days = 7
   tags              = { Name = "/ecs/mangateca/valkey" }
+}
+
+resource "aws_cloudwatch_log_group" "otel_collector" {
+  name              = "/ecs/mangateca/otel-collector"
+  retention_in_days = 7
+  tags              = { Name = "/ecs/mangateca/otel-collector" }
 }
 
 resource "aws_cloudwatch_log_group" "db_admin" {

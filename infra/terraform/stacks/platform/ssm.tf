@@ -36,6 +36,13 @@ resource "aws_ssm_parameter" "valkey_image" {
   value = "${data.aws_caller_identity.current.account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/valkey/valkey:8.1.12@sha256:5032c4dd7abe08d6fd9382054608183e2bf1f7e3895ef619b8784698454325f7"
 }
 
+# CloudWatch agent: the collector sidecar that takes the API's spans to CloudWatch (Omni). Tag 1.300075.0b2061, index digest, arm64 verified 2026-12-02.
+resource "aws_ssm_parameter" "cloudwatch_agent_image" {
+  name  = "/mangateca/registry/cloudwatch_agent_image"
+  type  = "String"
+  value = "${data.aws_caller_identity.current.account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/cloudwatch-agent/cloudwatch-agent:1.300075.0b2061@sha256:982b213b6ce7ecbaa55d97c77075ca2badbb7a07e77f6979e1152fb0af3fc52b"
+}
+
 resource "aws_ssm_parameter" "app_secret_arn" {
   name  = "/mangateca/secrets/app_secret_arn"
   type  = "String"
@@ -82,4 +89,10 @@ resource "aws_ssm_parameter" "valkey_log_group" {
   name  = "/mangateca/cluster/valkey_log_group"
   type  = "String"
   value = aws_cloudwatch_log_group.valkey.name
+}
+
+resource "aws_ssm_parameter" "collector_log_group" {
+  name  = "/mangateca/cluster/collector_log_group"
+  type  = "String"
+  value = aws_cloudwatch_log_group.otel_collector.name
 }
