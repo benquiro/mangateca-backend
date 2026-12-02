@@ -188,9 +188,3 @@ resource "aws_ssm_parameter" "service_name" {
   type  = "String"
   value = aws_ecs_service.api.name
 }
-
-resource "aws_ssm_parameter" "task_family" {
-  name  = "/mangateca/app/task_family"
-  type  = "String"
-  value = aws_ecs_task_definition.api.family
-}
