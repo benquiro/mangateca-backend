@@ -79,6 +79,7 @@ Fuera de dev, la configuración llega por variables de entorno:
   inventario y carritos). Cuentas, escenarios y cómo restablecerlos: [`docs/seed-data.md`](docs/seed-data.md)
   (contraseña común `Mangateca2026!`; reiniciar desde cero con `make reset` y `make up`).
 - **Despliegue y contenedor**: imagen OCI, usuario UID `10001`, variables de entorno, sondas y apagado ordenado: [`docs/deployment.md`](docs/deployment.md).
+- **Despliegue en AWS**: plan por fases (red, base de datos, ECS Fargate, ALB, CloudFront, CI/CD, costos): [`docs/aws/README.md`](docs/aws/README.md).
 - **Observabilidad**: trazado por `X-Request-Id`, sondas de salud, métricas y eventos: [`docs/observability.md`](docs/observability.md).
 - **Rendimiento**: caché del catálogo, prueba de carga repetible, informes y revisión de índices: [`docs/performance.md`](docs/performance.md).
 - **Seguridad**: límite de peticiones, proxy de confianza, cabeceras, producción por defecto y escaneo de dependencias: [`docs/security.md`](docs/security.md).

@@ -409,6 +409,10 @@
 	<profiles>
 		<profile>
 			<id>container-image</id>
+			<properties>
+				<!-- Default keeps the seed out of the image; the AWS demo image overrides it (see docs/aws/05). -->
+				<container.image.seed.exclude>db/seed/**</container.image.seed.exclude>
+			</properties>
 			<build>
 				<resources>
 					<resource>
@@ -432,7 +436,7 @@
 							<exclude>**/application*.properties</exclude>
 							<exclude>**/application-dev.*</exclude>
 							<exclude>**/*.pem</exclude>
-							<exclude>db/seed/**</exclude>
+							<exclude>${container.image.seed.exclude}</exclude>
 						</excludes>
 					</resource>
 				</resources>
