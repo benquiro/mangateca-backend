@@ -14,3 +14,8 @@ variable "test_recipients" {
   type        = list(string)
   default     = []
 }
+
+variable "alert_email" {
+  description = "Address that receives the CloudWatch alarms and the budget notices (confirm the SNS subscription link)."
+  type        = string
+}
