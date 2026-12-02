@@ -46,3 +46,11 @@ hs_err_pid*
 replay_pid*
 # curl cookie jar (holds refresh tokens)
 jar.txt
+
+### Terraform (keep each stack's .terraform.lock.hcl versioned) ###
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
