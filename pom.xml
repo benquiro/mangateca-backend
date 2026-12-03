@@ -39,7 +39,12 @@
 		<!-- ADR-012: validacion de ejemplos contra el esquema OpenAPI 3.1. Ultima estable con mas de 2 semanas. -->
 		<json-schema-validator.version>2.0.8</json-schema-validator.version>
 		<shedlock.version>7.11.0</shedlock.version>
+		<!-- Cobertura de tests. Ultima estable con mas de 2 semanas. -->
+		<jacoco.version>0.8.16</jacoco.version>
 		<test.forkCount>3</test.forkCount>
+		<test.excludedGroups>performance</test.excludedGroups>
+		<!-- spring-modulith-junit omite tests segun los cambios; solo CI lo activa (scripts/ci-test-tier.sh). -->
+		<test.skipOptimizations>true</test.skipOptimizations>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -230,6 +235,11 @@
 			<artifactId>spring-modulith-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<groupId>org.springframework.modulith</groupId>
+			<artifactId>spring-modulith-junit</artifactId>
+			<scope>test</scope>
+		</dependency>
 		<!-- ADR-010: simulacion de carga (src/test/java/.../loadtest); surefire no la ejecuta. -->
 		<dependency>
 			<groupId>io.gatling.highcharts</groupId>
@@ -363,6 +373,9 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<forkCount>${test.forkCount}</forkCount>
+					<!-- Testing basado en riesgo: los @Tag("performance") (datos masivos) corren en main y nightly, no en
+					     cada PR. Todos: -Dtest.excludedGroups=none; solo esos: -Dgroups=performance -Dtest.excludedGroups=none. -->
+					<excludedGroups>${test.excludedGroups}</excludedGroups>
 					<includes>
 						<include>**/*Tests.java</include>
 						<include>**/*IT.java</include>
@@ -371,6 +384,7 @@
 					     (issuer fijo en src/test/resources/application-test.yaml, claves efimeras). -->
 					<systemPropertyVariables>
 						<spring.profiles.active>test</spring.profiles.active>
+						<spring.modulith.test.skip-optimizations>${test.skipOptimizations}</spring.modulith.test.skip-optimizations>
 					</systemPropertyVariables>
 				</configuration>
 			</plugin>
@@ -440,6 +454,36 @@
 						</excludes>
 					</resource>
 				</resources>
+			</build>
+		</profile>
+		<!-- Cobertura bajo demanda (nightly): ./mvnw verify -Pcoverage genera target/site/jacoco/index.html. Fuera
+		     del build por defecto para no instrumentar los shards de PR. El agente se inyecta en la propiedad
+		     argLine, que surefire lee; no definir otro argLine sin ${argLine}. -->
+		<profile>
+			<id>coverage</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.jacoco</groupId>
+						<artifactId>jacoco-maven-plugin</artifactId>
+						<version>${jacoco.version}</version>
+						<executions>
+							<execution>
+								<id>prepare-agent</id>
+								<goals>
+									<goal>prepare-agent</goal>
+								</goals>
+							</execution>
+							<execution>
+								<id>report</id>
+								<phase>verify</phase>
+								<goals>
+									<goal>report</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
 			</build>
 		</profile>
 	</profiles>

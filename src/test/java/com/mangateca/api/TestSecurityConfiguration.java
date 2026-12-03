@@ -4,6 +4,7 @@ import com.mangateca.api.identity.application.auth.AccessTokenIssuer;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -11,7 +12,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -26,6 +31,16 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestSecurityConfiguration {
+
+	/**
+	 * bcrypt con coste 4 (el mínimo) solo en pruebas: cada registro o login con coste 12 cuesta ~0,25 s. El coste 12
+	 * de producción (H29) lo fija {@code JwtKeyRotationTests}.
+	 */
+	@Bean
+	@Primary
+	PasswordEncoder testPasswordEncoder() {
+		return new DelegatingPasswordEncoder("bcrypt", Map.of("bcrypt", new BCryptPasswordEncoder(4)));
+	}
 
 	@Bean
 	TestTokens testTokens(JwtEncoder jwtEncoder, ObjectProvider<JdbcClient> jdbcClient,

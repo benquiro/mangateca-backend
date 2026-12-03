@@ -1,4 +1,4 @@
-package com.mangateca.api.platform.security;
+package com.mangateca.api.guard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

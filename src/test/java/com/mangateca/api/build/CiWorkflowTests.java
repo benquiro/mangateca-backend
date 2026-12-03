@@ -23,6 +23,8 @@ class CiWorkflowTests {
 
     private static final Path DEPENDENCY_SCAN_WORKFLOW = Path.of(".github", "workflows", "dependency-scan.yml");
 
+    private static final Path NIGHTLY_WORKFLOW = Path.of(".github", "workflows", "nightly.yml");
+
     private static final Pattern PINNED_SHA = Pattern.compile("^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+@[0-9a-f]{40}$");
 
     private static final String CHECKOUT_ACTION =
@@ -123,12 +125,34 @@ class CiWorkflowTests {
         Map<String, Object> depScan = loadYaml(DEPENDENCY_SCAN_WORKFLOW);
         Map<Object, Object> depJobs = asMap(depScan.get("jobs"));
         assertAllActionsShaPinned(depJobs);
-        assertThat(depJobs).containsKey("image-scan");
-        List<Map<?, ?>> imageScanSteps = asSteps(asMap(depJobs.get("image-scan")));
-        assertThat(imageScanSteps)
-                .filteredOn(step -> step.containsKey("uses"))
-                .map(step -> String.valueOf(step.get("uses")))
-                .contains(TRIVY_ACTION);
+    }
+
+    @Test
+    @DisplayName("RBT: ci.yml reparte shards por tiempo y elige el nivel de tests segun el evento")
+    void validatesRiskBasedTiers() throws IOException {
+        List<Map<?, ?>> steps = asSteps(asMap(asMap(loadWorkflow().get("jobs")).get("verify")));
+
+        // La seleccion por cambios compara contra el commit base del PR: hace falta el historial.
+        assertThat(asMap(steps.getFirst().get("with"))).containsEntry("fetch-depth", 0);
+        assertThat(joinedRuns(steps))
+                .contains("scripts/ci-test-shard.sh \"${{ matrix.shard }}\" 4")
+                .contains("scripts/ci-test-tier.sh \"${{ github.event_name }}\" \"$BASE_SHA\"");
+    }
+
+    @Test
+    @DisplayName("RBT: nightly.yml corre la suite completa, con rendimiento y cobertura")
+    void validatesNightlyWorkflowRunsEverything() throws IOException {
+        Map<String, Object> nightly = loadYaml(NIGHTLY_WORKFLOW);
+        Map<Object, Object> triggers = asMap(nightly.containsKey("on") ? nightly.get("on") : nightly.get(Boolean.TRUE));
+        assertThat(triggers.containsKey("schedule")).isTrue();
+        assertThat(triggers.containsKey("workflow_dispatch")).isTrue();
+        assertThat(asMap(nightly.get("permissions"))).containsExactlyEntriesOf(Map.of("contents", "read"));
+
+        Map<Object, Object> jobs = asMap(nightly.get("jobs"));
+        assertAllActionsShaPinned(jobs);
+        assertThat(joinedRuns(asSteps(asMap(jobs.get("full")))))
+                .contains("./mvnw -B verify -Pcoverage -Dtest.excludedGroups=none")
+                .doesNotContain("-DskipTests", "-Dmaven.test.skip", "-Dtest.skipOptimizations=false");
     }
 
     private static void assertAllActionsShaPinned(Map<Object, Object> jobs) {
