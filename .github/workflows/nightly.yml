@@ -1,0 +1,34 @@
+# Suite completa nocturna: todos los tests, incluidos los de rendimiento, con informe de cobertura. Red de seguridad
+# de la seleccion por cambios de los PR.
+name: nightly
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full:
+    name: full
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Verify everything with coverage
+        run: ./mvnw -B verify -Pcoverage -Dtest.excludedGroups=none -Dtest.forkCount=1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
+          retention-days: 14

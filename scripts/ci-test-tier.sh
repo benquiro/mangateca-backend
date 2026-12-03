@@ -9,7 +9,7 @@ fi
 
 # Spring Modulith picks tests from production-class dependencies only: a deleted class, a root-package class or a
 # shared test helper would silently skip module tests. Select only when every changed file is one it understands.
-SAFE=$'^([AM]\tsrc/main/java/com/mangateca/api/[^/]+/.+\\.java|[AM]\tsrc/test/java/.+(Tests|IT)\\.java|[AMD]\t(specs/.+|docs/.+\\.md|[^/]+\\.md))$'
+SAFE=$'^([AM]\tsrc/main/java/com/mangateca/api/[^/]+/.+\\.java|[AM]\tsrc/test/java/.+(Tests|IT)\\.java|[AMD]\t(docs/.+\\.md|[^/]+\\.md))$'
 CHANGES=$(git diff --name-status --no-renames "$2" HEAD)
 if grep -qvE "$SAFE" <<<"$CHANGES" || grep -q 'package-info\.java$' <<<"$CHANGES"; then
   exit 0

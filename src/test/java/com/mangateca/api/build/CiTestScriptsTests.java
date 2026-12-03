@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,6 +20,8 @@ class CiTestScriptsTests {
 
 	private static final Path TIER_SCRIPT = Path.of("scripts", "ci-test-tier.sh").toAbsolutePath();
 
+	private static final Path SHARD_SCRIPT = Path.of("scripts", "ci-test-shard.sh");
+
 	private static final String MODULE_CLASS = "src/main/java/com/mangateca/api/catalog/Product.java";
 
 	@TempDir
@@ -28,7 +31,7 @@ class CiTestScriptsTests {
 	@CsvSource({
 			"M, src/main/java/com/mangateca/api/catalog/Product.java, true",
 			"A, src/test/java/com/mangateca/api/order/OrderIT.java, true",
-			"A, specs/021-x/spec.md, true",
+			"A, docs/api/acknowledgements/9.9.0.md, true",
 			"M, src/test/java/com/mangateca/api/catalog/CatalogTestData.java, false",
 			"M, src/main/java/com/mangateca/api/ApiApplication.java, false",
 			"M, src/main/java/com/mangateca/api/catalog/package-info.java, false",
@@ -62,6 +65,25 @@ class CiTestScriptsTests {
 	@DisplayName("Fuera de un PR corre todo, incluidos los tests de rendimiento")
 	void runsEverythingOutsidePullRequests() throws Exception {
 		assertThat(run(this.repo, "bash", TIER_SCRIPT.toString(), "push")).isEqualTo("-Dtest.excludedGroups=none");
+	}
+
+	@Test
+	@DisplayName("Los 4 shards reparten cada clase de test exactamente una vez")
+	void shardsRunEveryTestClassExactlyOnce() throws Exception {
+		List<String> sharded = new ArrayList<>();
+		for (int shard = 0; shard < 4; shard++) {
+			String classes = run(Path.of("."), "bash", SHARD_SCRIPT.toString(), String.valueOf(shard), "4");
+			assertThat(classes).as("shard %d", shard).isNotEmpty();
+			sharded.addAll(List.of(classes.split(",")));
+		}
+
+		Path sources = Path.of("src", "test", "java");
+		try (Stream<Path> files = Files.walk(sources)) {
+			assertThat(sharded).containsExactlyInAnyOrderElementsOf(files
+					.filter(file -> file.toString().endsWith("Tests.java") || file.toString().endsWith("IT.java"))
+					.map(file -> sources.relativize(file).toString().replace(".java", "").replace('/', '.'))
+					.toList());
+		}
 	}
 
 	private void write(String file, String content) throws IOException {

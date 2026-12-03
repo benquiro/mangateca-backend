@@ -26,6 +26,8 @@ jobs:
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # la seleccion por cambios compara contra el commit base del PR
 
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
@@ -33,14 +35,16 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # Testing basado en riesgo (README, "Niveles de tests"): en PR solo lo afectado por el cambio y sin rendimiento;
+      # en main, todo.
       - name: Verify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          TESTS=$(find src/test/java \( -name '*Tests.java' -o -name '*IT.java' \) \
-            | LC_ALL=C sort \
-            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 4 == shard' \
-            | sed 's|^src/test/java/||; s|\.java$||; s|/|.|g' \
-            | paste -sd, -)
-          ./mvnw -B verify -Dtest="$TESTS" -Dtest.forkCount=1
+          set -euo pipefail
+          TESTS=$(scripts/ci-test-shard.sh "${{ matrix.shard }}" 4)
+          TIER=$(scripts/ci-test-tier.sh "${{ github.event_name }}" "$BASE_SHA")
+          ./mvnw -B verify -Dtest="$TESTS" -Dtest.forkCount=1 $TIER
 
   image:
     name: image
