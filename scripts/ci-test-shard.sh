@@ -2,6 +2,7 @@
 # Prints the test classes of one CI shard, comma separated, balanced by time. Usage: ci-test-shard.sh <shard> <total>
 # Weights are seconds per class in config/test-timings.txt; a class missing there counts as 5 s. Stale weights only
 # unbalance the shards, they never drop a test. Regenerate after a full ./mvnw verify: scripts/ci-test-timings.sh
+# (CI runner times balance better than local ones: they come from the "Time elapsed ... -- in" lines of a ci run).
 set -euo pipefail
 
 find src/test/java \( -name '*Tests.java' -o -name '*IT.java' \) \
