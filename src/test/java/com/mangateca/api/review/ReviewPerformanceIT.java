@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -28,6 +29,7 @@ import com.mangateca.api.review.support.ReviewClient;
  * SC-005: la lista de reseñas de un producto, su detalle y el listado del catálogo con calificaciones responden en
  * menos de 1 s con 100.000 reseñas y 10.000 productos publicados. Los datos se insertan por SQL.
  */
+@Tag("performance")
 @Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class })
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient

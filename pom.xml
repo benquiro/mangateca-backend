@@ -42,6 +42,7 @@
 		<!-- Cobertura de tests. Ultima estable con mas de 2 semanas. -->
 		<jacoco.version>0.8.16</jacoco.version>
 		<test.forkCount>3</test.forkCount>
+		<test.excludedGroups>performance</test.excludedGroups>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -365,6 +366,9 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<forkCount>${test.forkCount}</forkCount>
+					<!-- Testing basado en riesgo: los @Tag("performance") (datos masivos) corren en main y nightly, no en
+					     cada PR. Todos: -Dtest.excludedGroups=none; solo esos: -Dgroups=performance -Dtest.excludedGroups=none. -->
+					<excludedGroups>${test.excludedGroups}</excludedGroups>
 					<includes>
 						<include>**/*Tests.java</include>
 						<include>**/*IT.java</include>

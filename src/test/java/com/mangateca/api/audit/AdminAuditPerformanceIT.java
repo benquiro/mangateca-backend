@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -24,6 +25,7 @@ import com.mangateca.api.audit.support.AuditTestClient;
 import com.mangateca.api.audit.support.AuditTestData;
 
 /** SC-003: la primera página responde en menos de 1 s con 100.000 entradas, con y sin filtros. */
+@Tag("performance")
 @Import({ TestcontainersConfiguration.class, TestSecurityConfiguration.class })
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
