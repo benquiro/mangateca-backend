@@ -14,4 +14,8 @@ CHANGES=$(git diff --name-status --no-renames "$2" HEAD)
 if grep -qvE "$SAFE" <<<"$CHANGES" || grep -q 'package-info\.java$' <<<"$CHANGES"; then
   exit 0
 fi
+# It also matches a changed test by its outer class name only, so that test's @Nested classes would be skipped.
+if [ -n "$(git diff --name-only --diff-filter=AM "$2" HEAD -- src/test/java | tr '\n' '\0' | xargs -0 grep -l '@Nested' /dev/null)" ]; then
+  exit 0
+fi
 echo "-Dtest.skipOptimizations=false -Dspring.modulith.test.reference-commit=$2"

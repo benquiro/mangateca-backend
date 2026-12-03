@@ -1,4 +1,4 @@
-package com.mangateca.api.platform.seed;
+package com.mangateca.api.guard;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,6 +43,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.NestedTestConfiguration.EnclosingConfiguration;
 
 import com.mangateca.api.TestcontainersConfiguration;
+import com.mangateca.api.platform.seed.SeedDataRunner;
+import com.mangateca.api.platform.seed.SeedMigrations;
 
 /** Feature 011: carga de la semilla completa (FR-030), invariantes, cobertura y ausencia fuera de dev. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -98,8 +100,8 @@ class SeedDataIT {
 	void shouldBeIdempotentWhenRunAgain() {
 		var before = counts();
 
-		assertThat(SeedDataRunner.migrate(this.dataSource, "classpath:db/seed", "flyway_seed_history")).isZero();
-		assertThat(SeedDataRunner.migrate(this.dataSource, "classpath:db/seed", "flyway_seed_history")).isZero();
+		assertThat(SeedMigrations.migrate(this.dataSource, "classpath:db/seed", "flyway_seed_history")).isZero();
+		assertThat(SeedMigrations.migrate(this.dataSource, "classpath:db/seed", "flyway_seed_history")).isZero();
 
 		assertThat(counts()).isEqualTo(before);
 	}
@@ -108,7 +110,7 @@ class SeedDataIT {
 	@Order(102)
 	@DisplayName("FR-003a: una invariante violada falla con la regla y el comando de recreacion, sin versiones aplicadas")
 	void shouldFailWithRecreateHintWhenAnInvariantIsViolated() {
-		assertThatThrownBy(() -> SeedDataRunner.migrate(this.dataSource, "classpath:db/seed-faulty",
+		assertThatThrownBy(() -> SeedMigrations.migrate(this.dataSource, "classpath:db/seed-faulty",
 				"flyway_seed_faulty_history"))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("seed invariant test-rule violated by test_table 1")

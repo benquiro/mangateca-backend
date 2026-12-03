@@ -196,7 +196,7 @@ demanda (`workflow_dispatch`).
 
 ### Niveles de tests
 
-Testing basado en riesgo ([ADR-022](docs/adr/ADR-022-risk-based-testing.md)):
+Testing basado en riesgo:
 
 | Cuándo | Qué corre |
 |---|---|
@@ -214,7 +214,9 @@ Testing basado en riesgo ([ADR-022](docs/adr/ADR-022-risk-based-testing.md)):
 scripts/ci-test-timings.sh                                      # regenera los tiempos que reparten los shards
 ```
 
-Un test que genera datos masivos lleva `@Tag("performance")`. El último comando de selección no aplica la
+Un test que genera datos masivos lleva `@Tag("performance")`. Un test que protege a toda la aplicación (rutas,
+autorización, contrato OpenAPI, semilla) va en `com.mangateca.api.guard`: al no pertenecer a ningún módulo corre en
+todos los pull requests. El último comando de selección no aplica la
 guarda de CI: si el cambio toca helpers de test o borra clases, ejecuta `./mvnw verify` completo.
 
 ## Higiene operacional y limpieza programada

@@ -62,6 +62,19 @@ class CiTestScriptsTests {
 	}
 
 	@Test
+	@DisplayName("Un test modificado con @Nested no activa la seleccion: sus clases anidadas se omitirian")
+	void runsEverythingWhenAChangedTestHasNestedClasses() throws Exception {
+		String test = "src/test/java/com/mangateca/api/order/OrderTests.java";
+		git("init", "-q");
+		write(test, "base");
+		String base = commit();
+		write(test, "class OrderTests { @Nested class Place {} }");
+		commit();
+
+		assertThat(run(this.repo, "bash", TIER_SCRIPT.toString(), "pull_request", base)).isEmpty();
+	}
+
+	@Test
 	@DisplayName("Fuera de un PR corre todo, incluidos los tests de rendimiento")
 	void runsEverythingOutsidePullRequests() throws Exception {
 		assertThat(run(this.repo, "bash", TIER_SCRIPT.toString(), "push")).isEqualTo("-Dtest.excludedGroups=none");
