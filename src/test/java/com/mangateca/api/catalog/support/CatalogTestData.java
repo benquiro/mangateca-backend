@@ -31,7 +31,8 @@ public final class CatalogTestData {
 	 * Espera primero a que terminen las publicaciones asíncronas de {@code StockLevelInitializer} para evitar deadlocks.
 	 */
 	public void clear() {
-		Awaitility.await().atMost(Duration.ofSeconds(15)).until(() -> this.jdbc.sql("""
+		// Sin pollDelay, Awaitility espera 100 ms aunque la condición ya se cumpla; clear() corre cientos de veces.
+		Awaitility.await().pollDelay(Duration.ZERO).atMost(Duration.ofSeconds(15)).until(() -> this.jdbc.sql("""
 				SELECT count(*) FROM event_publication
 				WHERE completion_date IS NULL
 				  AND status <> 'FAILED'

@@ -66,7 +66,10 @@ public class RecordingMailSender extends JavaMailSenderImpl {
 
   /** Espera (Awaitility, sin {@code Thread.sleep}) a que haya al menos {@code count} mensajes y los devuelve. */
   public List<MimeMessage> awaitMessages(int count) {
-    Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> sent.size() >= count);
+    Awaitility.await()
+        .pollDelay(java.time.Duration.ZERO)
+        .atMost(java.time.Duration.ofSeconds(10))
+        .until(() -> sent.size() >= count);
     return messages();
   }
 

@@ -129,6 +129,7 @@ public class WishlistTestData {
 	 */
 	public void awaitReplenishmentsCompleted(Instant since) {
 		Awaitility.await()
+			.pollDelay(Duration.ZERO)
 			.atMost(Duration.ofSeconds(30))
 			.pollInterval(Duration.ofMillis(50))
 			.untilAsserted(() -> {
