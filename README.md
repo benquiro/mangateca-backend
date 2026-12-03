@@ -194,6 +194,29 @@ El flujo de integración continua [`.github/workflows/ci.yml`](.github/workflows
 `./mvnw -B verify` automáticamente en cada pull request hacia `main`, cada push a `main` y bajo
 demanda (`workflow_dispatch`).
 
+### Niveles de tests
+
+Testing basado en riesgo ([ADR-022](docs/adr/ADR-022-risk-based-testing.md)):
+
+| Cuándo | Qué corre |
+|---|---|
+| `./mvnw verify` en local | Todo menos `@Tag("performance")` |
+| Pull request | Módulos afectados por el cambio, sin rendimiento. Todo lo no marcado como rendimiento si el cambio toca algo más que clases de módulo, tests y documentación |
+| Push a `main` | Todo |
+| [`nightly.yml`](.github/workflows/nightly.yml) | Todo, con informe de cobertura como artefacto |
+
+```bash
+./mvnw verify -Dtest.excludedGroups=none                        # todo, incluido rendimiento
+./mvnw verify -Dgroups=performance -Dtest.excludedGroups=none   # solo rendimiento
+./mvnw verify -Pcoverage                                        # cobertura en target/site/jacoco/index.html
+./mvnw verify -Dtest.skipOptimizations=false \
+  -Dspring.modulith.test.reference-commit=main                  # solo lo afectado desde main
+scripts/ci-test-timings.sh                                      # regenera los tiempos que reparten los shards
+```
+
+Un test que genera datos masivos lleva `@Tag("performance")`. El último comando de selección no aplica la
+guarda de CI: si el cambio toca helpers de test o borra clases, ejecuta `./mvnw verify` completo.
+
 ## Higiene operacional y limpieza programada
 
 - **Tokens de renovación (`refresh_tokens`)**: limpieza diaria (`0 30 3 * * *`) de registros con
