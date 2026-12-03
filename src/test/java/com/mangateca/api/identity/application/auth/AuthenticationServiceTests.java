@@ -113,7 +113,14 @@ class AuthenticationServiceTests {
         new IdentityProperties.BootstrapAdmin(null, null));
   }
 
+  // Un solo par RSA-2048 para la clase: generarlo en cada setUp costaba ~16 s y ningún test depende de la clave.
+  private static final NimbusJwtEncoder JWT_ENCODER = newJwtEncoder();
+
   private static NimbusJwtEncoder jwtEncoder() {
+    return JWT_ENCODER;
+  }
+
+  private static NimbusJwtEncoder newJwtEncoder() {
     try {
       KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
       generator.initialize(2048);
