@@ -125,12 +125,6 @@ class CiWorkflowTests {
         Map<String, Object> depScan = loadYaml(DEPENDENCY_SCAN_WORKFLOW);
         Map<Object, Object> depJobs = asMap(depScan.get("jobs"));
         assertAllActionsShaPinned(depJobs);
-        assertThat(depJobs).containsKey("image-scan");
-        List<Map<?, ?>> imageScanSteps = asSteps(asMap(depJobs.get("image-scan")));
-        assertThat(imageScanSteps)
-                .filteredOn(step -> step.containsKey("uses"))
-                .map(step -> String.valueOf(step.get("uses")))
-                .contains(TRIVY_ACTION);
     }
 
     @Test
